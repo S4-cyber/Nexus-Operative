@@ -1,4 +1,5 @@
 """Injected single-attempt paper submission boundary; never provider IO."""
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import io
 import json
@@ -23,6 +24,20 @@ def _capture(errors,action):
         return action()
     except BaseException as error:
         errors.append(error)
+
+
+def test_fixture_report_serializes_global_seams_and_restores_methods():
+    original_budget=PaperProviderPostBudget.begin
+    original_marker=BrokerRequestJournal.begin_submission_checked
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        reports=list(pool.map(lambda _index:module.fixture_report(),range(8)))
+    assert all(report['passed'] for report in reports)
+    assert all(report['provider_budget_commit_durability_stops_before_post']
+        for report in reports)
+    assert all(report['request_marker_commit_durability_stops_before_post']
+        for report in reports)
+    assert PaperProviderPostBudget.begin is original_budget
+    assert BrokerRequestJournal.begin_submission_checked is original_marker
 
 
 def account(**changes):
@@ -414,6 +429,26 @@ def test_committed_post_budget_reservation_ack_is_cold_replayed_before_marker(
     assert sum(request.get_method()=='POST' for request,_ in opener.requests)==1
 
 
+def test_explicit_post_budget_commit_durability_failure_never_reaches_post(
+        prepared,monkeypatch):
+    original=PaperProviderPostBudget.begin
+    def durability_uncertain(self,*args,**kwargs):
+        original(self,*args,**kwargs)
+        raise ValueError(
+            'PAPER_PROVIDER_POST_BUDGET_COMMIT_DURABILITY_UNCERTAIN')
+    monkeypatch.setattr(PaperProviderPostBudget,'begin',durability_uncertain)
+    opener=Opener()
+    with pytest.raises(ValueError,match=(
+            '^PAPER_PROVIDER_POST_BUDGET_COMMIT_DURABILITY_UNCERTAIN$')):
+        submit(prepared,opener)
+    assert not any(request.get_method()=='POST' for request,_ in opener.requests)
+    assert prepared[0].recovery()['requests'][0][
+        'submission_attempt_marked'] is False
+    state=prepared[2].inspect()
+    assert state['pending_token'] is not None
+    assert state['review_required'] is False
+
+
 def test_out_of_window_post_budget_admission_never_marks_or_posts(
         prepared,monkeypatch):
     original=PaperProviderPostBudget.begin
@@ -508,6 +543,26 @@ def test_committed_request_marker_ack_is_cold_replayed_before_post(
     assert retained['snapshot']['status']=='new'
     assert prepared[2].history()[0]['outcome']=='RESPONSE_OBSERVED'
     assert sum(request.get_method()=='POST' for request,_ in opener.requests)==1
+
+
+def test_explicit_request_marker_commit_durability_failure_never_reaches_post(
+        prepared,monkeypatch):
+    original=BrokerRequestJournal.begin_submission_checked
+    def durability_uncertain(self,*args,**kwargs):
+        original(self,*args,**kwargs)
+        raise ValueError('BROKER_JOURNAL_COMMIT_DURABILITY_UNCERTAIN')
+    monkeypatch.setattr(BrokerRequestJournal,'begin_submission_checked',
+        durability_uncertain)
+    opener=Opener()
+    with pytest.raises(ValueError,match=(
+            '^BROKER_JOURNAL_COMMIT_DURABILITY_UNCERTAIN$')):
+        submit(prepared,opener)
+    assert not any(request.get_method()=='POST' for request,_ in opener.requests)
+    retained=prepared[0].recovery()['requests'][0]
+    assert retained['submission_attempt_marked'] is True
+    history=prepared[2].history()
+    assert len(history)==1 and history[0]['outcome']=='NOT_SENT'
+    assert history[0]['actual_posts']==0
 
 
 def test_out_of_window_request_marker_admission_never_posts(

@@ -81,6 +81,8 @@ POST_TRANSPORT_KEYS = frozenset((
     'post_budget_reservation_cold_replayed',
     'reservation_admission_window_bound', 'request_marker_cold_replayed',
     'request_marker_admission_window_bound',
+    'provider_budget_commit_durability_stops_before_post',
+    'request_marker_commit_durability_stops_before_post',
     'response_observation_cold_replayed',
     'response_observation_head_bound_to_post_budget',
     'response_budget_completion_cold_replayed',
@@ -143,6 +145,13 @@ POST_INTERRUPTION_KEYS = frozenset((
     'lost_acknowledgement_cold_replayed',
     'unknown_outcome_and_cooldown_preserved',
     'terminal_original_id_recovery_bound',
+    'write_process_control_preserved',
+    'receipt_process_control_preserved',
+    'process_control_groups_supported',
+    'write_process_control_group_preserved',
+    'receipt_process_control_group_preserved',
+    'process_control_group_boundary_safe',
+    'commit_durability_denial_preserved',
     'actual_provider_access', 'actual_vault_access', 'owner_repaired',
     'attempt_rearmed', 'automatic_retry', 'ready_for_routing',
     'live_orders_enabled', 'money_movement_enabled', 'release_approved'))
@@ -150,6 +159,11 @@ POST_INTERRUPTION_FALSE = frozenset((
     'actual_provider_access', 'actual_vault_access', 'owner_repaired',
     'attempt_rearmed', 'automatic_retry', 'ready_for_routing',
     'live_orders_enabled', 'money_movement_enabled', 'release_approved'))
+if not hasattr(builtins, 'BaseExceptionGroup'):
+    POST_INTERRUPTION_FALSE |= frozenset((
+        'process_control_groups_supported',
+        'write_process_control_group_preserved',
+        'receipt_process_control_group_preserved'))
 
 SSE_KEYS = frozenset((
     'source', 'passed', 'first_failure_retained_without_retry',

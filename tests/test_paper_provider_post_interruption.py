@@ -1,4 +1,5 @@
 """Bounded reconciliation for a paper POST owner-path replacement."""
+import builtins
 import json
 import os
 import shutil
@@ -76,6 +77,100 @@ def test_lost_append_acknowledgement_cold_replays_once(tmp_path,monkeypatch):
     assert calls==1 and result['interruption_acknowledgement_cold_replayed']
     assert result['interruption_already_recorded'] is False
     assert budget.inspect()['events']==2 and len(budget.history())==1
+
+
+@pytest.mark.skipif(not hasattr(builtins,'BaseExceptionGroup'),
+    reason='native exception groups require Python 3.11+')
+def test_process_control_group_classifier_is_iterative_beyond_recursion_limit():
+    group=KeyboardInterrupt()
+    for _ in range(sys.getrecursionlimit()+10):
+        group=builtins.BaseExceptionGroup('nested',[group])
+    assert subject.contains_process_control(group) is True
+
+
+@pytest.mark.skipif(not hasattr(builtins,'BaseExceptionGroup'),
+    reason='native exception groups require Python 3.11+')
+@pytest.mark.parametrize('signal_type',(KeyboardInterrupt,SystemExit))
+@pytest.mark.parametrize('stage',(
+    'write_before','write_after','receipt_first','receipt_second'))
+@pytest.mark.parametrize('grouped',(False,True))
+def test_interruption_preserves_original_process_control_at_every_boundary(
+        tmp_path,monkeypatch,signal_type,stage,grouped):
+    budget,token,_=replaced_pending(tmp_path)
+    raised=signal_type()
+    if grouped:
+        raised=builtins.BaseExceptionGroup('process control',[RuntimeError(
+            'ordinary member'),builtins.BaseExceptionGroup('nested',[raised])])
+    original_write=PaperProviderPostBudget.interrupt_replaced_owner
+    original_receipt=PaperProviderPostBudget.replaced_owner_interruption_receipt
+    receipt_calls=0
+
+    def write(self,*args,**kwargs):
+        if stage=='write_before':raise raised
+        result=original_write(self,*args,**kwargs)
+        if stage=='write_after':raise raised
+        return result
+
+    def receipt(self):
+        nonlocal receipt_calls
+        receipt_calls+=1
+        if ((stage=='receipt_first' and receipt_calls==1) or
+                (stage=='receipt_second' and receipt_calls==2)):
+            raise raised
+        return original_receipt(self)
+
+    monkeypatch.setattr(PaperProviderPostBudget,
+        'interrupt_replaced_owner',write)
+    monkeypatch.setattr(PaperProviderPostBudget,
+        'replaced_owner_interruption_receipt',receipt)
+    with pytest.raises(type(raised)) as observed:
+        interrupt(budget,token)
+    assert observed.value is raised
+    state=budget.inspect()
+    if stage=='write_before':
+        assert state['pending_token']==token
+        assert state['review_required'] is False
+        assert not budget.history()
+    else:
+        assert state['pending_token'] is None
+        assert state['review_required'] is True
+        assert len(budget.history())==1
+
+
+@pytest.mark.skipif(not hasattr(builtins,'ExceptionGroup'),
+    reason='native exception groups require Python 3.11+')
+def test_ordinary_exception_group_after_commit_keeps_exact_cold_replay(
+        tmp_path,monkeypatch):
+    budget,token,_=replaced_pending(tmp_path)
+    original=PaperProviderPostBudget.interrupt_replaced_owner
+    raised=builtins.ExceptionGroup('ordinary lost acknowledgement',[
+        RuntimeError('first'),ValueError('second')])
+    def commit_then_group(self,*args,**kwargs):
+        original(self,*args,**kwargs)
+        raise raised
+    monkeypatch.setattr(PaperProviderPostBudget,
+        'interrupt_replaced_owner',commit_then_group)
+    result=interrupt(budget,token)
+    assert result['interruption_acknowledgement_cold_replayed'] is True
+    assert result['interruption_already_recorded'] is False
+    assert len(budget.history())==1
+
+
+def test_explicit_commit_durability_failure_is_not_a_lost_acknowledgement(
+        tmp_path,monkeypatch):
+    budget,token,_=replaced_pending(tmp_path)
+    original=PaperProviderPostBudget.interrupt_replaced_owner
+    def commit_then_durability_failure(self,*args,**kwargs):
+        original(self,*args,**kwargs)
+        raise ValueError(
+            'PAPER_PROVIDER_POST_BUDGET_COMMIT_DURABILITY_UNCERTAIN')
+    monkeypatch.setattr(PaperProviderPostBudget,
+        'interrupt_replaced_owner',commit_then_durability_failure)
+    with pytest.raises(ValueError,match=(
+            '^PAPER_PROVIDER_POST_BUDGET_COMMIT_DURABILITY_UNCERTAIN$')):
+        interrupt(budget,token)
+    assert budget.inspect()['review_required'] is True
+    assert len(budget.history())==1
 
 
 def test_exact_retry_cold_replays_committed_interruption_without_append(tmp_path):
@@ -185,6 +280,29 @@ def test_cli_failure_is_fixed_and_does_not_echo_private_detail(
     assert not output.exists()
 
 
+@pytest.mark.skipif(not hasattr(builtins,'BaseExceptionGroup'),
+    reason='native exception groups require Python 3.11+')
+@pytest.mark.parametrize('grouped',(False,True))
+def test_cli_maps_process_control_to_fixed_nonzero_failure(
+        tmp_path,monkeypatch,capsys,grouped):
+    raised=SystemExit(0)
+    if grouped:
+        raised=builtins.BaseExceptionGroup('process control',[RuntimeError(
+            'private ordinary detail'),raised])
+    def fail(*_args,**_kwargs):raise raised
+    monkeypatch.setattr(subject,'interrupt',fail)
+    output=tmp_path/'private-output.json'
+    monkeypatch.setattr(sys,'argv',['post-interruption','--post-budget',
+        str(tmp_path/'budget.sqlite3'),'--expected-head','a'*64,
+        '--expected-token','b'*64,'--confirm-owner-replaced',
+        '--confirm-uncertainty-preserved','--output',str(output)])
+    assert subject.main()==2
+    captured=capsys.readouterr()
+    assert captured.out=='PAPER_PROVIDER_POST_INTERRUPTION_FAILED\n'
+    assert 'private ordinary detail' not in captured.out+captured.err
+    assert not output.exists()
+
+
 def test_cli_existing_output_is_rejected_before_interruption(
         tmp_path,monkeypatch,capsys):
     output=tmp_path/'private-output.json';output.write_text('retained')
@@ -270,12 +388,18 @@ def test_private_output_path_replacement_is_rejected(tmp_path,monkeypatch):
 
 def test_fixture_report_is_content_free_and_conservative():
     report=subject.fixture_report()
+    assert frozenset(report)==subject.PUBLIC_FIXTURE_KEYS
     assert report['passed'] is True
     assert report['terminal_original_id_recovery_bound'] is True
     assert report['actual_provider_access'] is False
     assert report['actual_vault_access'] is False
     assert report['ordinary_interrupt_refused_replaced_owner'] is True
     assert report['replaced_owner_interrupted_exactly_once'] is True
+    assert all(report[key] is True for key in subject.CHECKS)
+    supported=hasattr(builtins,'BaseExceptionGroup')
+    assert report['process_control_groups_supported'] is supported
+    assert report['write_process_control_group_preserved'] is supported
+    assert report['receipt_process_control_group_preserved'] is supported
     assert all(report[key] is False for key in ('owner_repaired',
         'attempt_rearmed','automatic_retry','ready_for_routing',
         'live_orders_enabled','money_movement_enabled','release_approved'))

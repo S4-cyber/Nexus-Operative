@@ -1,4 +1,21 @@
 # Nexus Operative versioning and launch gates
+## v0.340.437
+
+- Fail closed before provider POST when either the durable provider-budget
+  reservation or request marker reports exact commit-durability uncertainty.
+- Propagate the same fixed denial through resolved-unknown recovery and
+  replaced-owner interruption instead of accepting a lost acknowledgement.
+- Preserve bare and nested-grouped `KeyboardInterrupt` / `SystemExit` across
+  every interruption write and cold-receipt boundary; retain exact cold replay
+  for ordinary `ExceptionGroup` acknowledgement loss.
+- Bind these treatments into exact-schema pacing and transport-uncertainty
+  evidence with all broker/live/funds/cloud/release authority false.
+- Keep simultaneous owner-file corruption plus process-control injection as an
+  explicit uncomposed secondary-fault case.
+- No Portal control or editable parameter changed. Version numbers and test
+  counts do not establish release progress; implementation remains exact 38%
+  weighted with 0/9 stages accepted.
+
 ## v0.340.436
 
 - Preserve nested `KeyboardInterrupt` and `SystemExit` leaves through both

@@ -2099,6 +2099,8 @@ def _validate(profile, result):
              'request_marker_cold_replayed',
              'reservation_admission_window_bound',
              'request_marker_admission_window_bound',
+             'provider_budget_commit_durability_stops_before_post',
+             'request_marker_commit_durability_stops_before_post',
              'response_observation_cold_replayed',
              'response_budget_completion_cold_replayed',
              'post_response_persistence_stop_independent',
@@ -2166,6 +2168,14 @@ def _validate(profile, result):
             post_interruption['passed'] is True and
             all(post_interruption[k] is True
                 for k in POST_INTERRUPTION_CHECKS),
+            'POST_INTERRUPTION_FENCES')
+        _require(
+            post_interruption['process_control_groups_supported'] is
+                native_groups and
+            post_interruption['write_process_control_group_preserved'] is
+                native_groups and
+            post_interruption['receipt_process_control_group_preserved'] is
+                native_groups,
             'POST_INTERRUPTION_FENCES')
         _require(all(post_interruption[k] is False
             for k in POST_INTERRUPTION_FLAGS),

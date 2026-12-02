@@ -1,4 +1,27 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.437 POST durability and interruption boundaries
+
+The single-attempt paper submission path now treats exact provider-budget and
+request-marker commit-durability uncertainty as a hard pre-POST stop. A
+cache-visible reservation or marker is not sufficient evidence of durable
+commit, so the path performs zero provider POSTs and propagates the fixed
+denial. Resolved-unknown recovery and replaced-owner interruption preserve the
+same boundary rather than converting it into lost-acknowledgement progress.
+
+Replaced-owner interruption now also re-raises original bare or native nested
+grouped process-control signals before or after its append and during both cold
+receipt reads. Ordinary grouped storage failures keep exact cold replay.
+Disposable mandatory evidence exercises those boundaries using isolated local
+subclasses without provider, vault, account, order or funds access.
+Simultaneous owner-file corruption plus process-control injection remains an
+uncomposed secondary-fault case.
+
+No UI control changed; engagement remains OFF by default and the independent
+stop, limits, account checks, fail-closed exits and help conventions remain
+intact. This advances offline M8.2 evidence but closes no broker, realistic
+72-hour trial, Windows, cloud or release gate. Weighted implementation remains
+38% (30–45%, low confidence) with 0/9 accepted stages.
+
 ## v0.340.436 nested recovery process-control groups
 
 The resolved-unknown paper POST recovery now preserves the original native

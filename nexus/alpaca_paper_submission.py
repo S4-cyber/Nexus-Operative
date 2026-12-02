@@ -26,6 +26,7 @@ from nexus import alpaca_paper_inspection as inspection
 from nexus import emergency_intent
 from nexus.broker_request_journal import BrokerRequestJournal
 from nexus.paper_provider_post_budget import PaperProviderPostBudget
+from nexus.process_control import raise_if_nonrecoverable_acknowledgement
 from nexus.sqlite_journal_guard import (capture_file_identities, check_path_set,
     require_file_identities)
 
@@ -37,6 +38,7 @@ ORDER_URL = contract.PAPER_ORDERS_URL
 REQUEST_TIMEOUT = 4
 TOTAL_SECONDS = 16
 MAX_REQUESTS = 12
+_FIXTURE_LOCK = threading.Lock()
 MAX_BODY = inspection.MAX_BODY
 POST_BUDGET_SCOPE = 'ALPACA_PAPER_ORDERS'
 _TRUSTED_MONOTONIC = time.monotonic
@@ -925,7 +927,8 @@ def submit_once(journal, client_order_id, api_key, api_secret, *,
                 client_order_id=client_order_id,
                 admission=session.evaluated_at, ownership=owner,
                 expected_head=expected_post_budget_head)
-        except BaseException:
+        except BaseException as error:
+            raise_if_nonrecoverable_acknowledgement(error)
             # BEGIN may have committed while its local acknowledgement was
             # lost.  Never trust the raised detail or repeat the append; the
             # exact pending reservation and original lease are proved below.
@@ -951,7 +954,8 @@ def submit_once(journal, client_order_id, api_key, api_secret, *,
                     expected_head=expected_head,
                     expected_payload_sha256=expected_payload_sha256,
                     admission=session.evaluated_at)
-            except Exception:
+            except BaseException as error:
+                raise_if_nonrecoverable_acknowledgement(error)
                 # A request-marker commit acknowledgement can be lost.  Trust
                 # neither the return nor raised detail; prove the exact marker
                 # through the pinned read-only journal below.
@@ -1172,6 +1176,12 @@ def submit_once(journal, client_order_id, api_key, api_secret, *,
 
 
 def fixture_report():
+    """Serialize disposable class seams used only by the local fixture."""
+    with _FIXTURE_LOCK:
+        return _fixture_report()
+
+
+def _fixture_report():
     """Disposable injected single-attempt proof; no credentials or provider IO."""
     import io
     import tempfile
@@ -1855,6 +1865,71 @@ def fixture_report():
                             for request in owner_opener.requests))
         finally:
             owner_type.validate=original_owner_validate
+
+        budget_durability_journal,budget_durability_selected=prepared(
+            root/'budget-durability')
+        budget_durability=PaperProviderPostBudget(
+            root/'budget-durability-post-budget.sqlite3')
+        budget_durability_opener=Opener(budget_durability_journal)
+        provider_budget_commit_durability_stops_before_post=False
+        original_budget_begin=PaperProviderPostBudget.begin
+        def durability_budget_begin(self,*args,**kwargs):
+            original_budget_begin(self,*args,**kwargs)
+            raise ValueError(
+                'PAPER_PROVIDER_POST_BUDGET_COMMIT_DURABILITY_UNCERTAIN')
+        PaperProviderPostBudget.begin=durability_budget_begin
+        try:
+            submit_once(budget_durability_journal,'nx_submit_fixture',key,
+                secret,**options(budget_durability_selected,
+                    budget_durability_opener,budget_durability))
+        except ValueError as error:
+            budget_durability_state=budget_durability.inspect()
+            retained_request=budget_durability_journal.recovery()['requests'][0]
+            provider_budget_commit_durability_stops_before_post=(
+                str(error)==
+                    'PAPER_PROVIDER_POST_BUDGET_COMMIT_DURABILITY_UNCERTAIN'
+                and budget_durability_state['pending_token'] is not None
+                and budget_durability_state['review_required'] is False
+                and budget_durability.history()==()
+                and retained_request['submission_attempt_marked'] is False
+                and not any(request.get_method()=='POST'
+                    for request in budget_durability_opener.requests))
+        finally:
+            PaperProviderPostBudget.begin=original_budget_begin
+
+        marker_durability_journal,marker_durability_selected=prepared(
+            root/'marker-durability')
+        marker_durability=PaperProviderPostBudget(
+            root/'marker-durability-post-budget.sqlite3')
+        marker_durability_opener=Opener(marker_durability_journal)
+        request_marker_commit_durability_stops_before_post=False
+        original_marker_begin=BrokerRequestJournal.begin_submission_checked
+        def durability_marker_begin(self,*args,**kwargs):
+            original_marker_begin(self,*args,**kwargs)
+            raise ValueError('BROKER_JOURNAL_COMMIT_DURABILITY_UNCERTAIN')
+        BrokerRequestJournal.begin_submission_checked=durability_marker_begin
+        try:
+            submit_once(marker_durability_journal,'nx_submit_fixture',key,
+                secret,**options(marker_durability_selected,
+                    marker_durability_opener,marker_durability))
+        except ValueError as error:
+            marker_durability_state=marker_durability.inspect()
+            retained_request=marker_durability_journal.recovery()['requests'][0]
+            request_marker_commit_durability_stops_before_post=(
+                str(error)=='BROKER_JOURNAL_COMMIT_DURABILITY_UNCERTAIN'
+                and marker_durability_state['pending_token'] is None
+                and marker_durability_state['review_required'] is False
+                and len(marker_durability.history())==1
+                and marker_durability.history()[0]['outcome']=='NOT_SENT'
+                and marker_durability.history()[0]['actual_posts']==0
+                and retained_request['submission_attempt_marked'] is True
+                and retained_request[
+                    'lookup_by_original_client_id_required'] is True
+                and not any(request.get_method()=='POST'
+                    for request in marker_durability_opener.requests))
+        finally:
+            BrokerRequestJournal.begin_submission_checked=original_marker_begin
+
         checks=dict(marker_committed_before_post=opener.marker_before_post,
             exactly_one_post=sum(request.get_method()=='POST' for request in opener.requests)==1,
             account_and_position_capacity_resampled=
@@ -1905,6 +1980,10 @@ def fixture_report():
             request_marker_admission_window_bound=
                 result['reservation_and_marker_admission_windows_bound'] is True and
                 request_marker_admission_window_bound,
+            provider_budget_commit_durability_stops_before_post=
+                provider_budget_commit_durability_stops_before_post,
+            request_marker_commit_durability_stops_before_post=
+                request_marker_commit_durability_stops_before_post,
             response_observation_cold_replayed=
                 result['response_observation_cold_replayed'] is True and
                 result['journal']['exact_response_observation_replayed'] is True,

@@ -6,7 +6,6 @@ observation in the request journal.  The original request remains permanently
 marked attempted and can never be submitted again through this path.
 """
 import argparse
-import builtins
 import hashlib
 import json
 import sqlite3
@@ -16,6 +15,10 @@ from nexus.broker_request_journal import BrokerRequestJournal
 from nexus.paper_activity_acceptance_probe import _private_path
 from nexus.paper_provider_post_budget import (
     MAX_DATABASE_BYTES, RECOVERABLE_UNKNOWN_OUTCOMES, PaperProviderPostBudget)
+from nexus.process_control import (
+    BASE_EXCEPTION_GROUP as _BASE_EXCEPTION_GROUP,
+    contains_process_control as _contains_process_control,
+    raise_if_nonrecoverable_acknowledgement)
 from nexus.sqlite_journal_guard import (
     capture_file_fingerprints, capture_file_identities, check_path_set,
     guard_file_set_finalization, require_file_fingerprints,
@@ -25,22 +28,6 @@ from nexus.sqlite_journal_guard import (
 class _Parser(argparse.ArgumentParser):
     def error(self, message):
         self.exit(2, 'PAPER_PROVIDER_POST_RECOVERY_USAGE_ERROR\n')
-
-
-_BASE_EXCEPTION_GROUP = getattr(builtins, 'BaseExceptionGroup', None)
-
-
-def _contains_process_control(error: BaseException) -> bool:
-    """Recognize process-control leaves without requiring Python 3.11."""
-    pending = [error]
-    while pending:
-        current = pending.pop()
-        if isinstance(current, (KeyboardInterrupt, SystemExit)):
-            return True
-        if (_BASE_EXCEPTION_GROUP is not None and
-                isinstance(current, _BASE_EXCEPTION_GROUP)):
-            pending.extend(current.exceptions)
-    return False
 
 
 def _proof(snapshot, client_order_id, expected_request_head):
@@ -133,8 +120,7 @@ def _recover(post_budget_path, request_journal_path, *, expected_account_id,
             except (KeyboardInterrupt, SystemExit):
                 raise
             except BaseException as error:
-                if _contains_process_control(error):
-                    raise
+                raise_if_nonrecoverable_acknowledgement(error)
                 # The recovery commit acknowledgement may be lost.  Trust
                 # neither the return value nor raised detail; the exact
                 # durable recovery is proved below while request-writer and

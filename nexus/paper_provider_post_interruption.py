@@ -5,6 +5,7 @@ pending reservation to permanent unknown-outcome review only after the local
 owner marker identity changed and both consequences are explicitly confirmed.
 """
 import argparse
+import builtins
 import json
 import os
 from pathlib import Path
@@ -15,6 +16,8 @@ import time
 from nexus.paper_activity_acceptance_probe import _private_path
 from nexus.paper_provider_post_budget import (
     MAX_DATABASE_BYTES, PaperProviderPostBudget)
+from nexus.process_control import (
+    contains_process_control, raise_if_nonrecoverable_acknowledgement)
 from nexus.sqlite_journal_guard import (
     capture_file_fingerprints, capture_file_identities,
     guard_file_set_finalization, require_file_fingerprints,
@@ -24,11 +27,19 @@ CHECKS = ('ordinary_interrupt_refused_replaced_owner',
     'replaced_owner_interrupted_exactly_once',
     'lost_acknowledgement_cold_replayed',
     'unknown_outcome_and_cooldown_preserved',
-    'terminal_original_id_recovery_bound')
+    'terminal_original_id_recovery_bound',
+    'write_process_control_preserved',
+    'receipt_process_control_preserved',
+    'process_control_group_boundary_safe',
+    'commit_durability_denial_preserved')
 FLAGS = ('actual_provider_access', 'actual_vault_access', 'owner_repaired',
     'attempt_rearmed', 'automatic_retry', 'ready_for_routing',
     'live_orders_enabled', 'money_movement_enabled', 'release_approved')
-PUBLIC_FIXTURE_KEYS = frozenset(('source','passed',*CHECKS,*FLAGS))
+GROUP_FIELDS = ('process_control_groups_supported',
+    'write_process_control_group_preserved',
+    'receipt_process_control_group_preserved')
+PUBLIC_FIXTURE_KEYS = frozenset(
+    ('source','passed',*CHECKS,*GROUP_FIELDS,*FLAGS))
 
 
 class _Parser(argparse.ArgumentParser):
@@ -40,12 +51,23 @@ def interrupt(post_budget_path, *, expected_head, expected_token,
         confirm_owner_replaced=False, confirm_uncertainty_preserved=False,
         admission=time.time):
     """Append at most one exact interruption and cold-replay its receipt."""
+    return _interrupt(post_budget_path, expected_head=expected_head,
+        expected_token=expected_token,
+        confirm_owner_replaced=confirm_owner_replaced,
+        confirm_uncertainty_preserved=confirm_uncertainty_preserved,
+        admission=admission, budget_factory=PaperProviderPostBudget)
+
+
+def _interrupt(post_budget_path, *, expected_head, expected_token,
+        confirm_owner_replaced, confirm_uncertainty_preserved, admission,
+        budget_factory):
+    """Internal interruption composition with a fixture-only budget factory."""
     if (confirm_owner_replaced is not True or
             confirm_uncertainty_preserved is not True):
         raise ValueError(
             'PAPER_PROVIDER_POST_INTERRUPTION_CONFIRMATIONS_REQUIRED')
     post_path, post_resolved = _private_path(post_budget_path)
-    budget = PaperProviderPostBudget(post_path)
+    budget = budget_factory(post_path)
     identity = capture_file_identities((post_resolved,),
         'PAPER_PROVIDER_POST_INTERRUPTION_')
     fingerprint = capture_file_fingerprints((post_resolved,),
@@ -107,7 +129,10 @@ def interrupt(post_budget_path, *, expected_head, expected_token,
                     confirm_uncertainty_preserved=
                         confirm_uncertainty_preserved,
                     admission=admission, ownership=owner)
+            except (KeyboardInterrupt, SystemExit):
+                raise
             except BaseException as error:
+                raise_if_nonrecoverable_acknowledgement(error)
                 # Acknowledgement may be lost after the exact append.  Never
                 # retry the append; only the cold receipt may prove success.
                 write_error = error
@@ -189,7 +214,11 @@ def interrupt(post_budget_path, *, expected_head, expected_token,
                     post_budget_file_fingerprint_rechecked=True,
                     post_budget_file_set_rechecked_on_return=True,
                     post_budget_ownership_rechecked_on_exit=True)
+        except (KeyboardInterrupt, SystemExit):
+            raise
         except BaseException as error:
+            if contains_process_control(error):
+                raise
             receipt_error = error
         if (type(receipt_error) is ValueError and
                 str(receipt_error).startswith((
@@ -304,6 +333,129 @@ def fixture_report():
             min_trade_increment='.5',price_increment='.5')
         plan=preview(identity,'BTC-USD','BUY','2','100',asset,
             metadata_at=1000,evaluated_at=1001)
+
+        def replaced_budget(name):
+            scenario = PaperProviderPostBudget(root/(name + '.sqlite3'))
+            scenario_owner = scenario.ownership().__enter__()
+            scenario_token = scenario.begin(account_id=account,
+                request_before_head_sha256='a'*64,
+                payload_sha256='b'*64, client_order_id=name,
+                admission=lambda:1000, ownership=scenario_owner,
+                expected_head='0'*64)
+            scenario_owner.__exit__()
+            scenario_owner_path = scenario.path.with_name(
+                scenario.path.name + '.owner.lock')
+            scenario_replacement = root/(name + '.owner.replacement')
+            scenario_replacement.write_bytes(scenario_owner_path.read_bytes())
+            os.replace(scenario_replacement, scenario_owner_path)
+            return (scenario, scenario_token,
+                scenario.inspect()['head_sha256'])
+
+        def process_control_fixture(name, signal_type, *, stage, grouped=False):
+            scenario, scenario_token, scenario_head = replaced_budget(name)
+            raised = signal_type()
+            if grouped:
+                raised = builtins.BaseExceptionGroup('process control', [
+                    RuntimeError('ordinary member'),
+                    builtins.BaseExceptionGroup('nested', [raised])])
+            expected_type = type(raised)
+
+            class ProcessControlBudget(PaperProviderPostBudget):
+                def interrupt_replaced_owner(self, *args, **kwargs):
+                    if stage == 'write_before':
+                        raise raised
+                    value = super().interrupt_replaced_owner(*args, **kwargs)
+                    if stage == 'write_after':
+                        raise raised
+                    return value
+
+                def replaced_owner_interruption_receipt(self):
+                    calls = getattr(self, '_fixture_receipt_calls', 0) + 1
+                    self._fixture_receipt_calls = calls
+                    if ((stage == 'receipt_first' and calls == 1) or
+                            (stage == 'receipt_second' and calls == 2)):
+                        raise raised
+                    return super().replaced_owner_interruption_receipt()
+
+            observed = False
+            try:
+                _interrupt(scenario.path, expected_head=scenario_head,
+                    expected_token=scenario_token,
+                    confirm_owner_replaced=True,
+                    confirm_uncertainty_preserved=True,
+                    admission=lambda:1002,
+                    budget_factory=ProcessControlBudget)
+            except expected_type as error:
+                observed = error is raised
+            state = scenario.inspect()
+            committed = stage != 'write_before'
+            return (observed and
+                state['review_required'] is committed and
+                (state['pending_token'] is None) is committed and
+                len(scenario.history()) == (1 if committed else 0))
+
+        write_process_control = all(process_control_fixture(
+            'nx_interrupt_write_' + signal_type.__name__.lower() + '_' +
+                stage, signal_type, stage=stage)
+            for signal_type in (KeyboardInterrupt, SystemExit)
+            for stage in ('write_before', 'write_after'))
+        receipt_process_control = all(process_control_fixture(
+            'nx_interrupt_receipt_' + signal_type.__name__.lower() + '_' +
+                stage, signal_type, stage=stage)
+            for signal_type in (KeyboardInterrupt, SystemExit)
+            for stage in ('receipt_first', 'receipt_second'))
+        group_supported = hasattr(builtins, 'BaseExceptionGroup')
+        write_process_control_group = (group_supported and all(
+            process_control_fixture('nx_interrupt_group_write_' + stage,
+                KeyboardInterrupt, stage=stage, grouped=True)
+            for stage in ('write_before', 'write_after')))
+        receipt_process_control_group = (group_supported and all(
+            process_control_fixture('nx_interrupt_group_receipt_' + stage,
+                SystemExit, stage=stage, grouped=True)
+            for stage in ('receipt_first', 'receipt_second')))
+
+        ordinary_group_cold_replayed = not group_supported
+        if group_supported:
+            ordinary, ordinary_token, ordinary_head = replaced_budget(
+                'nx_interrupt_ordinary_group')
+
+            class OrdinaryGroupBudget(PaperProviderPostBudget):
+                def interrupt_replaced_owner(self, *args, **kwargs):
+                    super().interrupt_replaced_owner(*args, **kwargs)
+                    raise builtins.ExceptionGroup('ordinary lost ack', [
+                        RuntimeError('first'), ValueError('second')])
+
+            ordinary_result = _interrupt(ordinary.path,
+                expected_head=ordinary_head, expected_token=ordinary_token,
+                confirm_owner_replaced=True,
+                confirm_uncertainty_preserved=True, admission=lambda:1002,
+                budget_factory=OrdinaryGroupBudget)
+            ordinary_group_cold_replayed = (
+                ordinary_result['interruption_acknowledgement_cold_replayed']
+                    is True and len(ordinary.history()) == 1)
+
+        durability, durability_token, durability_head = replaced_budget(
+            'nx_interrupt_durability_denial')
+
+        class DurabilityDenialBudget(PaperProviderPostBudget):
+            def interrupt_replaced_owner(self, *args, **kwargs):
+                super().interrupt_replaced_owner(*args, **kwargs)
+                raise ValueError(
+                    'PAPER_PROVIDER_POST_BUDGET_COMMIT_DURABILITY_UNCERTAIN')
+
+        durability_denial_preserved = False
+        try:
+            _interrupt(durability.path, expected_head=durability_head,
+                expected_token=durability_token, confirm_owner_replaced=True,
+                confirm_uncertainty_preserved=True, admission=lambda:1002,
+                budget_factory=DurabilityDenialBudget)
+        except ValueError as error:
+            durability_denial_preserved = (
+                str(error) ==
+                    'PAPER_PROVIDER_POST_BUDGET_COMMIT_DURABILITY_UNCERTAIN' and
+                durability.inspect()['review_required'] is True and
+                len(durability.history()) == 1)
+
         journal=BrokerRequestJournal(root/'requests.sqlite3',account)
         journal.prepare(plan);selected=journal.lookup_request(identity)
         budget = PaperProviderPostBudget(root/'post-budget.sqlite3')
@@ -329,22 +481,20 @@ def fixture_report():
                 confirm_interrupted=True, admission=lambda:1002)
         except ValueError as error:
             ordinary_refused = str(error).endswith('OWNER_SCOPE_CHANGED')
-        original = PaperProviderPostBudget.interrupt_replaced_owner
         lost = 0
-        def commit_then_lose_ack(self, *args, **kwargs):
-            nonlocal lost
-            lost += 1; original(self, *args, **kwargs)
-            raise RuntimeError('fixture private lost acknowledgement')
-        PaperProviderPostBudget.interrupt_replaced_owner = \
-            commit_then_lose_ack
-        try:
-            result = interrupt(budget.path,
-                expected_head=before['head_sha256'], expected_token=token,
-                confirm_owner_replaced=True,
-                confirm_uncertainty_preserved=True,
-                admission=lambda:1002)
-        finally:
-            PaperProviderPostBudget.interrupt_replaced_owner = original
+
+        class LostAcknowledgementBudget(PaperProviderPostBudget):
+            def interrupt_replaced_owner(self, *args, **kwargs):
+                nonlocal lost
+                lost += 1
+                super().interrupt_replaced_owner(*args, **kwargs)
+                raise RuntimeError('fixture private lost acknowledgement')
+
+        result = _interrupt(budget.path,
+            expected_head=before['head_sha256'], expected_token=token,
+            confirm_owner_replaced=True,
+            confirm_uncertainty_preserved=True, admission=lambda:1002,
+            budget_factory=LostAcknowledgementBudget)
         after = budget.inspect(); history = budget.history()
         raw=dict(**plan['payload'],id=account,asset_class='crypto',
             status='filled',filled_qty='2',filled_avg_price='99',
@@ -380,10 +530,23 @@ def fixture_report():
                 recovered_state['attempts']==1 and
                 recovered_state['next_allowed_at']==87402 and
                 budget.history()==history and len(recovery_history)==1 and
-                recovery_history[0]['blocked_outcome']=='INTERRUPTED_UNKNOWN')
+                recovery_history[0]['blocked_outcome']=='INTERRUPTED_UNKNOWN',
+            write_process_control_preserved=write_process_control,
+            receipt_process_control_preserved=receipt_process_control,
+            process_control_group_boundary_safe=(not group_supported or
+                write_process_control_group and
+                receipt_process_control_group and
+                ordinary_group_cold_replayed),
+            commit_durability_denial_preserved=
+                durability_denial_preserved)
         return dict(
             source='TEMPORARY_REPLACED_OWNER_INTERRUPTION_FIXTURE',
             passed=all(checks.values()), **checks,
+            process_control_groups_supported=group_supported,
+            write_process_control_group_preserved=
+                write_process_control_group,
+            receipt_process_control_group_preserved=
+                receipt_process_control_group,
             actual_provider_access=False, actual_vault_access=False,
             owner_repaired=False, attempt_rearmed=False,
             automatic_retry=False, ready_for_routing=False,
@@ -415,10 +578,13 @@ def main():
                 confirm_uncertainty_preserved=
                     args.confirm_uncertainty_preserved)
             output.write(result)
-    except (OSError, RuntimeError, ValueError, TypeError, KeyError, sqlite3.Error,
-            OverflowError, MemoryError, RecursionError, KeyboardInterrupt):
-        print('PAPER_PROVIDER_POST_INTERRUPTION_FAILED')
-        return 2
+    except BaseException as error:
+        ordinary = (OSError, RuntimeError, ValueError, TypeError, KeyError,
+            sqlite3.Error, OverflowError, MemoryError, RecursionError)
+        if isinstance(error, ordinary) or contains_process_control(error):
+            print('PAPER_PROVIDER_POST_INTERRUPTION_FAILED')
+            return 2
+        raise
     print('PAPER_PROVIDER_POST_INTERRUPTION_RECORDED')
     return 0
 

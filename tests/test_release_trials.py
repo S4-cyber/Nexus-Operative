@@ -725,6 +725,8 @@ def test_pacing_profile_requires_single_attempt_submission_transport_fences():
                   'request_marker_cold_replayed',
                   'reservation_admission_window_bound',
                   'request_marker_admission_window_bound',
+                  'provider_budget_commit_durability_stops_before_post',
+                  'request_marker_commit_durability_stops_before_post',
                   'response_observation_cold_replayed',
                   'response_budget_completion_cold_replayed',
                   'post_response_persistence_stop_independent',
@@ -762,7 +764,11 @@ def test_pacing_profile_requires_replaced_owner_interruption_fences():
         'replaced_owner_interrupted_exactly_once',
         'lost_acknowledgement_cold_replayed',
         'unknown_outcome_and_cooldown_preserved',
-        'terminal_original_id_recovery_bound')
+        'terminal_original_id_recovery_bound',
+        'write_process_control_preserved',
+        'receipt_process_control_preserved',
+        'process_control_group_boundary_safe',
+        'commit_durability_denial_preserved')
     for field in required:
         changed=copy.deepcopy(result)
         changed['replaced_owner_post_interruption'][field]=False
@@ -809,15 +815,22 @@ def test_pacing_profile_requires_resolved_unknown_post_recovery_fences():
 def test_pacing_profile_binds_native_grouped_process_control_support():
     result=trials._pacing_trial();trials._validate('pacing',result)
     recovery=result['resolved_unknown_post_recovery']
+    interruption=result['replaced_owner_post_interruption']
     supported=hasattr(builtins,'BaseExceptionGroup')
     assert recovery['process_control_groups_supported'] is supported
     assert recovery['process_control_group_boundary_safe'] is True
+    assert interruption['process_control_groups_supported'] is supported
+    assert interruption['process_control_group_boundary_safe'] is True
     if supported:
         assert recovery['write_process_control_group_preserved'] is True
         assert recovery['receipt_process_control_group_preserved'] is True
+        assert interruption['write_process_control_group_preserved'] is True
+        assert interruption['receipt_process_control_group_preserved'] is True
     else:
         assert recovery['write_process_control_group_preserved'] is False
         assert recovery['receipt_process_control_group_preserved'] is False
+        assert interruption['write_process_control_group_preserved'] is False
+        assert interruption['receipt_process_control_group_preserved'] is False
     for field in ('process_control_group_boundary_safe',
                   'write_process_control_group_preserved',
                   'receipt_process_control_group_preserved'):
@@ -826,6 +839,15 @@ def test_pacing_profile_binds_native_grouped_process_control_support():
         changed=copy.deepcopy(result)
         changed['resolved_unknown_post_recovery'][field]=False
         with pytest.raises(ValueError,match='POST_RECOVERY_FENCES'):
+            trials._validate('pacing',changed)
+    for field in ('process_control_group_boundary_safe',
+                  'write_process_control_group_preserved',
+                  'receipt_process_control_group_preserved'):
+        if not supported and field!='process_control_group_boundary_safe':
+            continue
+        changed=copy.deepcopy(result)
+        changed['replaced_owner_post_interruption'][field]=False
+        with pytest.raises(ValueError,match='POST_INTERRUPTION_FENCES'):
             trials._validate('pacing',changed)
 
 

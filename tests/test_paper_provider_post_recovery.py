@@ -152,6 +152,22 @@ def test_lost_recovery_acknowledgement_cold_replays_exact_commit(
     assert len(budget.recovery_history())==1
 
 
+def test_explicit_commit_durability_failure_is_not_a_lost_acknowledgement(
+        tmp_path,monkeypatch):
+    journal,budget=ambiguous(tmp_path);request_head=resolve(journal)
+    original=PaperProviderPostBudget.recover_resolved_unknown
+    def commit_then_durability_failure(self,*args,**kwargs):
+        original(self,*args,**kwargs)
+        raise ValueError(
+            'PAPER_PROVIDER_POST_BUDGET_COMMIT_DURABILITY_UNCERTAIN')
+    monkeypatch.setattr(PaperProviderPostBudget,'recover_resolved_unknown',
+        commit_then_durability_failure)
+    with pytest.raises(ValueError,match=(
+            '^PAPER_PROVIDER_POST_BUDGET_COMMIT_DURABILITY_UNCERTAIN$')):
+        recover(journal,budget,request_head)
+    assert budget.inspect()['recoveries']==1
+
+
 @pytest.mark.parametrize('signal_type',(KeyboardInterrupt,SystemExit))
 def test_process_control_before_recovery_commit_remains_observable(
         tmp_path, monkeypatch, signal_type):

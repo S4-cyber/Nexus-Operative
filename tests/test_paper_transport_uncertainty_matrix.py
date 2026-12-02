@@ -57,6 +57,7 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
     (2,'original_request_not_rearmed'),
     (3,'replaced_owner_interrupted_exactly_once'),
     (3,'lost_acknowledgement_cold_replayed'),
+    (3,'terminal_original_id_recovery_bound'),
     (4,'first_failure_retained_without_retry'),
     (4,'emergency_stop_retires_pending_without_external_access'),
     (4,'checkpoint_reconciliation_replay_is_byte_stable')))

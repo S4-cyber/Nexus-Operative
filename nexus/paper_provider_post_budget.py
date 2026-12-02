@@ -36,6 +36,8 @@ MIN_COOLDOWN = 60
 UNKNOWN_COOLDOWN = 86400
 ZERO = '0' * 64
 OUTCOMES = frozenset(('RESPONSE_OBSERVED', 'NOT_SENT', 'OUTCOME_UNKNOWN'))
+RECOVERABLE_UNKNOWN_OUTCOMES = frozenset(
+    ('OUTCOME_UNKNOWN', 'INTERRUPTED_UNKNOWN'))
 
 
 def _fail(code):
@@ -613,7 +615,7 @@ class PaperProviderPostBudget:
                             'blocked_attempt_head_sha256','request_resolution_head_sha256',
                             'owner_sha256'):
                     _digest(body[key], key.upper() + '_INVALID')
-                if (last['outcome'] != 'OUTCOME_UNKNOWN' or
+                if (last['outcome'] not in RECOVERABLE_UNKNOWN_OUTCOMES or
                         body['account_sha256'] != last['account_sha256'] or
                         body['payload_sha256'] != last['payload_sha256'] or
                         body['client_order_sha256'] != last['client_order_sha256'] or
@@ -632,6 +634,7 @@ class PaperProviderPostBudget:
                     payload_sha256=body['payload_sha256'],
                     client_order_sha256=body['client_order_sha256'],
                     blocked_attempt_head_sha256=last['after_head_sha256'],
+                    blocked_outcome=last['outcome'],
                     request_resolution_head_sha256=body['request_resolution_head_sha256'],
                     recovery_head_sha256=digest)
                 state['recovery_history'].append(recovery)
@@ -962,7 +965,8 @@ class PaperProviderPostBudget:
             client_order_sha256=hashlib.sha256(expected_client_order_id.encode()).hexdigest(),
             request_resolution_head_sha256=request_head,
             recovery_state='OBSERVED_TERMINAL_RECONCILIATION_REQUIRED',
-            lookup_by_original_client_id_required=False)
+            lookup_by_original_client_id_required=False,
+            submission_attempt_marked=True)
         self._owned(ownership)
         with self._write_connection() as db:
             with _transaction(db):
@@ -973,7 +977,7 @@ class PaperProviderPostBudget:
                     _fail('RECOVERY_NOT_REQUIRED')
                 if now < state['last_evaluated_at']: _fail('CLOCK_REGRESSION')
                 last = state['completed'][-1]
-                if (last['outcome'] != 'OUTCOME_UNKNOWN' or
+                if (last['outcome'] not in RECOVERABLE_UNKNOWN_OUTCOMES or
                         proof['account_sha256'] != last['account_sha256'] or
                         proof['payload_sha256'] != last['payload_sha256'] or
                         proof['client_order_sha256'] != last['client_order_sha256'] or

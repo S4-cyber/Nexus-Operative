@@ -760,7 +760,8 @@ def test_pacing_profile_requires_replaced_owner_interruption_fences():
     required=('ordinary_interrupt_refused_replaced_owner',
         'replaced_owner_interrupted_exactly_once',
         'lost_acknowledgement_cold_replayed',
-        'unknown_outcome_and_cooldown_preserved')
+        'unknown_outcome_and_cooldown_preserved',
+        'terminal_original_id_recovery_bound')
     for field in required:
         changed=copy.deepcopy(result)
         changed['replaced_owner_post_interruption'][field]=False
@@ -939,6 +940,7 @@ def test_pacing_profile_requires_provider_post_activity_review_fences():
     from nexus.paper_provider_post_activity_review import FLAGS
     result=trials._pacing_trial();trials._validate('pacing',result)
     for field in ('recovered_unknown_bound_to_accepted_activity',
+                  'recovered_interruption_bound_to_accepted_activity',
                   'not_sent_bound_without_activity',
                   'unresolved_unknown_requires_review','journals_unchanged',
                   'journal_file_fingerprints_rechecked',

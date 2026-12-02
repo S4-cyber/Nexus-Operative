@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.432'
+REVISION = '0.340.433'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -298,6 +298,27 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
 DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + (' Persisted counterfactual broker-intent reconciliation now requires the reviewed non-halted order snapshot to survive fresh durable replay before and after the exact request-head check. No order-journal lock spans reconciliation, so an emergency halt remains independent and makes the retained review stale. This is bounded sequential local reconciliation evidence; the plan remains unsendable and no provider, account, funds, routing or release authority is granted.' if stage['id'] in ('D3','D4') else ''))
     if stage['id'] in ('D3','D4') else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; an interrupted paper POST can now clear only its '
+        'shared-local review latch after the retained request journal proves '
+        'a marked submission and terminal observation for the exact original '
+        'client ID; the append-only recovery binds the exact interrupted '
+        'attempt and outcome, preserves cooldown and consumed capacity, and '
+        'independent history/activity reviews keep unrecovered or mismatched '
+        'interruptions blocked' if item.id=='M8' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + (' Exact terminal original-ID evidence can '
+        'now reconcile an INTERRUPTED_UNKNOWN local POST tail without retry, '
+        'request re-arm, attempt-capacity reclaim, cooldown shortening or '
+        'history rewrite. History and accepted-activity composition require '
+        'the same blocked-outcome binding; unrecovered and mismatched tails '
+        'remain review blockers. This is synthetic shared-local evidence, '
+        'not provider identity, account/source, broker-wide coordination, '
+        'funds or routing acceptance.' if stage['id']=='D4' else ''))
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; the provider-POST reconciliation boundary now validates the retained observation\'s shared gross-balance and activity subreviews, binds both account/activity heads to the outer observation, replays the gross-balance scope hash and rejects nested authority promotion or removed replay/arithmetic assurances' if item.id == 'M8' else ''),
@@ -964,7 +985,7 @@ NEXT = (
     'Accept the explicit halted replacement install/recovery/rollback flow on private native Windows volumes and ordinary-user profiles, including power-loss interruption at each replacement boundary; then run multi-epoch long-run capacity and cost tests. Live capacity can now be reclaimed only after an exact source archive, candidate and separate recovery copy are verified, while source history remains preserved externally.',
     'Validate the opt-in BTC paper runner across sustained public feeds, outages and restart; integrate broader research-backed admission.',
     'Validate sustained local candidate refresh and independent walk-forward/cost evidence and reviewed optional local-weight runtime upgrades; never promote learned output automatically.',
-    'Accept the internal single-attempt paper submission boundary, shared-local provider POST budget and exact terminal original-ID recovery against an authorized account; add separately scoped saved write credentials, broker-wide/distributed POST coordination and explicit operator controls only after review, then reconcile real fills, fees, holds and funds before any strategy route or policy promotion.',
+    'Accept the internal single-attempt paper submission boundary, shared-local provider POST budget and exact terminal original-ID recovery, including the now-bounded interrupted-attempt path, against an authorized account; add separately scoped saved write credentials, broker-wide/distributed POST coordination and explicit operator controls only after review, then reconcile real fills, fees, holds and funds before any strategy route or policy promotion.',
     'Validate the explicit Windows paper credential/read controls in a real authorized paper account and review scoped-secret lifecycle; accept the journal-bound original-ID recovery coordinator against authorized paper data, then accept the bounded activity collector against authorized paper data, validate bounded local retention and implement authenticated source coverage and verified fee associations/timing, broker-wide pacing and cash/position/hold reconciliation before provider-paper routing; finish forward, packaging and independent release acceptance.',
     'Validate Found Markets on sustained real public feeds, missing data, outages and shared-IP budgets; add licensed/authorized asset connectors, leakage-free walk-forward cost evidence, calibrated forecasts, portfolio diversification and governed policy integration before any discovery-to-order route.',
     'Expand markets incrementally through verified data, legal eligibility, cost and paper-evidence gates.',
@@ -1592,7 +1613,7 @@ DELIVERY_STAGES = tuple((dict(stage,
     if stage['id']=='D8' else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.432 closes a Windows phase-evidence substitution gap. The phase reviewer binds the exact raw installer phase-log bytes and SHA-256; result review binds the exact phase-review artifact and carries raw-log lineage forward; the workflow ships and manifests that phase review; distribution and ordinary-user owner-profile review recheck its exact bytes, manifest entry and lineage. Semantically equivalent substitution now fails closed. The raw JSONL remains separate diagnostic evidence and is not added to the public distribution. This is CI evidence integrity only, not clean-machine, native-window, ordinary-user, power-loss, signing, broker/account/source, genuine-market, sustained-trial or release acceptance. No Portal button or editable parameter was added. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30-45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
+CURRENT_HARDENING = "v0.340.433 closes the local reconciliation dead end for an interrupted paper POST only after exact terminal evidence for the original client order ID. The append-only recovery record now binds the blocked outcome as INTERRUPTED_UNKNOWN, a marked submission, exact account/payload/client/attempt/request heads and the retained terminal snapshot; it never retries, rearms, reclaims attempt capacity or shortens cooldown. Independent history and accepted-activity reviews require the same exact outcome binding, while unrecovered or mismatched interruptions remain blocked. Windows tests recognize the platform's stronger denial of replacing an open private output and do not assert unsupported POSIX mode bits; production identity checks are unchanged. This is synthetic local evidence only, not broker/account/source, genuine-market, sustained-trial, native-Windows, cloud or release acceptance. No Portal button or editable parameter was added. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30-45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 
 def markdown():

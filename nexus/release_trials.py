@@ -2256,6 +2256,7 @@ def _validate(profile, result):
         _require(post_activity['source']=='SYNTHETIC_LOCAL_PROVIDER_POST_ACTIVITY_FIXTURE' and
             post_activity['passed'] is True and all(post_activity[k] is True for k in
             ('recovered_unknown_bound_to_accepted_activity',
+             'recovered_interruption_bound_to_accepted_activity',
              'not_sent_bound_without_activity','unresolved_unknown_requires_review',
              'journals_unchanged','journal_file_fingerprints_rechecked',
              'semantic_reader_failures_rechecked','output_never_authoritative')),

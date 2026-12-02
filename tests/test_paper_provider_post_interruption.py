@@ -206,7 +206,8 @@ def test_private_output_retries_short_writes_and_is_mode_0600(
         lambda descriptor,payload:original(descriptor,payload[:1]))
     subject._write_private_output({'status':'REVIEW_REQUIRED'},output)
     assert json.loads(output.read_text())=={'status':'REVIEW_REQUIRED'}
-    assert output.stat().st_mode & 0o777==0o600
+    if os.name!='nt':
+        assert output.stat().st_mode & 0o777==0o600
 
 
 def test_cli_success_writes_receipt_and_fixed_ack(tmp_path,monkeypatch,capsys):
@@ -254,7 +255,11 @@ def test_private_output_path_replacement_is_rejected(tmp_path,monkeypatch):
         nonlocal changed
         count=original(descriptor,payload)
         if not changed:
-            changed=True;os.replace(replacement,output)
+            changed=True
+            try:
+                os.replace(replacement,output)
+            except PermissionError:
+                pytest.skip('platform denies replacing an open private output')
         return count
     monkeypatch.setattr(os,'write',write_then_replace)
     with pytest.raises(OSError,
@@ -266,6 +271,7 @@ def test_private_output_path_replacement_is_rejected(tmp_path,monkeypatch):
 def test_fixture_report_is_content_free_and_conservative():
     report=subject.fixture_report()
     assert report['passed'] is True
+    assert report['terminal_original_id_recovery_bound'] is True
     assert report['actual_provider_access'] is False
     assert report['actual_vault_access'] is False
     assert report['ordinary_interrupt_refused_replaced_owner'] is True

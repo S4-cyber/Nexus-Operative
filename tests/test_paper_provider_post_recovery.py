@@ -16,7 +16,7 @@ from test_alpaca_paper_contract import plan, response
 from test_broker_request_journal import ACCOUNT, OTHER
 
 
-def ambiguous(tmp_path):
+def ambiguous(tmp_path, outcome='OUTCOME_UNKNOWN'):
     journal = BrokerRequestJournal(tmp_path/'requests.sqlite3', ACCOUNT)
     prepared = plan(); journal.prepare(prepared)
     selected = journal.lookup_request('nx_fixture')
@@ -27,10 +27,17 @@ def ambiguous(tmp_path):
             payload_sha256=prepared['payload_sha256'],
             client_order_id='nx_fixture', admission=lambda:1000,
             ownership=owner, expected_head=ZERO)
-        journal.mark_submission_uncertain('nx_fixture')
-        budget.finish(token, outcome='OUTCOME_UNKNOWN',
-            request_after_head_sha256=journal.recovery()['head_sha256'],
-            actual_posts=1, admission=lambda:1001, ownership=owner)
+        journal.begin_submission_checked('nx_fixture',
+            expected_head=selected['head_sha256'],
+            expected_payload_sha256=prepared['payload_sha256'],
+            admission=lambda:1000)
+        if outcome=='OUTCOME_UNKNOWN':
+            budget.finish(token, outcome='OUTCOME_UNKNOWN',
+                request_after_head_sha256=journal.recovery()['head_sha256'],
+                actual_posts=1, admission=lambda:1001, ownership=owner)
+    if outcome=='INTERRUPTED_UNKNOWN':
+        budget.interrupt(token, expected_head=budget.inspect()['head_sha256'],
+            confirm_interrupted=True, admission=lambda:1001)
     return journal, budget
 
 
@@ -81,6 +88,46 @@ def test_terminal_original_id_resolution_clears_only_shared_budget_review(tmp_pa
         'automatic_continuation','broker_wide_quota_verified','distributed_ownership_verified',
         'broker_account_reconciled','ready_for_routing','live_orders_enabled',
         'money_movement_enabled','release_approved'))
+
+
+def test_interrupted_terminal_resolution_clears_only_exact_review_latch(tmp_path):
+    journal,budget=ambiguous(tmp_path,'INTERRUPTED_UNKNOWN')
+    saved_history=budget.history();request_head=resolve(journal)
+    result=recover(journal,budget,request_head)
+    state=budget.inspect();recovery=budget.recovery_history()
+    assert result['blocked_outcome']=='INTERRUPTED_UNKNOWN'
+    assert result['review_block_cleared'] is True
+    assert result['attempt_capacity_reclaimed'] is False
+    assert result['original_request_rearmed'] is False
+    assert state['review_required'] is False and state['attempts']==1
+    assert state['next_allowed_at']==87401 and budget.history()==saved_history
+    assert recovery[0]['blocked_outcome']=='INTERRUPTED_UNKNOWN'
+    assert recovery[0]['blocked_attempt_head_sha256']==saved_history[0]['after_head_sha256']
+    assert journal.recovery()['requests'][0]['submission_attempt_marked'] is True
+
+
+def test_interrupted_nonterminal_evidence_cannot_change_budget(tmp_path):
+    journal,budget=ambiguous(tmp_path,'INTERRUPTED_UNKNOWN')
+    before=budget.path.read_bytes();request_head=journal.recovery()['head_sha256']
+    with pytest.raises(ValueError,
+            match='PAPER_PROVIDER_POST_RECOVERY_TERMINAL_PROOF_REQUIRED'):
+        recover(journal,budget,request_head)
+    assert budget.path.read_bytes()==before
+    assert budget.inspect()['review_required'] is True
+
+
+def test_interrupted_recovery_does_not_reclaim_attempt_capacity(
+        tmp_path,monkeypatch):
+    monkeypatch.setattr(budget_subject,'MAX_ATTEMPTS',1)
+    monkeypatch.setattr(budget_subject,'MAX_RECOVERIES',1)
+    journal,budget=ambiguous(tmp_path,'INTERRUPTED_UNKNOWN')
+    recover(journal,budget,resolve(journal))
+    with budget.ownership() as owner:
+        with pytest.raises(ValueError,match='PAPER_PROVIDER_POST_BUDGET_ATTEMPT_CAP'):
+            budget.begin(account_id=ACCOUNT,request_before_head_sha256='a'*64,
+                payload_sha256='b'*64,client_order_id='nx_capacity_probe',
+                admission=lambda:90000,ownership=owner,
+                expected_head=budget.inspect()['head_sha256'])
 
 
 def test_lost_recovery_acknowledgement_cold_replays_exact_commit(

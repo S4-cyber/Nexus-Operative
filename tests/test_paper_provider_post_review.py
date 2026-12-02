@@ -53,6 +53,32 @@ def resolved_unknown(tmp_path):
     return journal,budget,result['head_sha256']
 
 
+def resolved_interrupted(tmp_path):
+    prepared=plan();journal=BrokerRequestJournal(tmp_path/'interrupted.sqlite3',ACCOUNT)
+    journal.prepare(prepared);selected=journal.lookup_request('nx_fixture')
+    budget=PaperProviderPostBudget(tmp_path/'interrupted-post.sqlite3')
+    owner=budget.ownership();owner.__enter__()
+    token=budget.begin(account_id=ACCOUNT,
+        request_before_head_sha256=selected['head_sha256'],
+        payload_sha256=prepared['payload_sha256'],client_order_id='nx_fixture',
+        admission=lambda:1000,ownership=owner,expected_head=ZERO)
+    journal.begin_submission_checked('nx_fixture',
+        expected_head=selected['head_sha256'],
+        expected_payload_sha256=prepared['payload_sha256'],admission=lambda:1000)
+    owner.__exit__()
+    budget.interrupt(token,expected_head=budget.inspect()['head_sha256'],
+        confirm_interrupted=True,admission=lambda:1001)
+    journal.observe('nx_fixture',response(status='filled',filled_qty='2',
+        filled_avg_price='99'))
+    request_head=journal.recovery()['head_sha256']
+    recovered=paper_provider_post_recovery.recover(budget.path,journal.path,
+        expected_account_id=ACCOUNT,client_order_id='nx_fixture',
+        expected_post_budget_head=budget.inspect()['head_sha256'],
+        expected_request_head=request_head,confirm_original_id_resolved=True,
+        confirm_no_resubmission=True,admission=lambda:1002)
+    return journal,budget,recovered['head_sha256']
+
+
 def test_complete_multi_account_checked_history_is_read_only(tmp_path):
     first,budget,head=retained(tmp_path,at=1000)
     second,budget,head=retained(tmp_path,account=OTHER,identity='nx_other',
@@ -124,6 +150,61 @@ def test_recovery_resolution_prefix_disagreement_requires_review(
     assert result['exact_recovery_bindings']==0
     assert result['recovery_request_history_disagreements']==1
     assert result['reasons']==['POST_RECOVERY_REQUEST_HISTORY_DISAGREEMENT']
+
+
+def test_resolved_interruption_binds_exact_terminal_request_prefix(tmp_path):
+    journal,budget,head=resolved_interrupted(tmp_path)
+    result=subject.review(budget,expected_post_head=head,
+        request_bindings=[binding(journal)])
+    assert result['complete_local_history_consistent']
+    assert result['post_recoveries']==result['exact_recovery_bindings']==1
+    assert result['interrupted_unknown_attempts']==1
+    assert result['recovered_interrupted_attempts']==1
+    assert result['unrecovered_interrupted_attempts']==0
+    assert result['reasons']==[]
+
+
+def test_recovered_interruption_outcome_mismatch_requires_review(
+        tmp_path,monkeypatch):
+    journal,budget,head=resolved_interrupted(tmp_path)
+    recoveries=budget.recovery_history()
+    monkeypatch.setattr(budget,'recovery_history',lambda:(dict(recoveries[0],
+        blocked_outcome='OUTCOME_UNKNOWN'),))
+    result=subject.review(budget,expected_post_head=head,
+        request_bindings=[binding(journal)])
+    assert not result['complete_local_history_consistent']
+    assert result['recovery_request_history_disagreements']==1
+    assert 'POST_RECOVERY_REQUEST_HISTORY_DISAGREEMENT' in result['reasons']
+
+
+def test_invalid_interruption_recovery_is_not_counted_as_recovered(
+        tmp_path,monkeypatch):
+    journal,budget,head=resolved_interrupted(tmp_path)
+    recoveries=budget.recovery_history()
+    monkeypatch.setattr(budget,'recovery_history',lambda:(dict(recoveries[0],
+        request_resolution_head_sha256='f'*64),))
+    result=subject.review(budget,expected_post_head=head,
+        request_bindings=[binding(journal)])
+    assert not result['complete_local_history_consistent']
+    assert result['exact_recovery_bindings']==0
+    assert result['recovered_interrupted_attempts']==0
+    assert result['unrecovered_interrupted_attempts']==1
+    assert 'POST_RECOVERY_REQUEST_HISTORY_DISAGREEMENT' in result['reasons']
+    assert 'INTERRUPTED_POST_ATTEMPT_UNBOUND' in result['reasons']
+
+
+def test_duplicate_interruption_recovery_binding_requires_review(
+        tmp_path,monkeypatch):
+    journal,budget,head=resolved_interrupted(tmp_path)
+    recovery=budget.recovery_history()[0]
+    monkeypatch.setattr(budget,'recovery_history',lambda:(recovery,dict(recovery)))
+    monkeypatch.setattr(budget,'inspect',lambda:dict(
+        PaperProviderPostBudget(budget.path).inspect(),recoveries=2))
+    result=subject.review(budget,expected_post_head=head,
+        request_bindings=[binding(journal)])
+    assert not result['complete_local_history_consistent']
+    assert result['duplicate_recovery_bindings']==1
+    assert 'DUPLICATE_RECOVERY_BINDING' in result['reasons']
 
 
 def test_stale_heads_and_related_paths_fail_before_mutation(tmp_path):

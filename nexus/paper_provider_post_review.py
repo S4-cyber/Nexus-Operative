@@ -171,11 +171,48 @@ def _review_exact(post_budget, *, expected_post_head, request_bindings):
         if final['head_sha256'] != expected or final['requests'] != initial['requests']:
             _fail('REQUEST_HISTORY_CHANGED')
 
+    attempt_by_head = {attempt['after_head_sha256']: attempt for attempt in attempts}
+    exact_recoveries = 0
+    recovery_disagreements = 0
+    valid_recovery_by_attempt = {}
+    duplicate_recovery_bindings = 0
+    seen_recovery_attempts = set()
+    for recovery in recoveries:
+        blocked = recovery['blocked_attempt_head_sha256']
+        if blocked in seen_recovery_attempts:
+            duplicate_recovery_bindings += 1
+        seen_recovery_attempts.add(blocked)
+        account = recovery['account_sha256']
+        rows = None if account not in prefixes else prefixes[account].get(
+            recovery['request_resolution_head_sha256'])
+        request = None if rows is None else _request_by_digest(
+            rows, recovery['client_order_sha256'])
+        attempt = attempt_by_head.get(blocked)
+        snapshot = None if request is None else request['snapshot']
+        valid = (attempt is not None and request is not None and
+            attempt['outcome'] in ('OUTCOME_UNKNOWN', 'INTERRUPTED_UNKNOWN') and
+            recovery.get('blocked_outcome') == attempt['outcome'] and
+            attempt['account_sha256'] == account and
+            attempt['payload_sha256'] == recovery['payload_sha256'] and
+            attempt['client_order_sha256'] == recovery['client_order_sha256'] and
+            request['payload_sha256'] == recovery['payload_sha256'] and
+            request['submission_attempt_marked'] is True and
+            request['recovery_state'] == 'OBSERVED_TERMINAL_RECONCILIATION_REQUIRED' and
+            request['lookup_by_original_client_id_required'] is False and
+            type(snapshot) is dict and snapshot.get('terminal') is True)
+        if valid:
+            exact_recoveries += 1
+            valid_recovery_by_attempt.setdefault(blocked,recovery)
+        else:
+            recovery_disagreements += 1
+
     exact = 0
     outcome_bound = 0
     outcome_disagreements = 0
     binding_disagreements = 0
     interrupted = 0
+    recovered_interrupted = 0
+    unrecovered_interrupted = 0
     unbound = missing_accounts
     duplicate_attempt_bindings = 0
     bound_marker_keys = []
@@ -183,11 +220,18 @@ def _review_exact(post_budget, *, expected_post_head, request_bindings):
         account = attempt['account_sha256']
         if account not in prefixes:
             continue
-        if attempt['request_after_head_sha256'] is None:
+        after_head = attempt['request_after_head_sha256']
+        if after_head is None:
             interrupted += 1
-            continue
+            recovery = valid_recovery_by_attempt.get(attempt['after_head_sha256'])
+            if (recovery is None or
+                    recovery.get('blocked_outcome') != 'INTERRUPTED_UNKNOWN'):
+                unrecovered_interrupted += 1
+                continue
+            recovered_interrupted += 1
+            after_head = recovery['request_resolution_head_sha256']
         before_rows = prefixes[account].get(attempt['request_before_head_sha256'])
-        after_rows = prefixes[account].get(attempt['request_after_head_sha256'])
+        after_rows = prefixes[account].get(after_head)
         before = None if before_rows is None else _request_by_digest(
             before_rows, attempt['client_order_sha256'])
         after = None if after_rows is None else _request_by_digest(
@@ -210,7 +254,8 @@ def _review_exact(post_budget, *, expected_post_head, request_bindings):
             bound_marker_keys.append(key)
             exact += 1
             snapshot = after['snapshot']
-            outcome_valid = (attempt['outcome'] == 'OUTCOME_UNKNOWN' or
+            outcome_valid = (attempt['outcome'] in (
+                    'OUTCOME_UNKNOWN', 'INTERRUPTED_UNKNOWN') or
                 attempt['outcome'] == 'NOT_SENT' and snapshot is None or
                 attempt['outcome'] == 'RESPONSE_OBSERVED' and type(snapshot) is dict)
             if outcome_valid:
@@ -222,32 +267,6 @@ def _review_exact(post_budget, *, expected_post_head, request_bindings):
             binding_disagreements += 1
             unbound += 1
     duplicate_attempt_bindings = len(bound_marker_keys) - len(set(bound_marker_keys))
-
-    attempt_by_head = {attempt['after_head_sha256']: attempt for attempt in attempts}
-    exact_recoveries = 0
-    recovery_disagreements = 0
-    for recovery in recoveries:
-        account = recovery['account_sha256']
-        rows = None if account not in prefixes else prefixes[account].get(
-            recovery['request_resolution_head_sha256'])
-        request = None if rows is None else _request_by_digest(
-            rows, recovery['client_order_sha256'])
-        attempt = attempt_by_head.get(recovery['blocked_attempt_head_sha256'])
-        snapshot = None if request is None else request['snapshot']
-        valid = (attempt is not None and request is not None and
-            attempt['outcome'] == 'OUTCOME_UNKNOWN' and
-            attempt['account_sha256'] == account and
-            attempt['payload_sha256'] == recovery['payload_sha256'] and
-            attempt['client_order_sha256'] == recovery['client_order_sha256'] and
-            request['payload_sha256'] == recovery['payload_sha256'] and
-            request['submission_attempt_marked'] is True and
-            request['recovery_state'] == 'OBSERVED_TERMINAL_RECONCILIATION_REQUIRED' and
-            request['lookup_by_original_client_id_required'] is False and
-            type(snapshot) is dict and snapshot.get('terminal') is True)
-        if valid:
-            exact_recoveries += 1
-        else:
-            recovery_disagreements += 1
 
     retained_markers = []
     legacy_markers = 0
@@ -276,11 +295,14 @@ def _review_exact(post_budget, *, expected_post_head, request_bindings):
     if outcome_disagreements: reasons.append('POST_OUTCOME_REQUEST_HISTORY_DISAGREEMENT')
     if recovery_disagreements:
         reasons.append('POST_RECOVERY_REQUEST_HISTORY_DISAGREEMENT')
-    if interrupted: reasons.append('INTERRUPTED_POST_ATTEMPT_UNBOUND')
+    if unrecovered_interrupted:
+        reasons.append('INTERRUPTED_POST_ATTEMPT_UNBOUND')
     if unbound_markers: reasons.append('CHECKED_REQUEST_MARKER_UNBOUND')
     if legacy_markers: reasons.append('LEGACY_REQUEST_MARKER_UNBOUND')
     if duplicate_attempt_bindings or duplicate_markers:
         reasons.append('DUPLICATE_ATTEMPT_BINDING')
+    if duplicate_recovery_bindings:
+        reasons.append('DUPLICATE_RECOVERY_BINDING')
     complete = (not reasons and exact == outcome_bound == len(attempts) ==
         len(retained_markers) and exact_recoveries == len(recoveries))
     return dict(mode='READ_ONLY_PAPER_PROVIDER_POST_HISTORY_REVIEW', read_only=True,
@@ -291,17 +313,21 @@ def _review_exact(post_budget, *, expected_post_head, request_bindings):
         outcome_request_history_disagreements=outcome_disagreements,
         post_recoveries=len(recoveries), exact_recovery_bindings=exact_recoveries,
         recovery_request_history_disagreements=recovery_disagreements,
-        interrupted_unknown_attempts=interrupted, unbound_post_attempts=unbound,
+        interrupted_unknown_attempts=interrupted,
+        recovered_interrupted_attempts=recovered_interrupted,
+        unrecovered_interrupted_attempts=unrecovered_interrupted,
+        unbound_post_attempts=unbound,
         retained_checked_request_markers=len(retained_markers),
         unbound_checked_request_markers=unbound_markers,
         legacy_unbound_request_markers=legacy_markers,
         duplicate_attempt_bindings=duplicate_attempt_bindings + duplicate_markers,
+        duplicate_recovery_bindings=duplicate_recovery_bindings,
         request_journals=len(bindings), reasons=reasons,
         admission_reserved=False, automatic_retry=False, automatic_recovery=False,
         uncertainty_preserved=True, journal_files_rechecked_unchanged=True,
         semantic_reader_failures_rechecked=True,
         **{flag: False for flag in FLAGS},
-        limitations='Exact-head local replay for explicitly selected cooperating journals only. Recovery binding confirms a retained terminal local request prefix, not provider identity or complete reconciliation. It does not bind raw provider bytes, resolve interrupted attempts, discover another path, credential, process, host or machine, attest broker quotas or source, reconcile fills, fees, holds or funds, or grant routing or release authority.')
+        limitations='Exact-head local replay for explicitly selected cooperating journals only. Recovery binding confirms a retained terminal local request prefix, not provider identity or complete reconciliation. It does not bind raw provider bytes, resolve unrecovered interrupted attempts, discover another path, credential, process, host or machine, attest broker quotas or source, reconcile fills, fees, holds or funds, or grant routing or release authority.')
 
 
 def review(post_budget, *, expected_post_head, request_bindings):
@@ -436,7 +462,8 @@ def fixture_report():
             client_order_sha256=hashlib.sha256(recovered_identity.encode()).hexdigest(),
             request_resolution_head_sha256=resolution_head,
             recovery_state='OBSERVED_TERMINAL_RECONCILIATION_REQUIRED',
-            lookup_by_original_client_id_required=False)
+            lookup_by_original_client_id_required=False,
+            submission_attempt_marked=True)
         with recovered_budget.ownership() as owner:
             recovered = recovered_budget.recover_resolved_unknown(
                 expected_head=recovered_blocked_head,

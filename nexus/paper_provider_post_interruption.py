@@ -23,7 +23,8 @@ from nexus.sqlite_journal_guard import (
 CHECKS = ('ordinary_interrupt_refused_replaced_owner',
     'replaced_owner_interrupted_exactly_once',
     'lost_acknowledgement_cold_replayed',
-    'unknown_outcome_and_cooldown_preserved')
+    'unknown_outcome_and_cooldown_preserved',
+    'terminal_original_id_recovery_bound')
 FLAGS = ('actual_provider_access', 'actual_vault_access', 'owner_repaired',
     'attempt_rearmed', 'automatic_retry', 'ready_for_routing',
     'live_orders_enabled', 'money_movement_enabled', 'release_approved')
@@ -290,16 +291,33 @@ def _write_private_output(value, output_path):
 def fixture_report():
     """Disposable no-provider replacement and lost-ack composition."""
     import tempfile
+    from nexus.alpaca_paper_contract import preview
+    from nexus.broker_request_journal import BrokerRequestJournal
+    from nexus.paper_provider_post_recovery import recover
     with tempfile.TemporaryDirectory(
             prefix='nexus-post-interruption-') as directory:
         root = Path(directory)
+        account='01234567-89ab-cdef-0123-456789abcdef'
+        identity='nx_replaced_owner_fixture'
+        asset=dict(symbol='BTC/USD',**{'class':'crypto'},status='active',
+            tradable=True,fractionable=True,min_order_size='.5',
+            min_trade_increment='.5',price_increment='.5')
+        plan=preview(identity,'BTC-USD','BUY','2','100',asset,
+            metadata_at=1000,evaluated_at=1001)
+        journal=BrokerRequestJournal(root/'requests.sqlite3',account)
+        journal.prepare(plan);selected=journal.lookup_request(identity)
         budget = PaperProviderPostBudget(root/'post-budget.sqlite3')
         owner = budget.ownership().__enter__()
         token = budget.begin(
-            account_id='01234567-89ab-cdef-0123-456789abcdef',
-            request_before_head_sha256='a'*64, payload_sha256='b'*64,
-            client_order_id='nx_replaced_owner_fixture',
+            account_id=account,
+            request_before_head_sha256=selected['head_sha256'],
+            payload_sha256=plan['payload_sha256'],
+            client_order_id=identity,
             admission=lambda:1000, ownership=owner, expected_head='0'*64)
+        journal.begin_submission_checked(identity,
+            expected_head=selected['head_sha256'],
+            expected_payload_sha256=plan['payload_sha256'],
+            admission=lambda:1000)
         owner.__exit__()
         replacement = root/'replacement-owner.lock'
         owner_path = budget.path.with_name(budget.path.name+'.owner.lock')
@@ -328,6 +346,18 @@ def fixture_report():
         finally:
             PaperProviderPostBudget.interrupt_replaced_owner = original
         after = budget.inspect(); history = budget.history()
+        raw=dict(**plan['payload'],id=account,asset_class='crypto',
+            status='filled',filled_qty='2',filled_avg_price='99',
+            updated_at='2026-10-23T18:00:00Z')
+        journal.observe(identity,raw)
+        request_head=journal.recovery()['head_sha256']
+        recovered=recover(budget.path,journal.path,
+            expected_account_id=account,client_order_id=identity,
+            expected_post_budget_head=after['head_sha256'],
+            expected_request_head=request_head,
+            confirm_original_id_resolved=True,
+            confirm_no_resubmission=True,admission=lambda:1003)
+        recovered_state=budget.inspect();recovery_history=budget.recovery_history()
         checks = dict(
             ordinary_interrupt_refused_replaced_owner=
                 ordinary_refused,
@@ -340,7 +370,17 @@ def fixture_report():
             unknown_outcome_and_cooldown_preserved=
                 history[0]['outcome'] == 'INTERRUPTED_UNKNOWN' and
                 after['review_required'] is True and
-                after['next_allowed_at'] == 87402)
+                after['next_allowed_at'] == 87402,
+            terminal_original_id_recovery_bound=
+                recovered['blocked_outcome']=='INTERRUPTED_UNKNOWN' and
+                recovered['review_block_cleared'] is True and
+                recovered['attempt_capacity_reclaimed'] is False and
+                recovered['original_request_rearmed'] is False and
+                recovered_state['review_required'] is False and
+                recovered_state['attempts']==1 and
+                recovered_state['next_allowed_at']==87402 and
+                budget.history()==history and len(recovery_history)==1 and
+                recovery_history[0]['blocked_outcome']=='INTERRUPTED_UNKNOWN')
         return dict(
             source='TEMPORARY_REPLACED_OWNER_INTERRUPTION_FIXTURE',
             passed=all(checks.values()), **checks,

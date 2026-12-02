@@ -14,7 +14,7 @@ import time
 from nexus.broker_request_journal import BrokerRequestJournal
 from nexus.paper_activity_acceptance_probe import _private_path
 from nexus.paper_provider_post_budget import (
-    MAX_DATABASE_BYTES, PaperProviderPostBudget)
+    MAX_DATABASE_BYTES, RECOVERABLE_UNKNOWN_OUTCOMES, PaperProviderPostBudget)
 from nexus.sqlite_journal_guard import (
     capture_file_fingerprints, capture_file_identities, check_path_set,
     guard_file_set_finalization, require_file_fingerprints,
@@ -36,7 +36,8 @@ def _proof(snapshot, client_order_id, expected_request_head):
         client_order_sha256=hashlib.sha256(client_order_id.encode()).hexdigest(),
         request_resolution_head_sha256=expected_request_head,
         recovery_state=row['recovery_state'],
-        lookup_by_original_client_id_required=row['lookup_by_original_client_id_required'])
+        lookup_by_original_client_id_required=row['lookup_by_original_client_id_required'],
+        submission_attempt_marked=row['submission_attempt_marked'])
 
 
 def recover(post_budget_path, request_journal_path, *, expected_account_id,
@@ -67,7 +68,8 @@ def recover(post_budget_path, request_journal_path, *, expected_account_id,
     completed = budget.history()
     check_post_source()
     if (not before['review_required'] or before['pending_token'] is not None or
-            not completed or completed[-1]['outcome'] != 'OUTCOME_UNKNOWN'):
+            not completed or
+            completed[-1]['outcome'] not in RECOVERABLE_UNKNOWN_OUTCOMES):
         raise ValueError('PAPER_PROVIDER_POST_RECOVERY_SOURCE_REQUIRED')
     with budget.ownership() as owner:
         with journal.locked_request_snapshot(client_order_id,
@@ -76,7 +78,8 @@ def recover(post_budget_path, request_journal_path, *, expected_account_id,
                 expected_request_head)
             if (expected['recovery_state'] !=
                     'OBSERVED_TERMINAL_RECONCILIATION_REQUIRED' or
-                    expected['lookup_by_original_client_id_required'] is not False):
+                    expected['lookup_by_original_client_id_required'] is not False or
+                    expected['submission_attempt_marked'] is not True):
                 raise ValueError(
                     'PAPER_PROVIDER_POST_RECOVERY_TERMINAL_PROOF_REQUIRED')
             def check():
@@ -149,6 +152,8 @@ def recover(post_budget_path, request_journal_path, *, expected_account_id,
                         receipt['client_order_sha256'] == client_digest and
                         receipt['blocked_attempt_head_sha256'] ==
                             completed[-1]['after_head_sha256'] and
+                        receipt['blocked_outcome'] ==
+                            completed[-1]['outcome'] and
                         receipt['request_resolution_head_sha256'] ==
                             expected_request_head and
                         receipt['exact_recovery_replayed'] is True and
@@ -167,7 +172,7 @@ def recover(post_budget_path, request_journal_path, *, expected_account_id,
                         status='REVIEW_REQUIRED',
                         head_sha256=receipt['recovery_head_sha256'],
                         request_resolution_head_sha256=expected_request_head,
-                        blocked_outcome='OUTCOME_UNKNOWN',
+                        blocked_outcome=receipt['blocked_outcome'],
                         review_block_cleared=True,
                         next_allowed_at=receipt['next_allowed_at'],
                         cooldown_shortened=False, uncertainty_preserved=True,

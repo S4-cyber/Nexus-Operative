@@ -2156,9 +2156,8 @@ def _validate(profile, result):
         _require(submission['source']=='TEMPORARY_LOCAL_SUBMISSION_ADMISSION_FIXTURE' and all(submission[k] is True for k in ('preflight_passive_no_authority','preflight_marked_requires_recovery','lookup_begin_clock_rollback','lookup_result_clock_rollback','retained_clock_rejected','rate_cooldown_rejected','rate_deadline_allows_marker_only','account_review_blocks_begin','marker_commit_observed','recovery_pair_reserved','duplicate_begin_rejected','revoked_admission_unchanged','pending_lookup_completion_reserved','terminal_lookup_releases_reserve','reopened_terminal_observation')),'SUBMISSION_ADMISSION_FENCES')
         _require(all(submission[k] is False for k in ('transport_invoked','routing_authorized','broker_connected','ledger_applied','broker_account_reconciled','live_orders_enabled','money_movement_enabled','release_approved')),'SUBMISSION_ADMISSION_AUTHORITY')
         transport=result['single_attempt_submission_transport']
-        _require(transport['source']=='INJECTED_SINGLE_ATTEMPT_PAPER_SUBMISSION_FIXTURE' and
-            transport['passed'] is True and all(transport[k] is True for k in
-            ('marker_committed_before_post','exactly_one_post','response_retained',
+        transport_checks=(
+            'marker_committed_before_post','exactly_one_post','response_retained',
              'account_and_position_capacity_resampled',
              'post_reservation_risk_resampled',
              'post_reservation_asset_resampled',
@@ -2180,6 +2179,7 @@ def _validate(profile, result):
              'request_marker_admission_window_bound',
              'provider_budget_commit_durability_stops_before_post',
              'request_marker_commit_durability_stops_before_post',
+             'response_budget_completion_commit_durability_stops_before_replay',
              'response_observation_cold_replayed',
              'response_budget_completion_cold_replayed',
              'post_response_persistence_stop_independent',
@@ -2199,10 +2199,19 @@ def _validate(profile, result):
              'exact_asset_flag_types_required',
              'final_provider_owner_reproved_before_post',
              'transport_loss_preserved_for_original_id_lookup','repeat_submission_blocked',
-             'output_never_sendable')),'SUBMISSION_TRANSPORT_FENCES')
-        _require(all(transport[k] is False for k in ('actual_provider_access','actual_vault_access',
+             'local_provider_post_budget_retained','output_never_sendable')
+        transport_flags=('actual_provider_access','actual_vault_access',
             'broker_account_reconciled','spendable_funds_verified','ready_for_routing',
-            'live_orders_enabled','money_movement_enabled','release_approved')),
+            'live_orders_enabled','money_movement_enabled','release_approved')
+        _require(type(transport) is dict and
+            frozenset(transport)==frozenset(('source','passed',*transport_checks,
+                *transport_flags)), 'SUBMISSION_TRANSPORT_SCHEMA')
+        _require(type(transport['source']) is str and
+            transport['source']=='INJECTED_SINGLE_ATTEMPT_PAPER_SUBMISSION_FIXTURE' and
+            transport['passed'] is True and
+            all(transport[k] is True for k in transport_checks),
+            'SUBMISSION_TRANSPORT_FENCES')
+        _require(all(transport[k] is False for k in transport_flags),
             'SUBMISSION_TRANSPORT_AUTHORITY')
         from nexus.paper_provider_post_recovery import (
             CHECKS as POST_RECOVERY_CHECKS,

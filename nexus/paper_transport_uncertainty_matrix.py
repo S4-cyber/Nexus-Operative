@@ -85,6 +85,7 @@ POST_TRANSPORT_KEYS = frozenset((
     'request_marker_admission_window_bound',
     'provider_budget_commit_durability_stops_before_post',
     'request_marker_commit_durability_stops_before_post',
+    'response_budget_completion_commit_durability_stops_before_replay',
     'response_observation_cold_replayed',
     'response_observation_head_bound_to_post_budget',
     'response_budget_completion_cold_replayed',

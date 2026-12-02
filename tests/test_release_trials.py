@@ -801,6 +801,7 @@ def test_pacing_profile_requires_single_attempt_submission_transport_fences():
                   'request_marker_admission_window_bound',
                   'provider_budget_commit_durability_stops_before_post',
                   'request_marker_commit_durability_stops_before_post',
+                  'response_budget_completion_commit_durability_stops_before_replay',
                   'response_observation_cold_replayed',
                   'response_budget_completion_cold_replayed',
                   'post_response_persistence_stop_independent',
@@ -820,6 +821,7 @@ def test_pacing_profile_requires_single_attempt_submission_transport_fences():
                   'exact_asset_flag_types_required',
                   'final_provider_owner_reproved_before_post',
                   'transport_loss_preserved_for_original_id_lookup','repeat_submission_blocked',
+                  'local_provider_post_budget_retained',
                   'output_never_sendable'):
         changed=copy.deepcopy(result);changed['single_attempt_submission_transport'][field]=False
         with pytest.raises(ValueError,match='SUBMISSION_TRANSPORT_FENCES'):
@@ -830,6 +832,49 @@ def test_pacing_profile_requires_single_attempt_submission_transport_fences():
         changed=copy.deepcopy(result);changed['single_attempt_submission_transport'][field]=True
         with pytest.raises(ValueError,match='SUBMISSION_TRANSPORT_AUTHORITY'):
             trials._validate('pacing',changed)
+
+
+def test_single_attempt_submission_fixture_proves_terminal_durability_denial():
+    from nexus.alpaca_paper_submission import fixture_report
+
+    report=fixture_report()
+    assert report['passed'] is True
+    assert report[
+        'response_budget_completion_commit_durability_stops_before_replay'] is True
+    for field in ('actual_provider_access','actual_vault_access',
+                  'broker_account_reconciled','spendable_funds_verified',
+                  'ready_for_routing','live_orders_enabled',
+                  'money_movement_enabled','release_approved'):
+        assert report[field] is False
+
+
+def test_pacing_profile_requires_exact_single_attempt_submission_schema():
+    result=trials._pacing_trial()
+    key='single_attempt_submission_transport'
+    field='response_budget_completion_commit_durability_stops_before_replay'
+    fixture=dict(result[key],**{field:True})
+    trials._validate('pacing',dict(result,**{key:fixture}))
+
+    missing=dict(fixture);missing.pop(field)
+    extra=dict(fixture,private_diagnostic='not public evidence')
+    class DictSubclass(dict):
+        pass
+    for malformed in (missing,extra,DictSubclass(fixture)):
+        with pytest.raises(ValueError,match='SUBMISSION_TRANSPORT_SCHEMA'):
+            trials._validate('pacing',dict(result,**{key:malformed}))
+    with pytest.raises(ValueError,match='SUBMISSION_TRANSPORT_FENCES'):
+        trials._validate('pacing',dict(result,**{key:dict(fixture,**{field:1})}))
+
+
+def test_pacing_profile_rejects_single_attempt_submission_source_subclass():
+    class EqualSource(str):
+        pass
+
+    result=trials._pacing_trial()
+    transport=result['single_attempt_submission_transport']
+    transport['source']=EqualSource('INJECTED_SINGLE_ATTEMPT_PAPER_SUBMISSION_FIXTURE')
+    with pytest.raises(ValueError,match='SUBMISSION_TRANSPORT_FENCES'):
+        trials._validate('pacing',result)
 
 
 def test_pacing_profile_requires_replaced_owner_interruption_fences():

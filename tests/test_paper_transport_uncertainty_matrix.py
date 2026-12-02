@@ -68,6 +68,7 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
     (1,'final_provider_owner_reproved_before_post'),
     (1,'provider_budget_commit_durability_stops_before_post'),
     (1,'request_marker_commit_durability_stops_before_post'),
+    (1,'response_budget_completion_commit_durability_stops_before_replay'),
     (1,'typed_local_transport_authorization_consumed'),
     (1,'pre_post_journal_writer_exclusion'),
     (1,'explicit_emergency_stop_binding'),

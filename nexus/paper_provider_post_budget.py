@@ -22,6 +22,8 @@ from nexus.local_owner_scope import (
     owner_entry_parent_identity, owner_entry_parent_matches,
     owner_marker_valid, posix_owner_directory_safe, posix_owner_file_safe,
     prepare_owner_file)
+from nexus.process_control import (
+    preserve_process_control_after_finalization_failure)
 from nexus.sqlite_journal_guard import (
     capture_file_fingerprints, check_existing, require_file_fingerprints)
 
@@ -1094,11 +1096,12 @@ class _PostOwnership:
             if isinstance(error, OSError): _fail('OWNER_BUSY_OR_UNAVAILABLE')
             raise
 
-    def __exit__(self, *args):
+    def __exit__(self, error_type=None, active_error=None,
+            active_traceback=None):
         fd = self.fd
         if fd is None:
             return
-        exit_error = None
+        finalization_error = None
         try:
             # Keep the opened ownership lease authoritative through the
             # complete context lifetime. A replacement lock pathname could
@@ -1106,16 +1109,26 @@ class _PostOwnership:
             # final durable proof but before this descriptor is released.
             self.validate()
         except BaseException as error:
-            exit_error = error
+            finalization_error = error
         finally:
             self.fd = None; self.directory_identity = None
             self.entry_parent_identity = None
             try:
                 os.close(fd)
-            except BaseException:
-                if exit_error is None:
-                    raise
+            except BaseException as error:
+                if finalization_error is None:
+                    finalization_error = error
             finally:
-                self.process_owner.release()
-        if exit_error is not None:
-            raise exit_error
+                try:
+                    self.process_owner.release()
+                except BaseException as error:
+                    if finalization_error is None:
+                        finalization_error = error
+        if finalization_error is not None:
+            if preserve_process_control_after_finalization_failure(
+                    active_error, finalization_error):
+                # Returning false lets the context-manager protocol propagate
+                # the exact active object and traceback without adding a
+                # helper or finalizer frame.
+                return False
+            raise finalization_error

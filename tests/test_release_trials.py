@@ -767,6 +767,7 @@ def test_pacing_profile_requires_replaced_owner_interruption_fences():
         'terminal_original_id_recovery_bound',
         'write_process_control_preserved',
         'receipt_process_control_preserved',
+        'owner_finalization_process_control_preserved',
         'process_control_group_boundary_safe',
         'commit_durability_denial_preserved')
     for field in required:
@@ -799,17 +800,37 @@ def test_pacing_profile_requires_resolved_unknown_post_recovery_fences():
                   'post_budget_file_set_rechecked_on_return',
                   'write_process_control_preserved',
                   'receipt_process_control_preserved',
+                  'owner_finalization_process_control_preserved',
                   'original_request_not_rearmed',
                   'unknown_history_preserved','cooldown_preserved'):
         changed=copy.deepcopy(result);changed['resolved_unknown_post_recovery'][field]=False
         with pytest.raises(ValueError,match='POST_RECOVERY_FENCES'):
             trials._validate('pacing',changed)
-    for field in ('actual_provider_access','actual_vault_access','broker_account_reconciled',
-                  'spendable_funds_verified','ready_for_routing','live_orders_enabled',
+    for field in ('actual_provider_access','actual_vault_access',
+                  'broker_account_reconciled','spendable_funds_verified',
+                  'ready_for_routing','live_orders_enabled',
                   'money_movement_enabled','release_approved'):
-        changed=copy.deepcopy(result);changed['resolved_unknown_post_recovery'][field]=True
+        changed=copy.deepcopy(result)
+        changed['resolved_unknown_post_recovery'][field]=True
         with pytest.raises(ValueError,match='POST_RECOVERY_AUTHORITY'):
             trials._validate('pacing',changed)
+
+
+@pytest.mark.parametrize('mutation',('extra','missing','subclass'))
+def test_pacing_profile_requires_exact_recovery_schema(mutation):
+    result=trials._pacing_trial();component=copy.deepcopy(
+        result['resolved_unknown_post_recovery'])
+    if mutation=='extra':
+        component['private_extension']=True
+    elif mutation=='missing':
+        component.pop('cooldown_preserved')
+    else:
+        class MappingSubclass(dict):
+            pass
+        component=MappingSubclass(component)
+    result['resolved_unknown_post_recovery']=component
+    with pytest.raises(ValueError,match='POST_RECOVERY_SCHEMA'):
+        trials._validate('pacing',result)
 
 
 def test_pacing_profile_binds_native_grouped_process_control_support():
@@ -824,16 +845,25 @@ def test_pacing_profile_binds_native_grouped_process_control_support():
     if supported:
         assert recovery['write_process_control_group_preserved'] is True
         assert recovery['receipt_process_control_group_preserved'] is True
+        assert recovery[
+            'owner_finalization_process_control_group_preserved'] is True
         assert interruption['write_process_control_group_preserved'] is True
         assert interruption['receipt_process_control_group_preserved'] is True
+        assert interruption[
+            'owner_finalization_process_control_group_preserved'] is True
     else:
         assert recovery['write_process_control_group_preserved'] is False
         assert recovery['receipt_process_control_group_preserved'] is False
+        assert recovery[
+            'owner_finalization_process_control_group_preserved'] is False
         assert interruption['write_process_control_group_preserved'] is False
         assert interruption['receipt_process_control_group_preserved'] is False
+        assert interruption[
+            'owner_finalization_process_control_group_preserved'] is False
     for field in ('process_control_group_boundary_safe',
                   'write_process_control_group_preserved',
-                  'receipt_process_control_group_preserved'):
+                  'receipt_process_control_group_preserved',
+                  'owner_finalization_process_control_group_preserved'):
         if not supported and field!='process_control_group_boundary_safe':
             continue
         changed=copy.deepcopy(result)
@@ -842,7 +872,8 @@ def test_pacing_profile_binds_native_grouped_process_control_support():
             trials._validate('pacing',changed)
     for field in ('process_control_group_boundary_safe',
                   'write_process_control_group_preserved',
-                  'receipt_process_control_group_preserved'):
+                  'receipt_process_control_group_preserved',
+                  'owner_finalization_process_control_group_preserved'):
         if not supported and field!='process_control_group_boundary_safe':
             continue
         changed=copy.deepcopy(result)

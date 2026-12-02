@@ -82,6 +82,13 @@ def test_stale_incomplete_or_falsely_successful_evidence_is_rejected(report,chan
     with pytest.raises(ValueError,match='RELEASE_EVIDENCE_'+code):evidence.verify(encoded(report))
 
 
+def test_saved_recovery_component_rejects_unknown_private_key(report):
+    report['profiles']['pacing']['resolved_unknown_post_recovery'][
+        'private_extension']='do not retain'
+    with pytest.raises(ValueError,match='RELEASE_EVIDENCE_PROFILE_FAILED'):
+        evidence.verify(encoded(report))
+
+
 @pytest.mark.parametrize('raw',[b'',b'{}',b'[]',b'{"passed":true,"passed":false}',b'{"x":NaN}',b'{"x":1e999}',b'\xff',b'['*2000+b']'*2000])
 def test_strict_json_and_shape_fail_with_fixed_codes(raw):
     with pytest.raises(ValueError,match='^RELEASE_EVIDENCE_'):evidence.verify(raw)

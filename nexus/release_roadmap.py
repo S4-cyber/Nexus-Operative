@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.437'
+REVISION = '0.340.438'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1681,8 +1681,30 @@ DELIVERY_STAGES = tuple((dict(stage,
         'routing authority.')
     if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
 
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; provider POST ownership finalization now preserves '
+        'the exact original bare or nested-grouped process-control signal '
+        'when the owner marker is simultaneously corrupted, while always '
+        'performing owner validation, descriptor close and process-owner '
+        'release and retaining the fixed owner failure as the explicit cause; '
+        'ordinary failures remain subordinate to fail-closed finalization, '
+        'and disposable interruption/recovery evidence composes every covered '
+        'write and receipt boundary without provider access or authority'
+        if item.id=='M8' else ''), item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Provider POST ownership finalization now '
+        'keeps the exact operator interrupt or exit signal observable even '
+        'when the owner marker is corrupted at the same boundary. Cleanup and '
+        'validation still complete and the owner failure is chained as the '
+        'cause; ordinary errors remain fail closed. Synthetic interruption '
+        'and resolved-unknown recovery evidence covers bare and native nested '
+        'groups at each write/receipt seam. This is local secondary-fault '
+        'evidence, not broker/account or sustained-market acceptance.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.437 prevents an exact provider POST reservation or request-marker commit-durability denial from being mistaken for an ordinary lost acknowledgement: either denial now propagates before provider access, leaving zero POSTs. Resolved-unknown recovery and replaced-owner interruption propagate the same fixed denial rather than granting progress from a cache-visible but durability-uncertain append. Interruption now also preserves original bare or nested-grouped KeyboardInterrupt and SystemExit values before or after its durable append and during either cold receipt read; its CLI converts supported control flow to one fixed nonzero failure, while ordinary ExceptionGroup acknowledgement loss keeps exact cold replay and Python 3.10 remains import-compatible. Mandatory disposable evidence uses isolated per-call interruption subclasses, binds both zero-POST durability stops plus native group support and publishes no exception text. Simultaneous owner-file corruption and process-control injection remain an uncomposed secondary-fault case. This is local failure-boundary evidence only, not broker/account/source, genuine-market, sustained-trial, native-Windows, cloud or release acceptance. No Portal button or editable parameter was added. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30-45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
+CURRENT_HARDENING = "v0.340.438 preserves the exact original KeyboardInterrupt, SystemExit or native nested process-control group when provider POST ownership validation simultaneously fails during finalization. Ownership validation, descriptor close and process-owner release still run; the fixed owner-file failure remains the explicit cause, while ordinary active failures continue to yield to the fail-closed finalization error. Mandatory disposable interruption and resolved-unknown recovery evidence composes owner-marker corruption with every covered write/receipt boundary and binds bare/grouped results into the transport uncertainty matrix. This closes only the documented local owner-finalization secondary-fault case; it is not broker/account/source, genuine-market, sustained-trial, native-Windows, cloud or release acceptance. No Portal button or editable parameter was added. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30-45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 
 def markdown():

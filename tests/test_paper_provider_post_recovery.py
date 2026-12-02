@@ -324,6 +324,73 @@ def test_nested_process_control_group_from_recovery_receipt_remains_observable(
     assert len(budget.recovery_history())==1
 
 
+@pytest.mark.parametrize('signal_type',(KeyboardInterrupt,SystemExit))
+@pytest.mark.parametrize('stage',(
+    'write_before','write_after','receipt_first','receipt_second'))
+@pytest.mark.parametrize('grouped',(False,True))
+def test_recovery_owner_corruption_preserves_original_process_control(
+        tmp_path,signal_type,stage,grouped):
+    if grouped and not hasattr(builtins,'BaseExceptionGroup'):
+        pytest.skip('native exception groups require Python 3.11+')
+    journal,budget=ambiguous(tmp_path);request_head=resolve(journal)
+    request_before=journal.path.read_bytes()
+    raised=signal_type(0) if signal_type is SystemExit else signal_type()
+    if grouped:
+        raised=builtins.BaseExceptionGroup('process control',[
+            RuntimeError('ordinary member'),
+            builtins.BaseExceptionGroup('nested',[raised])])
+
+    class CorruptingBudget(PaperProviderPostBudget):
+        def ownership(self):
+            owner=super().ownership()
+            self.fixture_owner=owner
+            return owner
+
+        def corrupt_owner(self):
+            os.lseek(self.fixture_owner.fd,0,os.SEEK_SET)
+            assert os.write(self.fixture_owner.fd,b'X')==1
+            os.fsync(self.fixture_owner.fd)
+
+        def recover_resolved_unknown(self,*args,**kwargs):
+            if stage=='write_before':
+                self.corrupt_owner();raise raised
+            result=super().recover_resolved_unknown(*args,**kwargs)
+            if stage=='write_after':
+                self.corrupt_owner();raise raised
+            return result
+
+        def recovery_receipt(self):
+            calls=getattr(self,'fixture_receipt_calls',0)+1
+            self.fixture_receipt_calls=calls
+            if ((stage=='receipt_first' and calls==1) or
+                    (stage=='receipt_second' and calls==2)):
+                self.corrupt_owner();raise raised
+            return super().recovery_receipt()
+
+    expected_post_head=budget.inspect()['head_sha256']
+    with pytest.raises(type(raised)) as observed:
+        subject._recover(budget.path,journal.path,
+            expected_account_id=ACCOUNT,client_order_id='nx_fixture',
+            expected_post_budget_head=expected_post_head,
+            expected_request_head=request_head,
+            confirm_original_id_resolved=True,
+            confirm_no_resubmission=True,admission=lambda:1002,
+            budget_factory=CorruptingBudget)
+    assert observed.value is raised
+    assert type(raised.__cause__) is ValueError
+    assert str(raised.__cause__)==(
+        'PAPER_PROVIDER_POST_BUDGET_OWNER_FILE_CHANGED')
+    state=budget.inspect();committed=stage!='write_before'
+    assert state['review_required'] is (not committed)
+    assert state['recoveries']==(1 if committed else 0)
+    assert len(budget.recovery_history())==(1 if committed else 0)
+    assert journal.path.read_bytes()==request_before
+    with pytest.raises(ValueError,
+            match='^PAPER_PROVIDER_POST_BUDGET_OWNER_FILE_INVALID$'):
+        with budget.ownership():
+            pass
+
+
 def test_ordinary_exception_group_after_commit_still_cold_replays_acknowledgement(
         tmp_path, monkeypatch):
     if not hasattr(builtins,'ExceptionGroup'):
@@ -379,6 +446,8 @@ def test_fixture_report_is_concurrency_isolated():
     with ThreadPoolExecutor(max_workers=8) as pool:
         reports=list(pool.map(lambda _index:subject.fixture_report(),range(16)))
     assert all(report['passed'] for report in reports)
+    assert all(frozenset(report)==subject.PUBLIC_FIXTURE_KEYS
+        for report in reports)
     assert all(report['write_process_control_preserved'] for report in reports)
     assert all(report['receipt_process_control_preserved'] for report in reports)
     assert PaperProviderPostBudget.recover_resolved_unknown is original_recover

@@ -1,4 +1,22 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.438 owner-finalization process-control precedence
+
+Provider POST ownership finalization now always completes its owner recheck,
+descriptor close and process-owner release without masking an active operator
+interrupt or process exit. When owner-marker corruption and process control
+occur together, the exact original bare or nested-grouped signal is re-raised
+with the fixed owner-file failure retained as its cause. Ordinary failures keep
+the existing fail-closed finalization precedence.
+
+Disposable interruption and resolved-unknown recovery evidence composes the
+fault at every covered write and receipt seam and binds it into the exact-schema
+transport matrix. It performs no provider, vault, account, order, funds or
+cloud access. No UI control changed; engagement remains OFF by default and the
+independent stop, limits, account checks, exits and help conventions remain
+intact. This advances offline M8.2 evidence but closes no broker, realistic
+72-hour trial, Windows, cloud or release gate. Weighted implementation remains
+38% (30–45%, low confidence) with 0/9 accepted stages.
+
 ## v0.340.437 POST durability and interruption boundaries
 
 The single-attempt paper submission path now treats exact provider-budget and

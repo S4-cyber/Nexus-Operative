@@ -1,4 +1,5 @@
 """Actual local HTTP acceptance and rejection of falsely successful evidence."""
+import builtins
 import copy
 import io
 import os
@@ -802,6 +803,29 @@ def test_pacing_profile_requires_resolved_unknown_post_recovery_fences():
                   'money_movement_enabled','release_approved'):
         changed=copy.deepcopy(result);changed['resolved_unknown_post_recovery'][field]=True
         with pytest.raises(ValueError,match='POST_RECOVERY_AUTHORITY'):
+            trials._validate('pacing',changed)
+
+
+def test_pacing_profile_binds_native_grouped_process_control_support():
+    result=trials._pacing_trial();trials._validate('pacing',result)
+    recovery=result['resolved_unknown_post_recovery']
+    supported=hasattr(builtins,'BaseExceptionGroup')
+    assert recovery['process_control_groups_supported'] is supported
+    assert recovery['process_control_group_boundary_safe'] is True
+    if supported:
+        assert recovery['write_process_control_group_preserved'] is True
+        assert recovery['receipt_process_control_group_preserved'] is True
+    else:
+        assert recovery['write_process_control_group_preserved'] is False
+        assert recovery['receipt_process_control_group_preserved'] is False
+    for field in ('process_control_group_boundary_safe',
+                  'write_process_control_group_preserved',
+                  'receipt_process_control_group_preserved'):
+        if not supported and field!='process_control_group_boundary_safe':
+            continue
+        changed=copy.deepcopy(result)
+        changed['resolved_unknown_post_recovery'][field]=False
+        with pytest.raises(ValueError,match='POST_RECOVERY_FENCES'):
             trials._validate('pacing',changed)
 
 

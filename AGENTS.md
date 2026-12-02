@@ -1,4 +1,26 @@
 # Nexus Operative continuity instructions
+## v0.340.436 nested recovery process-control groups
+
+Resolved-unknown paper POST recovery now iteratively recognizes
+`KeyboardInterrupt` and `SystemExit` inside native Python 3.11+ nested
+`BaseExceptionGroup` values. The original group remains observable before or
+after the durable append and during either cold receipt read. The CLI converts
+the group to the same fixed nonzero failure as a bare process-control signal,
+while ordinary `ExceptionGroup` failures retain exact cold acknowledgement
+replay. Python 3.10 remains import-compatible.
+
+Mandatory disposable evidence uses isolated per-call budget subclasses,
+records whether the runtime supports native groups, preserves the durable
+single recovery event and publishes no exception text or private identity. No
+Portal button or editable parameter changed. Engagement and optional AI remain
+OFF by default; limits, account checks, reducing exits, fail-closed behavior,
+independent emergency stop, seven beginner-friendly tabs and black/bright-
+purple bottom-right hover help remain unchanged. This is synthetic local
+failure-boundary evidence, not broker/account/source, genuine-market,
+sustained-trial, native-Windows, cloud or release acceptance. Progress remains
+exact 38% weighted (displayed about 40%, 30–45% low-confidence), with 0/9
+stages accepted and no trading permission.
+
 ## v0.340.435 late pre-open Activity SSE safety
 
 The bounded one-attempt paper Activity SSE transport now resamples permission,

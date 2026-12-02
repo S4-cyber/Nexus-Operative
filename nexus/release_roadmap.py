@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.435'
+REVISION = '0.340.436'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1656,8 +1656,30 @@ DELIVERY_STAGES = tuple((dict(stage,
         'provider/account/source, sustained-market or release acceptance.')
     if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
 
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; resolved-unknown POST recovery now iteratively '
+        'recognizes KeyboardInterrupt and SystemExit inside native nested '
+        'BaseExceptionGroup values before and after its durable append and '
+        'during either cold receipt read; the CLI maps those groups to the '
+        'same fixed nonzero failure, while ordinary ExceptionGroup failures '
+        'retain exact cold acknowledgement replay and Python 3.10 remains '
+        'import-compatible' if item.id=='M8' else ''), item.remaining)
+    for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Native nested exception groups can no '
+        'longer disguise operator process control as ordinary recovery '
+        'uncertainty. Any KeyboardInterrupt or SystemExit leaf re-raises the '
+        'original group at both recovery boundaries and maps to one fixed '
+        'nonzero CLI failure; ordinary grouped storage failures still use '
+        'the exact cold durable acknowledgement proof. Mandatory disposable '
+        'evidence uses isolated per-call subclasses and binds runtime support '
+        'without publishing exception text. This is local failure-boundary '
+        'evidence, not provider/account acceptance or routing authority.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.435 closes a late pre-open safety window in the bounded paper Activity SSE path. Permission, the independent emergency stop, credentials and timeout are resampled after the cursor-owner lease is acquired and before the existing crossed durable proof and provider open. If a control changes or the time budget expires while lease acquisition blocks, no GET occurs; the reconnect budget retains the one failed attempt for review with no retry, sleep or backoff. Mandatory synthetic evidence covers all three control vetoes and under-lease time-budget expiry. This is local failure-window evidence only, not broker/account/source, genuine-market, sustained-trial, native-Windows, cloud or release acceptance. No Portal button or editable parameter was added. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30-45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
+CURRENT_HARDENING = "v0.340.436 preserves operator process control when Python 3.11+ groups KeyboardInterrupt or SystemExit with other recovery failures. The resolved-unknown POST recovery iteratively detects either signal through arbitrarily deep nested BaseExceptionGroup leaves before or after the durable append and during either cold receipt read, then re-raises the original group; the CLI converts it to the same fixed nonzero failure used for a bare signal. Ordinary ExceptionGroup failures retain exact cold acknowledgement replay, and Python 3.10 remains import-compatible. Mandatory disposable evidence uses isolated per-call subclasses, binds native group support and publishes no exception text. This is local failure-boundary evidence only, not broker/account/source, genuine-market, sustained-trial, native-Windows, cloud or release acceptance. No Portal button or editable parameter was added. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30-45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 
 def markdown():

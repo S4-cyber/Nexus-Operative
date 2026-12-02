@@ -1,4 +1,23 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.436 nested recovery process-control groups
+
+The resolved-unknown paper POST recovery now preserves the original native
+Python 3.11+ `BaseExceptionGroup` whenever any nested leaf is
+`KeyboardInterrupt` or `SystemExit`. This protection applies before and after
+the durable recovery append and during both cold receipt reads. The CLI emits
+only `PAPER_PROVIDER_POST_RECOVERY_FAILED` and returns status 2 for either a
+bare signal or a process-control-bearing group. Ordinary `ExceptionGroup`
+storage failures still use the exact durable cold-replay path, and Python 3.10
+remains import-compatible.
+
+The mandatory disposable pacing evidence binds runtime group support plus
+write/receipt preservation using per-call subclasses. It performs no provider,
+vault, account, order or funds access and emits no exception text. No UI
+control changed; engagement remains OFF by default and the independent stop,
+limits, account checks, exits and help conventions remain intact. This does
+not close any broker, market-trial, Windows, cloud or release gate. Weighted
+implementation remains 38% (30–45%, low confidence) with 0/9 accepted stages.
+
 ## v0.340.435 late pre-open Activity SSE safety
 
 The bounded one-attempt paper Activity SSE transport now resamples permission,

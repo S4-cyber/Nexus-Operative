@@ -23,6 +23,12 @@ def components():
 
 
 def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
+    assert {
+        'process_control_groups_supported',
+        'write_process_control_group_preserved',
+        'receipt_process_control_group_preserved',
+        'process_control_group_boundary_safe',
+    } <= matrix.POST_RECOVERY_KEYS
     before=copy.deepcopy(components)
     result=matrix.review(*components)
     assert frozenset(result)==matrix.PUBLIC_FIXTURE_KEYS
@@ -56,6 +62,7 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
     (2,'recovery_acknowledgement_cold_replayed'),
     (2,'write_process_control_preserved'),
     (2,'receipt_process_control_preserved'),
+    (2,'process_control_group_boundary_safe'),
     (2,'original_request_not_rearmed'),
     (3,'replaced_owner_interrupted_exactly_once'),
     (3,'lost_acknowledgement_cold_replayed'),

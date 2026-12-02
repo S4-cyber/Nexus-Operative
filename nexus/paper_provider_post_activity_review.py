@@ -269,11 +269,13 @@ def _review_exact(post_budget, *, expected_post_head, account_bindings):
     if unexpected_activity_blockers:
         reasons.append('ACTIVITY_HISTORY_DISAGREEMENT')
 
-    recovered_attempts = {row['blocked_attempt_head_sha256'] for row in recoveries}
+    recovered_attempts = {row['blocked_attempt_head_sha256']:
+        row.get('blocked_outcome') for row in recoveries}
     matched = set()
     exact_activity_bindings = 0
     exact_not_sent_bindings = 0
     unresolved_unknown_attempts = 0
+    recovered_interrupted_attempts = 0
     attempt_activity_disagreements = 0
     for attempt in attempts:
         account = attempt['account_sha256']
@@ -301,14 +303,17 @@ def _review_exact(post_budget, *, expected_post_head, account_bindings):
                 exact_activity_bindings += 1
             else:
                 attempt_activity_disagreements += 1
-        elif attempt['outcome'] == 'OUTCOME_UNKNOWN':
-            if attempt['after_head_sha256'] not in recovered_attempts:
+        elif attempt['outcome'] in ('OUTCOME_UNKNOWN','INTERRUPTED_UNKNOWN'):
+            if (recovered_attempts.get(attempt['after_head_sha256']) !=
+                    attempt['outcome']):
                 unresolved_unknown_attempts += 1
             else:
                 valid = (same_terms and row.get('broker_order_id') is not None and
                     row.get('local_terms_agree') is True and row.get('reasons') == [])
                 if valid:
                     exact_activity_bindings += 1
+                    if attempt['outcome']=='INTERRUPTED_UNKNOWN':
+                        recovered_interrupted_attempts += 1
                 else:
                     attempt_activity_disagreements += 1
         else:
@@ -355,6 +360,7 @@ def _review_exact(post_budget, *, expected_post_head, account_bindings):
         exact_activity_bindings=exact_activity_bindings,
         exact_not_sent_bindings=exact_not_sent_bindings,
         unresolved_unknown_attempts=unresolved_unknown_attempts,
+        recovered_interrupted_attempts=recovered_interrupted_attempts,
         attempt_activity_disagreements=attempt_activity_disagreements,
         unbound_request_activity_rows=unbound_request_activity_rows,
         untracked_activity_orders=untracked_activity_orders,
@@ -363,7 +369,7 @@ def _review_exact(post_budget, *, expected_post_head, account_bindings):
         journal_files_rechecked_unchanged=True,
         semantic_reader_failures_rechecked=True,
         **{flag: False for flag in FLAGS},
-        limitations='Exact-head local composition over explicitly selected cooperating journals only. Observed/recovered POST attempts must agree with complete accepted local activity history; NOT_SENT attempts must retain no observation or fills. This does not attest provider source or activity/fee completeness, make journals atomic, verify fee links, holds, balances or spendable funds, coordinate another credential/process/host, authorize transport, apply a ledger or approve release.')
+        limitations='Exact-head local composition over explicitly selected cooperating journals only. Observed/recovered POST attempts must agree with complete accepted local activity history; NOT_SENT attempts must retain no observation or fills. Unrecovered interrupted attempts remain blocked. This does not attest provider source or activity/fee completeness, make journals atomic, verify fee links, holds, balances or spendable funds, coordinate another credential/process/host, authorize transport, apply a ledger or approve release.')
 
 
 def review(post_budget, *, expected_post_head, account_bindings):
@@ -383,7 +389,7 @@ def replay(post_budget, *, expected_post_head, account_bindings):
         account_bindings=account_bindings)
 
 
-def _case(root, *, resolve_unknown, fee_mode=None):
+def _case(root, *, resolve_unknown, fee_mode=None, interrupted=False):
     """Disposable accepted activity plus reconstructed exact POST prefixes."""
     import sqlite3
     from nexus.alpaca_paper_contract import preview
@@ -405,15 +411,23 @@ def _case(root, *, resolve_unknown, fee_mode=None):
     observed = next(digest for kind, digest in events if kind == 'OBSERVE')
     selected = journal.lookup_request('nx_accept_fixture')
     budget = PaperProviderPostBudget(root / 'post.sqlite3')
-    with budget.ownership() as owner:
+    owner=budget.ownership();owner.__enter__()
+    try:
         token = budget.begin(account_id=options['expected_account_id'],
             request_before_head_sha256=before,
             payload_sha256=selected['plan']['payload_sha256'],
             client_order_id='nx_accept_fixture', admission=lambda: 1000,
             ownership=owner, expected_head='0' * 64)
-        head = budget.finish(token, outcome='OUTCOME_UNKNOWN',
-            request_after_head_sha256=marker, actual_posts=1,
-            admission=lambda: 1001, ownership=owner)
+        if not interrupted:
+            head = budget.finish(token, outcome='OUTCOME_UNKNOWN',
+                request_after_head_sha256=marker, actual_posts=1,
+                admission=lambda: 1001, ownership=owner)
+    finally:
+        owner.__exit__(None,None,None)
+    if interrupted:
+        head = budget.interrupt(token,
+            expected_head=budget.inspect()['head_sha256'],
+            confirm_interrupted=True,admission=lambda:1001)['head_sha256']
     if resolve_unknown:
         head = recover(budget.path, journal.path,
             expected_account_id=options['expected_account_id'],
@@ -469,15 +483,25 @@ def fixture_report():
         unresolved = review(unresolved_budget,
             expected_post_head=unresolved_head,
             account_bindings=[unresolved_binding])
+        interrupted_budget,interrupted_head,interrupted_binding=_case(
+            root/'interrupted',resolve_unknown=True,interrupted=True)
+        interrupted_result=review(interrupted_budget,
+            expected_post_head=interrupted_head,
+            account_bindings=[interrupted_binding])
         return dict(source='SYNTHETIC_LOCAL_PROVIDER_POST_ACTIVITY_FIXTURE',
             passed=(result['complete_local_post_activity_consistent'] and
                 result['exact_activity_bindings'] == 1 and
                 result['exact_not_sent_bindings'] == 1 and unchanged and
                 unresolved['reasons'] == ['UNRESOLVED_POST_OUTCOME'] and
+                interrupted_result['complete_local_post_activity_consistent'] and
+                interrupted_result['recovered_interrupted_attempts']==1 and
                 result['journal_files_rechecked_unchanged'] and
                 result['semantic_reader_failures_rechecked']),
             recovered_unknown_bound_to_accepted_activity=
                 result['exact_activity_bindings'] == 1,
+            recovered_interruption_bound_to_accepted_activity=
+                interrupted_result['complete_local_post_activity_consistent'] and
+                interrupted_result['recovered_interrupted_attempts']==1,
             not_sent_bound_without_activity=result['exact_not_sent_bindings'] == 1,
             unresolved_unknown_requires_review=
                 unresolved['reasons'] == ['UNRESOLVED_POST_OUTCOME'],

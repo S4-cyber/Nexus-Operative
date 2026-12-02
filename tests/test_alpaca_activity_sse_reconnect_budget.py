@@ -1,5 +1,6 @@
 """Durable caller-driven Activity SSE reconnect budget tests."""
 import copy
+from contextlib import contextmanager
 import io
 import json
 import sqlite3
@@ -881,7 +882,7 @@ def test_control_callback_cursor_advance_at_preopen_blocks_provider_io(
             permission_check=permission)
     assert str(raised.value) == \
         'ALPACA_ACTIVITY_SSE_RECONNECT_BUDGET_CURSOR_HEAD_CHANGED'
-    assert samples == [True, True]
+    assert samples == [True, True, True]
     assert not opener.requests
     assert cursor.inspect()['head_sha256'] != first['head_sha256']
     state = budget.inspect()
@@ -1007,6 +1008,43 @@ def test_preheld_cursor_owner_blocks_request_and_requires_review(tmp_path):
     assert retained['attempts'] == 1
     assert retained['last_outcome'] == 'REVIEW_REQUIRED'
     assert retained['last_detail_code'] == 'NONRETRYABLE_FAILURE'
+
+
+@pytest.mark.parametrize(('failure','code'), [
+    ('permission', 'PERMISSION_REVOKED'),
+    ('stop', 'EMERGENCY_STOP_ACTIVE'),
+    ('credential', 'CREDENTIALS_CHANGED'),
+])
+def test_guard_acquisition_safety_veto_is_network_silent_and_retained(
+        tmp_path, failure, code):
+    cursor, budget = stores(tmp_path)
+    opener = Opener([b'private provider response'])
+    state = {'permission': True, 'stop': False, 'credential': True}
+    original_ownership = cursor.ownership
+
+    @contextmanager
+    def acquire_owner_then_revoke():
+        with original_ownership() as owner:
+            state[failure] = failure == 'stop'
+            yield owner
+
+    cursor.ownership = acquire_owner_then_revoke
+    with pytest.raises(transport.ActivitySSETransportError, match=code):
+        call(tmp_path, opener, stores=(cursor, budget),
+            permission_check=lambda: state['permission'],
+            emergency_stop_check=lambda: state['stop'],
+            credential_check=lambda: state['credential'])
+
+    assert not opener.requests
+    assert cursor.inspect()['head_sha256'] == ZERO
+    retained = subject.ActivitySSEReconnectBudget(
+        budget.path, ACCOUNT).inspect()
+    assert retained['attempts'] == 1
+    assert retained['pending_token'] is None
+    assert retained['last_outcome'] == 'REVIEW_REQUIRED'
+    assert retained['last_detail_code'] == 'NONRETRYABLE_FAILURE'
+    assert retained['last_applied_backoff_seconds'] == 0
+    assert not retained['automatic_retry'] and not retained['automatic_sleep']
 
 
 def test_owner_release_failure_closes_open_response_and_requires_review(

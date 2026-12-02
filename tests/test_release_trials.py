@@ -708,7 +708,14 @@ def test_pacing_profile_requires_single_attempt_submission_transport_fences():
                   'account_and_position_capacity_resampled',
                   'post_reservation_risk_resampled',
                   'post_reservation_asset_resampled',
+                  'open_order_reservations_absent_at_three_samples',
                   'post_transport_credentials_rechecked',
+                  'post_transport_controls_rechecked',
+                  'typed_local_transport_authorization_consumed',
+                  'pre_post_journal_writer_exclusion',
+                  'explicit_emergency_stop_binding',
+                  'trusted_transport_deadline_enforced',
+                  'terminal_store_bindings_rechecked',
                   'request_and_post_budget_store_bindings_pinned',
                   'request_and_post_budget_file_identities_pinned',
                   'post_reservation_durable_heads_rechecked',
@@ -728,9 +735,13 @@ def test_pacing_profile_requires_single_attempt_submission_transport_fences():
                   'safety_closure_request_head_bracketed',
                   'safety_closure_cold_replayed',
                   'alpaca_post_budget_scope_required',
+                  'late_open_order_blocked_before_reservation',
+                  'post_reservation_open_order_blocked_before_post',
                   'late_risk_change_blocked_before_reservation',
                   'post_reservation_risk_change_blocked_before_post',
                   'post_reservation_asset_change_blocked_before_post',
+                  'exact_asset_flag_types_required',
+                  'final_provider_owner_reproved_before_post',
                   'transport_loss_preserved_for_original_id_lookup','repeat_submission_blocked',
                   'output_never_sendable'):
         changed=copy.deepcopy(result);changed['single_attempt_submission_transport'][field]=False
@@ -744,6 +755,26 @@ def test_pacing_profile_requires_single_attempt_submission_transport_fences():
             trials._validate('pacing',changed)
 
 
+def test_pacing_profile_requires_replaced_owner_interruption_fences():
+    result=trials._pacing_trial();trials._validate('pacing',result)
+    required=('ordinary_interrupt_refused_replaced_owner',
+        'replaced_owner_interrupted_exactly_once',
+        'lost_acknowledgement_cold_replayed',
+        'unknown_outcome_and_cooldown_preserved',
+        'terminal_original_id_recovery_bound')
+    for field in required:
+        changed=copy.deepcopy(result)
+        changed['replaced_owner_post_interruption'][field]=False
+        with pytest.raises(ValueError,match='POST_INTERRUPTION_FENCES'):
+            trials._validate('pacing',changed)
+    for field in ('actual_provider_access','actual_vault_access',
+                  'owner_repaired','attempt_rearmed','automatic_retry',
+                  'ready_for_routing','live_orders_enabled',
+                  'money_movement_enabled','release_approved'):
+        changed=copy.deepcopy(result)
+        changed['replaced_owner_post_interruption'][field]=True
+        with pytest.raises(ValueError,match='POST_INTERRUPTION_AUTHORITY'):
+            trials._validate('pacing',changed)
 def test_pacing_profile_requires_resolved_unknown_post_recovery_fences():
     result=trials._pacing_trial();trials._validate('pacing',result)
     for field in ('unresolved_request_denied','exact_terminal_resolution_bound',
@@ -759,6 +790,8 @@ def test_pacing_profile_requires_resolved_unknown_post_recovery_fences():
                   'post_budget_file_identity_rechecked',
                   'post_budget_file_fingerprint_rechecked',
                   'post_budget_file_set_rechecked_on_return',
+                  'write_process_control_preserved',
+                  'receipt_process_control_preserved',
                   'original_request_not_rearmed',
                   'unknown_history_preserved','cooldown_preserved'):
         changed=copy.deepcopy(result);changed['resolved_unknown_post_recovery'][field]=False
@@ -909,6 +942,7 @@ def test_pacing_profile_requires_provider_post_activity_review_fences():
     from nexus.paper_provider_post_activity_review import FLAGS
     result=trials._pacing_trial();trials._validate('pacing',result)
     for field in ('recovered_unknown_bound_to_accepted_activity',
+                  'recovered_interruption_bound_to_accepted_activity',
                   'not_sent_bound_without_activity',
                   'unresolved_unknown_requires_review','journals_unchanged',
                   'journal_file_fingerprints_rechecked',
@@ -1112,6 +1146,8 @@ def test_reconciliation_acceptance_profile_requires_exact_binding_and_no_authori
         (('private_activity_sse_cursor_store','ready_for_routing'),True,'PRIVATE_ACTIVITY_SSE_CURSOR_STORE_AUTHORITY'),
         (('supplied_activity_sse_wire_session','heartbeat_and_linked_events_reviewed'),False,'SUPPLIED_ACTIVITY_SSE_WIRE_SESSION'),
         (('supplied_activity_sse_wire_session','actual_stream_connection'),True,'SUPPLIED_ACTIVITY_SSE_WIRE_SESSION_AUTHORITY'),
+        (('explicit_activity_sse_transport','late_pre_open_safety_vetoes_network_silent'),False,'EXPLICIT_ACTIVITY_SSE_TRANSPORT'),
+        (('explicit_activity_sse_transport','late_pre_open_time_budget_network_silent'),False,'EXPLICIT_ACTIVITY_SSE_TRANSPORT'),
         (('explicit_activity_sse_transport','bounded_segment_reviewed'),False,'EXPLICIT_ACTIVITY_SSE_TRANSPORT'),
         (('explicit_activity_sse_transport','ready_for_routing'),True,'EXPLICIT_ACTIVITY_SSE_TRANSPORT_AUTHORITY'),
         (('explicit_activity_sse_checkpoint','exact_head_checkpoint_committed'),False,'EXPLICIT_ACTIVITY_SSE_CHECKPOINT'),

@@ -14,7 +14,7 @@ import time
 from nexus.broker_request_journal import BrokerRequestJournal
 from nexus.paper_activity_acceptance_probe import _private_path
 from nexus.paper_provider_post_budget import (
-    MAX_DATABASE_BYTES, PaperProviderPostBudget)
+    MAX_DATABASE_BYTES, RECOVERABLE_UNKNOWN_OUTCOMES, PaperProviderPostBudget)
 from nexus.sqlite_journal_guard import (
     capture_file_fingerprints, capture_file_identities, check_path_set,
     guard_file_set_finalization, require_file_fingerprints,
@@ -36,7 +36,8 @@ def _proof(snapshot, client_order_id, expected_request_head):
         client_order_sha256=hashlib.sha256(client_order_id.encode()).hexdigest(),
         request_resolution_head_sha256=expected_request_head,
         recovery_state=row['recovery_state'],
-        lookup_by_original_client_id_required=row['lookup_by_original_client_id_required'])
+        lookup_by_original_client_id_required=row['lookup_by_original_client_id_required'],
+        submission_attempt_marked=row['submission_attempt_marked'])
 
 
 def recover(post_budget_path, request_journal_path, *, expected_account_id,
@@ -44,10 +45,25 @@ def recover(post_budget_path, request_journal_path, *, expected_account_id,
         confirm_original_id_resolved=False, confirm_no_resubmission=False,
         admission=time.time):
     """Append one exact recovery boundary after replaying both private journals."""
+    return _recover(post_budget_path, request_journal_path,
+        expected_account_id=expected_account_id,
+        client_order_id=client_order_id,
+        expected_post_budget_head=expected_post_budget_head,
+        expected_request_head=expected_request_head,
+        confirm_original_id_resolved=confirm_original_id_resolved,
+        confirm_no_resubmission=confirm_no_resubmission,
+        admission=admission, budget_factory=PaperProviderPostBudget)
+
+
+def _recover(post_budget_path, request_journal_path, *, expected_account_id,
+        client_order_id, expected_post_budget_head, expected_request_head,
+        confirm_original_id_resolved, confirm_no_resubmission, admission,
+        budget_factory):
+    """Internal recovery composition with a fixture-only budget factory."""
     post_path, post_resolved = _private_path(post_budget_path)
     request_path, request_resolved = _private_path(request_journal_path)
     check_path_set((post_resolved, request_resolved), 'PAPER_PROVIDER_POST_RECOVERY_')
-    budget = PaperProviderPostBudget(post_path)
+    budget = budget_factory(post_path)
     journal = BrokerRequestJournal(request_path, expected_account_id)
     post_identity = capture_file_identities((post_resolved,),
         'PAPER_PROVIDER_POST_RECOVERY_')
@@ -67,7 +83,8 @@ def recover(post_budget_path, request_journal_path, *, expected_account_id,
     completed = budget.history()
     check_post_source()
     if (not before['review_required'] or before['pending_token'] is not None or
-            not completed or completed[-1]['outcome'] != 'OUTCOME_UNKNOWN'):
+            not completed or
+            completed[-1]['outcome'] not in RECOVERABLE_UNKNOWN_OUTCOMES):
         raise ValueError('PAPER_PROVIDER_POST_RECOVERY_SOURCE_REQUIRED')
     with budget.ownership() as owner:
         with journal.locked_request_snapshot(client_order_id,
@@ -76,7 +93,8 @@ def recover(post_budget_path, request_journal_path, *, expected_account_id,
                 expected_request_head)
             if (expected['recovery_state'] !=
                     'OBSERVED_TERMINAL_RECONCILIATION_REQUIRED' or
-                    expected['lookup_by_original_client_id_required'] is not False):
+                    expected['lookup_by_original_client_id_required'] is not False or
+                    expected['submission_attempt_marked'] is not True):
                 raise ValueError(
                     'PAPER_PROVIDER_POST_RECOVERY_TERMINAL_PROOF_REQUIRED')
             def check():
@@ -95,6 +113,8 @@ def recover(post_budget_path, request_journal_path, *, expected_account_id,
                     confirm_original_id_resolved=confirm_original_id_resolved,
                     confirm_no_resubmission=confirm_no_resubmission,
                     admission=admission, ownership=owner)
+            except (KeyboardInterrupt, SystemExit):
+                raise
             except BaseException as error:
                 # The recovery commit acknowledgement may be lost.  Trust
                 # neither the return value nor raised detail; the exact
@@ -149,6 +169,8 @@ def recover(post_budget_path, request_journal_path, *, expected_account_id,
                         receipt['client_order_sha256'] == client_digest and
                         receipt['blocked_attempt_head_sha256'] ==
                             completed[-1]['after_head_sha256'] and
+                        receipt['blocked_outcome'] ==
+                            completed[-1]['outcome'] and
                         receipt['request_resolution_head_sha256'] ==
                             expected_request_head and
                         receipt['exact_recovery_replayed'] is True and
@@ -167,7 +189,7 @@ def recover(post_budget_path, request_journal_path, *, expected_account_id,
                         status='REVIEW_REQUIRED',
                         head_sha256=receipt['recovery_head_sha256'],
                         request_resolution_head_sha256=expected_request_head,
-                        blocked_outcome='OUTCOME_UNKNOWN',
+                        blocked_outcome=receipt['blocked_outcome'],
                         review_block_cleared=True,
                         next_allowed_at=receipt['next_allowed_at'],
                         cooldown_shortened=False, uncertainty_preserved=True,
@@ -191,6 +213,8 @@ def recover(post_budget_path, request_journal_path, *, expected_account_id,
                         request_proof_rechecked_after_budget_receipts=True,
                         request_snapshot_rechecked_on_exit=True,
                         post_budget_ownership_rechecked_on_exit=True)
+            except (KeyboardInterrupt, SystemExit):
+                raise
             except BaseException as error:
                 receipt_error = error
                 stable = False
@@ -251,24 +275,92 @@ def fixture_report():
         except ValueError:
             unresolved_denied=budget.inspect()==blocked
         journal.observe('nx_post_recovery_fixture',raw)
-        original_recover = PaperProviderPostBudget.recover_resolved_unknown
         lost_acknowledgements = 0
-        def commit_then_lose_ack(self,*args,**kwargs):
-            nonlocal lost_acknowledgements
-            lost_acknowledgements += 1
-            original_recover(self,*args,**kwargs)
-            raise RuntimeError('fixture private lost recovery acknowledgement')
-        PaperProviderPostBudget.recover_resolved_unknown = commit_then_lose_ack
-        try:
-            result=recover(budget.path,journal.path,expected_account_id=account,
-                client_order_id='nx_post_recovery_fixture',
-                expected_post_budget_head=blocked['head_sha256'],
-                expected_request_head=journal.recovery()['head_sha256'],
-                confirm_original_id_resolved=True,confirm_no_resubmission=True,
-                admission=lambda:1002)
-        finally:
-            PaperProviderPostBudget.recover_resolved_unknown = original_recover
+        class LostAcknowledgementBudget(PaperProviderPostBudget):
+            def recover_resolved_unknown(self,*args,**kwargs):
+                nonlocal lost_acknowledgements
+                result=super().recover_resolved_unknown(*args,**kwargs)
+                lost_acknowledgements += 1
+                raise RuntimeError(
+                    'fixture private lost recovery acknowledgement')
+        result=_recover(budget.path,journal.path,expected_account_id=account,
+            client_order_id='nx_post_recovery_fixture',
+            expected_post_budget_head=blocked['head_sha256'],
+            expected_request_head=journal.recovery()['head_sha256'],
+            confirm_original_id_resolved=True,confirm_no_resubmission=True,
+            admission=lambda:1002,budget_factory=LostAcknowledgementBudget)
         retained=journal.recovery()['requests'][0];after=budget.inspect()
+
+        def process_control_fixture(client_order_id, signal_type, *,
+                receipt_call=None):
+            signal_plan=contract.preview(client_order_id,'BTC-USD','BUY','2','100',
+                asset,metadata_at=1000,evaluated_at=1001)
+            signal_raw=dict(**signal_plan['payload'],
+                id='11234567-89ab-cdef-0123-456789abcdef',
+                asset_class='crypto',status='filled',filled_qty='2',
+                filled_avg_price='99',updated_at='2026-10-23T18:00:00Z')
+            signal_root=root/client_order_id;signal_root.mkdir()
+            signal_journal=BrokerRequestJournal(
+                signal_root/'requests.sqlite3',account)
+            signal_budget=PaperProviderPostBudget(
+                signal_root/'post-budget.sqlite3')
+            signal_journal.prepare(signal_plan)
+            signal_selected=signal_journal.lookup_request(client_order_id)
+            with signal_budget.ownership() as owner:
+                signal_token=signal_budget.begin(account_id=account,
+                    request_before_head_sha256=signal_selected['head_sha256'],
+                    payload_sha256=signal_plan['payload_sha256'],
+                    client_order_id=client_order_id,admission=lambda:1000,
+                    ownership=owner,expected_head='0'*64)
+                signal_journal.mark_submission_uncertain(client_order_id)
+                signal_budget.finish(signal_token,outcome='OUTCOME_UNKNOWN',
+                    request_after_head_sha256=
+                        signal_journal.recovery()['head_sha256'],
+                    actual_posts=1,admission=lambda:1001,ownership=owner)
+            signal_journal.observe(client_order_id,signal_raw)
+            signal_head=signal_journal.recovery()['head_sha256']
+            signal_post_head=signal_budget.inspect()['head_sha256']
+            if receipt_call is not None:
+                receipt_calls=0
+                class ProcessControlBudget(PaperProviderPostBudget):
+                    def recovery_receipt(self):
+                        nonlocal receipt_calls
+                        if (self.path==signal_budget.path and
+                                self.inspect()['recoveries']):
+                            receipt_calls+=1
+                        if receipt_calls==receipt_call:
+                            raise signal_type()
+                        return super().recovery_receipt()
+            else:
+                class ProcessControlBudget(PaperProviderPostBudget):
+                    def recover_resolved_unknown(self,*args,**kwargs):
+                        result=super().recover_resolved_unknown(*args,**kwargs)
+                        if self.path==signal_budget.path:
+                            raise signal_type()
+                        return result
+            observed=False
+            try:
+                _recover(signal_budget.path,signal_journal.path,
+                    expected_account_id=account,client_order_id=client_order_id,
+                    expected_post_budget_head=signal_post_head,
+                    expected_request_head=signal_head,
+                    confirm_original_id_resolved=True,
+                    confirm_no_resubmission=True,admission=lambda:1002,
+                    budget_factory=ProcessControlBudget)
+            except signal_type:
+                observed=True
+            signal_state=signal_budget.inspect()
+            return (observed and signal_state['recoveries']==1 and
+                signal_state['review_required'] is False and
+                len(signal_budget.recovery_history())==1)
+
+        write_process_control=process_control_fixture(
+            'nx_post_signal_write',KeyboardInterrupt)
+        receipt_process_control=all(process_control_fixture(
+            'nx_post_signal_receipt_' + signal_type.__name__.lower() +
+                '_' + str(receipt_call),signal_type,receipt_call=receipt_call)
+            for receipt_call in (1,2)
+            for signal_type in (KeyboardInterrupt,SystemExit))
         checks=dict(unresolved_request_denied=unresolved_denied,
             exact_terminal_resolution_bound=result['review_block_cleared'] is True,
             request_writer_excluded_through_commit=
@@ -296,6 +388,8 @@ def fixture_report():
                 result['post_budget_file_fingerprint_rechecked'] is True,
             post_budget_file_set_rechecked_on_return=
                 result['post_budget_file_set_rechecked_on_return'] is True,
+            write_process_control_preserved=write_process_control,
+            receipt_process_control_preserved=receipt_process_control,
             original_request_not_rearmed=result['original_request_rearmed'] is False and
                 retained['submission_attempt_marked'],
             unknown_history_preserved=budget.history()==history,
@@ -337,7 +431,7 @@ def main():
             confirm_original_id_resolved=args.confirm_original_id_resolved,
             confirm_no_resubmission=args.confirm_no_resubmission)
     except (OSError, ValueError, TypeError, KeyError, sqlite3.Error, OverflowError,
-            MemoryError, RecursionError, KeyboardInterrupt):
+            MemoryError, RecursionError, KeyboardInterrupt, SystemExit):
         print('PAPER_PROVIDER_POST_RECOVERY_FAILED')
         return 2
     print(json.dumps(result, sort_keys=True, indent=2))

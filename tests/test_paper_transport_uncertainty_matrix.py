@@ -54,6 +54,8 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
     (1,'safety_closure_cold_replayed'),
     (1,'transport_loss_preserved_for_original_id_lookup'),
     (2,'recovery_acknowledgement_cold_replayed'),
+    (2,'write_process_control_preserved'),
+    (2,'receipt_process_control_preserved'),
     (2,'original_request_not_rearmed'),
     (3,'replaced_owner_interrupted_exactly_once'),
     (3,'lost_acknowledgement_cold_replayed'),

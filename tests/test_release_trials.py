@@ -790,6 +790,8 @@ def test_pacing_profile_requires_resolved_unknown_post_recovery_fences():
                   'post_budget_file_identity_rechecked',
                   'post_budget_file_fingerprint_rechecked',
                   'post_budget_file_set_rechecked_on_return',
+                  'write_process_control_preserved',
+                  'receipt_process_control_preserved',
                   'original_request_not_rearmed',
                   'unknown_history_preserved','cooldown_preserved'):
         changed=copy.deepcopy(result);changed['resolved_unknown_post_recovery'][field]=False

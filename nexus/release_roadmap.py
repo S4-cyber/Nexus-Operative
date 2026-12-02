@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.433'
+REVISION = '0.340.434'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1612,8 +1612,29 @@ DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + ' Windows CI also binds the exact raw phase-log identity into the phase review, the exact phase-review bytes into result evidence, and the shipped phase review into the distribution manifest and ordinary-user review chain. Semantically equivalent artifact substitution fails closed. This remains CI evidence integrity, not clean-machine, native-window, ordinary-user, power-loss, signing or release acceptance.')
     if stage['id']=='D8' else stage) for stage in DELIVERY_STAGES)
 
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; resolved-unknown POST recovery now preserves '
+        'KeyboardInterrupt and SystemExit before and after its durable append '
+        'and during receipt replay, while the CLI maps both signals to one '
+        'fixed nonzero failure; mandatory evidence uses per-call budget '
+        'subclasses instead of process-global monkeypatches and remains stable '
+        'under bounded concurrent generation' if item.id=='M8' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Resolved-unknown POST recovery no longer '
+        'collapses process-control signals into ordinary durable-state '
+        'uncertainty. KeyboardInterrupt and SystemExit remain observable at '
+        'each internal boundary, while the command-line wrapper converts '
+        'either into one fixed failure exit. Its mandatory fixture uses '
+        'isolated per-call subclasses and produces stable evidence under '
+        'bounded concurrency without changing global recovery methods. This '
+        'is local failure-boundary evidence, not provider/account acceptance '
+        'or routing authority.') if stage['id']=='D4' else stage)
+    for stage in DELIVERY_STAGES)
+
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.433 closes the local reconciliation dead end for an interrupted paper POST only after exact terminal evidence for the original client order ID. The append-only recovery record now binds the blocked outcome as INTERRUPTED_UNKNOWN, a marked submission, exact account/payload/client/attempt/request heads and the retained terminal snapshot; it never retries, rearms, reclaims attempt capacity or shortens cooldown. Independent history and accepted-activity reviews require the same exact outcome binding, while unrecovered or mismatched interruptions remain blocked. Windows tests recognize the platform's stronger denial of replacing an open private output and do not assert unsupported POSIX mode bits; production identity checks are unchanged. This is synthetic local evidence only, not broker/account/source, genuine-market, sustained-trial, native-Windows, cloud or release acceptance. No Portal button or editable parameter was added. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30-45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
+CURRENT_HARDENING = "v0.340.434 preserves KeyboardInterrupt and SystemExit across every resolved-unknown POST recovery boundary, including a completed durable append and both cold receipt reads. The command-line wrapper converts either signal into one fixed nonzero failure instead of allowing a bare SystemExit to appear successful. Mandatory release evidence uses isolated per-call budget subclasses instead of process-global monkeypatches and remains stable under bounded concurrent generation. Recovery still never retries, rearms the request, reclaims attempt capacity, shortens cooldown or grants routing authority. This is synthetic local failure-boundary evidence only, not broker/account/source, genuine-market, sustained-trial, native-Windows, cloud or release acceptance. No Portal button or editable parameter was added. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30-45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 
 def markdown():

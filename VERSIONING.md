@@ -1,4 +1,30 @@
 # Nexus Operative versioning and launch gates
+## v0.340.434 recovery process-control isolation
+
+Resolved-unknown paper POST recovery now preserves `KeyboardInterrupt` and
+`SystemExit` before its append, after a completed durable append and during
+both cold receipt reads. The command-line wrapper catches either signal and
+returns the fixed nonzero recovery failure instead of allowing a bare
+`SystemExit` to terminate with an apparent success status.
+
+Mandatory recovery evidence no longer replaces methods on the process-global
+provider-budget class. Each exceptional treatment uses an isolated local
+subclass supplied only to the private fixture composition, so concurrent
+profile generation cannot restore another worker's wrapper or leave a wrapper
+installed. Bounded concurrent regressions require every report to pass and the
+production class methods to remain identical.
+
+The durable recovery remains conservative: no provider request, retry, request
+re-arm, capacity reclaim, cooldown reduction, account reconciliation, routing,
+funding, live, cloud or release authority is added. No Portal button or editable
+parameter changed. Engagement and optional AI remain OFF by default; limits,
+account checks, reducing exits, fail-closed behavior, independent emergency
+stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover
+help remain unchanged. This is synthetic local failure-boundary evidence, not
+broker-paper or sustained-market acceptance. Progress remains exact 38%
+weighted (displayed about 40%, 30–45% low-confidence), with 0/9 stages accepted.
+
+
 ## v0.340.433 interrupted POST terminal recovery
 
 An `INTERRUPTED_UNKNOWN` paper-provider POST can now clear only its

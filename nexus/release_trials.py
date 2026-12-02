@@ -2138,6 +2138,8 @@ def _validate(profile, result):
              'post_budget_file_identity_rechecked',
              'post_budget_file_fingerprint_rechecked',
              'post_budget_file_set_rechecked_on_return',
+             'write_process_control_preserved',
+             'receipt_process_control_preserved',
              'original_request_not_rearmed','unknown_history_preserved','cooldown_preserved')),
             'POST_RECOVERY_FENCES')
         _require(all(post_recovery[k] is False for k in ('actual_provider_access',

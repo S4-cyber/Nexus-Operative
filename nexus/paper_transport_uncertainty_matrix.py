@@ -118,6 +118,8 @@ POST_RECOVERY_KEYS = frozenset((
     'post_budget_file_fingerprint_rechecked',
     'post_budget_file_set_rechecked_on_return',
     'post_budget_ownership_rechecked_on_exit',
+    'write_process_control_preserved',
+    'receipt_process_control_preserved',
     'request_writer_excluded_through_commit', 'unknown_history_preserved',
     'cooldown_preserved', 'original_request_not_rearmed',
     'unresolved_request_denied', 'actual_provider_access',

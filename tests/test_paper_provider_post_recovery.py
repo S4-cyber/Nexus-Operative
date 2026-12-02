@@ -1,4 +1,5 @@
 """Exact-head recovery of a resolved ambiguous provider POST budget tail."""
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import json
 import os
@@ -148,6 +149,89 @@ def test_lost_recovery_acknowledgement_cold_replays_exact_commit(
     assert result['head_sha256']==receipt['recovery_head_sha256']
     assert state['recoveries']==1 and state['review_required'] is False
     assert len(budget.recovery_history())==1
+
+
+@pytest.mark.parametrize('signal_type',(KeyboardInterrupt,SystemExit))
+def test_process_control_before_recovery_commit_remains_observable(
+        tmp_path, monkeypatch, signal_type):
+    journal,budget=ambiguous(tmp_path);request_head=resolve(journal)
+    before=budget.path.read_bytes()
+    def interrupt_before_commit(*_args,**_kwargs):
+        raise signal_type()
+    monkeypatch.setattr(PaperProviderPostBudget,'recover_resolved_unknown',
+                        interrupt_before_commit)
+    with pytest.raises(signal_type):
+        recover(journal,budget,request_head)
+    assert budget.path.read_bytes()==before
+    assert budget.inspect()['review_required'] is True
+    assert budget.inspect()['recoveries']==0
+
+
+@pytest.mark.parametrize('signal_type',(KeyboardInterrupt,SystemExit))
+def test_process_control_after_recovery_commit_remains_observable(
+        tmp_path, monkeypatch, signal_type):
+    journal,budget=ambiguous(tmp_path);request_head=resolve(journal)
+    original=PaperProviderPostBudget.recover_resolved_unknown
+    def commit_then_interrupt(self,*args,**kwargs):
+        original(self,*args,**kwargs)
+        raise signal_type()
+    monkeypatch.setattr(PaperProviderPostBudget,'recover_resolved_unknown',
+                        commit_then_interrupt)
+    with pytest.raises(signal_type):
+        recover(journal,budget,request_head)
+    state=budget.inspect()
+    assert state['review_required'] is False and state['recoveries']==1
+    assert len(budget.recovery_history())==1
+
+
+@pytest.mark.parametrize('receipt_call',(1,2))
+@pytest.mark.parametrize('signal_type',(KeyboardInterrupt,SystemExit))
+def test_process_control_from_recovery_receipt_remains_observable(
+        tmp_path, monkeypatch, signal_type, receipt_call):
+    journal,budget=ambiguous(tmp_path);request_head=resolve(journal)
+    original=PaperProviderPostBudget.recovery_receipt
+    calls=0
+    def interrupt_after_commit(self):
+        nonlocal calls
+        if self.inspect()['recoveries']:
+            calls+=1
+        if calls==receipt_call:
+            raise signal_type()
+        return original(self)
+    monkeypatch.setattr(PaperProviderPostBudget,'recovery_receipt',
+                        interrupt_after_commit)
+    with pytest.raises(signal_type):
+        recover(journal,budget,request_head)
+    state=budget.inspect()
+    assert calls==receipt_call
+    assert state['review_required'] is False and state['recoveries']==1
+    assert len(budget.recovery_history())==1
+
+
+@pytest.mark.parametrize('signal_type',(KeyboardInterrupt,SystemExit))
+def test_cli_maps_recovery_process_control_to_failure(
+        monkeypatch, capsys, signal_type):
+    monkeypatch.setattr(sys,'argv',[
+        'paper-provider-post-recovery','--post-budget','private-budget',
+        '--request-journal','private-requests','--expected-account',ACCOUNT,
+        '--client-order-id','nx_fixture','--expected-post-budget-head','a'*64,
+        '--expected-request-head','b'*64,'--confirm-original-id-resolved',
+        '--confirm-no-resubmission'])
+    monkeypatch.setattr(subject,'recover',lambda *_args,**_kwargs: (_ for _ in ()).throw(signal_type()))
+    assert subject.main()==2
+    assert capsys.readouterr().out=='PAPER_PROVIDER_POST_RECOVERY_FAILED\n'
+
+
+def test_fixture_report_is_concurrency_isolated():
+    original_recover=PaperProviderPostBudget.recover_resolved_unknown
+    original_receipt=PaperProviderPostBudget.recovery_receipt
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        reports=list(pool.map(lambda _index:subject.fixture_report(),range(16)))
+    assert all(report['passed'] for report in reports)
+    assert all(report['write_process_control_preserved'] for report in reports)
+    assert all(report['receipt_process_control_preserved'] for report in reports)
+    assert PaperProviderPostBudget.recover_resolved_unknown is original_recover
+    assert PaperProviderPostBudget.recovery_receipt is original_receipt
 
 
 @pytest.mark.parametrize('replacement',('raise','fabricate'))

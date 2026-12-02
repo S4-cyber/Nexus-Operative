@@ -1,4 +1,28 @@
 # Nexus Operative continuity instructions
+## v0.340.437 POST durability and interruption boundaries
+
+Paper submission now propagates the exact provider-budget or request-marker
+commit-durability denial before any provider POST instead of treating the
+cache-visible append as an ordinary lost acknowledgement. Resolved-unknown
+recovery and replaced-owner interruption propagate the same fixed denial.
+
+Replaced-owner interruption also preserves original bare or nested-grouped
+`KeyboardInterrupt` and `SystemExit` values before or after its durable append
+and during either cold receipt read. Ordinary `ExceptionGroup` acknowledgement
+loss retains exact cold replay. Mandatory disposable evidence uses isolated
+per-call subclasses, binds native group support and publishes no exception
+text or private identity. Simultaneous owner-file corruption plus injected
+process control remains an uncomposed secondary-fault case.
+
+No Portal button or editable parameter changed. Engagement and optional AI
+remain OFF by default; limits, account checks, reducing exits, fail-closed
+behavior, independent emergency stop, seven beginner-friendly tabs and
+black/bright-purple bottom-right hover help remain unchanged. This is local
+synthetic failure-boundary evidence, not broker/account/source, genuine-market,
+sustained-trial, native-Windows, cloud or release acceptance. Progress remains
+exact 38% weighted (displayed about 40%, 30–45% low-confidence), with 0/9
+stages accepted and no trading permission.
+
 ## v0.340.436 nested recovery process-control groups
 
 Resolved-unknown paper POST recovery now iteratively recognizes

@@ -29,6 +29,15 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
         'receipt_process_control_group_preserved',
         'process_control_group_boundary_safe',
     } <= matrix.POST_RECOVERY_KEYS
+    assert {
+        'write_process_control_preserved',
+        'receipt_process_control_preserved',
+        'process_control_groups_supported',
+        'write_process_control_group_preserved',
+        'receipt_process_control_group_preserved',
+        'process_control_group_boundary_safe',
+        'commit_durability_denial_preserved',
+    } <= matrix.POST_INTERRUPTION_KEYS
     before=copy.deepcopy(components)
     result=matrix.review(*components)
     assert frozenset(result)==matrix.PUBLIC_FIXTURE_KEYS
@@ -52,6 +61,8 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
     (1,'post_reservation_open_order_blocked_before_post'),
     (1,'exact_asset_flag_types_required'),
     (1,'final_provider_owner_reproved_before_post'),
+    (1,'provider_budget_commit_durability_stops_before_post'),
+    (1,'request_marker_commit_durability_stops_before_post'),
     (1,'typed_local_transport_authorization_consumed'),
     (1,'pre_post_journal_writer_exclusion'),
     (1,'explicit_emergency_stop_binding'),
@@ -66,6 +77,10 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
     (2,'original_request_not_rearmed'),
     (3,'replaced_owner_interrupted_exactly_once'),
     (3,'lost_acknowledgement_cold_replayed'),
+    (3,'write_process_control_preserved'),
+    (3,'receipt_process_control_preserved'),
+    (3,'process_control_group_boundary_safe'),
+    (3,'commit_durability_denial_preserved'),
     (3,'terminal_original_id_recovery_bound'),
     (4,'first_failure_retained_without_retry'),
     (4,'emergency_stop_retires_pending_without_external_access'),

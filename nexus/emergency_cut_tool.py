@@ -10,11 +10,15 @@ import os
 import sqlite3
 import stat
 import time
+import builtins
+import contextlib
+import io
 from pathlib import Path
 
 from nexus import emergency_intent
 from nexus import emergency_priority
 from nexus.durable_orders import DurableOrderGateway,emergency_halt_replayed
+from nexus.process_control import contains_process_control
 
 PUBLIC_KEYS = frozenset(('mode','passed','halted','emergency_cut_state',
     'intent_preceded_durable_halt','emergency_intent_present',
@@ -23,6 +27,28 @@ PUBLIC_KEYS = frozenset(('mode','passed','halted','emergency_cut_state',
     'data_root_path_pinned','desktop_started','network_requested',
     'credential_access_requested','broker_connected','live_orders_enabled',
     'money_movement_enabled','reset_available','automatic_restart','scope'))
+CLI_PROCESS_CONTROL_CHECKS = (
+    'emergency_cli_keyboard_interrupt_failed_closed',
+    'emergency_cli_system_exit_zero_failed_closed',
+    'emergency_cli_system_exit_nonzero_failed_closed',
+    'launcher_keyboard_interrupt_failed_closed',
+    'launcher_system_exit_zero_failed_closed',
+    'launcher_system_exit_nonzero_failed_closed',
+    'launcher_import_failure_failed_closed',
+    'process_control_group_boundary_safe',
+    'unrelated_base_exception_propagated')
+CLI_PROCESS_CONTROL_GROUP_FIELDS = (
+    'process_control_groups_supported',
+    'emergency_cli_process_control_group_failed_closed',
+    'launcher_process_control_group_failed_closed')
+CLI_PROCESS_CONTROL_AUTHORITY_FLAGS = (
+    'emergency_cut_attempted','emergency_cut_confirmed','data_root_created',
+    'desktop_started','network_requested','credential_access_requested',
+    'broker_connected','live_orders_enabled','money_movement_enabled',
+    'release_approved')
+CLI_PROCESS_CONTROL_PUBLIC_KEYS = frozenset((
+    'source','passed',*CLI_PROCESS_CONTROL_CHECKS,
+    *CLI_PROCESS_CONTROL_GROUP_FIELDS,*CLI_PROCESS_CONTROL_AUTHORITY_FLAGS))
 TRANSIENT_OBSERVATION_DELAYS = (0.02, 0.05)
 
 
@@ -361,13 +387,89 @@ def activate(data_root=None):
         scope='Local paper execution cut only. No broker, funding, cloud, live-order or reset authority.')
 
 
-def main():
+def _run_cli(operation):
+    """Run one emergency operation behind the fixed public CLI boundary."""
     try:
-        result=activate();print(json.dumps(result,sort_keys=True,indent=2))
+        result=operation();print(json.dumps(result,sort_keys=True,indent=2))
         return 0 if result['passed'] else 2
-    except (Exception,KeyboardInterrupt):
+    except BaseException as error:
+        if not (isinstance(error,Exception) or
+                contains_process_control(error)):
+            raise
         print('NEXUS_EMERGENCY_STOP_FAILED')
         return 2
+
+
+def main():
+    return _run_cli(activate)
+
+
+def cli_process_control_fixture():
+    """Exercise fixed CLI failure mapping without performing an emergency cut."""
+    from portable import desktop
+
+    def failing(error):
+        def operation():
+            raise error
+        return operation
+
+    def fixed(boundary,error):
+        output=io.StringIO()
+        try:
+            with contextlib.redirect_stdout(output):
+                status=boundary(failing(error))
+        except BaseException:
+            return False
+        return status==2 and output.getvalue()=='NEXUS_EMERGENCY_STOP_FAILED\n'
+
+    def unrelated(boundary):
+        error=GeneratorExit('private fixture generator exit')
+        output=io.StringIO()
+        try:
+            with contextlib.redirect_stdout(output):
+                boundary(failing(error))
+        except GeneratorExit as observed:
+            return observed is error and output.getvalue()==''
+        except BaseException:
+            return False
+        return False
+
+    emergency_group=False;launcher_group=False
+    groups_supported=hasattr(builtins,'BaseExceptionGroup')
+    if groups_supported:
+        emergency_group=fixed(_run_cli,builtins.BaseExceptionGroup(
+            'private fixture group',[RuntimeError('ordinary'),
+            builtins.BaseExceptionGroup('nested',[SystemExit(0)])]))
+        launcher_group=fixed(desktop._run_emergency_stop,
+            builtins.BaseExceptionGroup('private fixture group',[
+                RuntimeError('ordinary'),
+                builtins.BaseExceptionGroup('nested',[KeyboardInterrupt()])]))
+    checks=dict(
+        emergency_cli_keyboard_interrupt_failed_closed=
+            fixed(_run_cli,KeyboardInterrupt()),
+        emergency_cli_system_exit_zero_failed_closed=
+            fixed(_run_cli,SystemExit(0)),
+        emergency_cli_system_exit_nonzero_failed_closed=
+            fixed(_run_cli,SystemExit(7)),
+        launcher_keyboard_interrupt_failed_closed=
+            fixed(desktop._run_emergency_stop,KeyboardInterrupt()),
+        launcher_system_exit_zero_failed_closed=
+            fixed(desktop._run_emergency_stop,SystemExit(0)),
+        launcher_system_exit_nonzero_failed_closed=
+            fixed(desktop._run_emergency_stop,SystemExit(7)),
+        launcher_import_failure_failed_closed=
+            fixed(desktop._run_emergency_stop,
+                ImportError('private fixture import failure')),
+        process_control_group_boundary_safe=(not groups_supported or
+            emergency_group and launcher_group),
+        unrelated_base_exception_propagated=(
+            unrelated(_run_cli) and unrelated(desktop._run_emergency_stop)))
+    return dict(source='TEMPORARY_EMERGENCY_CLI_PROCESS_CONTROL_FIXTURE',
+        passed=all(checks.values()),**checks,
+        process_control_groups_supported=groups_supported,
+        emergency_cli_process_control_group_failed_closed=emergency_group,
+        launcher_process_control_group_failed_closed=launcher_group,
+        **{flag:False for flag in CLI_PROCESS_CONTROL_AUTHORITY_FLAGS})
 
 
 if __name__=='__main__':raise SystemExit(main())

@@ -1,4 +1,25 @@
 # Nexus Operative continuity instructions
+## v0.340.439 emergency CLI process-control failure mapping
+
+The standalone emergency-stop command and installed launcher now convert
+ordinary failures, `KeyboardInterrupt`, `SystemExit` including code zero and
+native nested process-control groups to the exact fixed status-2 failure. An
+unconfirmed emergency command can no longer look successful because an
+internal boundary raised `SystemExit(0)`. Unrelated `BaseException` values
+remain observable instead of being broadly swallowed.
+
+Mandatory synthetic HTTP-profile evidence exercises both CLI boundaries with
+no cut, data-root creation, desktop, network, credential, provider, funds or
+trading action. The internal independent latch and durable-halt operation is
+unchanged. No Portal button or editable parameter changed. Engagement and
+optional AI remain OFF by default; limits, account checks, reducing exits,
+fail-closed behavior, the independent stop, seven beginner-friendly tabs and
+black/bright-purple bottom-right hover help remain unchanged. This is local
+failure-reporting evidence, not proof that a failed cut completed or broker,
+market, sustained-trial, native-Windows, cloud or release acceptance. Progress
+remains exact 38% weighted (displayed about 40%, 30-45% low-confidence), with
+0/9 stages accepted and no trading permission.
+
 ## v0.340.438 owner-finalization process-control precedence
 
 Provider POST ownership finalization now preserves the exact original

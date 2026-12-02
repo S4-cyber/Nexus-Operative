@@ -133,7 +133,7 @@ HTTP_FAILURE_PHASES = frozenset({
     'ENDPOINT_FOUND_MARKETS', 'ENDPOINT_TRIAL_READINESS',
     'ENDPOINT_EXECUTION_RECOVERY', 'ENDPOINT_FORWARD_RECOVERY',
     'ENDPOINT_ROOT_REDIRECT', 'ENDPOINT_PORTAL', 'BOUNDARY', 'DEFAULTS',
-    'PACING', 'PAPER_TOOLS'})
+    'PACING', 'PAPER_TOOLS', 'EMERGENCY_CLI_PROCESS_CONTROL'})
 
 
 def _http_phase(phase, operation, *args, **kwargs):
@@ -595,6 +595,9 @@ def _http_trial():
     result['paper_tools_source']=_http_phase('PAPER_TOOLS', _paper_tools_phase,
         paper_tools_trial,
         [sys.executable,str(Path(__file__).resolve().parents[1]/'portable'/'desktop.py')])
+    from nexus.emergency_cut_tool import cli_process_control_fixture
+    result['emergency_cli_process_control']=_http_phase(
+        'EMERGENCY_CLI_PROCESS_CONTROL',cli_process_control_fixture)
     return result
 
 
@@ -1386,6 +1389,10 @@ def _validate(profile, result):
             EXTERNAL_TRANSPORT_BOUNDARY_PUBLIC_KEYS, MUTATING_ROUTE_PUBLIC_KEYS,
             MUTATING_ROUTES, REPORT_PUBLIC_KEYS)
         from tools.packaged_paper_tools_smoke import CHECKS as PAPER_TOOL_CHECKS
+        from nexus.emergency_cut_tool import (
+            CLI_PROCESS_CONTROL_AUTHORITY_FLAGS,
+            CLI_PROCESS_CONTROL_CHECKS,
+            CLI_PROCESS_CONTROL_PUBLIC_KEYS)
         tools=result['paper_tools_source']
         native_windows_required=tools['host_os']=='WINDOWS_NT'
         _require(tools['mode']=='PACKAGED_PAPER_OPERATOR_TOOLS_SMOKE' and tools['passed'] is True and
@@ -1394,6 +1401,28 @@ def _validate(profile, result):
             tools['native_windows_storage_fault_checked'] is native_windows_required and
             all(tools[k] is True for k in PAPER_TOOL_CHECKS),'HTTP_PAPER_TOOLS')
         _require(all(tools[k] is False for k in ('provider_reads_requested','credential_reads_requested','live_orders_enabled','money_movement_enabled','release_approved','native_windows_acceptance')),'HTTP_PAPER_TOOLS_AUTHORITY')
+        emergency_cli=result['emergency_cli_process_control']
+        _require(type(emergency_cli) is dict and
+            frozenset(emergency_cli)==CLI_PROCESS_CONTROL_PUBLIC_KEYS and
+            emergency_cli['source']==
+                'TEMPORARY_EMERGENCY_CLI_PROCESS_CONTROL_FIXTURE' and
+            emergency_cli['passed'] is True and
+            all(emergency_cli[key] is True
+                for key in CLI_PROCESS_CONTROL_CHECKS),
+            'HTTP_EMERGENCY_CLI_PROCESS_CONTROL')
+        native_groups=hasattr(builtins,'BaseExceptionGroup')
+        _require(
+            emergency_cli['process_control_groups_supported'] is native_groups and
+            emergency_cli[
+                'emergency_cli_process_control_group_failed_closed'] is
+                    native_groups and
+            emergency_cli[
+                'launcher_process_control_group_failed_closed'] is
+                    native_groups,
+            'HTTP_EMERGENCY_CLI_PROCESS_CONTROL')
+        _require(all(emergency_cli[key] is False
+            for key in CLI_PROCESS_CONTROL_AUTHORITY_FLAGS),
+            'HTTP_EMERGENCY_CLI_AUTHORITY')
         _require(result['progress_estimate_scope_checked'] is True,'HTTP_PROGRESS_ASSESSMENT')
         authority=result['authority_inventory']
         _require(type(authority) is dict and

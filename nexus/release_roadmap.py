@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.434'
+REVISION = '0.340.435'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1633,8 +1633,31 @@ DELIVERY_STAGES = tuple((dict(stage,
         'or routing authority.') if stage['id']=='D4' else stage)
     for stage in DELIVERY_STAGES)
 
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; the bounded Activity SSE transport now resamples '
+        'permission, independent emergency stop, credentials and timeout '
+        'after acquiring the cursor-owner lease, so a control change while '
+        'lease acquisition blocks remains network-silent; mandatory release '
+        'evidence covers all three late vetoes plus under-lease time-budget '
+        'expiry, and the reconnect budget '
+        'retains its single failed attempt without retry or backoff' if
+        item.id=='M8' else ''), item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' The one-attempt paper Activity SSE path '
+        'now refreshes permission, the independent stop, credentials and its '
+        'bounded timeout while the exact cursor-owner lease is held. A '
+        'revocation during lease acquisition performs zero provider GETs; '
+        'the reconnect coordinator retains the one attempt as '
+        'NONRETRYABLE_FAILURE with no automatic retry, sleep or backoff. '
+        'Mandatory disposable evidence covers permission, stop, credential '
+        'and time-budget changes. This is synthetic local failure-window '
+        'evidence, not '
+        'provider/account/source, sustained-market or release acceptance.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.434 preserves KeyboardInterrupt and SystemExit across every resolved-unknown POST recovery boundary, including a completed durable append and both cold receipt reads. The command-line wrapper converts either signal into one fixed nonzero failure instead of allowing a bare SystemExit to appear successful. Mandatory release evidence uses isolated per-call budget subclasses instead of process-global monkeypatches and remains stable under bounded concurrent generation. Recovery still never retries, rearms the request, reclaims attempt capacity, shortens cooldown or grants routing authority. This is synthetic local failure-boundary evidence only, not broker/account/source, genuine-market, sustained-trial, native-Windows, cloud or release acceptance. No Portal button or editable parameter was added. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30-45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
+CURRENT_HARDENING = "v0.340.435 closes a late pre-open safety window in the bounded paper Activity SSE path. Permission, the independent emergency stop, credentials and timeout are resampled after the cursor-owner lease is acquired and before the existing crossed durable proof and provider open. If a control changes or the time budget expires while lease acquisition blocks, no GET occurs; the reconnect budget retains the one failed attempt for review with no retry, sleep or backoff. Mandatory synthetic evidence covers all three control vetoes and under-lease time-budget expiry. This is local failure-window evidence only, not broker/account/source, genuine-market, sustained-trial, native-Windows, cloud or release acceptance. No Portal button or editable parameter was added. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30-45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 
 def markdown():

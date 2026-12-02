@@ -1146,6 +1146,8 @@ def test_reconciliation_acceptance_profile_requires_exact_binding_and_no_authori
         (('private_activity_sse_cursor_store','ready_for_routing'),True,'PRIVATE_ACTIVITY_SSE_CURSOR_STORE_AUTHORITY'),
         (('supplied_activity_sse_wire_session','heartbeat_and_linked_events_reviewed'),False,'SUPPLIED_ACTIVITY_SSE_WIRE_SESSION'),
         (('supplied_activity_sse_wire_session','actual_stream_connection'),True,'SUPPLIED_ACTIVITY_SSE_WIRE_SESSION_AUTHORITY'),
+        (('explicit_activity_sse_transport','late_pre_open_safety_vetoes_network_silent'),False,'EXPLICIT_ACTIVITY_SSE_TRANSPORT'),
+        (('explicit_activity_sse_transport','late_pre_open_time_budget_network_silent'),False,'EXPLICIT_ACTIVITY_SSE_TRANSPORT'),
         (('explicit_activity_sse_transport','bounded_segment_reviewed'),False,'EXPLICIT_ACTIVITY_SSE_TRANSPORT'),
         (('explicit_activity_sse_transport','ready_for_routing'),True,'EXPLICIT_ACTIVITY_SSE_TRANSPORT_AUTHORITY'),
         (('explicit_activity_sse_checkpoint','exact_head_checkpoint_committed'),False,'EXPLICIT_ACTIVITY_SSE_CHECKPOINT'),

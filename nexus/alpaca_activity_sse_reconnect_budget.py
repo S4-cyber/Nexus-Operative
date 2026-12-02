@@ -3759,7 +3759,10 @@ def fixture_report():
             control_callback_cursor_advance_blocks_before_provider_request=
                 cursor_control_code is not None and
                 cursor_control_code.endswith('CURSOR_HEAD_CHANGED') and
-                cursor_control_samples == [True, True] and
+                # The caller admission sample plus both transport checkpoints
+                # must all remain observable after the cursor changes during
+                # the second callback; none may progress to provider IO.
+                cursor_control_samples == [True, True, True] and
                 not cursor_control_opener.requests and
                 cursor_control_retained['head_sha256'] !=
                     cursor_control_first['head_sha256'] and

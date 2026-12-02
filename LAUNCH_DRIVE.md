@@ -1,4 +1,29 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.435 late pre-open Activity SSE safety
+
+The bounded one-attempt paper Activity SSE transport now resamples permission,
+the independent emergency stop, credentials and its trusted timeout after the
+cursor-owner lease is acquired. The existing crossed durable cursor/budget
+proof remains the final local check before provider open. A control change
+while lease acquisition blocks therefore produces zero GETs.
+
+The reconnect coordinator retains that single failed attempt as
+`REVIEW_REQUIRED` / `NONRETRYABLE_FAILURE`, with no cursor advance, automatic
+retry, sleep or backoff. Mandatory disposable release evidence covers late
+permission revocation, stop assertion, credential rotation and under-lease
+time-budget expiry. The extra
+in-lease callback sample is also bound into the uncertainty-matrix fixture.
+
+No Portal button or editable parameter changed. Engagement and optional AI
+remain OFF by default; limits, account checks, reducing exits, fail-closed
+behavior, independent emergency stop, seven beginner-friendly tabs and
+black/bright-purple bottom-right hover help remain unchanged. This is
+synthetic local failure-window evidence, not broker/account/source,
+genuine-market, sustained-trial, native-Windows, cloud or release acceptance.
+Progress remains exact 38% weighted (displayed about 40%, 30–45%
+low-confidence), with 0/9 stages accepted and no trading permission.
+
+
 ## v0.340.434 recovery process-control isolation
 
 Resolved-unknown paper POST recovery now preserves `KeyboardInterrupt` and

@@ -2517,6 +2517,8 @@ def _validate(profile, result):
                 'failed_entry_response_closed',
                 'failed_http_cleanup_preserves_backoff',
                 'failed_redirect_cleanup_preserves_denial',
+                'late_pre_open_safety_vetoes_network_silent',
+                'late_pre_open_time_budget_network_silent',
                 'no_identifier_or_credential_echo','no_automatic_continuation',
                 'output_never_authoritative')) and
             transport['injected_get_requests']==1,

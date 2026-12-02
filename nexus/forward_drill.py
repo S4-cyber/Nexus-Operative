@@ -11,6 +11,8 @@ import tempfile
 import time
 from nexus.recovery_drill import fingerprint
 
+CRASH_CHILD_TIMEOUT_SECONDS=180
+
 LIMITATIONS=('Serial injected quotes with synthetic time; cycle timings include runner, evidence and durable linked ledger. '
     'Fault treatments use the actual worker loop with accelerated local scheduling and abrupt child termination, but no '
     'actual feed, operating-system power loss, streaming, broker or sustained-market throughput acceptance.')
@@ -674,7 +676,8 @@ def _no_fill_crash(directory):
         '_no_fill_crash_worker(sys.argv[1])')
     child=subprocess.run([sys.executable,'-c',expression,str(root)],
         env={**os.environ,'NEXUS_PORTABLE_DATA':str(root)},
-        stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True,timeout=30)
+        stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True,
+        timeout=CRASH_CHILD_TIMEOUT_SECONDS)
     _require(child.returncode==76,'NO_FILL_CRASH_CHILD')
     previous=os.environ.get('NEXUS_PORTABLE_DATA')
     try:
@@ -792,7 +795,8 @@ def _repeated_interruption(directory):
     def crash(phase):
         return subprocess.run([sys.executable,'-c',expression,str(root),phase],
             env={**os.environ,'NEXUS_PORTABLE_DATA':str(root)},stdout=subprocess.DEVNULL,
-            stderr=subprocess.PIPE,text=True,timeout=30)
+            stderr=subprocess.PIPE,text=True,
+            timeout=CRASH_CHILD_TIMEOUT_SECONDS)
     first=crash('fill_gap');_require(first.returncode==77,'REPEATED_FILL_CHILD')
     previous=os.environ.get('NEXUS_PORTABLE_DATA')
     try:
@@ -905,7 +909,8 @@ def _exchange_admission_crash(directory):
         '_exchange_admission_crash_worker(sys.argv[1])')
     child=subprocess.run([sys.executable,'-c',expression,str(root)],
         env={**os.environ,'NEXUS_PORTABLE_DATA':str(root)},
-        stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True,timeout=30)
+        stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True,
+        timeout=CRASH_CHILD_TIMEOUT_SECONDS)
     _require(child.returncode==79,'EXCHANGE_ADMISSION_CRASH_CHILD')
     previous=os.environ.get('NEXUS_PORTABLE_DATA')
     try:

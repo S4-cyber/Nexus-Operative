@@ -13,6 +13,25 @@ def test_round_bound_rejects_before_launch(monkeypatch,rounds):
     with pytest.raises(ValueError,match='INVALID_FORWARD_DRILL_ROUNDS'):drill.run(rounds)
 
 
+@pytest.mark.parametrize('launch',(
+    drill._no_fill_crash,
+    drill._repeated_interruption,
+    drill._exchange_admission_crash,
+))
+def test_crash_drills_use_shared_bounded_windows_timeout(
+        tmp_path,monkeypatch,launch):
+    observed=[]
+
+    def timeout(*args,**kwargs):
+        observed.append(kwargs['timeout'])
+        raise subprocess.TimeoutExpired(args[0],kwargs['timeout'])
+
+    monkeypatch.setattr(drill.subprocess,'run',timeout)
+    with pytest.raises(subprocess.TimeoutExpired):
+        launch(tmp_path)
+    assert observed==[drill.CRASH_CHILD_TIMEOUT_SECONDS]==[180]
+
+
 def test_repeated_runner_drill_isolated_and_recovered(tmp_path,monkeypatch):
     data=tmp_path/'caller';data.mkdir();sentinel=data/'keep.txt';sentinel.write_text('untouched')
     monkeypatch.setenv('NEXUS_PORTABLE_DATA',str(data));before=dict(os.environ)

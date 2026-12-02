@@ -1,4 +1,19 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.441 bounded Windows crash-drill child ceiling
+
+The three disposable abrupt-termination call sites now use a shared finite
+180-second per-child bound. One site launches two phases, so a full run makes
+four bounded crash-child launches. PR #140's Windows shard completed with
+3,625 passed, 43 skipped and one 30-second timeout failure; this removes that
+inconsistent inner validation budget without retries, production waiting,
+provider access or new authority. Fresh exact-head Windows CI remains required.
+
+No UI control changed and all OFF defaults, account checks, limits, exits,
+fail-closed behavior, independent stop and help conventions remain intact.
+This is validation-infrastructure resilience, not broker, genuine-market,
+sustained-trial, installer, cloud or release acceptance. Weighted
+implementation remains 38% (30-45%, low confidence), 0/9 accepted stages.
+
 ## v0.340.440 owner-acquisition cleanup hardening
 
 All four broker-paper local ownership guards now unwind interrupted process-claim

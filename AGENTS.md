@@ -1,4 +1,23 @@
 # Nexus Operative continuity instructions
+## v0.340.441 bounded Windows crash-drill child ceiling
+
+The three disposable abrupt-termination call sites in the forward-runner drill
+now share the same finite per-child 180-second ceiling as its other child
+processes. One call site launches two phases, so a full run makes four bounded
+crash-child launches. This addresses the
+observed PR #140 Windows timeout without retrying a crash treatment or changing
+its injected exit, durable review, or fail-closed result. The bound remains
+finite and is evidence infrastructure only; exact-head Windows CI is still
+required.
+
+No Portal control or editable parameter changed. Engagement and optional AI
+remain OFF by default; limits, account checks, reducing exits, fail-closed
+behavior, independent emergency stop, seven beginner-friendly tabs and
+black/bright-purple bottom-right hover help remain intact. This creates no
+provider, credential, account, order, funds, trading, cloud or release
+authority and closes no accepted stage. Progress remains exact 38% weighted
+(displayed about 40%, 30-45% low-confidence), with 0/9 stages accepted.
+
 ## v0.340.440 owner-acquisition cleanup hardening
 
 Provider POST, provider-read, account-read and Activity SSE cursor ownership

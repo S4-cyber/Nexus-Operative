@@ -1,4 +1,20 @@
 # Nexus Operative versioning and launch gates
+## v0.340.441
+
+- Use one finite per-child 180-second bound for the three disposable
+  abrupt-termination call sites and the other forward-drill child processes.
+  One call site launches two phases, so a full run makes four bounded crash
+  child launches.
+- Do not retry a timed-out crash treatment, change its injected exit, or grant
+  any production/provider authority.
+- Record PR #140's exact Windows failure as the trigger: shard 0 completed with
+  3,625 passed, 43 skipped and one no-fill child 30-second timeout failure.
+- Require fresh exact-head Windows CI; the code change does not convert the
+  failed predecessor run into acceptance.
+- No Portal control changed. Version numbers and test counts do not establish
+  release progress; implementation remains exact 38% weighted with 0/9 stages
+  accepted.
+
 ## v0.340.440
 
 - Release a process-local owner claim if acquisition is interrupted after the

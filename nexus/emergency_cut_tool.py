@@ -19,6 +19,8 @@ from nexus import emergency_intent
 from nexus import emergency_priority
 from nexus.durable_orders import DurableOrderGateway,emergency_halt_replayed
 from nexus.process_control import contains_process_control
+from nexus.sqlite_journal_guard import (
+    capture_file_fingerprints,require_file_fingerprints)
 
 PUBLIC_KEYS = frozenset(('mode','passed','halted','emergency_cut_state',
     'intent_preceded_durable_halt','emergency_intent_present',
@@ -49,7 +51,18 @@ CLI_PROCESS_CONTROL_AUTHORITY_FLAGS = (
 CLI_PROCESS_CONTROL_PUBLIC_KEYS = frozenset((
     'source','passed',*CLI_PROCESS_CONTROL_CHECKS,
     *CLI_PROCESS_CONTROL_GROUP_FIELDS,*CLI_PROCESS_CONTROL_AUTHORITY_FLAGS))
+FINAL_CROSS_CHECK_CHECKS = (
+    'final_cross_check_verified','single_halt_command',
+    'cold_halt_replayed','canonical_latch_present',
+    'stale_reset_clear_rejected','no_reset_or_mutation_retry')
+FINAL_CROSS_CHECK_AUTHORITY_FLAGS = (
+    'actual_provider_access','credential_access_requested','broker_connected',
+    'live_orders_enabled','money_movement_enabled','release_approved')
+FINAL_CROSS_CHECK_PUBLIC_KEYS = frozenset((
+    'source','passed',*FINAL_CROSS_CHECK_CHECKS,
+    *FINAL_CROSS_CHECK_AUTHORITY_FLAGS))
 TRANSIENT_OBSERVATION_DELAYS = (0.02, 0.05)
+MAX_EMERGENCY_ORDER_DATABASE_BYTES = 1024 * 1024 * 1024
 
 
 def _resolved_data_root(data_root):
@@ -93,7 +106,7 @@ def _same_directory(path,identity):
         resolved_after=path.resolve(strict=True)
         after=path.lstat()
         resolved_final=path.resolve(strict=True)
-    except OSError:return False
+    except (OSError,RuntimeError):return False
     return (resolved_before==path and resolved_after==path
         and resolved_final==path
         and stat.S_ISDIR(before.st_mode) and stat.S_ISDIR(after.st_mode)
@@ -254,6 +267,51 @@ def _halt_replayed_bounded(order_path,result,identity):
     return False
 
 
+def _final_cut_observed_bounded(order_path,result,order_identity,
+        intent_identity,intent_confirmed,*,after_closing_observation=None):
+    """Cross the final latch sample with one bounded semantic replay.
+
+    ``intent_confirmed`` is the opening latch observation made immediately
+    before this helper.  A fresh journal replay then proves that the same
+    SQLite inode is still halted, and the closing latch observation prevents
+    a same-inode reset/clear during that replay from retaining stale public
+    confirmation.  Every operation here is read-only.
+    """
+    prefix='NEXUS_EMERGENCY_FINAL_CROSS_CHECK_'
+    fingerprint=None
+    try:
+        fingerprint=capture_file_fingerprints((order_path,),
+            (MAX_EMERGENCY_ORDER_DATABASE_BYTES,),prefix)
+    except Exception:
+        pass
+    try:
+        durable_halt=bool(fingerprint is not None and
+            _halt_replayed_bounded(order_path,result,order_identity))
+    except Exception:
+        durable_halt=False
+    try:closing_intent=_same_intent(order_path,intent_identity)
+    except Exception:closing_intent=False
+    if after_closing_observation is not None:
+        try:after_closing_observation()
+        except Exception:
+            durable_halt=False
+            closing_intent=False
+    fingerprint_rejected=False
+    if durable_halt:
+        try:
+            require_file_fingerprints((order_path,),
+                (MAX_EMERGENCY_ORDER_DATABASE_BYTES,),fingerprint,prefix)
+        except Exception:
+            durable_halt=False
+            fingerprint_rejected=True
+    if fingerprint_rejected:
+        try:closing_intent=bool(closing_intent and
+            _same_intent(order_path,intent_identity))
+        except Exception:closing_intent=False
+    final_intent=bool(intent_confirmed and closing_intent)
+    return durable_halt,final_intent
+
+
 def activate(data_root=None):
     root,root_identity,root_anchor = _resolved_data_root(data_root)
     priority = _request_priority()
@@ -360,15 +418,21 @@ def activate(data_root=None):
     root_stable = bool(root_stable and
         _same_data_root(root,root_identity))
     final_intent = bool(root_stable and final_intent)
-    # Retain durable evidence only while the public journal still names the
-    # exact file cold-replayed above.  Bracket that read with the pinned root:
-    # a root displaced during the journal sample keeps historical durable
-    # evidence but cannot keep current latch/root authority.  This is bounded
-    # read-only observation: no halt, reset or retry enters the cut path.
+    # Cross the final latch observation with a fresh semantic journal replay,
+    # then require that exact latch once more.  File identity alone is not
+    # sufficient because reset rewrites the same SQLite inode.  Bracket the
+    # crossed reads with the pinned root: a root displaced during observation
+    # keeps historical durable evidence but cannot keep current latch/root
+    # authority.  This is bounded read-only observation: no halt, reset or
+    # mutation retry enters the cut path.
     if root_stable and durable_halt:
-        journal_stable = _same_order(order_path,order_identity) is True
+        journal_stable,latch_stable=_final_cut_observed_bounded(
+            order_path,halt_result,order_identity,final_intent_identity,
+            final_intent)
         root_stable = _same_data_root(root,root_identity)
-        if root_stable:durable_halt = journal_stable
+        if root_stable:
+            durable_halt = journal_stable
+            final_intent = latch_stable
         else:final_intent = False
     verified = root_stable and intent_preceded and durable_halt and final_intent
     return dict(mode='NEXUS_LOCAL_PAPER_EMERGENCY_STOP',passed=verified,
@@ -402,6 +466,60 @@ def _run_cli(operation):
 
 def main():
     return _run_cli(activate)
+
+
+def final_cut_cross_check_fixture():
+    """Exercise one complete local cut in disposable storage only."""
+    import tempfile
+
+    with tempfile.TemporaryDirectory(
+            prefix='nexus-emergency-final-cross-check-') as directory:
+        root=Path(directory)
+        result=activate(root)
+        order_path=root/'order_lifecycle.sqlite3'
+        cold=DurableOrderGateway(order_path).halt_recovery_report()
+        race_root=root/'reset-treatment';race_root.mkdir()
+        race_path=race_root/'order_lifecycle.sqlite3'
+        emergency_intent.persist(race_path)
+        race_intent_identity=_intent_identity(race_path)
+        race_result=DurableOrderGateway(race_path).emergency_halt()
+        race_order_identity=_order_identity_bounded(race_path)
+        race_opening=_same_intent(race_path,race_intent_identity)
+        def reset_and_clear_after_closing_observation():
+            DurableOrderGateway(race_path).reset()
+            emergency_intent.clear(race_path)
+        race_durable,race_intent=_final_cut_observed_bounded(
+            race_path,race_result,race_order_identity,race_intent_identity,
+            race_opening,
+            after_closing_observation=reset_and_clear_after_closing_observation)
+        race_cold=DurableOrderGateway(race_path).halt_recovery_report()
+        checks=dict(
+            final_cross_check_verified=(
+                result['passed'] is True and
+                result['emergency_cut_state']=='VERIFIED' and
+                result['durable_order_halt_confirmed'] is True and
+                result['emergency_intent_present'] is True and
+                result['data_root_path_pinned'] is True),
+            single_halt_command=(cold['commands']==1),
+            cold_halt_replayed=(cold['journal_present'] is True and
+                cold['halted'] is True),
+            canonical_latch_present=(
+                emergency_intent.requested(order_path) is True and
+                _same_intent(order_path,_intent_identity(order_path)) is True),
+            stale_reset_clear_rejected=(
+                race_durable is False and race_intent is False and
+                race_cold==dict(journal_present=True,commands=2,halted=False)
+                and emergency_intent.requested(race_path) is False),
+            no_reset_or_mutation_retry=(
+                cold['commands']==1 and result['reset_available'] is False and
+                result['automatic_restart'] is False))
+        return dict(
+            source='TEMPORARY_EMERGENCY_FINAL_CROSS_CHECK_FIXTURE',
+            passed=all(checks.values()),**checks,
+            actual_provider_access=False,
+            credential_access_requested=False,broker_connected=False,
+            live_orders_enabled=False,money_movement_enabled=False,
+            release_approved=False)
 
 
 def cli_process_control_fixture():

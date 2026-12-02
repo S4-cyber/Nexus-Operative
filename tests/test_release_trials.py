@@ -169,6 +169,36 @@ def test_saved_http_evidence_binds_emergency_cli_process_control():
         for key in CLI_PROCESS_CONTROL_AUTHORITY_FLAGS)
 
 
+def test_saved_http_evidence_binds_emergency_final_cross_check():
+    from nexus.emergency_cut_tool import (
+        FINAL_CROSS_CHECK_AUTHORITY_FLAGS,FINAL_CROSS_CHECK_CHECKS,
+        FINAL_CROSS_CHECK_PUBLIC_KEYS)
+    result=http_report()['emergency_final_cross_check']
+    assert type(result) is dict
+    assert frozenset(result)==FINAL_CROSS_CHECK_PUBLIC_KEYS
+    assert result['source']=='TEMPORARY_EMERGENCY_FINAL_CROSS_CHECK_FIXTURE'
+    assert result['passed'] is True
+    assert all(result[key] is True for key in FINAL_CROSS_CHECK_CHECKS)
+    assert all(result[key] is False for key in FINAL_CROSS_CHECK_AUTHORITY_FLAGS)
+
+
+@pytest.mark.parametrize('key',(
+    'final_cross_check_verified','single_halt_command',
+    'cold_halt_replayed','canonical_latch_present',
+    'stale_reset_clear_rejected'))
+def test_http_validation_rejects_missing_emergency_final_cross_check(key):
+    report=http_report();report['emergency_final_cross_check'][key]=False
+    with pytest.raises(ValueError,match='HTTP_EMERGENCY_FINAL_CROSS_CHECK'):
+        trials._validate('http',report)
+
+
+def test_http_validation_rejects_emergency_final_cross_check_authority():
+    report=http_report()
+    report['emergency_final_cross_check']['actual_provider_access']=True
+    with pytest.raises(ValueError,match='HTTP_EMERGENCY_FINAL_CROSS_CHECK_AUTHORITY'):
+        trials._validate('http',report)
+
+
 @pytest.mark.parametrize('key',(
     'emergency_cli_system_exit_zero_failed_closed',
     'launcher_system_exit_zero_failed_closed',

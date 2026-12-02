@@ -1,4 +1,29 @@
 # Nexus Operative continuity instructions
+## v0.340.442 final emergency-cut crossed observation
+
+The standalone local-paper emergency stop no longer treats final journal inode
+continuity as sufficient current halt evidence. Its final canonical latch
+sample is crossed with one bounded read-only semantic replay of the exact
+halted journal and a closing canonical-latch sample, bracketed by the pinned
+data root. A same-inode reset/clear during that boundary therefore yields
+`UNCONFIRMED` instead of stale `VERIFIED`; fingerprint rejection re-samples the
+canonical latch so its public field cannot remain stale. Directory-resolution
+loops during closing identity checks also fail closed as ordinary observation
+faults. The command still performs no reset, second halt mutation or mutation
+retry.
+
+Mandatory exact-schema HTTP evidence performs one disposable local cut and a
+separate reset/clear at the crossed fingerprint boundary. It requires one halt
+command, a cold halted replay, the canonical latch and stale-evidence
+rejection, while keeping every external authority flag false. No Portal control or editable
+parameter changed. Engagement and optional AI remain OFF by default; limits,
+account checks, reducing exits, fail-closed behavior, the independent emergency
+stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover
+help remain intact. This is local truthfulness evidence, not broker,
+genuine-market, sustained-trial, native-Windows, cloud or release acceptance.
+Progress remains exact 38% weighted (displayed about 40%, 30-45%
+low-confidence), with 0/9 stages accepted and no trading permission.
+
 ## v0.340.441 bounded Windows crash-drill child ceiling
 
 The three disposable abrupt-termination call sites in the forward-runner drill

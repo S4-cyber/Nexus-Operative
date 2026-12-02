@@ -1,4 +1,27 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.442 final emergency-cut crossed observation
+
+The standalone local-paper emergency stop now crosses its final canonical
+latch sample with one bounded read-only semantic replay of the exact halted
+journal and a closing canonical-latch sample, all bracketed by the pinned data
+root. A cooperating reset that rewrites the same SQLite inode and clears the
+latch can no longer leave a stale `VERIFIED` result or stale positive latch
+field after fingerprint rejection. Closing directory-resolution loops fail
+closed as ordinary observation faults. No reset, second halt mutation or
+mutation retry was added.
+
+Mandatory exact-schema HTTP evidence performs one disposable local cut and a
+separate reset/clear at the crossed fingerprint boundary. It requires one halt
+command, a cold halted replay, the canonical latch and stale-evidence
+rejection, while keeping every external authority flag false. No Portal control or editable
+parameter changed. Engagement and optional AI remain OFF by default; limits,
+account checks, reducing exits, fail-closed behavior, the independent emergency
+stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover
+help remain intact. This advances offline emergency-stop truthfulness only; it
+does not close broker, genuine-market, sustained-trial, native-Windows, cloud
+or release acceptance. Weighted implementation remains 38% (30-45%, low
+confidence), with 0/9 accepted stages and no trading permission.
+
 ## v0.340.441 bounded Windows crash-drill child ceiling
 
 The three disposable abrupt-termination call sites now use a shared finite

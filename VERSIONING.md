@@ -1,4 +1,20 @@
 # Nexus Operative versioning and launch gates
+## v0.340.442
+
+- Crosses the standalone emergency stop's final canonical latch observation
+  with a bounded semantic replay of the exact halted journal and a closing
+  canonical-latch observation, preventing same-inode reset/clear from retaining
+  stale `VERIFIED` state. Fingerprint rejection re-samples the latch before
+  publishing its field, and closing directory-resolution loops fail closed.
+- Adds mandatory exact-schema disposable HTTP-profile evidence for one halt
+  command, cold halted replay, canonical latch and a reset/clear injected at
+  the crossed fingerprint boundary, with all external authority false. No
+  production reset, second halt mutation, mutation retry, UI control or
+  editable parameter was added.
+- Keeps the implementation estimate at exact 38% weighted (displayed about
+  40%, 30-45% low-confidence), 0/9 accepted stages, no release approval and no
+  trading permission.
+
 ## v0.340.441
 
 - Use one finite per-child 180-second bound for the three disposable

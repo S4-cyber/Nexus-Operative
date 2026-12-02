@@ -89,6 +89,13 @@ def test_saved_recovery_component_rejects_unknown_private_key(report):
         evidence.verify(encoded(report))
 
 
+def test_saved_emergency_final_cross_check_is_mandatory(report):
+    report['profiles']['http']['emergency_final_cross_check'][
+        'single_halt_command']=False
+    with pytest.raises(ValueError,match='RELEASE_EVIDENCE_PROFILE_FAILED'):
+        evidence.verify(encoded(report))
+
+
 @pytest.mark.parametrize('raw',[b'',b'{}',b'[]',b'{"passed":true,"passed":false}',b'{"x":NaN}',b'{"x":1e999}',b'\xff',b'['*2000+b']'*2000])
 def test_strict_json_and_shape_fail_with_fixed_codes(raw):
     with pytest.raises(ValueError,match='^RELEASE_EVIDENCE_'):evidence.verify(raw)

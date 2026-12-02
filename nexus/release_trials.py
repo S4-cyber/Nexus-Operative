@@ -134,7 +134,8 @@ HTTP_FAILURE_PHASES = frozenset({
     'ENDPOINT_FOUND_MARKETS', 'ENDPOINT_TRIAL_READINESS',
     'ENDPOINT_EXECUTION_RECOVERY', 'ENDPOINT_FORWARD_RECOVERY',
     'ENDPOINT_ROOT_REDIRECT', 'ENDPOINT_PORTAL', 'BOUNDARY', 'DEFAULTS',
-    'PACING', 'PAPER_TOOLS', 'EMERGENCY_CLI_PROCESS_CONTROL'})
+    'PACING', 'PAPER_TOOLS', 'EMERGENCY_CLI_PROCESS_CONTROL',
+    'EMERGENCY_FINAL_CROSS_CHECK'})
 
 
 def _http_phase(phase, operation, *args, **kwargs):
@@ -596,9 +597,12 @@ def _http_trial():
     result['paper_tools_source']=_http_phase('PAPER_TOOLS', _paper_tools_phase,
         paper_tools_trial,
         [sys.executable,str(Path(__file__).resolve().parents[1]/'portable'/'desktop.py')])
-    from nexus.emergency_cut_tool import cli_process_control_fixture
+    from nexus.emergency_cut_tool import (
+        cli_process_control_fixture,final_cut_cross_check_fixture)
     result['emergency_cli_process_control']=_http_phase(
         'EMERGENCY_CLI_PROCESS_CONTROL',cli_process_control_fixture)
+    result['emergency_final_cross_check']=_http_phase(
+        'EMERGENCY_FINAL_CROSS_CHECK',final_cut_cross_check_fixture)
     return result
 
 
@@ -1396,7 +1400,9 @@ def _validate(profile, result):
         from nexus.emergency_cut_tool import (
             CLI_PROCESS_CONTROL_AUTHORITY_FLAGS,
             CLI_PROCESS_CONTROL_CHECKS,
-            CLI_PROCESS_CONTROL_PUBLIC_KEYS)
+            CLI_PROCESS_CONTROL_PUBLIC_KEYS,
+            FINAL_CROSS_CHECK_AUTHORITY_FLAGS,FINAL_CROSS_CHECK_CHECKS,
+            FINAL_CROSS_CHECK_PUBLIC_KEYS)
         tools=result['paper_tools_source']
         native_windows_required=tools['host_os']=='WINDOWS_NT'
         _require(tools['mode']=='PACKAGED_PAPER_OPERATOR_TOOLS_SMOKE' and tools['passed'] is True and
@@ -1427,6 +1433,18 @@ def _validate(profile, result):
         _require(all(emergency_cli[key] is False
             for key in CLI_PROCESS_CONTROL_AUTHORITY_FLAGS),
             'HTTP_EMERGENCY_CLI_AUTHORITY')
+        emergency_final=result['emergency_final_cross_check']
+        _require(type(emergency_final) is dict and
+            frozenset(emergency_final)==FINAL_CROSS_CHECK_PUBLIC_KEYS and
+            emergency_final['source']==
+                'TEMPORARY_EMERGENCY_FINAL_CROSS_CHECK_FIXTURE' and
+            emergency_final['passed'] is True and
+            all(emergency_final[key] is True
+                for key in FINAL_CROSS_CHECK_CHECKS),
+            'HTTP_EMERGENCY_FINAL_CROSS_CHECK')
+        _require(all(emergency_final[key] is False
+            for key in FINAL_CROSS_CHECK_AUTHORITY_FLAGS),
+            'HTTP_EMERGENCY_FINAL_CROSS_CHECK_AUTHORITY')
         _require(result['progress_estimate_scope_checked'] is True,'HTTP_PROGRESS_ASSESSMENT')
         authority=result['authority_inventory']
         _require(type(authority) is dict and

@@ -27,6 +27,8 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
         'process_control_groups_supported',
         'write_process_control_group_preserved',
         'receipt_process_control_group_preserved',
+        'owner_finalization_process_control_preserved',
+        'owner_finalization_process_control_group_preserved',
         'process_control_group_boundary_safe',
     } <= matrix.POST_RECOVERY_KEYS
     assert {
@@ -35,6 +37,8 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
         'process_control_groups_supported',
         'write_process_control_group_preserved',
         'receipt_process_control_group_preserved',
+        'owner_finalization_process_control_preserved',
+        'owner_finalization_process_control_group_preserved',
         'process_control_group_boundary_safe',
         'commit_durability_denial_preserved',
     } <= matrix.POST_INTERRUPTION_KEYS
@@ -73,12 +77,14 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
     (2,'recovery_acknowledgement_cold_replayed'),
     (2,'write_process_control_preserved'),
     (2,'receipt_process_control_preserved'),
+    (2,'owner_finalization_process_control_preserved'),
     (2,'process_control_group_boundary_safe'),
     (2,'original_request_not_rearmed'),
     (3,'replaced_owner_interrupted_exactly_once'),
     (3,'lost_acknowledgement_cold_replayed'),
     (3,'write_process_control_preserved'),
     (3,'receipt_process_control_preserved'),
+    (3,'owner_finalization_process_control_preserved'),
     (3,'process_control_group_boundary_safe'),
     (3,'commit_durability_denial_preserved'),
     (3,'terminal_original_id_recovery_bound'),

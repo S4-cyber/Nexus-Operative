@@ -1,4 +1,5 @@
 """Durable shared-local provider POST pacing and recovery fences."""
+import builtins
 import os
 import sqlite3
 
@@ -376,6 +377,99 @@ def test_ownership_rechecks_lock_path_on_context_exit(
                 raise RuntimeError('private lower context failure')
     assert lock_path.is_file()
     assert displaced.is_file() is (os.name!='nt')
+
+
+@pytest.mark.parametrize('signal_type',(KeyboardInterrupt,SystemExit))
+@pytest.mark.parametrize('grouped',(False,True))
+def test_ownership_finalization_preserves_exact_process_control(
+        tmp_path,signal_type,grouped):
+    if grouped and not hasattr(builtins,'BaseExceptionGroup'):
+        pytest.skip('native exception groups require Python 3.11+')
+    budget=PaperProviderPostBudget(tmp_path/'post.sqlite3')
+    raised=signal_type(0) if signal_type is SystemExit else signal_type()
+    if grouped:
+        raised=builtins.BaseExceptionGroup('process control',[
+            RuntimeError('ordinary member'),
+            builtins.BaseExceptionGroup('nested',[raised])])
+    with pytest.raises(type(raised)) as observed:
+        with budget.ownership() as owner:
+            os.lseek(owner.fd,0,os.SEEK_SET)
+            assert os.write(owner.fd,b'X')==1
+            os.fsync(owner.fd)
+            raise raised
+    assert observed.value is raised
+    assert type(raised.__cause__) is ValueError
+    assert str(raised.__cause__)==(
+        'PAPER_PROVIDER_POST_BUDGET_OWNER_FILE_CHANGED')
+    with pytest.raises(ValueError,
+            match='^PAPER_PROVIDER_POST_BUDGET_OWNER_FILE_INVALID$'):
+        with budget.ownership():
+            pass
+
+
+@pytest.mark.parametrize('signal_type',(KeyboardInterrupt,SystemExit))
+def test_ownership_finalization_does_not_extend_process_control_traceback(
+        tmp_path,signal_type):
+    budget=PaperProviderPostBudget(tmp_path/'post.sqlite3')
+    owner=budget.ownership();owner.__enter__()
+    os.lseek(owner.fd,0,os.SEEK_SET)
+    assert os.write(owner.fd,b'X')==1
+    raised=signal_type(0) if signal_type is SystemExit else signal_type()
+    try:
+        raise raised
+    except BaseException as active:
+        active_traceback=active.__traceback__
+        try:
+            outcome=owner.__exit__(type(active),active,active_traceback)
+        except BaseException as escaped:
+            pytest.fail('finalizer re-raised and extended the active traceback: '
+                + type(escaped).__name__)
+        assert outcome is False
+        assert active.__traceback__ is active_traceback
+        assert type(active.__cause__) is ValueError
+        assert str(active.__cause__)==(
+            'PAPER_PROVIDER_POST_BUDGET_OWNER_FILE_CHANGED')
+
+
+def test_ownership_finalization_attempts_all_cleanup_and_keeps_first_failure(
+        tmp_path,monkeypatch):
+    budget=PaperProviderPostBudget(tmp_path/'post.sqlite3')
+    owner=budget.ownership();owner.__enter__();fd=owner.fd
+    os.lseek(fd,0,os.SEEK_SET);assert os.write(fd,b'X')==1
+    original_close=os.close;original_release=owner.process_owner.release
+    close_calls=0;release_calls=0
+    def close_then_raise(value):
+        nonlocal close_calls
+        close_calls+=1;original_close(value)
+        raise OSError('private close failure')
+    def release_then_raise():
+        nonlocal release_calls
+        release_calls+=1;original_release()
+        raise RuntimeError('private release failure')
+    monkeypatch.setattr(subject.os,'close',close_then_raise)
+    monkeypatch.setattr(owner.process_owner,'release',release_then_raise)
+    with pytest.raises(ValueError,
+            match='^PAPER_PROVIDER_POST_BUDGET_OWNER_FILE_CHANGED$'):
+        owner.__exit__()
+    assert close_calls==1 and release_calls==1
+    assert owner.process_owner.key is None
+    with pytest.raises(OSError):
+        os.fstat(fd)
+
+
+def test_ownership_release_failure_occurs_after_descriptor_close(
+        tmp_path,monkeypatch):
+    budget=PaperProviderPostBudget(tmp_path/'post.sqlite3')
+    owner=budget.ownership();owner.__enter__();fd=owner.fd
+    original_release=owner.process_owner.release
+    def release_then_raise():
+        original_release();raise RuntimeError('private release failure')
+    monkeypatch.setattr(owner.process_owner,'release',release_then_raise)
+    with pytest.raises(RuntimeError,match='^private release failure$'):
+        owner.__exit__()
+    assert owner.process_owner.key is None
+    with pytest.raises(OSError):
+        os.fstat(fd)
 
 
 @pytest.mark.parametrize('body_error',(False,True))

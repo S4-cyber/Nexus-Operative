@@ -30,6 +30,7 @@ CHECKS = ('ordinary_interrupt_refused_replaced_owner',
     'terminal_original_id_recovery_bound',
     'write_process_control_preserved',
     'receipt_process_control_preserved',
+    'owner_finalization_process_control_preserved',
     'process_control_group_boundary_safe',
     'commit_durability_denial_preserved')
 FLAGS = ('actual_provider_access', 'actual_vault_access', 'owner_repaired',
@@ -37,7 +38,8 @@ FLAGS = ('actual_provider_access', 'actual_vault_access', 'owner_repaired',
     'live_orders_enabled', 'money_movement_enabled', 'release_approved')
 GROUP_FIELDS = ('process_control_groups_supported',
     'write_process_control_group_preserved',
-    'receipt_process_control_group_preserved')
+    'receipt_process_control_group_preserved',
+    'owner_finalization_process_control_group_preserved')
 PUBLIC_FIXTURE_KEYS = frozenset(
     ('source','passed',*CHECKS,*GROUP_FIELDS,*FLAGS))
 
@@ -351,7 +353,8 @@ def fixture_report():
             return (scenario, scenario_token,
                 scenario.inspect()['head_sha256'])
 
-        def process_control_fixture(name, signal_type, *, stage, grouped=False):
+        def process_control_fixture(name, signal_type, *, stage, grouped=False,
+                corrupt_owner=False):
             scenario, scenario_token, scenario_head = replaced_budget(name)
             raised = signal_type()
             if grouped:
@@ -360,13 +363,26 @@ def fixture_report():
                     builtins.BaseExceptionGroup('nested', [raised])])
             expected_type = type(raised)
 
+            def raise_process_control(subject):
+                if corrupt_owner:
+                    os.lseek(subject._fixture_owner.fd, 0, os.SEEK_SET)
+                    if os.write(subject._fixture_owner.fd, b'X') != 1:
+                        raise RuntimeError('fixture owner corruption failed')
+                    os.fsync(subject._fixture_owner.fd)
+                raise raised
+
             class ProcessControlBudget(PaperProviderPostBudget):
+                def ownership(self):
+                    owner = super().ownership()
+                    self._fixture_owner = owner
+                    return owner
+
                 def interrupt_replaced_owner(self, *args, **kwargs):
                     if stage == 'write_before':
-                        raise raised
+                        raise_process_control(self)
                     value = super().interrupt_replaced_owner(*args, **kwargs)
                     if stage == 'write_after':
-                        raise raised
+                        raise_process_control(self)
                     return value
 
                 def replaced_owner_interruption_receipt(self):
@@ -374,7 +390,7 @@ def fixture_report():
                     self._fixture_receipt_calls = calls
                     if ((stage == 'receipt_first' and calls == 1) or
                             (stage == 'receipt_second' and calls == 2)):
-                        raise raised
+                        raise_process_control(self)
                     return super().replaced_owner_interruption_receipt()
 
             observed = False
@@ -386,7 +402,11 @@ def fixture_report():
                     admission=lambda:1002,
                     budget_factory=ProcessControlBudget)
             except expected_type as error:
-                observed = error is raised
+                observed = (error is raised and
+                    (not corrupt_owner or
+                     type(error.__cause__) is ValueError and
+                     str(error.__cause__) ==
+                        'PAPER_PROVIDER_POST_BUDGET_OWNER_FILE_CHANGED'))
             state = scenario.inspect()
             committed = stage != 'write_before'
             return (observed and
@@ -413,6 +433,21 @@ def fixture_report():
             process_control_fixture('nx_interrupt_group_receipt_' + stage,
                 SystemExit, stage=stage, grouped=True)
             for stage in ('receipt_first', 'receipt_second')))
+        owner_finalization_process_control = all(process_control_fixture(
+            'nx_interrupt_owner_finalization_' +
+                signal_type.__name__.lower() + '_' + stage,
+            signal_type, stage=stage, corrupt_owner=True)
+            for signal_type in (KeyboardInterrupt, SystemExit)
+            for stage in ('write_before', 'write_after',
+                'receipt_first', 'receipt_second'))
+        owner_finalization_process_control_group = (group_supported and all(
+            process_control_fixture(
+                'nx_interrupt_owner_finalization_group_' +
+                    signal_type.__name__.lower() + '_' + stage,
+                signal_type, stage=stage, grouped=True, corrupt_owner=True)
+            for signal_type in (KeyboardInterrupt, SystemExit)
+            for stage in ('write_before', 'write_after',
+                'receipt_first', 'receipt_second')))
 
         ordinary_group_cold_replayed = not group_supported
         if group_supported:
@@ -533,9 +568,12 @@ def fixture_report():
                 recovery_history[0]['blocked_outcome']=='INTERRUPTED_UNKNOWN',
             write_process_control_preserved=write_process_control,
             receipt_process_control_preserved=receipt_process_control,
+            owner_finalization_process_control_preserved=
+                owner_finalization_process_control,
             process_control_group_boundary_safe=(not group_supported or
                 write_process_control_group and
                 receipt_process_control_group and
+                owner_finalization_process_control_group and
                 ordinary_group_cold_replayed),
             commit_durability_denial_preserved=
                 durability_denial_preserved)
@@ -547,6 +585,8 @@ def fixture_report():
                 write_process_control_group,
             receipt_process_control_group_preserved=
                 receipt_process_control_group,
+            owner_finalization_process_control_group_preserved=
+                owner_finalization_process_control_group,
             actual_provider_access=False, actual_vault_access=False,
             owner_repaired=False, attempt_rearmed=False,
             automatic_retry=False, ready_for_routing=False,

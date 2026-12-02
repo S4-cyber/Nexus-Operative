@@ -8,6 +8,7 @@ marked attempted and can never be submitted again through this path.
 import argparse
 import hashlib
 import json
+import os
 import sqlite3
 import time
 
@@ -23,6 +24,33 @@ from nexus.sqlite_journal_guard import (
     capture_file_fingerprints, capture_file_identities, check_path_set,
     guard_file_set_finalization, require_file_fingerprints,
     require_file_identities)
+
+CHECKS = ('unresolved_request_denied', 'exact_terminal_resolution_bound',
+    'request_writer_excluded_through_commit',
+    'request_path_identity_rechecked', 'request_file_fingerprint_rechecked',
+    'request_replay_fingerprint_rechecked_after_load',
+    'request_proof_final_before_budget_commit',
+    'request_proof_rechecked_after_budget_receipts',
+    'request_snapshot_rechecked_on_exit',
+    'post_budget_ownership_rechecked_on_exit',
+    'recovery_acknowledgement_cold_replayed',
+    'post_budget_file_identity_rechecked',
+    'post_budget_file_fingerprint_rechecked',
+    'post_budget_file_set_rechecked_on_return',
+    'write_process_control_preserved', 'receipt_process_control_preserved',
+    'owner_finalization_process_control_preserved',
+    'process_control_group_boundary_safe', 'original_request_not_rearmed',
+    'unknown_history_preserved', 'cooldown_preserved')
+GROUP_FIELDS = ('process_control_groups_supported',
+    'write_process_control_group_preserved',
+    'receipt_process_control_group_preserved',
+    'owner_finalization_process_control_group_preserved')
+FLAGS = ('actual_provider_access', 'actual_vault_access',
+    'broker_account_reconciled', 'spendable_funds_verified',
+    'ready_for_routing', 'live_orders_enabled', 'money_movement_enabled',
+    'release_approved')
+PUBLIC_FIXTURE_KEYS = frozenset(
+    ('source', 'passed', *CHECKS, *GROUP_FIELDS, *FLAGS))
 
 
 class _Parser(argparse.ArgumentParser):
@@ -299,7 +327,7 @@ def fixture_report():
         retained=journal.recovery()['requests'][0];after=budget.inspect()
 
         def process_control_fixture(client_order_id, signal_type, *,
-                receipt_call=None, grouped=False):
+                receipt_call=None, grouped=False, corrupt_owner=False):
             signal_plan=contract.preview(client_order_id,'BTC-USD','BUY','2','100',
                 asset,metadata_at=1000,evaluated_at=1001)
             signal_raw=dict(**signal_plan['payload'],
@@ -334,23 +362,40 @@ def fixture_report():
                     RuntimeError('fixture ordinary member'),
                     _BASE_EXCEPTION_GROUP('fixture nested group',[raised])])
                 expected_type=_BASE_EXCEPTION_GROUP
+            def raise_process_control(subject):
+                if corrupt_owner:
+                    os.lseek(subject._fixture_owner.fd, 0, os.SEEK_SET)
+                    if os.write(subject._fixture_owner.fd, b'X') != 1:
+                        raise RuntimeError('fixture owner corruption failed')
+                    os.fsync(subject._fixture_owner.fd)
+                raise raised
             if receipt_call is not None:
                 receipt_calls=0
                 class ProcessControlBudget(PaperProviderPostBudget):
+                    def ownership(self):
+                        owner = super().ownership()
+                        self._fixture_owner = owner
+                        return owner
+
                     def recovery_receipt(self):
                         nonlocal receipt_calls
                         if (self.path==signal_budget.path and
                                 self.inspect()['recoveries']):
                             receipt_calls+=1
                         if receipt_calls==receipt_call:
-                            raise raised
+                            raise_process_control(self)
                         return super().recovery_receipt()
             else:
                 class ProcessControlBudget(PaperProviderPostBudget):
+                    def ownership(self):
+                        owner = super().ownership()
+                        self._fixture_owner = owner
+                        return owner
+
                     def recover_resolved_unknown(self,*args,**kwargs):
                         result=super().recover_resolved_unknown(*args,**kwargs)
                         if self.path==signal_budget.path:
-                            raise raised
+                            raise_process_control(self)
                         return result
             observed=False
             try:
@@ -362,7 +407,11 @@ def fixture_report():
                     confirm_no_resubmission=True,admission=lambda:1002,
                     budget_factory=ProcessControlBudget)
             except expected_type as error:
-                observed=error is raised
+                observed=(error is raised and
+                    (not corrupt_owner or
+                     type(error.__cause__) is ValueError and
+                     str(error.__cause__) ==
+                        'PAPER_PROVIDER_POST_BUDGET_OWNER_FILE_CHANGED'))
             signal_state=signal_budget.inspect()
             return (observed and signal_state['recoveries']==1 and
                 signal_state['review_required'] is False and
@@ -385,6 +434,22 @@ def fixture_report():
                     signal_type.__name__.lower() + '_' + str(receipt_call),
                 signal_type,receipt_call=receipt_call,grouped=True)
             for receipt_call in (1,2)
+            for signal_type in (KeyboardInterrupt,SystemExit)))
+        owner_finalization_process_control=all(
+            process_control_fixture(
+                'nx_post_signal_owner_finalization_' +
+                    signal_type.__name__.lower() + '_' + str(receipt_call),
+                signal_type, receipt_call=receipt_call,
+                corrupt_owner=True)
+            for receipt_call in (None,1,2)
+            for signal_type in (KeyboardInterrupt,SystemExit))
+        owner_finalization_process_control_group=(group_supported and all(
+            process_control_fixture(
+                'nx_post_signal_owner_finalization_group_' +
+                    signal_type.__name__.lower() + '_' + str(receipt_call),
+                signal_type, receipt_call=receipt_call, grouped=True,
+                corrupt_owner=True)
+            for receipt_call in (None,1,2)
             for signal_type in (KeyboardInterrupt,SystemExit)))
         checks=dict(unresolved_request_denied=unresolved_denied,
             exact_terminal_resolution_bound=result['review_block_cleared'] is True,
@@ -415,8 +480,11 @@ def fixture_report():
                 result['post_budget_file_set_rechecked_on_return'] is True,
             write_process_control_preserved=write_process_control,
             receipt_process_control_preserved=receipt_process_control,
+            owner_finalization_process_control_preserved=
+                owner_finalization_process_control,
             process_control_group_boundary_safe=(not group_supported or
-                write_process_control_group and receipt_process_control_group),
+                write_process_control_group and receipt_process_control_group and
+                owner_finalization_process_control_group),
             original_request_not_rearmed=result['original_request_rearmed'] is False and
                 retained['submission_attempt_marked'],
             unknown_history_preserved=budget.history()==history,
@@ -427,6 +495,8 @@ def fixture_report():
             process_control_groups_supported=group_supported,
             write_process_control_group_preserved=write_process_control_group,
             receipt_process_control_group_preserved=receipt_process_control_group,
+            owner_finalization_process_control_group_preserved=
+                owner_finalization_process_control_group,
             actual_provider_access=False,
             actual_vault_access=False,broker_account_reconciled=False,
             spendable_funds_verified=False,ready_for_routing=False,

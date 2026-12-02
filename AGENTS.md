@@ -1,4 +1,25 @@
 # Nexus Operative continuity instructions
+## v0.340.438 owner-finalization process-control precedence
+
+Provider POST ownership finalization now preserves the exact original
+`KeyboardInterrupt`, `SystemExit` or native nested process-control group when
+the opened owner marker is simultaneously corrupted. Final validation,
+descriptor close and process-owner release still run, and the fixed owner-file
+failure is chained as the explicit cause. Ordinary active failures still yield
+to the fail-closed finalization failure.
+
+Mandatory disposable interruption and resolved-unknown recovery evidence
+composes that secondary fault across each covered write and cold-receipt
+boundary, using isolated per-call subclasses and publishing no private path,
+identity or exception detail. No Portal button or editable parameter changed.
+Engagement and optional AI remain OFF by default; limits, account checks,
+reducing exits, fail-closed behavior, independent emergency stop, seven
+beginner-friendly tabs and black/bright-purple bottom-right hover help remain
+unchanged. This is local synthetic failure-boundary evidence, not broker,
+account, source, realistic-market, native-Windows, cloud or release acceptance.
+Progress remains exact 38% weighted (displayed about 40%, 30–45%
+low-confidence), with 0/9 stages accepted and no trading permission.
+
 ## v0.340.437 POST durability and interruption boundaries
 
 Paper submission now propagates the exact provider-budget or request-marker

@@ -123,9 +123,11 @@ POST_RECOVERY_KEYS = frozenset((
     'post_budget_ownership_rechecked_on_exit',
     'write_process_control_preserved',
     'receipt_process_control_preserved',
+    'owner_finalization_process_control_preserved',
     'process_control_groups_supported',
     'write_process_control_group_preserved',
     'receipt_process_control_group_preserved',
+    'owner_finalization_process_control_group_preserved',
     'process_control_group_boundary_safe',
     'request_writer_excluded_through_commit', 'unknown_history_preserved',
     'cooldown_preserved', 'original_request_not_rearmed',
@@ -137,7 +139,8 @@ POST_RECOVERY_FALSE = GET_FALSE | (frozenset() if hasattr(
     builtins, 'BaseExceptionGroup') else frozenset((
         'process_control_groups_supported',
         'write_process_control_group_preserved',
-        'receipt_process_control_group_preserved')))
+        'receipt_process_control_group_preserved',
+        'owner_finalization_process_control_group_preserved')))
 
 POST_INTERRUPTION_KEYS = frozenset((
     'source', 'passed', 'ordinary_interrupt_refused_replaced_owner',
@@ -147,9 +150,11 @@ POST_INTERRUPTION_KEYS = frozenset((
     'terminal_original_id_recovery_bound',
     'write_process_control_preserved',
     'receipt_process_control_preserved',
+    'owner_finalization_process_control_preserved',
     'process_control_groups_supported',
     'write_process_control_group_preserved',
     'receipt_process_control_group_preserved',
+    'owner_finalization_process_control_group_preserved',
     'process_control_group_boundary_safe',
     'commit_durability_denial_preserved',
     'actual_provider_access', 'actual_vault_access', 'owner_repaired',
@@ -163,7 +168,8 @@ if not hasattr(builtins, 'BaseExceptionGroup'):
     POST_INTERRUPTION_FALSE |= frozenset((
         'process_control_groups_supported',
         'write_process_control_group_preserved',
-        'receipt_process_control_group_preserved'))
+        'receipt_process_control_group_preserved',
+        'owner_finalization_process_control_group_preserved'))
 
 SSE_KEYS = frozenset((
     'source', 'passed', 'first_failure_retained_without_retry',

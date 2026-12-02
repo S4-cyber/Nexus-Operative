@@ -137,6 +137,68 @@ def test_interruption_preserves_original_process_control_at_every_boundary(
         assert len(budget.history())==1
 
 
+@pytest.mark.parametrize('signal_type',(KeyboardInterrupt,SystemExit))
+@pytest.mark.parametrize('stage',(
+    'write_before','write_after','receipt_first','receipt_second'))
+@pytest.mark.parametrize('grouped',(False,True))
+def test_interruption_owner_corruption_preserves_original_process_control(
+        tmp_path,signal_type,stage,grouped):
+    if grouped and not hasattr(builtins,'BaseExceptionGroup'):
+        pytest.skip('native exception groups require Python 3.11+')
+    budget,token,_=replaced_pending(tmp_path)
+    raised=signal_type(0) if signal_type is SystemExit else signal_type()
+    if grouped:
+        raised=builtins.BaseExceptionGroup('process control',[
+            RuntimeError('ordinary member'),
+            builtins.BaseExceptionGroup('nested',[raised])])
+
+    class CorruptingBudget(PaperProviderPostBudget):
+        def ownership(self):
+            owner=super().ownership()
+            self.fixture_owner=owner
+            return owner
+
+        def corrupt_owner(self):
+            os.lseek(self.fixture_owner.fd,0,os.SEEK_SET)
+            assert os.write(self.fixture_owner.fd,b'X')==1
+            os.fsync(self.fixture_owner.fd)
+
+        def interrupt_replaced_owner(self,*args,**kwargs):
+            if stage=='write_before':
+                self.corrupt_owner();raise raised
+            result=super().interrupt_replaced_owner(*args,**kwargs)
+            if stage=='write_after':
+                self.corrupt_owner();raise raised
+            return result
+
+        def replaced_owner_interruption_receipt(self):
+            calls=getattr(self,'fixture_receipt_calls',0)+1
+            self.fixture_receipt_calls=calls
+            if ((stage=='receipt_first' and calls==1) or
+                    (stage=='receipt_second' and calls==2)):
+                self.corrupt_owner();raise raised
+            return super().replaced_owner_interruption_receipt()
+
+    expected_head=budget.inspect()['head_sha256']
+    with pytest.raises(type(raised)) as observed:
+        subject._interrupt(budget.path,expected_head=expected_head,
+            expected_token=token,confirm_owner_replaced=True,
+            confirm_uncertainty_preserved=True,admission=lambda:1002,
+            budget_factory=CorruptingBudget)
+    assert observed.value is raised
+    assert type(raised.__cause__) is ValueError
+    assert str(raised.__cause__)==(
+        'PAPER_PROVIDER_POST_BUDGET_OWNER_FILE_CHANGED')
+    state=budget.inspect();committed=stage!='write_before'
+    assert state['review_required'] is committed
+    assert (state['pending_token'] is None) is committed
+    assert len(budget.history())==(1 if committed else 0)
+    with pytest.raises(ValueError,
+            match='^PAPER_PROVIDER_POST_BUDGET_OWNER_FILE_INVALID$'):
+        with budget.ownership():
+            pass
+
+
 @pytest.mark.skipif(not hasattr(builtins,'ExceptionGroup'),
     reason='native exception groups require Python 3.11+')
 def test_ordinary_exception_group_after_commit_keeps_exact_cold_replay(

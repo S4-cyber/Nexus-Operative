@@ -1,4 +1,19 @@
 # Nexus Operative versioning and launch gates
+## v0.340.438
+
+- Preserve the exact original bare or native nested-grouped
+  `KeyboardInterrupt` / `SystemExit` when provider POST owner-marker validation
+  simultaneously fails during context finalization.
+- Always perform final owner validation, descriptor close and process-owner
+  release; retain the fixed owner-file failure as the process-control cause.
+- Keep ordinary failures subordinate to fail-closed finalizer errors and add no
+  retry, provider request, routing, funds, cloud or release authority.
+- Bind composed interruption and resolved-unknown recovery treatments into the
+  exact-schema transport evidence with all authority flags false.
+- No Portal control or editable parameter changed. Version numbers and test
+  counts do not establish release progress; implementation remains exact 38%
+  weighted with 0/9 stages accepted.
+
 ## v0.340.437
 
 - Fail closed before provider POST when either the durable provider-budget

@@ -2125,35 +2125,29 @@ def _validate(profile, result):
             'broker_account_reconciled','spendable_funds_verified','ready_for_routing',
             'live_orders_enabled','money_movement_enabled','release_approved')),
             'SUBMISSION_TRANSPORT_AUTHORITY')
+        from nexus.paper_provider_post_recovery import (
+            CHECKS as POST_RECOVERY_CHECKS,
+            FLAGS as POST_RECOVERY_FLAGS,
+            PUBLIC_FIXTURE_KEYS as POST_RECOVERY_PUBLIC_KEYS)
         post_recovery=result['resolved_unknown_post_recovery']
-        _require(post_recovery['source']=='TEMPORARY_RESOLVED_UNKNOWN_POST_RECOVERY_FIXTURE' and
-            post_recovery['passed'] is True and all(post_recovery[k] is True for k in
-            ('unresolved_request_denied','exact_terminal_resolution_bound',
-             'request_writer_excluded_through_commit',
-             'request_path_identity_rechecked',
-             'request_file_fingerprint_rechecked',
-             'request_replay_fingerprint_rechecked_after_load',
-             'request_proof_final_before_budget_commit',
-             'request_proof_rechecked_after_budget_receipts',
-             'request_snapshot_rechecked_on_exit',
-             'post_budget_ownership_rechecked_on_exit',
-             'recovery_acknowledgement_cold_replayed',
-             'post_budget_file_identity_rechecked',
-             'post_budget_file_fingerprint_rechecked',
-             'post_budget_file_set_rechecked_on_return',
-             'write_process_control_preserved',
-             'receipt_process_control_preserved',
-             'process_control_group_boundary_safe',
-             'original_request_not_rearmed','unknown_history_preserved','cooldown_preserved')),
+        _require(type(post_recovery) is dict and
+            frozenset(post_recovery)==POST_RECOVERY_PUBLIC_KEYS,
+            'POST_RECOVERY_SCHEMA')
+        _require(post_recovery['source']==
+            'TEMPORARY_RESOLVED_UNKNOWN_POST_RECOVERY_FIXTURE' and
+            post_recovery['passed'] is True and
+            all(post_recovery[k] is True for k in POST_RECOVERY_CHECKS),
             'POST_RECOVERY_FENCES')
         native_groups=hasattr(builtins,'BaseExceptionGroup')
         _require(post_recovery['process_control_groups_supported'] is native_groups and
             post_recovery['write_process_control_group_preserved'] is native_groups and
-            post_recovery['receipt_process_control_group_preserved'] is native_groups,
+            post_recovery['receipt_process_control_group_preserved'] is native_groups and
+            post_recovery[
+                'owner_finalization_process_control_group_preserved'] is
+                    native_groups,
             'POST_RECOVERY_FENCES')
-        _require(all(post_recovery[k] is False for k in ('actual_provider_access',
-            'actual_vault_access','broker_account_reconciled','spendable_funds_verified',
-            'ready_for_routing','live_orders_enabled','money_movement_enabled','release_approved')),
+        _require(all(post_recovery[k] is False
+            for k in POST_RECOVERY_FLAGS),
             'POST_RECOVERY_AUTHORITY')
         from nexus.paper_provider_post_interruption import (
             CHECKS as POST_INTERRUPTION_CHECKS,
@@ -2175,7 +2169,10 @@ def _validate(profile, result):
             post_interruption['write_process_control_group_preserved'] is
                 native_groups and
             post_interruption['receipt_process_control_group_preserved'] is
-                native_groups,
+                native_groups and
+            post_interruption[
+                'owner_finalization_process_control_group_preserved'] is
+                    native_groups,
             'POST_INTERRUPTION_FENCES')
         _require(all(post_interruption[k] is False
             for k in POST_INTERRUPTION_FLAGS),

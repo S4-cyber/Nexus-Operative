@@ -28,6 +28,23 @@ def contains_process_control(error: BaseException) -> bool:
     return False
 
 
+def preserve_process_control_after_finalization_failure(active_error,
+        finalization_error: BaseException) -> bool:
+    """Prepare exact context-manager propagation after finalization failure.
+
+    Cleanup and validation failures normally replace an active ordinary error.
+    An operator interrupt or process exit is different: preserve the exact
+    original object and traceback by letting the interpreter re-propagate it,
+    while retaining the finalization failure as its explicit cause.
+    """
+    if (active_error is not None and
+            contains_process_control(active_error)):
+        active_error.__cause__ = finalization_error
+        active_error.__suppress_context__ = True
+        return True
+    return False
+
+
 def raise_if_nonrecoverable_acknowledgement(error: BaseException) -> None:
     """Re-raise failures that cold reads must not reinterpret as lost ACKs.
 

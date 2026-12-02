@@ -5,6 +5,7 @@ vault, retained-storage, routing, or financial operation and grants no runtime
 authority.  The matrix is deliberately compact: component details stay in
 their separately validated release-profile reports.
 """
+import builtins
 
 MODE = 'OFFLINE_PAPER_TRANSPORT_UNCERTAINTY_MATRIX'
 SOURCE = 'SYNTHETIC_LOCAL_POST_GET_SSE_UNCERTAINTY_MATRIX'
@@ -120,13 +121,21 @@ POST_RECOVERY_KEYS = frozenset((
     'post_budget_ownership_rechecked_on_exit',
     'write_process_control_preserved',
     'receipt_process_control_preserved',
+    'process_control_groups_supported',
+    'write_process_control_group_preserved',
+    'receipt_process_control_group_preserved',
+    'process_control_group_boundary_safe',
     'request_writer_excluded_through_commit', 'unknown_history_preserved',
     'cooldown_preserved', 'original_request_not_rearmed',
     'unresolved_request_denied', 'actual_provider_access',
     'actual_vault_access', 'broker_account_reconciled',
     'spendable_funds_verified', 'ready_for_routing',
     'live_orders_enabled', 'money_movement_enabled', 'release_approved'))
-POST_RECOVERY_FALSE = GET_FALSE
+POST_RECOVERY_FALSE = GET_FALSE | (frozenset() if hasattr(
+    builtins, 'BaseExceptionGroup') else frozenset((
+        'process_control_groups_supported',
+        'write_process_control_group_preserved',
+        'receipt_process_control_group_preserved')))
 
 POST_INTERRUPTION_KEYS = frozenset((
     'source', 'passed', 'ordinary_interrupt_refused_replaced_owner',

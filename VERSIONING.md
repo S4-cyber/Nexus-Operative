@@ -1,4 +1,19 @@
 # Nexus Operative versioning and launch gates
+## v0.340.436
+
+- Preserve nested `KeyboardInterrupt` and `SystemExit` leaves through both
+  broad resolved-unknown POST recovery boundaries on Python 3.11+.
+- Map process-control-bearing `BaseExceptionGroup` values to the existing
+  fixed nonzero CLI failure without exposing grouped exception text.
+- Retain exact cold acknowledgement replay for ordinary `ExceptionGroup`
+  failures and import compatibility for the Python 3.10 project floor.
+- Bind native group support and isolated write/receipt treatments into the
+  mandatory disposable pacing profile; all broker/live/funds/cloud/release
+  authority remains false.
+- No Portal control or editable parameter changed. Version numbers and test
+  counts do not establish release progress; implementation remains exact 38%
+  weighted with 0/9 stages accepted.
+
 ## v0.340.435 late pre-open Activity SSE safety
 
 The bounded one-attempt paper Activity SSE transport now resamples permission,

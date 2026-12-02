@@ -6,6 +6,7 @@ observation in the request journal.  The original request remains permanently
 marked attempted and can never be submitted again through this path.
 """
 import argparse
+import builtins
 import hashlib
 import json
 import sqlite3
@@ -24,6 +25,22 @@ from nexus.sqlite_journal_guard import (
 class _Parser(argparse.ArgumentParser):
     def error(self, message):
         self.exit(2, 'PAPER_PROVIDER_POST_RECOVERY_USAGE_ERROR\n')
+
+
+_BASE_EXCEPTION_GROUP = getattr(builtins, 'BaseExceptionGroup', None)
+
+
+def _contains_process_control(error: BaseException) -> bool:
+    """Recognize process-control leaves without requiring Python 3.11."""
+    pending = [error]
+    while pending:
+        current = pending.pop()
+        if isinstance(current, (KeyboardInterrupt, SystemExit)):
+            return True
+        if (_BASE_EXCEPTION_GROUP is not None and
+                isinstance(current, _BASE_EXCEPTION_GROUP)):
+            pending.extend(current.exceptions)
+    return False
 
 
 def _proof(snapshot, client_order_id, expected_request_head):
@@ -116,6 +133,8 @@ def _recover(post_budget_path, request_journal_path, *, expected_account_id,
             except (KeyboardInterrupt, SystemExit):
                 raise
             except BaseException as error:
+                if _contains_process_control(error):
+                    raise
                 # The recovery commit acknowledgement may be lost.  Trust
                 # neither the return value nor raised detail; the exact
                 # durable recovery is proved below while request-writer and
@@ -216,6 +235,8 @@ def _recover(post_budget_path, request_journal_path, *, expected_account_id,
             except (KeyboardInterrupt, SystemExit):
                 raise
             except BaseException as error:
+                if _contains_process_control(error):
+                    raise
                 receipt_error = error
                 stable = False
             if not stable:
@@ -292,7 +313,7 @@ def fixture_report():
         retained=journal.recovery()['requests'][0];after=budget.inspect()
 
         def process_control_fixture(client_order_id, signal_type, *,
-                receipt_call=None):
+                receipt_call=None, grouped=False):
             signal_plan=contract.preview(client_order_id,'BTC-USD','BUY','2','100',
                 asset,metadata_at=1000,evaluated_at=1001)
             signal_raw=dict(**signal_plan['payload'],
@@ -320,6 +341,13 @@ def fixture_report():
             signal_journal.observe(client_order_id,signal_raw)
             signal_head=signal_journal.recovery()['head_sha256']
             signal_post_head=signal_budget.inspect()['head_sha256']
+            raised=signal_type()
+            expected_type=signal_type
+            if grouped:
+                raised=_BASE_EXCEPTION_GROUP('fixture process-control group',[
+                    RuntimeError('fixture ordinary member'),
+                    _BASE_EXCEPTION_GROUP('fixture nested group',[raised])])
+                expected_type=_BASE_EXCEPTION_GROUP
             if receipt_call is not None:
                 receipt_calls=0
                 class ProcessControlBudget(PaperProviderPostBudget):
@@ -329,14 +357,14 @@ def fixture_report():
                                 self.inspect()['recoveries']):
                             receipt_calls+=1
                         if receipt_calls==receipt_call:
-                            raise signal_type()
+                            raise raised
                         return super().recovery_receipt()
             else:
                 class ProcessControlBudget(PaperProviderPostBudget):
                     def recover_resolved_unknown(self,*args,**kwargs):
                         result=super().recover_resolved_unknown(*args,**kwargs)
                         if self.path==signal_budget.path:
-                            raise signal_type()
+                            raise raised
                         return result
             observed=False
             try:
@@ -347,8 +375,8 @@ def fixture_report():
                     confirm_original_id_resolved=True,
                     confirm_no_resubmission=True,admission=lambda:1002,
                     budget_factory=ProcessControlBudget)
-            except signal_type:
-                observed=True
+            except expected_type as error:
+                observed=error is raised
             signal_state=signal_budget.inspect()
             return (observed and signal_state['recoveries']==1 and
                 signal_state['review_required'] is False and
@@ -361,6 +389,17 @@ def fixture_report():
                 '_' + str(receipt_call),signal_type,receipt_call=receipt_call)
             for receipt_call in (1,2)
             for signal_type in (KeyboardInterrupt,SystemExit))
+        group_supported=_BASE_EXCEPTION_GROUP is not None
+        write_process_control_group=(group_supported and
+            process_control_fixture('nx_post_signal_group_write',
+                KeyboardInterrupt,grouped=True))
+        receipt_process_control_group=(group_supported and all(
+            process_control_fixture(
+                'nx_post_signal_group_receipt_' +
+                    signal_type.__name__.lower() + '_' + str(receipt_call),
+                signal_type,receipt_call=receipt_call,grouped=True)
+            for receipt_call in (1,2)
+            for signal_type in (KeyboardInterrupt,SystemExit)))
         checks=dict(unresolved_request_denied=unresolved_denied,
             exact_terminal_resolution_bound=result['review_block_cleared'] is True,
             request_writer_excluded_through_commit=
@@ -390,13 +429,19 @@ def fixture_report():
                 result['post_budget_file_set_rechecked_on_return'] is True,
             write_process_control_preserved=write_process_control,
             receipt_process_control_preserved=receipt_process_control,
+            process_control_group_boundary_safe=(not group_supported or
+                write_process_control_group and receipt_process_control_group),
             original_request_not_rearmed=result['original_request_rearmed'] is False and
                 retained['submission_attempt_marked'],
             unknown_history_preserved=budget.history()==history,
             cooldown_preserved=after['next_allowed_at']==blocked['next_allowed_at'] and
                 result['cooldown_shortened'] is False)
         return dict(source='TEMPORARY_RESOLVED_UNKNOWN_POST_RECOVERY_FIXTURE',
-            passed=all(checks.values()),**checks,actual_provider_access=False,
+            passed=all(checks.values()),**checks,
+            process_control_groups_supported=group_supported,
+            write_process_control_group_preserved=write_process_control_group,
+            receipt_process_control_group_preserved=receipt_process_control_group,
+            actual_provider_access=False,
             actual_vault_access=False,broker_account_reconciled=False,
             spendable_funds_verified=False,ready_for_routing=False,
             live_orders_enabled=False,money_movement_enabled=False,
@@ -430,10 +475,13 @@ def main():
             expected_request_head=args.expected_request_head,
             confirm_original_id_resolved=args.confirm_original_id_resolved,
             confirm_no_resubmission=args.confirm_no_resubmission)
-    except (OSError, ValueError, TypeError, KeyError, sqlite3.Error, OverflowError,
-            MemoryError, RecursionError, KeyboardInterrupt, SystemExit):
-        print('PAPER_PROVIDER_POST_RECOVERY_FAILED')
-        return 2
+    except BaseException as error:
+        ordinary = (OSError, ValueError, TypeError, KeyError, sqlite3.Error,
+            OverflowError, MemoryError, RecursionError)
+        if isinstance(error, ordinary) or _contains_process_control(error):
+            print('PAPER_PROVIDER_POST_RECOVERY_FAILED')
+            return 2
+        raise
     print(json.dumps(result, sort_keys=True, indent=2))
     return 0
 

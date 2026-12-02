@@ -4,6 +4,7 @@ This report cannot approve release, attest market realism or grant order authori
 Run: python -m nexus.release_trials --output release-trials.json
 """
 import argparse
+import builtins
 import hashlib
 import json
 import math
@@ -2140,7 +2141,13 @@ def _validate(profile, result):
              'post_budget_file_set_rechecked_on_return',
              'write_process_control_preserved',
              'receipt_process_control_preserved',
+             'process_control_group_boundary_safe',
              'original_request_not_rearmed','unknown_history_preserved','cooldown_preserved')),
+            'POST_RECOVERY_FENCES')
+        native_groups=hasattr(builtins,'BaseExceptionGroup')
+        _require(post_recovery['process_control_groups_supported'] is native_groups and
+            post_recovery['write_process_control_group_preserved'] is native_groups and
+            post_recovery['receipt_process_control_group_preserved'] is native_groups,
             'POST_RECOVERY_FENCES')
         _require(all(post_recovery[k] is False for k in ('actual_provider_access',
             'actual_vault_access','broker_account_reconciled','spendable_funds_verified',

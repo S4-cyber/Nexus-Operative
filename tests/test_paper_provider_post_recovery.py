@@ -1,4 +1,5 @@
 """Exact-head recovery of a resolved ambiguous provider POST budget tail."""
+import builtins
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import json
@@ -208,6 +209,124 @@ def test_process_control_from_recovery_receipt_remains_observable(
     assert len(budget.recovery_history())==1
 
 
+def _nested_process_control_group(signal_type):
+    group_type=getattr(builtins,'BaseExceptionGroup',None)
+    if group_type is None:
+        pytest.skip('native exception groups require Python 3.11+')
+    signal=signal_type('private process control detail')
+    return group_type('private outer detail',[
+        ValueError('private ordinary detail'),
+        group_type('private nested detail',[signal])])
+
+
+def _deep_process_control_group(signal_type):
+    group_type=getattr(builtins,'BaseExceptionGroup',None)
+    if group_type is None:
+        pytest.skip('native exception groups require Python 3.11+')
+    error=signal_type('private process control detail')
+    for depth in range(sys.getrecursionlimit()+50):
+        error=group_type('private nested level '+str(depth),[error])
+    return error
+
+
+@pytest.mark.parametrize('signal_type',(KeyboardInterrupt,SystemExit))
+def test_deep_process_control_group_preserves_original_without_recursion(
+        tmp_path, monkeypatch, signal_type):
+    journal,budget=ambiguous(tmp_path);request_head=resolve(journal)
+    before=budget.path.read_bytes();group=_deep_process_control_group(signal_type)
+    try:
+        classified=subject._contains_process_control(group)
+    except RecursionError:
+        classified=False
+    assert classified is True
+    monkeypatch.setattr(PaperProviderPostBudget,'recover_resolved_unknown',
+        lambda *_args,**_kwargs: (_ for _ in ()).throw(group))
+    with pytest.raises(BaseExceptionGroup) as caught:
+        recover(journal,budget,request_head)
+    assert caught.value is group
+    assert budget.path.read_bytes()==before
+    assert budget.inspect()['review_required'] is True
+    assert budget.inspect()['recoveries']==0
+
+
+@pytest.mark.parametrize('signal_type',(KeyboardInterrupt,SystemExit))
+def test_nested_process_control_group_before_recovery_commit_remains_observable(
+        tmp_path, monkeypatch, signal_type):
+    journal,budget=ambiguous(tmp_path);request_head=resolve(journal)
+    before=budget.path.read_bytes();group=_nested_process_control_group(signal_type)
+    monkeypatch.setattr(PaperProviderPostBudget,'recover_resolved_unknown',
+        lambda *_args,**_kwargs: (_ for _ in ()).throw(group))
+    with pytest.raises(BaseExceptionGroup) as caught:
+        recover(journal,budget,request_head)
+    assert caught.value is group
+    assert budget.path.read_bytes()==before
+    assert budget.inspect()['review_required'] is True
+    assert budget.inspect()['recoveries']==0
+
+
+@pytest.mark.parametrize('signal_type',(KeyboardInterrupt,SystemExit))
+def test_nested_process_control_group_after_recovery_commit_remains_observable(
+        tmp_path, monkeypatch, signal_type):
+    journal,budget=ambiguous(tmp_path);request_head=resolve(journal)
+    original=PaperProviderPostBudget.recover_resolved_unknown
+    group=_nested_process_control_group(signal_type)
+    def commit_then_group(self,*args,**kwargs):
+        original(self,*args,**kwargs)
+        raise group
+    monkeypatch.setattr(PaperProviderPostBudget,'recover_resolved_unknown',
+                        commit_then_group)
+    with pytest.raises(BaseExceptionGroup) as caught:
+        recover(journal,budget,request_head)
+    assert caught.value is group
+    state=budget.inspect()
+    assert state['review_required'] is False and state['recoveries']==1
+    assert len(budget.recovery_history())==1
+
+
+@pytest.mark.parametrize('receipt_call',(1,2))
+@pytest.mark.parametrize('signal_type',(KeyboardInterrupt,SystemExit))
+def test_nested_process_control_group_from_recovery_receipt_remains_observable(
+        tmp_path, monkeypatch, signal_type, receipt_call):
+    journal,budget=ambiguous(tmp_path);request_head=resolve(journal)
+    original=PaperProviderPostBudget.recovery_receipt
+    group=_nested_process_control_group(signal_type);calls=0
+    def group_after_commit(self):
+        nonlocal calls
+        if self.inspect()['recoveries']:
+            calls+=1
+        if calls==receipt_call:
+            raise group
+        return original(self)
+    monkeypatch.setattr(PaperProviderPostBudget,'recovery_receipt',
+                        group_after_commit)
+    with pytest.raises(BaseExceptionGroup) as caught:
+        recover(journal,budget,request_head)
+    assert caught.value is group
+    state=budget.inspect()
+    assert calls==receipt_call
+    assert state['review_required'] is False and state['recoveries']==1
+    assert len(budget.recovery_history())==1
+
+
+def test_ordinary_exception_group_after_commit_still_cold_replays_acknowledgement(
+        tmp_path, monkeypatch):
+    if not hasattr(builtins,'ExceptionGroup'):
+        pytest.skip('native exception groups require Python 3.11+')
+    journal,budget=ambiguous(tmp_path);request_head=resolve(journal)
+    original=PaperProviderPostBudget.recover_resolved_unknown
+    def commit_then_group(self,*args,**kwargs):
+        original(self,*args,**kwargs)
+        raise ExceptionGroup('private ordinary group',[
+            RuntimeError('private first detail'),
+            ValueError('private second detail')])
+    monkeypatch.setattr(PaperProviderPostBudget,'recover_resolved_unknown',
+                        commit_then_group)
+    result=recover(journal,budget,request_head)
+    assert result['recovery_acknowledgement_cold_replayed'] is True
+    assert budget.inspect()['recoveries']==1
+    assert len(budget.recovery_history())==1
+
+
 @pytest.mark.parametrize('signal_type',(KeyboardInterrupt,SystemExit))
 def test_cli_maps_recovery_process_control_to_failure(
         monkeypatch, capsys, signal_type):
@@ -218,6 +337,22 @@ def test_cli_maps_recovery_process_control_to_failure(
         '--expected-request-head','b'*64,'--confirm-original-id-resolved',
         '--confirm-no-resubmission'])
     monkeypatch.setattr(subject,'recover',lambda *_args,**_kwargs: (_ for _ in ()).throw(signal_type()))
+    assert subject.main()==2
+    assert capsys.readouterr().out=='PAPER_PROVIDER_POST_RECOVERY_FAILED\n'
+
+
+@pytest.mark.parametrize('signal_type',(KeyboardInterrupt,SystemExit))
+def test_cli_maps_nested_process_control_group_to_fixed_failure(
+        monkeypatch, capsys, signal_type):
+    group=_nested_process_control_group(signal_type)
+    monkeypatch.setattr(sys,'argv',[
+        'paper-provider-post-recovery','--post-budget','private-budget',
+        '--request-journal','private-requests','--expected-account',ACCOUNT,
+        '--client-order-id','nx_fixture','--expected-post-budget-head','a'*64,
+        '--expected-request-head','b'*64,'--confirm-original-id-resolved',
+        '--confirm-no-resubmission'])
+    monkeypatch.setattr(subject,'recover',
+        lambda *_args,**_kwargs: (_ for _ in ()).throw(group))
     assert subject.main()==2
     assert capsys.readouterr().out=='PAPER_PROVIDER_POST_RECOVERY_FAILED\n'
 

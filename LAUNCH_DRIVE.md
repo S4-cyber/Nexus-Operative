@@ -1,4 +1,21 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.439 emergency CLI process-control failure mapping
+
+The process-independent emergency-stop command and installed launcher now map
+ordinary failures, interrupts, zero/nonzero process exits and native nested
+process-control groups to one fixed nonzero failure without publishing private
+exception text. Unrelated base exceptions remain observable, and no failed
+cut is claimed as completed. The internal latch/durable-halt work is unchanged.
+
+Disposable mandatory evidence exercises both command boundaries without
+creating a data root or attempting a cut, desktop, network, vault, provider,
+funds or trading action. No UI control changed; engagement remains OFF by
+default and the independent stop, limits, account checks, exits and help
+conventions remain intact. This advances local D1/M7 failure reporting but
+closes no broker, realistic 72-hour trial, native-Windows, cloud or release
+gate. Weighted implementation remains 38% (30-45%, low confidence) with 0/9
+accepted stages.
+
 ## v0.340.438 owner-finalization process-control precedence
 
 Provider POST ownership finalization now always completes its owner recheck,

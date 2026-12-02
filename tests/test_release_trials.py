@@ -138,6 +138,15 @@ def test_real_http_process_starts_stopped_without_data_credentials_or_external_i
     assert pacing['actual_vault_access'] is pacing['actual_broker_access'] is False
     assert pacing['ready_for_routing'] is pacing['live_orders_enabled'] is False
     assert pacing['money_movement_enabled'] is pacing['release_approved'] is False
+    emergency_cli=report['emergency_cli_process_control']
+    from nexus.emergency_cut_tool import (
+        CLI_PROCESS_CONTROL_AUTHORITY_FLAGS,CLI_PROCESS_CONTROL_CHECKS,
+        CLI_PROCESS_CONTROL_PUBLIC_KEYS)
+    assert frozenset(emergency_cli)==CLI_PROCESS_CONTROL_PUBLIC_KEYS
+    assert emergency_cli['passed'] is True
+    assert all(emergency_cli[key] is True for key in CLI_PROCESS_CONTROL_CHECKS)
+    assert all(emergency_cli[key] is False
+        for key in CLI_PROCESS_CONTROL_AUTHORITY_FLAGS)
 
 
 def http_report():
@@ -145,6 +154,41 @@ def http_report():
     from nexus.release_roadmap import REVISION
     return json.loads((Path(__file__).resolve().parents[1]/'validation'/
         ('release_trials_'+REVISION.replace('.', '_')+'.json')).read_text())['profiles']['http']
+
+
+def test_saved_http_evidence_binds_emergency_cli_process_control():
+    from nexus.emergency_cut_tool import (
+        CLI_PROCESS_CONTROL_AUTHORITY_FLAGS,CLI_PROCESS_CONTROL_CHECKS,
+        CLI_PROCESS_CONTROL_PUBLIC_KEYS)
+    emergency_cli=http_report()['emergency_cli_process_control']
+    assert type(emergency_cli) is dict
+    assert frozenset(emergency_cli)==CLI_PROCESS_CONTROL_PUBLIC_KEYS
+    assert emergency_cli['passed'] is True
+    assert all(emergency_cli[key] is True for key in CLI_PROCESS_CONTROL_CHECKS)
+    assert all(emergency_cli[key] is False
+        for key in CLI_PROCESS_CONTROL_AUTHORITY_FLAGS)
+
+
+@pytest.mark.parametrize('key',(
+    'emergency_cli_system_exit_zero_failed_closed',
+    'launcher_system_exit_zero_failed_closed',
+    'launcher_import_failure_failed_closed',
+    'process_control_group_boundary_safe'))
+def test_http_validation_rejects_missing_emergency_cli_treatment(key):
+    report=http_report();report['emergency_cli_process_control'][key]=False
+    with pytest.raises(ValueError,match='HTTP_EMERGENCY_CLI_PROCESS_CONTROL'):
+        trials._validate('http',report)
+
+
+def test_http_validation_rejects_emergency_cli_schema_and_authority():
+    report=http_report()
+    report['emergency_cli_process_control']['private_extension']=True
+    with pytest.raises(ValueError,match='HTTP_EMERGENCY_CLI_PROCESS_CONTROL'):
+        trials._validate('http',report)
+    report=http_report()
+    report['emergency_cli_process_control']['emergency_cut_confirmed']=True
+    with pytest.raises(ValueError,match='HTTP_EMERGENCY_CLI_AUTHORITY'):
+        trials._validate('http',report)
 
 
 @pytest.mark.parametrize('field', trials.PAPER_HTTP_CHECKS)

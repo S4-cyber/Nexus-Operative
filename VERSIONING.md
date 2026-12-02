@@ -1,4 +1,18 @@
 # Nexus Operative versioning and launch gates
+## v0.340.439
+
+- Map ordinary failures, `KeyboardInterrupt`, zero/nonzero `SystemExit` and
+  native nested process-control groups at both emergency-stop CLI boundaries
+  to the exact fixed status-2 failure.
+- Re-raise unrelated `BaseException` values; do not broadly swallow them or
+  change the internal independent latch/durable-halt operation.
+- Bind exact-schema synthetic evidence into the mandatory HTTP profile with no
+  cut, data-root, desktop, network, credential, provider, funds, trading or
+  release authority.
+- No Portal control or editable parameter changed. Version numbers and test
+  counts do not establish release progress; implementation remains exact 38%
+  weighted with 0/9 stages accepted.
+
 ## v0.340.438
 
 - Preserve the exact original bare or native nested-grouped

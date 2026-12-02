@@ -1,4 +1,5 @@
 """Standalone installed cut and running-loop latch acceptance; local paper only."""
+import builtins
 import json
 import os
 from pathlib import Path
@@ -17,6 +18,116 @@ from nexus.tier_permissions import configure
 from test_paper_forward import Clock,warmup
 
 ROOT=Path(__file__).resolve().parents[1]
+
+
+def test_emergency_cli_process_control_fixture_is_exact_non_authoritative():
+    from nexus.emergency_cut_tool import (
+        CLI_PROCESS_CONTROL_AUTHORITY_FLAGS,CLI_PROCESS_CONTROL_CHECKS,
+        CLI_PROCESS_CONTROL_PUBLIC_KEYS,cli_process_control_fixture)
+    report=cli_process_control_fixture()
+    assert type(report) is dict and frozenset(report)==CLI_PROCESS_CONTROL_PUBLIC_KEYS
+    assert report['source']=='TEMPORARY_EMERGENCY_CLI_PROCESS_CONTROL_FIXTURE'
+    assert report['passed'] is True
+    assert all(report[key] is True for key in CLI_PROCESS_CONTROL_CHECKS)
+    supported=hasattr(builtins,'BaseExceptionGroup')
+    assert report['process_control_groups_supported'] is supported
+    assert report['emergency_cli_process_control_group_failed_closed'] is supported
+    assert report['launcher_process_control_group_failed_closed'] is supported
+    assert all(report[key] is False
+        for key in CLI_PROCESS_CONTROL_AUTHORITY_FLAGS)
+
+
+@pytest.mark.parametrize(('signal_type','code'),(
+    (KeyboardInterrupt,None),(SystemExit,0),(SystemExit,7)))
+def test_emergency_cli_process_control_is_fixed_nonzero_failure(
+        monkeypatch,capsys,signal_type,code):
+    from nexus import emergency_cut_tool
+    raised=signal_type() if code is None else signal_type(code)
+    def fail():raise raised
+    monkeypatch.setattr(emergency_cut_tool,'activate',fail)
+    assert emergency_cut_tool.main()==2
+    captured=capsys.readouterr()
+    assert captured.out=='NEXUS_EMERGENCY_STOP_FAILED\n'
+    assert captured.err=='' and 'PRIVATE' not in captured.out
+
+
+@pytest.mark.skipif(not hasattr(builtins,'BaseExceptionGroup'),
+    reason='native exception groups require Python 3.11+')
+def test_emergency_cli_nested_process_control_group_is_fixed_failure(
+        monkeypatch,capsys):
+    from nexus import emergency_cut_tool
+    raised=builtins.BaseExceptionGroup('PRIVATE GROUP',[
+        RuntimeError('PRIVATE MEMBER'),
+        builtins.BaseExceptionGroup('PRIVATE NESTED',[SystemExit(0)])])
+    monkeypatch.setattr(emergency_cut_tool,'activate',lambda:(_ for _ in ()).throw(raised))
+    assert emergency_cut_tool.main()==2
+    captured=capsys.readouterr()
+    assert captured.out=='NEXUS_EMERGENCY_STOP_FAILED\n'
+    assert captured.err=='' and 'PRIVATE' not in captured.out
+
+
+def test_emergency_cli_does_not_swallow_unrelated_base_exception(
+        monkeypatch,capsys):
+    from nexus import emergency_cut_tool
+    raised=GeneratorExit('PRIVATE GENERATOR EXIT')
+    monkeypatch.setattr(emergency_cut_tool,'activate',lambda:(_ for _ in ()).throw(raised))
+    with pytest.raises(GeneratorExit) as observed:emergency_cut_tool.main()
+    assert observed.value is raised
+    captured=capsys.readouterr();assert captured.out==captured.err==''
+
+
+@pytest.mark.parametrize(('signal_type','code'),(
+    (KeyboardInterrupt,None),(SystemExit,0),(SystemExit,7)))
+def test_installed_emergency_launcher_process_control_is_fixed_failure(
+        monkeypatch,capsys,signal_type,code):
+    from portable import desktop
+    raised=signal_type() if code is None else signal_type(code)
+    monkeypatch.setattr(desktop,'configure',lambda:(_ for _ in ()).throw(raised))
+    assert desktop.main(['--emergency-stop'])==2
+    captured=capsys.readouterr()
+    assert captured.out=='NEXUS_EMERGENCY_STOP_FAILED\n'
+    assert captured.err=='' and 'PRIVATE' not in captured.out
+
+
+@pytest.mark.skipif(not hasattr(builtins,'BaseExceptionGroup'),
+    reason='native exception groups require Python 3.11+')
+def test_installed_emergency_launcher_nested_process_control_group_is_fixed(
+        monkeypatch,capsys):
+    from portable import desktop
+    raised=builtins.BaseExceptionGroup('PRIVATE GROUP',[
+        RuntimeError('PRIVATE MEMBER'),
+        builtins.BaseExceptionGroup('PRIVATE NESTED',[KeyboardInterrupt()])])
+    monkeypatch.setattr(desktop,'configure',lambda:(_ for _ in ()).throw(raised))
+    assert desktop.main(['--emergency-stop'])==2
+    captured=capsys.readouterr()
+    assert captured.out=='NEXUS_EMERGENCY_STOP_FAILED\n'
+    assert captured.err=='' and 'PRIVATE' not in captured.out
+
+
+def test_installed_emergency_launcher_reraises_unrelated_base_exception(
+        monkeypatch,capsys):
+    from portable import desktop
+    raised=GeneratorExit('PRIVATE GENERATOR EXIT')
+    monkeypatch.setattr(desktop,'configure',lambda:(_ for _ in ()).throw(raised))
+    with pytest.raises(GeneratorExit) as observed:
+        desktop.main(['--emergency-stop'])
+    assert observed.value is raised
+    captured=capsys.readouterr();assert captured.out==captured.err==''
+
+
+def test_installed_emergency_launcher_import_failure_is_fixed_and_private(
+        monkeypatch,capsys):
+    from portable import desktop
+    original_import=builtins.__import__
+    def fail_emergency_import(name,*args,**kwargs):
+        if name=='nexus.emergency_cut_tool':
+            raise ImportError('PRIVATE BROKEN INSTALL PATH')
+        return original_import(name,*args,**kwargs)
+    monkeypatch.setattr(builtins,'__import__',fail_emergency_import)
+    assert desktop._run_emergency_stop(lambda:None)==2
+    captured=capsys.readouterr()
+    assert captured.out=='NEXUS_EMERGENCY_STOP_FAILED\n'
+    assert captured.err=='' and 'PRIVATE' not in captured.out
 
 
 def command(data):

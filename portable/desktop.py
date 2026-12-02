@@ -1,4 +1,5 @@
 """Desktop launcher; research simulation only."""
+import builtins
 import os
 import sys
 import socket
@@ -89,6 +90,33 @@ def _paper_tool(args):
     finally:sys.argv=saved
 
 
+def _contains_process_control(error):
+    """Classify process control without depending on an installed Nexus module."""
+    group_type=getattr(builtins,'BaseExceptionGroup',None)
+    pending=[error]
+    while pending:
+        current=pending.pop()
+        if isinstance(current,(KeyboardInterrupt,SystemExit)):
+            return True
+        if group_type is not None and isinstance(current,group_type):
+            pending.extend(current.exceptions)
+    return False
+
+
+def _run_emergency_stop(configure_operation):
+    """Run the installed emergency entry behind one fixed failure boundary."""
+    try:
+        configure_operation()
+        from nexus.emergency_cut_tool import main as emergency_stop
+        return emergency_stop()
+    except BaseException as error:
+        if not (isinstance(error,Exception) or
+                _contains_process_control(error)):
+            raise
+        print('NEXUS_EMERGENCY_STOP_FAILED')
+        return 2
+
+
 def main(argv=None):
     args=list(sys.argv[1:] if argv is None else argv)
     if args:
@@ -98,13 +126,7 @@ def main(argv=None):
             root=installation_root()
             if str(root) not in sys.path:sys.path.insert(0,str(root))
         if args==['--emergency-stop']:
-            try:
-                configure()
-                from nexus.emergency_cut_tool import main as emergency_stop
-                return emergency_stop()
-            except (Exception,KeyboardInterrupt):
-                print('NEXUS_EMERGENCY_STOP_FAILED')
-                return 2
+            return _run_emergency_stop(configure)
         return _paper_tool(args)
     root, data = configure()
     if str(root) not in sys.path:

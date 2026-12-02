@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.438'
+REVISION = '0.340.439'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -273,6 +273,25 @@ DELIVERY_STAGES = tuple((dict(stage,
         'an internal single-attempt paper POST boundary with an exact-head shared-local provider budget and bounded cross-journal marker/outcome/recovery history review now exists with injected tests only; terminal recovery events must bind back to the exact request prefix retaining the matching terminal original-ID observation, but it has no saved write credential, Portal or strategy route and does not attest an account or broker-wide quota.'),
     remaining='Authorized-account acceptance of the single-attempt boundary and shared-local budget, separately scoped saved write credentials, explicit operator integration, broker-wide/distributed POST coordination, authenticated recovery/collection, durable activity coverage, verified execution/fee associations and cash/position/hold/funds reconciliation.')
     if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; both standalone emergency-stop CLI boundaries now '
+        'map ordinary and bare/native-nested process-control failures to one '
+        'fixed nonzero result, so SystemExit(0) cannot report an unconfirmed '
+        'cut as success while unrelated BaseException values remain observable'
+        if item.id=='M7' else ''),item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' The installed independent emergency-stop '
+        'command and its launcher now convert SystemExit(0), nonzero exits, '
+        'interrupts and native nested process-control groups to one fixed '
+        'status-2 failure without exposing exception text. Unrelated base '
+        'exceptions still propagate and the internal latch/halt operation is '
+        'unchanged. Mandatory synthetic evidence proves both boundaries with '
+        'all external and release authority false. This is CLI failure '
+        'reporting, not proof that a failed cut completed or native-Windows, '
+        'broker, market, cloud or release acceptance.')
+    if stage['id']=='D1' else stage) for stage in DELIVERY_STAGES)
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; linked durable paper accounts now protect one slot inside the existing fixed intent-ID limit from ordinary intake, while an internal replayable reducing-exit command may consume that slot only after binding an exact current product, quantity and expected position; cold replay, duplicate conflict, ordinary-route denial and account-change fences preserve the total cap' if item.id=='M5' else
@@ -1704,7 +1723,7 @@ DELIVERY_STAGES = tuple((dict(stage,
     if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.438 preserves the exact original KeyboardInterrupt, SystemExit or native nested process-control group when provider POST ownership validation simultaneously fails during finalization. Ownership validation, descriptor close and process-owner release still run; the fixed owner-file failure remains the explicit cause, while ordinary active failures continue to yield to the fail-closed finalization error. Mandatory disposable interruption and resolved-unknown recovery evidence composes owner-marker corruption with every covered write/receipt boundary and binds bare/grouped results into the transport uncertainty matrix. This closes only the documented local owner-finalization secondary-fault case; it is not broker/account/source, genuine-market, sustained-trial, native-Windows, cloud or release acceptance. No Portal button or editable parameter was added. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30-45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
+CURRENT_HARDENING = "v0.340.439 makes both standalone emergency-stop CLI boundaries convert ordinary failures, KeyboardInterrupt, SystemExit including code zero, and native nested process-control groups to the exact fixed status-2 failure without exposing private exception text. Unrelated BaseException values still propagate, and the internal independent latch/durable-halt operation is unchanged. Mandatory synthetic HTTP-profile evidence exercises both boundaries without creating a data root or attempting a cut, desktop, network, credentials, provider, funds, trading or release action. This closes an apparent-success reporting gap only; it does not establish that a failed emergency cut completed or provide native-Windows, broker/account/source, genuine-market, sustained-trial, cloud or release acceptance. No Portal button or editable parameter was added. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30-45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 
 def markdown():

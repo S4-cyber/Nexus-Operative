@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.439'
+REVISION = '0.340.440'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1722,8 +1722,32 @@ DELIVERY_STAGES = tuple((dict(stage,
         'evidence, not broker/account or sustained-market acceptance.')
     if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
 
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; all four broker-paper local owner acquisitions now '
+        'release a process claim even when publication is interrupted, attempt '
+        'a captured descriptor close before releasing the process claim, attempt '
+        'both cleanup actions after either failure and preserve an exact bare '
+        'or nested-grouped process-control signal with the first cleanup '
+        'failure retained as its cause; mandatory exact-schema disposable '
+        'evidence covers provider POST, provider read, account read and '
+        'Activity SSE cursor ownership without provider or credential access'
+        if item.id=='M8' else ''), item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Provider POST, provider-read, account-read '
+        'and Activity SSE cursor acquisition now share one bounded teardown '
+        'primitive. Interrupted claim publication no longer strands a local '
+        'owner, and post-lock failure attempts descriptor close before releasing '
+        'the process claim while attempting both exactly once. Original bare '
+        'or nested process-control remains observable with cleanup failure '
+        'chained as its cause. Exact-schema disposable evidence grants no '
+        'provider, credentials, routing, funds, live or release authority. '
+        'This is local ownership-failure evidence, not broker-paper or '
+        'native-Windows acceptance.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.439 makes both standalone emergency-stop CLI boundaries convert ordinary failures, KeyboardInterrupt, SystemExit including code zero, and native nested process-control groups to the exact fixed status-2 failure without exposing private exception text. Unrelated BaseException values still propagate, and the internal independent latch/durable-halt operation is unchanged. Mandatory synthetic HTTP-profile evidence exercises both boundaries without creating a data root or attempting a cut, desktop, network, credentials, provider, funds, trading or release action. This closes an apparent-success reporting gap only; it does not establish that a failed emergency cut completed or provide native-Windows, broker/account/source, genuine-market, sustained-trial, cloud or release acceptance. No Portal button or editable parameter was added. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30-45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
+CURRENT_HARDENING = "v0.340.440 hardens the shared local acquisition-cleanup boundary for provider POST, provider-read, account-read and Activity SSE cursor ownership. A process claim published immediately before KeyboardInterrupt or SystemExit is released; after the caller captures an OS descriptor, cleanup attempts its close before releasing the process claim, attempts both actions exactly once and preserves the exact original bare or native nested-grouped process-control signal with the first cleanup failure chained as its cause. Mandatory exact-schema pacing evidence exercises all four real owner types in disposable storage with every provider, credential, routing, funds, live and release authority flag false. This closes local claim/descriptor leak and exception-precedence gaps only; it does not claim arbitrary native descriptor-handoff interruption safety or provide broker/account/source, genuine-market, sustained-trial, native-Windows, cloud or release acceptance. No Portal button or editable parameter was added. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30-45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 
 def markdown():

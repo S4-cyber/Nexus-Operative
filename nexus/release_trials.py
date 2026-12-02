@@ -36,6 +36,7 @@ PACING_LIMITATIONS = ('Disposable local journal policy only; no provider '
     'runtime default integration.')
 PACING_PUBLIC_KEYS = frozenset(('read_completion','snapshot_time',
     'path_preflight','typed_operations','owner_scope_durability',
+    'owner_acquisition_cleanup',
     'bounded_recovery_crash_drill',
     'bounded_recovery_step','submission_admission',
     'single_attempt_submission_transport','resolved_unknown_post_recovery',
@@ -956,10 +957,13 @@ def _pacing_trial():
         bounded_step=recovery_step_fixture()
         from nexus.paper_recovery_drill import fixture_report as crash_fixture
         crash=crash_fixture()
+        from nexus.owner_acquisition_evidence import (
+            fixture_report as owner_acquisition_fixture)
+        owner_acquisition=owner_acquisition_fixture()
         from nexus.sqlite_journal_guard import path_fixture_report
         from nexus.alpaca_paper_contract import timestamp_fixture_report
         from nexus.paper_read_pacing import completion_fixture_report
-        return dict(read_completion=completion_fixture_report(),snapshot_time=timestamp_fixture_report(),path_preflight=path_fixture_report(),typed_operations=typed_fixture_report(),owner_scope_durability=_owner_scope_durability_trial(),bounded_recovery_crash_drill=crash,bounded_recovery_step=bounded_step,submission_admission=submission,single_attempt_submission_transport=submission_transport,resolved_unknown_post_recovery=post_recovery,replaced_owner_post_interruption=post_interruption,provider_read_budget_recovery=read_recovery,provider_budget_write_acknowledgement=budget_ack,account_read_pacing_recovery=account_recovery,provider_read_history_review=provider_read_review,account_read_history_review=account_read_review,provider_post_history_review=post_review,provider_post_activity_review=post_activity,passed=True, source='FIXED_LOCAL_INJECTED_CLOCK_FIXTURE', completed_sessions=state['sessions'],
+        return dict(read_completion=completion_fixture_report(),snapshot_time=timestamp_fixture_report(),path_preflight=path_fixture_report(),typed_operations=typed_fixture_report(),owner_scope_durability=_owner_scope_durability_trial(),owner_acquisition_cleanup=owner_acquisition,bounded_recovery_crash_drill=crash,bounded_recovery_step=bounded_step,submission_admission=submission,single_attempt_submission_transport=submission_transport,resolved_unknown_post_recovery=post_recovery,replaced_owner_post_interruption=post_interruption,provider_read_budget_recovery=read_recovery,provider_budget_write_acknowledgement=budget_ack,account_read_pacing_recovery=account_recovery,provider_read_history_review=provider_read_review,account_read_history_review=account_read_review,provider_post_history_review=post_review,provider_post_activity_review=post_activity,passed=True, source='FIXED_LOCAL_INJECTED_CLOCK_FIXTURE', completed_sessions=state['sessions'],
             replayed_events=state['events'], cooldown_enforced=cooldown, retry_after_retained=rate_limit,
             authentication_block_retained=auth, pending_read_not_auto_released=interrupted,
             explicit_owned_interruption_retained=explicit_review, interrupted_full_day_cooldown=long_wait,
@@ -2054,6 +2058,29 @@ def _validate(profile, result):
             'OWNER_DURABILITY_PARENT')
         _require(all(owner[key] is False for key in
             OWNER_SCOPE_DURABILITY_FLAGS),'OWNER_DURABILITY_AUTHORITY')
+        from nexus.owner_acquisition_evidence import (
+            CHECKS as OWNER_ACQUISITION_CHECKS,
+            FLAGS as OWNER_ACQUISITION_FLAGS,
+            PUBLIC_FIXTURE_KEYS as OWNER_ACQUISITION_PUBLIC_KEYS,
+            SOURCE as OWNER_ACQUISITION_SOURCE)
+        acquisition=result['owner_acquisition_cleanup']
+        _require(type(acquisition) is dict and
+            frozenset(acquisition)==OWNER_ACQUISITION_PUBLIC_KEYS,
+            'PACING_OWNER_ACQUISITION_SCHEMA')
+        _require(acquisition['source']==OWNER_ACQUISITION_SOURCE and
+            acquisition['passed'] is True and all(
+                acquisition[key] is True
+                for key in OWNER_ACQUISITION_CHECKS),
+            'PACING_OWNER_ACQUISITION_CLEANUP')
+        native_groups=hasattr(builtins,'BaseExceptionGroup')
+        _require(acquisition['process_control_groups_supported'] is
+            native_groups and
+            acquisition['nested_process_control_cleanup_preserved'] is
+                native_groups,
+            'PACING_OWNER_ACQUISITION_PROCESS_CONTROL')
+        _require(all(acquisition[key] is False
+            for key in OWNER_ACQUISITION_FLAGS),
+            'PACING_OWNER_ACQUISITION_AUTHORITY')
         from nexus.paper_read_pacing import (OPERATION_CHECKS,
             OPERATION_FLAGS,OPERATION_PUBLIC_KEYS)
         typed=result['typed_operations']

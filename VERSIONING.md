@@ -1,4 +1,20 @@
 # Nexus Operative versioning and launch gates
+## v0.340.440
+
+- Release a process-local owner claim if acquisition is interrupted after the
+  claim was published but before an OS lock is fully established.
+- After the caller captures an acquired descriptor, attempt its close before releasing the
+  process claim and attempt both cleanup actions exactly once, preserving the
+  first cleanup failure.
+- Preserve the exact original bare or nested-grouped `KeyboardInterrupt` /
+  `SystemExit`, chaining cleanup failure as its cause; ordinary acquisition
+  failures remain fail closed.
+- Bind all four real broker-paper ownership contexts into exact-schema,
+  disposable mandatory pacing evidence with every authority flag false.
+- No Portal control or editable parameter changed. Version numbers and test
+  counts do not establish release progress; implementation remains exact 38%
+  weighted with 0/9 stages accepted.
+
 ## v0.340.439
 
 - Map ordinary failures, `KeyboardInterrupt`, zero/nonzero `SystemExit` and

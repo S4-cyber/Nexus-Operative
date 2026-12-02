@@ -24,6 +24,66 @@ def subjects(root):
     )
 
 
+def test_failed_owner_resource_cleanup_is_ordered_and_attempts_every_action(
+        monkeypatch):
+    events = []
+    close_error = OSError('private close failure')
+    release_error = RuntimeError('private release failure')
+
+    class Claim:
+        def release(self):
+            events.append('release')
+            raise release_error
+
+    def close(descriptor):
+        assert descriptor == 91
+        events.append('close')
+        raise close_error
+
+    monkeypatch.setattr(owner_scope.os, 'close', close)
+    observed = owner_scope.close_owner_resources(91, Claim())
+    assert observed is close_error
+    assert events == ['close', 'release']
+
+
+def test_failed_owner_resource_cleanup_returns_release_failure_after_close(
+        monkeypatch):
+    events = []
+    release_error = RuntimeError('private release failure')
+
+    class Claim:
+        def release(self):
+            events.append('release')
+            raise release_error
+
+    monkeypatch.setattr(owner_scope.os, 'close',
+        lambda descriptor: events.append(('close', descriptor)))
+    observed = owner_scope.close_owner_resources(92, Claim())
+    assert observed is release_error
+    assert events == [('close', 92), 'release']
+
+
+def test_interrupted_partial_claim_cannot_release_another_attempt(tmp_path):
+    path = tmp_path / 'shared.owner.lock'
+    interrupted = owner_scope.ProcessOwnerClaim(path)
+    winner = owner_scope.ProcessOwnerClaim(path)
+    contender = owner_scope.ProcessOwnerClaim(path)
+    interrupted_attempt = object()
+    winner_attempt = object()
+    key = (os.getpid(), os.path.normcase(str(path.resolve())))
+
+    # Model interruption after attempt-local state publication but before the
+    # shared registry write. A different claim can then legitimately win.
+    interrupted.key = key
+    interrupted.claim_id = interrupted_attempt
+    assert winner.acquire(winner_attempt) is True
+    assert interrupted.release(interrupted_attempt) is True
+    assert contender.acquire(object()) is False
+    assert winner.release(winner_attempt) is True
+    assert contender.acquire(object()) is True
+    contender.release()
+
+
 @pytest.mark.skipif(os.name == 'nt',
     reason='POSIX mode bits are not Windows ACL evidence')
 @pytest.mark.parametrize('index', range(4))

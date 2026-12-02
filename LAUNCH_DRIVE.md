@@ -1,4 +1,21 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.440 owner-acquisition cleanup hardening
+
+All four broker-paper local ownership guards now unwind interrupted process-claim
+acquisition and covered post-capture descriptor failures. Cleanup attempts
+descriptor close before releasing the claim, attempts both once even when
+one fails, and preserves the exact operator interrupt or process exit with the
+cleanup error retained as its cause.
+
+Disposable mandatory pacing evidence exercises provider POST, provider read,
+account read and Activity SSE cursor ownership with exact schema and no
+provider, credential, account, order, funds, routing, live or release
+authority. No UI control changed; engagement remains OFF by default and the
+independent stop, limits, account checks, exits and help conventions remain
+intact. This advances offline M8/D4 ownership resilience but closes no broker,
+realistic 72-hour trial, native-Windows, cloud or release gate. Weighted
+implementation remains 38% (30-45%, low confidence) with 0/9 accepted stages.
+
 ## v0.340.439 emergency CLI process-control failure mapping
 
 The process-independent emergency-stop command and installed launcher now map

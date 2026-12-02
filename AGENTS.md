@@ -1,4 +1,27 @@
 # Nexus Operative continuity instructions
+## v0.340.440 owner-acquisition cleanup hardening
+
+Provider POST, provider-read, account-read and Activity SSE cursor ownership
+now share a bounded acquisition-cleanup primitive. If an interrupt or process
+exit lands immediately after the process-local claim is published, that claim
+is released. After acquisition captures an OS descriptor, cleanup attempts its
+close before releasing the process claim, attempts both actions exactly once and
+retains the first cleanup failure. An exact bare or native nested-grouped
+process-control signal remains the raised value, with cleanup failure chained
+as its cause.
+
+Mandatory exact-schema pacing evidence exercises all four production owner
+types in disposable local storage. It performs no provider, vault, credential,
+account, order, funds, trading or cloud action and every authority flag remains
+false. No Portal button or editable parameter changed. Engagement and optional
+AI remain OFF by default; limits, account checks, reducing exits, fail-closed
+behavior, the independent emergency stop, seven beginner-friendly tabs and
+black/bright-purple bottom-right hover help remain unchanged. This is local
+failure-boundary evidence, not broker, realistic-market, sustained-trial,
+native-Windows, cloud or release acceptance. Progress remains exact 38%
+weighted (displayed about 40%, 30-45% low-confidence), with 0/9 stages accepted
+and no trading permission.
+
 ## v0.340.439 emergency CLI process-control failure mapping
 
 The standalone emergency-stop command and installed launcher now convert

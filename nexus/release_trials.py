@@ -2129,8 +2129,13 @@ def _validate(profile, result):
         completion=result['read_completion']
         _require(completion['source']=='TEMPORARY_ORIGINAL_READ_LEASE_FIXTURE' and completion['passed'] is True and all(completion[k] is True for k in COMPLETION_CHECKS),'READ_COMPLETION_LEASE')
         _require(all(completion[k] is False for k in OPERATION_FLAGS),'READ_COMPLETION_AUTHORITY')
-        from nexus.paper_read_pacing_recovery import RECOVERY_CHECKS,RECOVERY_FLAGS as ACCOUNT_RECOVERY_FLAGS
+        from nexus.paper_read_pacing_recovery import (
+            RECOVERY_CHECKS, RECOVERY_FLAGS as ACCOUNT_RECOVERY_FLAGS,
+            RECOVERY_PUBLIC_KEYS as ACCOUNT_RECOVERY_PUBLIC_KEYS)
         account_recovery=result['account_read_pacing_recovery']
+        _require(type(account_recovery) is dict and
+            frozenset(account_recovery)==ACCOUNT_RECOVERY_PUBLIC_KEYS,
+            'ACCOUNT_READ_RECOVERY_SCHEMA')
         _require(account_recovery['source']=='TEMPORARY_ACCOUNT_READ_RECOVERY_FIXTURE' and
             account_recovery['passed'] is True and
             all(account_recovery[k] is True for k in RECOVERY_CHECKS),
@@ -2251,22 +2256,21 @@ def _validate(profile, result):
         _require(all(post_interruption[k] is False
             for k in POST_INTERRUPTION_FLAGS),
             'POST_INTERRUPTION_AUTHORITY')
+        from nexus.paper_provider_budget_recovery import (
+            RECOVERY_CHECKS as PROVIDER_RECOVERY_CHECKS,
+            RECOVERY_FLAGS as PROVIDER_RECOVERY_FLAGS,
+            RECOVERY_PUBLIC_KEYS as PROVIDER_RECOVERY_PUBLIC_KEYS)
         read_recovery=result['provider_read_budget_recovery']
+        _require(type(read_recovery) is dict and
+            frozenset(read_recovery)==PROVIDER_RECOVERY_PUBLIC_KEYS,
+            'PROVIDER_READ_RECOVERY_SCHEMA')
         _require(read_recovery['source']==
             'TEMPORARY_PROVIDER_READ_BUDGET_RECOVERY_FIXTURE' and
-            read_recovery['passed'] is True and all(read_recovery[k] is True for k in
-            ('exact_review_block_bound','recovery_acknowledgement_cold_replayed',
-             'provider_budget_file_identity_rechecked',
-             'provider_budget_file_fingerprint_rechecked',
-             'provider_budget_file_set_rechecked_on_return',
-             'provider_budget_ownership_rechecked_on_exit',
-             'blocked_history_preserved','cooldown_preserved',
-             'session_capacity_not_reclaimed')),
+            read_recovery['passed'] is True and all(
+                read_recovery[k] is True for k in PROVIDER_RECOVERY_CHECKS),
             'PROVIDER_READ_RECOVERY_FENCES')
-        _require(all(read_recovery[k] is False for k in ('actual_provider_access',
-            'actual_vault_access','broker_account_reconciled','spendable_funds_verified',
-            'ready_for_routing','live_orders_enabled','money_movement_enabled',
-            'release_approved')),
+        _require(all(read_recovery[k] is False
+            for k in PROVIDER_RECOVERY_FLAGS),
             'PROVIDER_READ_RECOVERY_AUTHORITY')
         budget_ack=result['provider_budget_write_acknowledgement']
         from nexus.paper_provider_budget_ack_evidence import (

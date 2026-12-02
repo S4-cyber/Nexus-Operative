@@ -58,6 +58,7 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
 
 @pytest.mark.parametrize(('component','key'),(
     (0,'exact_review_block_bound'),
+    (0,'commit_durability_uncertainty_not_cold_replayed'),
     (1,'exactly_one_post'),
     (1,'post_transport_controls_rechecked'),
     (1,'open_order_reservations_absent_at_three_samples'),

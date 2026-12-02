@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.442'
+REVISION = '0.340.443'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -272,6 +272,32 @@ DELIVERY_STAGES = tuple((dict(stage,
         'injected tests do not attest an account and no external order adapter is connected.',
         'an internal single-attempt paper POST boundary with an exact-head shared-local provider budget and bounded cross-journal marker/outcome/recovery history review now exists with injected tests only; terminal recovery events must bind back to the exact request prefix retaining the matching terminal original-ID observation, but it has no saved write credential, Portal or strategy route and does not attest an account or broker-wide quota.'),
     remaining='Authorized-account acceptance of the single-attempt boundary and shared-local budget, separately scoped saved write credentials, explicit operator integration, broker-wide/distributed POST coordination, authenticated recovery/collection, durable activity coverage, verified execution/fee associations and cash/position/hold/funds reconciliation.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; provider-wide and account-scoped GET review recovery '
+        'now propagate exact SQLite commit-durability uncertainty before any '
+        'cold receipt replay, so cache-visible pages after a failed flush '
+        'cannot produce a successful recovery acknowledgement; ordinary '
+        'opaque lost acknowledgements retain exact replay, and mandatory '
+        'disposable pacing plus transport-matrix evidence binds both '
+        'fail-closed treatments without provider access, retry or authority; '
+        'both operator CLIs map bare and nested process-control to fixed status '
+        '2, and each saved component requires an exact built-in public schema'
+        if item.id in ('M8','M9') else ''), item.remaining)
+    for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Provider-wide and account-scoped GET '
+        'recovery now distinguishes an ordinary lost acknowledgement from '
+        'exact commit-durability uncertainty. A failed main-journal flush '
+        'stops before receipt replay, retry, rollback or success publication; '
+        'ordinary durable lost acknowledgements remain replayable. Mandatory '
+        'disposable evidence uses isolated per-call subclasses and keeps every '
+        'external authority false. Both operator CLIs prevent SystemExit(0) '
+        'from reporting apparent success, and saved recovery components reject '
+        'extra, missing or subclassed schemas. This is local storage-boundary evidence, '
+        'not broker/account, native power-loss or release acceptance.')
     if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
@@ -1747,7 +1773,7 @@ DELIVERY_STAGES = tuple((dict(stage,
     if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.442 prevents a same-inode reset from leaving a stale VERIFIED standalone emergency-cut result. The final canonical latch sample is now crossed with one bounded read-only semantic replay of the exact halted journal and a closing canonical-latch sample, all bracketed by the pinned data root. Fingerprint rejection re-samples the canonical latch before publishing its field, and ordinary directory-resolution loops fail closed. Reset, a second halt mutation and mutation retry remain absent. Mandatory exact-schema HTTP evidence performs one disposable local cut plus a separate reset/clear at the crossed fingerprint boundary, requires one halt command, a cold halted replay, the canonical latch and stale-evidence rejection, and keeps every external authority flag false. This is local emergency-stop truthfulness only; fresh exact-head Windows CI remains required and it does not provide broker/account/source, genuine-market, sustained-trial, installer, cloud or release acceptance. No Portal button or editable parameter was added. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30-45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
+CURRENT_HARDENING = "v0.340.443 prevents provider-wide and account-scoped GET recovery from treating exact SQLite commit-durability uncertainty as an ordinary lost acknowledgement. A failed main-journal flush now propagates its exact fixed diagnostic before fingerprint capture or recovery-receipt replay; the wrapper performs no retry, rollback, capacity reclaim, cooldown change or success acknowledgement. Ordinary opaque acknowledgement loss retains exact cold replay. Both recovery CLIs map ordinary and bare/native-nested process-control failures, including SystemExit(0), to fixed content-free status 2 while unrelated base failures remain observable. Mandatory pacing evidence requires exact built-in public schemas for both recovery components, rejecting extra, missing and subclassed forms; transport-matrix evidence binds both fail-closed treatments with isolated per-call subclasses and every external authority flag false. This is local storage-boundary truthfulness only; it does not prove physical-power-loss durability, broker/account/source, genuine-market, sustained-trial, native-Windows, installer, cloud or release acceptance. No Portal button or editable parameter was added. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30-45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 
 def markdown():

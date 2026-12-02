@@ -6,6 +6,8 @@ BASE_EXCEPTION_GROUP = getattr(builtins, 'BaseExceptionGroup', None)
 COMMIT_DURABILITY_UNCERTAIN = frozenset((
     'BROKER_JOURNAL_COMMIT_DURABILITY_UNCERTAIN',
     'PAPER_PROVIDER_POST_BUDGET_COMMIT_DURABILITY_UNCERTAIN',
+    'PAPER_PROVIDER_READ_BUDGET_COMMIT_DURABILITY_UNCERTAIN',
+    'PAPER_READ_PACING_COMMIT_DURABILITY_UNCERTAIN',
 ))
 
 
@@ -50,8 +52,8 @@ def raise_if_nonrecoverable_acknowledgement(error: BaseException) -> None:
 
     A commit durability barrier failure is materially different from an opaque
     acknowledgement loss: immediately readable SQLite pages can still be lost
-    after power failure.  Only exact built-in request-marker/provider-budget
-    diagnostics are recognized.
+    after power failure.  Only exact built-in journal diagnostics are
+    recognized.
     """
     if (contains_process_control(error) or
             (type(error) is ValueError and

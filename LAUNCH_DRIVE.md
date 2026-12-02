@@ -1,4 +1,28 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.443 GET recovery commit-durability boundary
+
+Provider-wide and account-scoped GET review recovery now fail closed on their
+exact SQLite commit-durability diagnostics before any recovery-receipt replay.
+A cache-visible append after a failed main-file flush can no longer produce a
+successful recovery acknowledgement. The wrappers do not retry, roll back,
+reclaim capacity or shorten cooldowns. Ordinary opaque lost acknowledgements
+remain eligible for exact cold replay.
+
+Both operator recovery CLIs convert ordinary, bare and native nested
+process-control failures, including `SystemExit(0)`, into fixed content-free
+status 2 while leaving unrelated base failures observable. Mandatory pacing
+evidence now enforces built-in dictionaries with exact public key sets for both
+recovery scopes; extra, missing and subclassed schemas fail closed.
+Transport-matrix evidence covers both treatments with isolated per-call
+subclasses and keeps all external authority false. No Portal control or editable parameter changed. Engagement and
+optional AI remain OFF by default; limits, account checks, reducing exits,
+fail-closed behavior, the independent emergency stop, seven beginner-friendly
+tabs and black/bright-purple bottom-right hover help remain intact. This is
+local storage-boundary truthfulness, not physical-power-loss, broker/account,
+genuine-market, sustained-trial, native-Windows, cloud or release acceptance.
+Weighted implementation remains 38% (30-45%, low confidence), with 0/9
+accepted stages and no trading permission.
+
 ## v0.340.442 final emergency-cut crossed observation
 
 The standalone local-paper emergency stop now crosses its final canonical

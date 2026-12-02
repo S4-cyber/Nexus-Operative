@@ -1,12 +1,15 @@
 """Operator entry point for reviewed provider-budget recovery."""
+import builtins
 import json
 import os
 import shutil
+import stat
 import sys
 
 import pytest
 
 from nexus import paper_provider_budget_recovery as subject
+from nexus import paper_provider_read_budget as provider_budget
 from nexus.paper_provider_read_budget import PaperProviderReadBudget, ZERO
 from test_alpaca_paper_inspection import ACCOUNT
 
@@ -60,6 +63,34 @@ def test_lost_recovery_acknowledgement_cold_replays_exact_commit(
     assert calls==1 and result['recovery_acknowledgement_cold_replayed']
     assert result['head_sha256']==receipt['recovery_head_sha256']
     assert after['recoveries']==1 and after['review_required'] is False
+
+
+def test_commit_durability_uncertainty_stops_before_cold_replay(
+        tmp_path,monkeypatch):
+    budget=blocked(tmp_path/'provider.sqlite3');before=budget.inspect()
+    original_fsync=provider_budget.os.fsync;failed=False;receipt_reads=0
+    target=budget.path.stat()
+    def fsync(descriptor):
+        nonlocal failed
+        opened=os.fstat(descriptor)
+        if (not failed and stat.S_ISREG(opened.st_mode) and
+                (opened.st_dev,opened.st_ino)==(target.st_dev,target.st_ino)):
+            failed=True
+            raise OSError('injected private recovery flush failure')
+        return original_fsync(descriptor)
+    def reject_receipt(_self):
+        nonlocal receipt_reads
+        receipt_reads+=1
+        pytest.fail('durability uncertainty must stop before receipt replay')
+    monkeypatch.setattr(provider_budget.os,'fsync',fsync)
+    monkeypatch.setattr(PaperProviderReadBudget,'recovery_receipt',reject_receipt)
+    with pytest.raises(ValueError,match=(
+            '^PAPER_PROVIDER_READ_BUDGET_COMMIT_DURABILITY_UNCERTAIN$')):
+        subject.recover(budget.path,expected_head=before['head_sha256'],
+            expected_account_id=ACCOUNT,confirm_block_reviewed=True,
+            confirm_uncertainty_preserved=True,admission=lambda:1002)
+    assert failed and receipt_reads==0
+    assert budget.inspect()['recoveries']==1
 
 
 @pytest.mark.parametrize('replacement',('raise','fabricate'))
@@ -192,18 +223,8 @@ def test_provider_budget_mutation_during_return_is_rechecked_on_exit(
 def test_fixture_proves_lost_ack_without_authority():
     result=subject.fixture_report()
     assert result['passed']
-    assert all(result[key] is True for key in (
-        'exact_review_block_bound','recovery_acknowledgement_cold_replayed',
-        'provider_budget_file_identity_rechecked',
-        'provider_budget_file_fingerprint_rechecked',
-        'provider_budget_file_set_rechecked_on_return',
-        'provider_budget_ownership_rechecked_on_exit',
-        'blocked_history_preserved','cooldown_preserved',
-        'session_capacity_not_reclaimed'))
-    assert all(result[key] is False for key in ('actual_provider_access',
-        'actual_vault_access','broker_account_reconciled',
-        'spendable_funds_verified','ready_for_routing','live_orders_enabled',
-        'money_movement_enabled','release_approved'))
+    assert all(result[key] is True for key in subject.RECOVERY_CHECKS)
+    assert all(result[key] is False for key in subject.RECOVERY_FLAGS)
 
 
 def test_cli_requires_both_confirmations_and_suppresses_private_failure(
@@ -231,3 +252,55 @@ def test_failed_cli_never_echoes_private_inputs(tmp_path,monkeypatch,capsys):
     output=capsys.readouterr().out
     assert output=='PAPER_PROVIDER_BUDGET_RECOVERY_FAILED\n'
     assert ACCOUNT not in output and str(private) not in output and not private.exists()
+
+
+@pytest.mark.parametrize('failure',(
+    SystemExit(0),SystemExit(7),KeyboardInterrupt()))
+def test_cli_maps_process_control_to_fixed_failure(
+        tmp_path,monkeypatch,capsys,failure):
+    private=tmp_path/'private-provider.sqlite3'
+    def fail(*_args,**_kwargs):
+        raise failure
+    monkeypatch.setattr(subject,'recover',fail)
+    monkeypatch.setattr(sys,'argv',['fixture','--provider-budget',str(private),
+        '--expected-head','f'*64,'--expected-account',ACCOUNT,
+        '--confirm-reviewed-block','--confirm-preserve-uncertainty'])
+    assert subject.main()==2
+    output=capsys.readouterr()
+    assert output.out=='PAPER_PROVIDER_BUDGET_RECOVERY_FAILED\n'
+    assert output.err=='' and ACCOUNT not in output.out
+    assert str(private) not in output.out
+
+
+@pytest.mark.skipif(not hasattr(builtins,'BaseExceptionGroup'),
+    reason='native exception groups require Python 3.11+')
+def test_cli_maps_nested_process_control_to_fixed_failure(
+        tmp_path,monkeypatch,capsys):
+    private=tmp_path/'private-provider.sqlite3'
+    failure=builtins.BaseExceptionGroup(
+        'private grouped process control',[SystemExit(0)])
+    def fail(*_args,**_kwargs):
+        raise failure
+    monkeypatch.setattr(subject,'recover',fail)
+    monkeypatch.setattr(sys,'argv',['fixture','--provider-budget',str(private),
+        '--expected-head','f'*64,'--expected-account',ACCOUNT,
+        '--confirm-reviewed-block','--confirm-preserve-uncertainty'])
+    assert subject.main()==2
+    output=capsys.readouterr()
+    assert output.out=='PAPER_PROVIDER_BUDGET_RECOVERY_FAILED\n'
+    assert output.err=='' and ACCOUNT not in output.out
+    assert str(private) not in output.out
+
+
+def test_cli_reraises_unrelated_base_exception(tmp_path,monkeypatch):
+    class UnrelatedBaseFailure(BaseException):
+        pass
+    def fail(*_args,**_kwargs):
+        raise UnrelatedBaseFailure('private unrelated failure')
+    private=tmp_path/'private-provider.sqlite3'
+    monkeypatch.setattr(subject,'recover',fail)
+    monkeypatch.setattr(sys,'argv',['fixture','--provider-budget',str(private),
+        '--expected-head','f'*64,'--expected-account',ACCOUNT,
+        '--confirm-reviewed-block','--confirm-preserve-uncertainty'])
+    with pytest.raises(UnrelatedBaseFailure):
+        subject.main()

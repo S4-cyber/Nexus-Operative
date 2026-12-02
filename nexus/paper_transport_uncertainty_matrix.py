@@ -31,6 +31,7 @@ AUTHORITY_FLAGS = (
 
 CHECKS = (
     'get_auth_denial_review_bound', 'get_lost_acknowledgement_replayed',
+    'get_commit_durability_uncertainty_not_replayed',
     'get_cooldown_and_capacity_preserved',
     'post_single_attempt_and_safety_windows_bound',
     'post_unknown_outcome_retained_for_original_id',
@@ -48,6 +49,7 @@ CHECKS = (
 GET_KEYS = frozenset((
     'source', 'passed', 'exact_review_block_bound',
     'recovery_acknowledgement_cold_replayed',
+    'commit_durability_uncertainty_not_cold_replayed',
     'provider_budget_file_identity_rechecked',
     'provider_budget_file_fingerprint_rechecked',
     'provider_budget_file_set_rechecked_on_return',
@@ -261,6 +263,7 @@ def review(get_recovery, post_transport, post_recovery, post_interruption,
     checks = dict(
         get_auth_denial_review_bound=True,
         get_lost_acknowledgement_replayed=True,
+        get_commit_durability_uncertainty_not_replayed=True,
         get_cooldown_and_capacity_preserved=True,
         post_single_attempt_and_safety_windows_bound=True,
         post_unknown_outcome_retained_for_original_id=True,

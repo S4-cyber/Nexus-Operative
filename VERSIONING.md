@@ -1,4 +1,22 @@
 # Nexus Operative versioning and launch gates
+## v0.340.443
+
+- Propagate exact provider-wide and account-scoped GET recovery commit-
+  durability uncertainty before any cold receipt replay or success result.
+- Preserve ordinary opaque lost-acknowledgement cold replay while adding no
+  retry, rollback, capacity reclaim, cooldown change or external authority.
+- Bind both fail-closed treatments into mandatory exact-schema pacing and
+  transport-matrix evidence through isolated per-call subclasses.
+- Map ordinary and bare/native-nested process-control failures at both recovery
+  CLIs to fixed content-free status 2, preventing `SystemExit(0)` from
+  presenting a failed recovery as success while unrelated base failures remain
+  observable.
+- Require built-in dictionaries with exact public key sets for both saved
+  recovery components; reject extra, missing and subclassed schemas.
+- No Portal control changed. Version numbers and test counts do not establish
+  release progress; implementation remains exact 38% weighted with 0/9 stages
+  accepted, no release approval and no trading permission.
+
 ## v0.340.442
 
 - Crosses the standalone emergency stop's final canonical latch observation

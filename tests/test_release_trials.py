@@ -958,26 +958,39 @@ def test_pacing_profile_binds_native_grouped_process_control_support():
 
 def test_pacing_profile_requires_provider_read_recovery_fences():
     result=trials._pacing_trial();trials._validate('pacing',result)
-    for field in ('exact_review_block_bound',
-                  'recovery_acknowledgement_cold_replayed',
-                  'provider_budget_file_identity_rechecked',
-                  'provider_budget_file_fingerprint_rechecked',
-                  'provider_budget_file_set_rechecked_on_return',
-                  'provider_budget_ownership_rechecked_on_exit',
-                  'blocked_history_preserved','cooldown_preserved',
-                  'session_capacity_not_reclaimed'):
+    from nexus.paper_provider_budget_recovery import (
+        RECOVERY_CHECKS,RECOVERY_FLAGS)
+    for field in RECOVERY_CHECKS:
         changed=copy.deepcopy(result)
         changed['provider_read_budget_recovery'][field]=False
         with pytest.raises(ValueError,match='PROVIDER_READ_RECOVERY_FENCES'):
             trials._validate('pacing',changed)
-    for field in ('actual_provider_access','actual_vault_access',
-                  'broker_account_reconciled','spendable_funds_verified',
-                  'ready_for_routing','live_orders_enabled',
-                  'money_movement_enabled','release_approved'):
+    for field in RECOVERY_FLAGS:
         changed=copy.deepcopy(result)
         changed['provider_read_budget_recovery'][field]=True
         with pytest.raises(ValueError,match='PROVIDER_READ_RECOVERY_AUTHORITY'):
             trials._validate('pacing',changed)
+
+
+@pytest.mark.parametrize(('component_name','schema_code'),(
+    ('provider_read_budget_recovery','PROVIDER_READ_RECOVERY_SCHEMA'),
+    ('account_read_pacing_recovery','ACCOUNT_READ_RECOVERY_SCHEMA')))
+@pytest.mark.parametrize('mutation',('extra','missing','subclass'))
+def test_pacing_profile_requires_exact_read_recovery_schema(
+        component_name,schema_code,mutation):
+    result=trials._pacing_trial()
+    component=copy.deepcopy(result[component_name])
+    if mutation=='extra':
+        component['private_extension']=True
+    elif mutation=='missing':
+        component.pop('commit_durability_uncertainty_not_cold_replayed')
+    else:
+        class MappingSubclass(dict):
+            pass
+        component=MappingSubclass(component)
+    result[component_name]=component
+    with pytest.raises(ValueError,match=schema_code):
+        trials._validate('pacing',result)
 
 
 def test_pacing_profile_requires_provider_budget_acknowledgement_fences():

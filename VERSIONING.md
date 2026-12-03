@@ -1,4 +1,261 @@
 # Nexus Operative versioning and launch gates
+## v0.340.455
+
+- Persist emergency-cut intent through the independent local latch before
+  ordinary trading-control lock acquisition while retaining serialized SQLite
+  halt, runner stop, audit and fail-closed cleanup.
+- Preserve the validated durable submission-admission marker in detached
+  request replay and reject retained fills or order snapshots before it using
+  fixed blockers and exact fractional-time ordering.
+- Accept equality at the admission boundary and preserve legacy untimed
+  journals without granting invented timing credit.
+- Require private synthetic aggregate evidence for both denial paths.
+- Add no dependency, Portal control or authority. Progress remains 38%
+  weighted (30–45%, low confidence), 0/9 accepted stages and no release or
+  trading permission. Hosted exact-head, broker-paper, sustained trial and
+  native Windows/installer acceptance remain separate gates.
+
+## v0.340.454
+
+- Replay the runtime lifecycle in both retained forward readers: one exact
+  cycle-zero, quote-free `START` at session start and no later `START` or
+  decision change after the first `STOP` or `PAUSED`.
+- Require every retained event clock sample to remain trusted while preserving
+  repeated identical terminal acknowledgements.
+- Mark the trace incomplete with fixed lifecycle or clock reason codes and
+  prevent incident-free coverage credit for a disagreement.
+- Require mandatory private-copy negative evidence at both review layers while
+  proving the source database remains byte-identical.
+- Add no dependency, Portal control or authority. Progress remains 38%
+  weighted (30–45%, low confidence), 0/9 accepted stages and no release or
+  trading permission. Hosted exact-head, broker-paper, sustained trial and
+  native Windows/installer acceptance remain separate gates.
+
+## v0.340.453
+
+- Bind every retained lifecycle, scheduler and outcome event to the admitted
+  session product, policy identifier and policy digest.
+- Mark the per-session trace incomplete with the fixed
+  `DURABLE_EVENT_POLICY_DISAGREEMENT` reason for any disagreement, even when
+  the retained event chain was coherently rehashed.
+- Deny retained-window review with its existing fixed failure before coverage
+  credit, without mutating the reviewed database.
+- Require aggregate mandatory negative evidence from a private temporary copy
+  while proving the source database remains byte-identical.
+- Add no dependency, Portal control or authority. Progress remains 38%
+  weighted (30–45%, low confidence), 0/9 accepted stages and no release or
+  trading permission. Hosted exact-head, broker-paper, sustained trial and
+  native Windows/installer acceptance remain separate gates.
+
+## v0.340.452
+
+- Compare each unambiguous retained order snapshot with the exact explicit
+  zero-origin fill prefix ending at its cumulative filled quantity.
+- Reject a contradictory intermediate cumulative average even when later
+  fills produce a matching terminal average.
+- Do not infer unmatched quantity boundaries, missing prefixes, fill prices,
+  fees, event order or broker state.
+- Withhold merged normalization and downstream original-request agreement on
+  proven mismatch while preserving all retained journal bytes.
+- Require aggregate mandatory negative evidence in both activity and
+  request/activity release fixtures without exposing private fields.
+- Add no dependency, Portal control or authority. Progress remains 38%
+  weighted (30–45%, low confidence), 0/9 accepted stages and no release or
+  trading permission. Hosted exact-head, broker-paper, sustained trial and
+  native Windows/installer acceptance remain separate gates.
+
+## v0.340.451
+
+- Require the exact order storage root, rotation state, SQLite sidecars and
+  missing primary leaf to remain unambiguous around the final cold-start
+  emergency-intent sample.
+- Reject retained `-journal`, `-wal`, `-shm` or
+  `nexus-order-rotation.intent` evidence without creating or repairing the
+  primary journal.
+- Reject a primary journal that appears during the final intent sample before
+  any clear state can be published; application recovery requests the
+  independent runner cut and remains unconfirmed.
+- Bind all four retained-artifact treatments into mandatory disposable
+  recovery evidence with retained bytes unchanged and every authority false.
+- Add no dependency, Portal control or authority. Progress remains 38%
+  weighted (30–45%, low confidence), 0/9 accepted stages and no release or
+  trading permission. Hosted exact-head, native Windows/installer and
+  external acceptance remain separate gates.
+
+## v0.340.450
+
+- Preserve the exact fixed cursor-store commit-durability diagnostic after
+  existing store-binding checks and before outcome-clock sampling, cursor
+  replay or reconnect-budget finish.
+- Keep the first explicit reconnect reservation pending; do not retry, repair,
+  re-arm or describe cache-visible cursor bytes as durable or reconciled.
+- Retain the existing fixed lost-acknowledgement diagnostic and explicit
+  no-network recovery for ordinary exceptions after a successfully flushed
+  cursor commit.
+- Require a real cursor-main `os.fsync` failure in the disposable release
+  fixture and exact release/matrix schemas.
+- Add no dependency, Portal control or authority. Progress remains 38%
+  weighted (30–45%, low confidence), 0/9 accepted stages and no release or
+  trading permission.
+- Verify 7,478 tests with four skips, a 120-test synchronized focus with two
+  skips, 16/16 saved offline profiles, 35/35 CI-inventory checks, deterministic
+  roadmap equality, dependency integrity and a 173-member v0.340.450 wheel.
+  Hosted exact-head, native Windows/installer and external acceptance remain
+  separate gates.
+
+## v0.340.449
+
+- Explicitly close the disposable cross-WAL recovery fixture's owned SQLite
+  connection before evidence-directory teardown.
+- Prove the captured real connection rejects reuse after the observation.
+- Preserve the real late image-replacement mutation on POSIX and inject its
+  equivalent fail-closed image-change denial on Windows, whose sharing rules
+  reject replacement of the opened SQLite file.
+- Add no dependency and preserve runtime startup, journal-image and independent
+  emergency-cut admission unchanged.
+- No Portal control or default changed. Progress remains 38% weighted
+  (30–45%, low confidence), 0/9 accepted stages and no release or trading
+  permission.
+
+## v0.340.448
+
+- Require two matching root/intent/leaf/image/replay observations before cold
+  startup can publish CLEAR or VERIFIED.
+- Fence absent first-launch storage and reject storage-root retargeting plus
+  same-inode CLEAR-to-HALT and HALT-to-CLEAR transitions as UNCONFIRMED.
+- Reject WAL mode and rollback/WAL/shared-memory sidecars; publish the matched
+  result before releasing the validated DELETE-mode read transaction.
+- Preserve portfolio-independent confirmation only for a stable committed halt;
+  a stable clear journal still requires linked reconciliation.
+- Bind three disposable crossed-observation checks into the exact recovery
+  evidence schema with every external authority flag false.
+- No Portal control or default changed. Progress remains 38% weighted
+  (30–45%, low confidence), 0/9 accepted stages and no release or trading
+  permission.
+
+## v0.340.447
+
+- Confirm a committed emergency halt from one order-journal replay bound to the
+  caller's initially sampled leaf identity and opened SQLite image hash,
+  without opening the linked portfolio.
+- Require a clear journal to reconcile the linked portfolio against that same
+  replay; accounting denial, pre-open replacement or later identity drift remains stopped and
+  UNCONFIRMED.
+- Reject non-regular journal paths before nonblocking open and fail closed when
+  the runtime cannot serialize the opened SQLite image for comparison.
+- Bind fresh-process corrupt-portfolio positive and negative controls, retained
+  byte stability and false authority flags into the exact recovery schema.
+- No Portal control or default changed and every external authority stays false.
+  Progress remains 38% weighted (30–45%, low confidence), 0/9 accepted stages
+  and no release or trading permission.
+
+## v0.340.446
+
+- Require at least one explicit retained fee reference for every accepted fill,
+  not merely for every order represented by the selected history.
+- Preserve additive multiple fee records, reject two fills with only one
+  referenced execution, and never infer missing fees as zero or complete.
+- Bind a two-fill positive path and one-reference negative control into the
+  exact reconciliation release schema using synthetic private journals only.
+- No Portal control or default changed and every external authority stays false.
+  Progress remains 38% weighted (30–45%, low confidence), 0/9 accepted stages
+  and no release or trading permission.
+
+## v0.340.445
+
+- Require normalized requested quantity and limit price on direct fee
+  projection; deny cumulative overfill, status/quantity contradictions and
+  side-specific average-price violations.
+- Exclude each limit-violating execution and its fee before accounting even
+  when the weighted average complies. Legacy missing-term REST replay remains
+  readable, not admissible to direct projection.
+- Require one exact boolean balance treatment using supplied fixtures only.
+  No Portal control or default changed and every external authority stays
+  false. Progress remains 38% weighted (30–45%, low confidence), 0/9 accepted
+  stages and no release or trading permission.
+
+## v0.340.444
+
+- Propagate exact terminal paper POST budget commit-durability uncertainty
+  before cold completion-receipt replay or any success acknowledgement.
+- Preserve the one POST and retained response without retry, second finish,
+  rollback, repair, re-arm, capacity reclaim or cooldown change. Ordinary
+  opaque lost acknowledgements retain exact cold replay.
+- Require an exact public pacing schema with a true terminal-durability
+  treatment and all external authority flags false. The disposable treatment
+  proves one injected POST, one terminal finish and zero receipt reads without
+  publishing private diagnostic details.
+- No Portal control changed. This is pre-1.0 local storage-boundary evidence,
+  not physical-power-loss durability or external acceptance. Implementation
+  remains exact 38% weighted (30–45%, low confidence), with 0/9 accepted
+  stages, no release approval and no trading permission.
+
+## v0.340.443
+
+- Propagate exact provider-wide and account-scoped GET recovery commit-
+  durability uncertainty before any cold receipt replay or success result.
+- Preserve ordinary opaque lost-acknowledgement cold replay while adding no
+  retry, rollback, capacity reclaim, cooldown change or external authority.
+- Bind both fail-closed treatments into mandatory exact-schema pacing and
+  transport-matrix evidence through isolated per-call subclasses.
+- Map ordinary and bare/native-nested process-control failures at both recovery
+  CLIs to fixed content-free status 2, preventing `SystemExit(0)` from
+  presenting a failed recovery as success while unrelated base failures remain
+  observable.
+- Require built-in dictionaries with exact public key sets for both saved
+  recovery components; reject extra, missing and subclassed schemas.
+- No Portal control changed. Version numbers and test counts do not establish
+  release progress; implementation remains exact 38% weighted with 0/9 stages
+  accepted, no release approval and no trading permission.
+
+## v0.340.442
+
+- Crosses the standalone emergency stop's final canonical latch observation
+  with a bounded semantic replay of the exact halted journal and a closing
+  canonical-latch observation, preventing same-inode reset/clear from retaining
+  stale `VERIFIED` state. Fingerprint rejection re-samples the latch before
+  publishing its field, and closing directory-resolution loops fail closed.
+- Adds mandatory exact-schema disposable HTTP-profile evidence for one halt
+  command, cold halted replay, canonical latch and a reset/clear injected at
+  the crossed fingerprint boundary, with all external authority false. No
+  production reset, second halt mutation, mutation retry, UI control or
+  editable parameter was added.
+- Keeps the implementation estimate at exact 38% weighted (displayed about
+  40%, 30-45% low-confidence), 0/9 accepted stages, no release approval and no
+  trading permission.
+
+## v0.340.441
+
+- Use one finite per-child 180-second bound for the three disposable
+  abrupt-termination call sites and the other forward-drill child processes.
+  One call site launches two phases, so a full run makes four bounded crash
+  child launches.
+- Do not retry a timed-out crash treatment, change its injected exit, or grant
+  any production/provider authority.
+- Record PR #140's exact Windows failure as the trigger: shard 0 completed with
+  3,625 passed, 43 skipped and one no-fill child 30-second timeout failure.
+- Require fresh exact-head Windows CI; the code change does not convert the
+  failed predecessor run into acceptance.
+- No Portal control changed. Version numbers and test counts do not establish
+  release progress; implementation remains exact 38% weighted with 0/9 stages
+  accepted.
+
+## v0.340.440
+
+- Release a process-local owner claim if acquisition is interrupted after the
+  claim was published but before an OS lock is fully established.
+- After the caller captures an acquired descriptor, attempt its close before releasing the
+  process claim and attempt both cleanup actions exactly once, preserving the
+  first cleanup failure.
+- Preserve the exact original bare or nested-grouped `KeyboardInterrupt` /
+  `SystemExit`, chaining cleanup failure as its cause; ordinary acquisition
+  failures remain fail closed.
+- Bind all four real broker-paper ownership contexts into exact-schema,
+  disposable mandatory pacing evidence with every authority flag false.
+- No Portal control or editable parameter changed. Version numbers and test
+  counts do not establish release progress; implementation remains exact 38%
+  weighted with 0/9 stages accepted.
+
 ## v0.340.439
 
 - Map ordinary failures, `KeyboardInterrupt`, zero/nonzero `SystemExit` and

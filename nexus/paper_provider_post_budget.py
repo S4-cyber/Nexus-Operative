@@ -17,7 +17,8 @@ from nexus.alpaca_paper_contract import canonical, sha
 from nexus.alpaca_paper_inspection import _uuid
 from nexus.broker_lookup_policy import clock
 from nexus.local_owner_scope import (
-    ProcessOwnerClaim, open_owner_file, owner_directory_identity,
+    ProcessOwnerClaim, close_owner_resources, open_owner_file,
+    owner_directory_identity,
     owner_directory_matches,
     owner_entry_parent_identity, owner_entry_parent_matches,
     owner_marker_valid, posix_owner_directory_safe, posix_owner_file_safe,
@@ -1065,10 +1066,14 @@ class _PostOwnership:
         self.budget._require_binding(self.budget_binding)
         self.budget._path_check(self.budget_binding[0])
         if self.path.is_symlink(): _fail('OWNER_SYMLINK')
-        if not self.process_owner.acquire():
-            _fail('OWNER_BUSY_OR_UNAVAILABLE')
+        claim_id = object()
+        acquire_state = None
         fd = None
         try:
+            acquire_state = self.process_owner.acquire(claim_id)
+            if acquire_state is not True:
+                acquire_state = False
+                _fail('OWNER_BUSY_OR_UNAVAILABLE')
             self.path.parent.mkdir(parents=True, exist_ok=True)
             self.directory_identity = owner_directory_identity(self.path.parent)
             self.entry_parent_identity = owner_entry_parent_identity(
@@ -1088,11 +1093,18 @@ class _PostOwnership:
                 fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             self.fd = fd; self.validate(); self.lease = object(); return self
         except BaseException as error:
-            self.fd = None; self.directory_identity = None
-            self.entry_parent_identity = None
-            self.process_owner.release()
-            if fd is not None:
-                os.close(fd)
+            if acquire_state is False:
+                raise
+            if acquire_state is True:
+                self.fd = None; self.directory_identity = None
+                self.entry_parent_identity = None
+            cleanup_error = close_owner_resources(
+                fd, self.process_owner, claim_id)
+            if cleanup_error is not None:
+                if preserve_process_control_after_finalization_failure(
+                        error, cleanup_error):
+                    raise
+                raise cleanup_error
             if isinstance(error, OSError): _fail('OWNER_BUSY_OR_UNAVAILABLE')
             raise
 

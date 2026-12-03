@@ -23,6 +23,9 @@ def components():
 
 
 def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
+    assert 'cursor_commit_durability_diagnostic_preserved' in matrix.SSE_KEYS
+    assert components[4][
+        'cursor_commit_durability_diagnostic_preserved'] is True
     assert {
         'process_control_groups_supported',
         'write_process_control_group_preserved',
@@ -58,6 +61,7 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
 
 @pytest.mark.parametrize(('component','key'),(
     (0,'exact_review_block_bound'),
+    (0,'commit_durability_uncertainty_not_cold_replayed'),
     (1,'exactly_one_post'),
     (1,'post_transport_controls_rechecked'),
     (1,'open_order_reservations_absent_at_three_samples'),
@@ -67,6 +71,7 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
     (1,'final_provider_owner_reproved_before_post'),
     (1,'provider_budget_commit_durability_stops_before_post'),
     (1,'request_marker_commit_durability_stops_before_post'),
+    (1,'response_budget_completion_commit_durability_stops_before_replay'),
     (1,'typed_local_transport_authorization_consumed'),
     (1,'pre_post_journal_writer_exclusion'),
     (1,'explicit_emergency_stop_binding'),
@@ -89,6 +94,7 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
     (3,'commit_durability_denial_preserved'),
     (3,'terminal_original_id_recovery_bound'),
     (4,'first_failure_retained_without_retry'),
+    (4,'cursor_commit_durability_diagnostic_preserved'),
     (4,'emergency_stop_retires_pending_without_external_access'),
     (4,'checkpoint_reconciliation_replay_is_byte_stable')))
 def test_matrix_rejects_missing_required_treatment(components,component,key):

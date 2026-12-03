@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.439'
+REVISION = '0.340.455'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -272,6 +272,32 @@ DELIVERY_STAGES = tuple((dict(stage,
         'injected tests do not attest an account and no external order adapter is connected.',
         'an internal single-attempt paper POST boundary with an exact-head shared-local provider budget and bounded cross-journal marker/outcome/recovery history review now exists with injected tests only; terminal recovery events must bind back to the exact request prefix retaining the matching terminal original-ID observation, but it has no saved write credential, Portal or strategy route and does not attest an account or broker-wide quota.'),
     remaining='Authorized-account acceptance of the single-attempt boundary and shared-local budget, separately scoped saved write credentials, explicit operator integration, broker-wide/distributed POST coordination, authenticated recovery/collection, durable activity coverage, verified execution/fee associations and cash/position/hold/funds reconciliation.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; provider-wide and account-scoped GET review recovery '
+        'now propagate exact SQLite commit-durability uncertainty before any '
+        'cold receipt replay, so cache-visible pages after a failed flush '
+        'cannot produce a successful recovery acknowledgement; ordinary '
+        'opaque lost acknowledgements retain exact replay, and mandatory '
+        'disposable pacing plus transport-matrix evidence binds both '
+        'fail-closed treatments without provider access, retry or authority; '
+        'both operator CLIs map bare and nested process-control to fixed status '
+        '2, and each saved component requires an exact built-in public schema'
+        if item.id in ('M8','M9') else ''), item.remaining)
+    for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Provider-wide and account-scoped GET '
+        'recovery now distinguishes an ordinary lost acknowledgement from '
+        'exact commit-durability uncertainty. A failed main-journal flush '
+        'stops before receipt replay, retry, rollback or success publication; '
+        'ordinary durable lost acknowledgements remain replayable. Mandatory '
+        'disposable evidence uses isolated per-call subclasses and keeps every '
+        'external authority false. Both operator CLIs prevent SystemExit(0) '
+        'from reporting apparent success, and saved recovery components reject '
+        'extra, missing or subclassed schemas. This is local storage-boundary evidence, '
+        'not broker/account, native power-loss or release acceptance.')
     if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
@@ -1722,8 +1748,60 @@ DELIVERY_STAGES = tuple((dict(stage,
         'evidence, not broker/account or sustained-market acceptance.')
     if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
 
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; all four broker-paper local owner acquisitions now '
+        'release a process claim even when publication is interrupted, attempt '
+        'a captured descriptor close before releasing the process claim, attempt '
+        'both cleanup actions after either failure and preserve an exact bare '
+        'or nested-grouped process-control signal with the first cleanup '
+        'failure retained as its cause; mandatory exact-schema disposable '
+        'evidence covers provider POST, provider read, account read and '
+        'Activity SSE cursor ownership without provider or credential access'
+        if item.id=='M8' else ''), item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Provider POST, provider-read, account-read '
+        'and Activity SSE cursor acquisition now share one bounded teardown '
+        'primitive. Interrupted claim publication no longer strands a local '
+        'owner, and post-lock failure attempts descriptor close before releasing '
+        'the process claim while attempting both exactly once. Original bare '
+        'or nested process-control remains observable with cleanup failure '
+        'chained as its cause. Exact-schema disposable evidence grants no '
+        'provider, credentials, routing, funds, live or release authority. '
+        'This is local ownership-failure evidence, not broker-paper or '
+        'native-Windows acceptance.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; cold Portal startup now replays the order journal alone '
+        'before linked accounting and immediately adopts an exact committed '
+        'halt, so a corrupt or unavailable portfolio cannot delay or downgrade '
+        'the independent stop; one image-bound journal replay tied to the caller-sampled leaf identity now spans '
+        'that decision and conditional linked reconciliation, so a non-halted '
+        'journal cannot reach CLEAR through a temporary leaf replacement and denial remains '
+        'UNCONFIRMED and fail closed; mandatory fresh-process evidence proves '
+        'both cases without repair, retry, provider access or retained-byte '
+        'mutation' if item.id in ('M3','M4','M7','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Cold startup now uses one image-bound read-only order-journal replay '
+        'bound to the caller-sampled leaf identity, preserving the independent stop through '
+        'portfolio corruption or unavailability while binding any clear result '
+        'to linked reconciliation against that same replay. Failure remains stopped and '
+        'UNCONFIRMED. Disposable fresh-process controls are byte-stable and '
+        'grant no provider, account, funds, live or release authority. This is '
+        'local same-host safety evidence, not native-Windows or sustained-trial '
+        'acceptance.') if stage['id']=='D3' else stage)
+    for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; emergency-cut intent now reaches its independent local latch before ordinary trading-control lock acquisition, while the SQLite halt, runner stop and audit remain serialized and fail closed' if item.id=='M7' else
+        '; original-request reconciliation now preserves the validated durable submission-admission marker and rejects retained fills or order snapshots earlier than that lower bound while legacy untimed history remains readable without invented timing credit' if item.id=='M8' else ''),
+    item.remaining) for item in MILESTONES)
+
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.439 makes both standalone emergency-stop CLI boundaries convert ordinary failures, KeyboardInterrupt, SystemExit including code zero, and native nested process-control groups to the exact fixed status-2 failure without exposing private exception text. Unrelated BaseException values still propagate, and the internal independent latch/durable-halt operation is unchanged. Mandatory synthetic HTTP-profile evidence exercises both boundaries without creating a data root or attempting a cut, desktop, network, credentials, provider, funds, trading or release action. This closes an apparent-success reporting gap only; it does not establish that a failed emergency cut completed or provide native-Windows, broker/account/source, genuine-market, sustained-trial, cloud or release acceptance. No Portal button or editable parameter was added. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30-45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
+CURRENT_HARDENING = "v0.340.455 hardens two ordering boundaries. Emergency-cut intent is persisted through the independent local latch before an ordinary trading-control lock can delay the serialized SQLite halt and runner cleanup. Original-request reconciliation preserves the validated durable submission-admission marker and rejects retained fills or order snapshots that predate it with fixed blockers; equality is accepted and legacy untimed journals remain readable without invented timing credit. Mandatory disposable evidence proves both denials using private synthetic journals. This adds no dependency, Portal control, modifiable parameter or authority and is local synthetic M7/M8 evidence only, not broker/source/account/funds, realistic-market, sustained-trial, native Windows/installer, cloud or independent release acceptance. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 
 def markdown():

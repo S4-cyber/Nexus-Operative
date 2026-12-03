@@ -1092,7 +1092,8 @@ def submit_once(journal, client_order_id, api_key, api_secret, *,
             bound_budget.finish(token, outcome='RESPONSE_OBSERVED',
                 request_after_head_sha256=observation_head, actual_posts=1,
                 admission=lambda: completion_admitted_at, ownership=owner)
-        except Exception:
+        except Exception as error:
+            raise_if_nonrecoverable_acknowledgement(error)
             # A local commit acknowledgement can be lost.  Never repeat the
             # provider POST: accept only an exact cold replay of the completed
             # local result; otherwise leave the pending attempt review-blocked.
@@ -1183,6 +1184,7 @@ def fixture_report():
 
 def _fixture_report():
     """Disposable injected single-attempt proof; no credentials or provider IO."""
+    global _post_budget_completion_head
     import io
     import tempfile
     from pathlib import Path
@@ -1930,6 +1932,54 @@ def _fixture_report():
         finally:
             BrokerRequestJournal.begin_submission_checked=original_marker_begin
 
+        terminal_journal,terminal_selected=prepared(root/'terminal-durability')
+        terminal_budget=PaperProviderPostBudget(
+            root/'terminal-durability-post-budget.sqlite3')
+        terminal_opener=Opener(terminal_journal)
+        terminal_path=terminal_budget.path.resolve()
+        terminal_denial=ValueError(
+            'PAPER_PROVIDER_POST_BUDGET_COMMIT_DURABILITY_UNCERTAIN')
+        finish_outcomes=[];completion_reads=0
+        response_budget_completion_commit_durability_stops_before_replay=False
+        original_completion_head=_post_budget_completion_head
+
+        def uncertain_terminal_finish(self,*args,**kwargs):
+            if self.path==terminal_path:
+                finish_outcomes.append(kwargs['outcome'])
+                if kwargs['outcome']=='RESPONSE_OBSERVED':
+                    original_finish(self,*args,**kwargs)
+                    raise terminal_denial
+            return original_finish(self,*args,**kwargs)
+
+        def count_terminal_completion_head(post_budget,*args,**kwargs):
+            nonlocal completion_reads
+            if post_budget.path==terminal_path:
+                completion_reads+=1
+            return original_completion_head(post_budget,*args,**kwargs)
+
+        try:
+            PaperProviderPostBudget.finish=uncertain_terminal_finish
+            _post_budget_completion_head=count_terminal_completion_head
+            submit_once(terminal_journal,'nx_submit_fixture',key,secret,
+                **options(terminal_selected,terminal_opener,terminal_budget))
+        except ValueError as error:
+            terminal_history=terminal_budget.history()
+            terminal_response=terminal_journal.recovery()
+            response_budget_completion_commit_durability_stops_before_replay=(
+                error is terminal_denial and completion_reads==0
+                and finish_outcomes==['RESPONSE_OBSERVED']
+                and sum(request.get_method()=='POST'
+                    for request in terminal_opener.requests)==1
+                and len(terminal_history)==1
+                and terminal_history[0]['outcome']=='RESPONSE_OBSERVED'
+                and terminal_history[0]['actual_posts']==1
+                and terminal_history[0]['request_after_head_sha256']==
+                    terminal_response['head_sha256']
+                and terminal_response['requests'][0]['snapshot']['status']=='new')
+        finally:
+            _post_budget_completion_head=original_completion_head
+            PaperProviderPostBudget.finish=original_finish
+
         checks=dict(marker_committed_before_post=opener.marker_before_post,
             exactly_one_post=sum(request.get_method()=='POST' for request in opener.requests)==1,
             account_and_position_capacity_resampled=
@@ -1984,6 +2034,8 @@ def _fixture_report():
                 provider_budget_commit_durability_stops_before_post,
             request_marker_commit_durability_stops_before_post=
                 request_marker_commit_durability_stops_before_post,
+            response_budget_completion_commit_durability_stops_before_replay=
+                response_budget_completion_commit_durability_stops_before_replay,
             response_observation_cold_replayed=
                 result['response_observation_cold_replayed'] is True and
                 result['journal']['exact_response_observation_replayed'] is True,

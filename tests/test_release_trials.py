@@ -169,6 +169,36 @@ def test_saved_http_evidence_binds_emergency_cli_process_control():
         for key in CLI_PROCESS_CONTROL_AUTHORITY_FLAGS)
 
 
+def test_saved_http_evidence_binds_emergency_final_cross_check():
+    from nexus.emergency_cut_tool import (
+        FINAL_CROSS_CHECK_AUTHORITY_FLAGS,FINAL_CROSS_CHECK_CHECKS,
+        FINAL_CROSS_CHECK_PUBLIC_KEYS)
+    result=http_report()['emergency_final_cross_check']
+    assert type(result) is dict
+    assert frozenset(result)==FINAL_CROSS_CHECK_PUBLIC_KEYS
+    assert result['source']=='TEMPORARY_EMERGENCY_FINAL_CROSS_CHECK_FIXTURE'
+    assert result['passed'] is True
+    assert all(result[key] is True for key in FINAL_CROSS_CHECK_CHECKS)
+    assert all(result[key] is False for key in FINAL_CROSS_CHECK_AUTHORITY_FLAGS)
+
+
+@pytest.mark.parametrize('key',(
+    'final_cross_check_verified','single_halt_command',
+    'cold_halt_replayed','canonical_latch_present',
+    'stale_reset_clear_rejected'))
+def test_http_validation_rejects_missing_emergency_final_cross_check(key):
+    report=http_report();report['emergency_final_cross_check'][key]=False
+    with pytest.raises(ValueError,match='HTTP_EMERGENCY_FINAL_CROSS_CHECK'):
+        trials._validate('http',report)
+
+
+def test_http_validation_rejects_emergency_final_cross_check_authority():
+    report=http_report()
+    report['emergency_final_cross_check']['actual_provider_access']=True
+    with pytest.raises(ValueError,match='HTTP_EMERGENCY_FINAL_CROSS_CHECK_AUTHORITY'):
+        trials._validate('http',report)
+
+
 @pytest.mark.parametrize('key',(
     'emergency_cli_system_exit_zero_failed_closed',
     'launcher_system_exit_zero_failed_closed',
@@ -771,6 +801,7 @@ def test_pacing_profile_requires_single_attempt_submission_transport_fences():
                   'request_marker_admission_window_bound',
                   'provider_budget_commit_durability_stops_before_post',
                   'request_marker_commit_durability_stops_before_post',
+                  'response_budget_completion_commit_durability_stops_before_replay',
                   'response_observation_cold_replayed',
                   'response_budget_completion_cold_replayed',
                   'post_response_persistence_stop_independent',
@@ -790,6 +821,7 @@ def test_pacing_profile_requires_single_attempt_submission_transport_fences():
                   'exact_asset_flag_types_required',
                   'final_provider_owner_reproved_before_post',
                   'transport_loss_preserved_for_original_id_lookup','repeat_submission_blocked',
+                  'local_provider_post_budget_retained',
                   'output_never_sendable'):
         changed=copy.deepcopy(result);changed['single_attempt_submission_transport'][field]=False
         with pytest.raises(ValueError,match='SUBMISSION_TRANSPORT_FENCES'):
@@ -800,6 +832,49 @@ def test_pacing_profile_requires_single_attempt_submission_transport_fences():
         changed=copy.deepcopy(result);changed['single_attempt_submission_transport'][field]=True
         with pytest.raises(ValueError,match='SUBMISSION_TRANSPORT_AUTHORITY'):
             trials._validate('pacing',changed)
+
+
+def test_single_attempt_submission_fixture_proves_terminal_durability_denial():
+    from nexus.alpaca_paper_submission import fixture_report
+
+    report=fixture_report()
+    assert report['passed'] is True
+    assert report[
+        'response_budget_completion_commit_durability_stops_before_replay'] is True
+    for field in ('actual_provider_access','actual_vault_access',
+                  'broker_account_reconciled','spendable_funds_verified',
+                  'ready_for_routing','live_orders_enabled',
+                  'money_movement_enabled','release_approved'):
+        assert report[field] is False
+
+
+def test_pacing_profile_requires_exact_single_attempt_submission_schema():
+    result=trials._pacing_trial()
+    key='single_attempt_submission_transport'
+    field='response_budget_completion_commit_durability_stops_before_replay'
+    fixture=dict(result[key],**{field:True})
+    trials._validate('pacing',dict(result,**{key:fixture}))
+
+    missing=dict(fixture);missing.pop(field)
+    extra=dict(fixture,private_diagnostic='not public evidence')
+    class DictSubclass(dict):
+        pass
+    for malformed in (missing,extra,DictSubclass(fixture)):
+        with pytest.raises(ValueError,match='SUBMISSION_TRANSPORT_SCHEMA'):
+            trials._validate('pacing',dict(result,**{key:malformed}))
+    with pytest.raises(ValueError,match='SUBMISSION_TRANSPORT_FENCES'):
+        trials._validate('pacing',dict(result,**{key:dict(fixture,**{field:1})}))
+
+
+def test_pacing_profile_rejects_single_attempt_submission_source_subclass():
+    class EqualSource(str):
+        pass
+
+    result=trials._pacing_trial()
+    transport=result['single_attempt_submission_transport']
+    transport['source']=EqualSource('INJECTED_SINGLE_ATTEMPT_PAPER_SUBMISSION_FIXTURE')
+    with pytest.raises(ValueError,match='SUBMISSION_TRANSPORT_FENCES'):
+        trials._validate('pacing',result)
 
 
 def test_pacing_profile_requires_replaced_owner_interruption_fences():
@@ -928,26 +1003,39 @@ def test_pacing_profile_binds_native_grouped_process_control_support():
 
 def test_pacing_profile_requires_provider_read_recovery_fences():
     result=trials._pacing_trial();trials._validate('pacing',result)
-    for field in ('exact_review_block_bound',
-                  'recovery_acknowledgement_cold_replayed',
-                  'provider_budget_file_identity_rechecked',
-                  'provider_budget_file_fingerprint_rechecked',
-                  'provider_budget_file_set_rechecked_on_return',
-                  'provider_budget_ownership_rechecked_on_exit',
-                  'blocked_history_preserved','cooldown_preserved',
-                  'session_capacity_not_reclaimed'):
+    from nexus.paper_provider_budget_recovery import (
+        RECOVERY_CHECKS,RECOVERY_FLAGS)
+    for field in RECOVERY_CHECKS:
         changed=copy.deepcopy(result)
         changed['provider_read_budget_recovery'][field]=False
         with pytest.raises(ValueError,match='PROVIDER_READ_RECOVERY_FENCES'):
             trials._validate('pacing',changed)
-    for field in ('actual_provider_access','actual_vault_access',
-                  'broker_account_reconciled','spendable_funds_verified',
-                  'ready_for_routing','live_orders_enabled',
-                  'money_movement_enabled','release_approved'):
+    for field in RECOVERY_FLAGS:
         changed=copy.deepcopy(result)
         changed['provider_read_budget_recovery'][field]=True
         with pytest.raises(ValueError,match='PROVIDER_READ_RECOVERY_AUTHORITY'):
             trials._validate('pacing',changed)
+
+
+@pytest.mark.parametrize(('component_name','schema_code'),(
+    ('provider_read_budget_recovery','PROVIDER_READ_RECOVERY_SCHEMA'),
+    ('account_read_pacing_recovery','ACCOUNT_READ_RECOVERY_SCHEMA')))
+@pytest.mark.parametrize('mutation',('extra','missing','subclass'))
+def test_pacing_profile_requires_exact_read_recovery_schema(
+        component_name,schema_code,mutation):
+    result=trials._pacing_trial()
+    component=copy.deepcopy(result[component_name])
+    if mutation=='extra':
+        component['private_extension']=True
+    elif mutation=='missing':
+        component.pop('commit_durability_uncertainty_not_cold_replayed')
+    else:
+        class MappingSubclass(dict):
+            pass
+        component=MappingSubclass(component)
+    result[component_name]=component
+    with pytest.raises(ValueError,match=schema_code):
+        trials._validate('pacing',result)
 
 
 def test_pacing_profile_requires_provider_budget_acknowledgement_fences():
@@ -1212,9 +1300,30 @@ def test_activity_profile_requires_fill_type_remainder_negative_fence():
         trials._validate('activity',changed)
 
 
+@pytest.mark.parametrize(('path','reason'), [
+    (('intermediate_snapshot_notional_rejected',), 'ACTIVITY_PROFILE'),
+    (('request_activity_link','intermediate_snapshot_notional_rejected'),
+        'REQUEST_ACTIVITY_LINK'),
+])
+def test_activity_profile_requires_intermediate_snapshot_notional_fences(
+        path, reason):
+    result=trials._execute('activity')
+    trials._validate('activity',result)
+    changed=copy.deepcopy(result)
+    target=changed
+    for key in path[:-1]:
+        target=target[key]
+    assert target[path[-1]] is True
+    target[path[-1]]=False
+    with pytest.raises(ValueError,match=reason):
+        trials._validate('activity',changed)
+
+
 def test_reconciliation_acceptance_profile_requires_exact_binding_and_no_authority():
     from nexus.paper_reconciliation_acceptance import fixture_report
     result=trials._execute('reconciliation_acceptance');trials._validate('reconciliation_acceptance',result)
+    assert result['explicit_activity_sse_reconnect_budget'][
+        'cursor_commit_durability_diagnostic_preserved'] is True
     for path,value,code in (
         (('account_evidence_bundle','changed_balance_difference_preserved'),False,'ACCOUNT_EVIDENCE_BUNDLE'),
         (('account_evidence_bundle','zero_fee_records_not_promoted'),False,'ACCOUNT_EVIDENCE_BUNDLE'),
@@ -1283,6 +1392,7 @@ def test_reconciliation_acceptance_profile_requires_exact_binding_and_no_authori
         (('explicit_activity_sse_reconnect_budget','first_failure_retained_without_retry'),False,'EXPLICIT_ACTIVITY_SSE_RECONNECT_BUDGET'),
         (('explicit_activity_sse_reconnect_budget','lost_reservation_ack_replays_without_provider_request'),False,'EXPLICIT_ACTIVITY_SSE_RECONNECT_BUDGET'),
         (('explicit_activity_sse_reconnect_budget','lost_retry_result_ack_replays_without_new_attempt'),False,'EXPLICIT_ACTIVITY_SSE_RECONNECT_BUDGET'),
+        (('explicit_activity_sse_reconnect_budget','cursor_commit_durability_diagnostic_preserved'),False,'EXPLICIT_ACTIVITY_SSE_RECONNECT_BUDGET'),
         (('explicit_activity_sse_reconnect_budget','emergency_stop_blocks_before_reconnect_storage'),False,'EXPLICIT_ACTIVITY_SSE_RECONNECT_BUDGET'),
         (('explicit_activity_sse_reconnect_budget','control_callback_mutation_blocks_before_provider_request'),False,'EXPLICIT_ACTIVITY_SSE_RECONNECT_BUDGET'),
         (('explicit_activity_sse_reconnect_budget','control_callback_cursor_advance_blocks_before_provider_request'),False,'EXPLICIT_ACTIVITY_SSE_RECONNECT_BUDGET'),
@@ -1505,6 +1615,20 @@ def test_balance_trial_requires_both_accounting_and_negative_fences_without_spen
         with pytest.raises(ValueError,match='BALANCE_NEGATIVE_FENCES'): trials._validate('balance',altered)
 
 
+def test_balance_trial_requires_strict_projection_order_terms_treatment():
+    result=trials._execute('balance')
+    key='strict_projection_order_terms_enforced'
+    assert result['negative_checks'].get(key) is True
+    trials._validate('balance',result)
+    for value in (False,1,'true',None):
+        changed=copy.deepcopy(result);changed['negative_checks'][key]=value
+        with pytest.raises(ValueError,match='^RELEASE_TRIAL_BALANCE_NEGATIVE_FENCES$'):
+            trials._validate('balance',changed)
+    del result['negative_checks'][key]
+    with pytest.raises(ValueError,match='^RELEASE_TRIAL_BALANCE_NEGATIVE_SCHEMA$'):
+        trials._validate('balance',result)
+
+
 def test_balance_trial_requires_exact_public_schemas():
     from nexus.broker_balance_review import (NEGATIVE_CHECKS,
         PUBLIC_FIXTURE_KEYS, REVIEW_PUBLIC_KEYS)
@@ -1557,6 +1681,25 @@ def test_balance_trial_requires_exact_public_schemas():
         changed=copy.deepcopy(result);changed['review'][field]=True
         with pytest.raises(ValueError,match='BALANCE_AUTHORITY'):
             trials._validate('balance',changed)
+
+
+def test_reconciliation_trial_requires_partial_fill_fee_history_rejection():
+    result=trials._execute('reconciliation_acceptance')
+    reserve=result['provider_post_known_fee_reserve']
+    key='partial_fill_fee_history_rejected'
+    assert reserve.get(key) is True
+    trials._validate('reconciliation_acceptance',result)
+    for value in (False,1,'true',None):
+        changed=copy.deepcopy(result)
+        changed['provider_post_known_fee_reserve'][key]=value
+        with pytest.raises(ValueError,
+                match='^RELEASE_TRIAL_PROVIDER_POST_KNOWN_FEE_RESERVE$'):
+            trials._validate('reconciliation_acceptance',changed)
+    changed=copy.deepcopy(result)
+    del changed['provider_post_known_fee_reserve'][key]
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_PROVIDER_POST_KNOWN_FEE_RESERVE$'):
+        trials._validate('reconciliation_acceptance',changed)
 
 
 def test_pacing_trial_requires_exact_root_and_typed_operation_schemas():
@@ -2016,6 +2159,14 @@ def test_forward_trial_coverage_cannot_promote_injected_evidence_to_market_accep
     with pytest.raises(ValueError,match='FORWARD_SCOPE'):trials._validate('forward',changed)
     changed=copy.deepcopy(result);changed['broker_connected']=1
     with pytest.raises(ValueError,match='FORWARD_AUTHORITY'):trials._validate('forward',changed)
+    changed=copy.deepcopy(result)
+    changed['recovered']['intermediate_event_policy_identity_rejected']=False
+    with pytest.raises(ValueError,match='FORWARD_RECOVERY'):
+        trials._validate('forward',changed)
+    changed=copy.deepcopy(result)
+    changed['recovered']['intermediate_event_lifecycle_rejected']=False
+    with pytest.raises(ValueError,match='FORWARD_RECOVERY'):
+        trials._validate('forward',changed)
     for name,field,value in (
         ('nominal','start_intervals',[7.0,7.0]),
         ('overrun','cycle_starts',[100.0,105.0]),
@@ -2125,6 +2276,22 @@ def test_recovery_trial_consumes_exact_restored_scope():
     for changed,code in ((dict(result,unconsumed=True),'RECOVERY_PROFILE_SCHEMA'),
         (RecoveryMapping(result),'RECOVERY_PROFILE_SCHEMA')):
         with pytest.raises(ValueError,match=code):trials._validate('recovery',changed)
+    cold=result['cold_halt_independence']
+    changed=copy.deepcopy(result);changed['cold_halt_independence']=dict(cold,unconsumed=True)
+    with pytest.raises(ValueError,match='RECOVERY_COLD_HALT_SCHEMA'):
+        trials._validate('recovery',changed)
+    for field in ('verified_halt_without_portfolio',
+            'clear_requires_portfolio_reconciliation','positive_files_unchanged',
+            'negative_files_unchanged','engagement_remained_off',
+            'missing_history_artifacts_rejected'):
+        changed=copy.deepcopy(result);changed['cold_halt_independence'][field]=False
+        with pytest.raises(ValueError,match='RECOVERY_COLD_HALT_FENCES'):
+            trials._validate('recovery',changed)
+    for field in ('broker_connected','live_orders_enabled','money_movement_enabled',
+            'automatic_start','automatic_repair','release_approved'):
+        changed=copy.deepcopy(result);changed['cold_halt_independence'][field]=True
+        with pytest.raises(ValueError,match='RECOVERY_COLD_HALT_AUTHORITY'):
+            trials._validate('recovery',changed)
     changed=copy.deepcopy(result);changed['recovered']['unconsumed']=True
     with pytest.raises(ValueError,match='RECOVERY_RESULT_SCHEMA'):trials._validate('recovery',changed)
     changed=copy.deepcopy(result);changed['recovered']=RecoveryMapping(changed['recovered'])

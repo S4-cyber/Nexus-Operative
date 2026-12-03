@@ -1,8 +1,10 @@
 """Bounded local cut latch independent of SQLite; never grants running permission.
 
-The coordinator serializes writes/reset with trading control. Presence, including an
-incomplete or unreadable file, means cut requested. No timestamps, secrets or ledger
-payloads are stored. This is local crash recovery, not a distributed stop service.
+Cut persistence precedes ordinary trading-control serialization; reset races are
+resolved by a dedicated intent-entry boundary plus the application cut epoch and
+re-persistence fence. Presence, including an incomplete or unreadable file, means
+cut requested. No timestamps, secrets or ledger payloads are stored. This is local
+crash recovery, not a distributed stop service.
 """
 import os
 import stat

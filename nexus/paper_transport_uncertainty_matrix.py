@@ -31,6 +31,7 @@ AUTHORITY_FLAGS = (
 
 CHECKS = (
     'get_auth_denial_review_bound', 'get_lost_acknowledgement_replayed',
+    'get_commit_durability_uncertainty_not_replayed',
     'get_cooldown_and_capacity_preserved',
     'post_single_attempt_and_safety_windows_bound',
     'post_unknown_outcome_retained_for_original_id',
@@ -48,6 +49,7 @@ CHECKS = (
 GET_KEYS = frozenset((
     'source', 'passed', 'exact_review_block_bound',
     'recovery_acknowledgement_cold_replayed',
+    'commit_durability_uncertainty_not_cold_replayed',
     'provider_budget_file_identity_rechecked',
     'provider_budget_file_fingerprint_rechecked',
     'provider_budget_file_set_rechecked_on_return',
@@ -83,6 +85,7 @@ POST_TRANSPORT_KEYS = frozenset((
     'request_marker_admission_window_bound',
     'provider_budget_commit_durability_stops_before_post',
     'request_marker_commit_durability_stops_before_post',
+    'response_budget_completion_commit_durability_stops_before_replay',
     'response_observation_cold_replayed',
     'response_observation_head_bound_to_post_budget',
     'response_budget_completion_cold_replayed',
@@ -175,6 +178,7 @@ SSE_KEYS = frozenset((
     'source', 'passed', 'first_failure_retained_without_retry',
     'lost_reservation_ack_replays_without_provider_request',
     'lost_retry_result_ack_replays_without_new_attempt',
+    'cursor_commit_durability_diagnostic_preserved',
     'reservation_commit_durability_replays_exactly',
     'commit_sync_preserves_process_control',
     'emergency_stop_blocks_before_reconnect_storage',
@@ -261,6 +265,7 @@ def review(get_recovery, post_transport, post_recovery, post_interruption,
     checks = dict(
         get_auth_denial_review_bound=True,
         get_lost_acknowledgement_replayed=True,
+        get_commit_durability_uncertainty_not_replayed=True,
         get_cooldown_and_capacity_preserved=True,
         post_single_attempt_and_safety_windows_bound=True,
         post_unknown_outcome_retained_for_original_id=True,

@@ -107,6 +107,55 @@ def rewrite(path, change, *, policy_change=None):
             db.execute('UPDATE sessions SET last_json=? WHERE id=?',(evidence.canonical(last),sid))
 
 
+def rewrite_interior_event_identity(path,field,value):
+    """Rewrite one interior record and rebuild its complete event chain."""
+    with closing(sqlite3.connect(path)) as db,db:
+        rows=db.execute('SELECT session,sequence,payload FROM forward_events '
+            'ORDER BY session,sequence').fetchall()
+        previous={};counts={};changed=False
+        for sid,sequence,raw in rows:
+            data=json.loads(raw)
+            if not changed and data['record']['decision']=='HOLD':
+                data['record'][field]=value;changed=True
+            payload=events.canonical(data);parent=previous.get(sid,events.GENESIS)
+            digest=events.digest(parent,payload)
+            db.execute('UPDATE forward_events SET payload=?,previous=?,digest=? '
+                'WHERE session=? AND sequence=?',(payload,parent,digest,sid,sequence))
+            previous[sid]=digest;counts[sid]=counts.get(sid,0)+1
+        assert changed
+        for sid,head in previous.items():
+            db.execute('UPDATE forward_event_heads SET events=?,head=? WHERE session=?',
+                (counts[sid],head,sid))
+
+
+def rewrite_interior_event_lifecycle(path,changes):
+    """Coherently rewrite one interior outcome and its session counters."""
+    with closing(sqlite3.connect(path)) as db,db:
+        rows=db.execute('SELECT session,sequence,payload FROM forward_events '
+            'ORDER BY session,sequence').fetchall()
+        previous={};counts={};event_counts={};changed=False
+        for sid,sequence,raw in rows:
+            data=json.loads(raw);record=data['record']
+            if not changed and record['decision']=='HOLD':
+                record.update(changes);changed=True
+            kind=events.classify(record);data['kind']=kind
+            payload=events.canonical(data);parent=previous.get(sid,events.GENESIS)
+            digest=events.digest(parent,payload)
+            db.execute('UPDATE forward_events SET kind=?,payload=?,previous=?,digest=? '
+                'WHERE session=? AND sequence=?',
+                (kind,payload,parent,digest,sid,sequence))
+            previous[sid]=digest;counts[sid]=counts.get(sid,0)+1
+            decisions=event_counts.setdefault(sid,{})
+            decisions[record['decision']]=decisions.get(record['decision'],0)+1
+        assert changed
+        for sid,head in previous.items():
+            db.execute('UPDATE forward_event_heads SET events=?,head=? WHERE session=?',
+                (counts[sid],head,sid))
+            db.execute('UPDATE sessions SET counts_json=? WHERE id=?',
+                (evidence.canonical(event_counts[sid]),sid))
+            assert events.review(db,sid)['integrity_ok']
+
+
 def reprice_sessions(path,prices):
     with closing(sqlite3.connect(path)) as db,db:
         for sid,price in prices.items():
@@ -1010,6 +1059,43 @@ def test_outcome_before_bound_quote_is_trace_incomplete(tmp_path,monkeypatch):
     assert result['operational_incidents_present'] is True
     assert result['incident_free_coverage_target_met'] is False
     assert 'DURABLE_EVENT_TRACE_INCOMPLETE' in result['review_reasons']
+
+
+@pytest.mark.parametrize(('field','value'),[
+    ('product','ETH-USD'),
+    ('policy_id','alternate_policy'),
+    ('policy_sha256','f'*64),
+])
+def test_interior_event_policy_disagreement_denies_retained_window_without_mutation(
+        tmp_path,monkeypatch,field,value):
+    path=database(tmp_path,monkeypatch,[([(0,True),(5,True)],trial.PUBLIC,'STOPPED')],
+        admissions=True)
+    assert run(path,5)['event_trace_complete'] is True
+    rewrite_interior_event_identity(path,field,value);before=path.read_bytes()
+    with pytest.raises(ValueError,match=r'^FORWARD_TRIAL_REVIEW_FAILED$'):
+        run(path,5)
+    assert path.read_bytes()==before
+
+
+@pytest.mark.parametrize('changes',[
+    {'decision':'STOP','reason':'EMERGENCY_STOP'},
+    {'decision':'START','reason':'TEST_DUPLICATE_START'},
+    {'clock_sample_valid':False},
+])
+def test_interior_lifecycle_disagreement_blocks_incident_free_coverage(
+        tmp_path,monkeypatch,changes):
+    path=database(tmp_path,monkeypatch,
+        [([(0,True),(5,True),(10,True)],trial.PUBLIC,'STOPPED')],
+        admissions=True)
+    rewrite_interior_event_lifecycle(path,changes);before=path.read_bytes()
+    result=run(path,10)
+    assert result['declared_public_covered_seconds']=='10'
+    assert result['event_trace_complete'] is False
+    assert result['event_incident_records_in_window']>=1
+    assert result['operational_incidents_present'] is True
+    assert result['incident_free_coverage_target_met'] is False
+    assert 'DURABLE_EVENT_TRACE_INCOMPLETE' in result['review_reasons']
+    assert path.read_bytes()==before
 
 
 def test_high_aggregate_coverage_does_not_hide_retained_rejection(tmp_path,monkeypatch):

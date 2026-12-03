@@ -4,6 +4,7 @@ from contextlib import contextmanager
 import io
 import json
 import os
+import sys
 import threading
 from urllib.error import URLError
 
@@ -38,6 +39,37 @@ def test_fixture_report_serializes_global_seams_and_restores_methods():
         for report in reports)
     assert PaperProviderPostBudget.begin is original_budget
     assert BrokerRequestJournal.begin_submission_checked is original_marker
+
+
+def test_fixture_restores_terminal_hooks_after_interrupted_installation(monkeypatch):
+    original_finish=PaperProviderPostBudget.finish
+    original_completion=module._post_budget_completion_head
+    fixture_code=module._fixture_report.__code__
+    interruption=KeyboardInterrupt('interrupted terminal fixture installation')
+
+    def trace_fixture(frame,event,_arg):
+        if frame.f_code is not fixture_code:
+            return None
+        if event=='line':
+            terminal_finish=frame.f_locals.get('uncertain_terminal_finish')
+            if (terminal_finish is PaperProviderPostBudget.finish and
+                    module._post_budget_completion_head is original_completion):
+                raise interruption
+        return trace_fixture
+
+    # Protect unrelated tests even when the regression leaves a hook behind.
+    monkeypatch.setattr(PaperProviderPostBudget,'finish',original_finish)
+    monkeypatch.setattr(module,'_post_budget_completion_head',original_completion)
+    previous_trace=sys.gettrace()
+    try:
+        sys.settrace(trace_fixture)
+        with pytest.raises(KeyboardInterrupt) as raised:
+            module.fixture_report()
+    finally:
+        sys.settrace(previous_trace)
+    assert raised.value is interruption
+    assert PaperProviderPostBudget.finish is original_finish
+    assert module._post_budget_completion_head is original_completion
 
 
 def account(**changes):
@@ -822,7 +854,9 @@ def test_uncommitted_malformed_response_observation_ack_is_not_trusted(
 def test_lost_post_budget_completion_ack_cold_replays_without_second_post(
         prepared,monkeypatch):
     original=PaperProviderPostBudget.finish
+    finish_outcomes=[]
     def lose_ack(self,*args,**kwargs):
+        finish_outcomes.append(kwargs['outcome'])
         original(self,*args,**kwargs)
         raise RuntimeError('private lost completion acknowledgement')
     monkeypatch.setattr(PaperProviderPostBudget,'finish',lose_ack)
@@ -832,6 +866,55 @@ def test_lost_post_budget_completion_ack_cold_replays_without_second_post(
     assert len(history)==1 and history[0]['outcome']=='RESPONSE_OBSERVED'
     assert result['post_budget_head_sha256']==history[0]['after_head_sha256']
     assert sum(request.get_method()=='POST' for request,_ in opener.requests)==1
+    assert finish_outcomes==['RESPONSE_OBSERVED']
+
+
+def test_post_budget_terminal_commit_durability_never_cold_replays(
+        prepared,monkeypatch):
+    journal,_,budget=prepared
+    original_finish=PaperProviderPostBudget.finish
+    original_fsync=os.fsync
+    original_completion_head=module._post_budget_completion_head
+    finish_outcomes=[];failed_syncs=0;completion_reads=0
+
+    def fail_main_fsync(descriptor):
+        nonlocal failed_syncs
+        if os.path.samestat(os.fstat(descriptor),budget.path.stat()):
+            failed_syncs+=1
+            raise OSError('injected private terminal main-file flush failure')
+        return original_fsync(descriptor)
+
+    def finish(self,*args,**kwargs):
+        finish_outcomes.append(kwargs['outcome'])
+        if kwargs['outcome']=='RESPONSE_OBSERVED':
+            with monkeypatch.context() as scoped:
+                scoped.setattr(os,'fsync',fail_main_fsync)
+                return original_finish(self,*args,**kwargs)
+        return original_finish(self,*args,**kwargs)
+
+    def completion_head(*args,**kwargs):
+        nonlocal completion_reads
+        completion_reads+=1
+        return original_completion_head(*args,**kwargs)
+
+    monkeypatch.setattr(PaperProviderPostBudget,'finish',finish)
+    monkeypatch.setattr(module,'_post_budget_completion_head',completion_head)
+    opener=Opener();denial=None
+    try:
+        submit(prepared,opener)
+    except ValueError as error:
+        denial=error
+
+    assert failed_syncs==1 and finish_outcomes==['RESPONSE_OBSERVED']
+    assert sum(request.get_method()=='POST' for request,_ in opener.requests)==1
+    history=PaperProviderPostBudget(budget.path).history()
+    retained=BrokerRequestJournal(journal.path,ACCOUNT).recovery()
+    assert len(history)==1 and history[0]['outcome']=='RESPONSE_OBSERVED'
+    assert history[0]['actual_posts']==1
+    assert history[0]['request_after_head_sha256']==retained['head_sha256']
+    assert retained['requests'][0]['snapshot']['status']=='new'
+    assert (type(denial),str(denial),completion_reads)==(
+        ValueError,'PAPER_PROVIDER_POST_BUDGET_COMMIT_DURABILITY_UNCERTAIN',0)
 
 
 def test_response_observation_is_replayed_after_budget_completion(

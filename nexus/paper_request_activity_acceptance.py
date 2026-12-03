@@ -37,7 +37,8 @@ CHECKS = ('passed', 'accepted_history_bound',
     'accepted_pacing_result_receipts_bound',
     'accepted_pacing_request_targets_bound', 'original_request_linked',
     'explicit_fills_checked', 'journals_unchanged',
-    'unbound_activity_rejected', 'semantic_reader_failures_rechecked')
+    'unbound_activity_rejected', 'pre_submission_activity_rejected',
+    'semantic_reader_failures_rechecked')
 PUBLIC_FIXTURE_KEYS = frozenset(('source', *CHECKS,
     'actual_provider_access', 'actual_vault_access', *FLAGS))
 JOURNAL_LIMITS = (REQUEST_DATABASE_BYTES, PACING_DATABASE_BYTES,
@@ -236,24 +237,33 @@ def _fixture(root,*,submission_admission=None,fee_mode=None):
         type='partial_fill' if i==1 else 'fill',qty='1',price=price,cum_qty=str(i),
         leaves_qty=str(2-i),transaction_time=f'2026-10-17T18:00:0{i}Z')
         for i,price in ((1,'98'),(2,'100'))]
-    if fee_mode not in (None,'linked','linked_timestamp','early_timestamp',
-            'unreferenced','unknown'):
+    if fee_mode not in (None,'linked','partial_linked','linked_timestamp',
+            'early_timestamp','unreferenced','unknown'):
         raise ValueError('PAPER_REQUEST_ACTIVITY_ACCEPTANCE_FIXTURE_FEE_MODE')
     activities=list(fills)
     if fee_mode is not None:
         fee=dict(id='20261018120000000::01234567-89ab-cdef-0123-999999999999',
             activity_type='FEE',symbol='BTCUSD',net_amount='-1',status='executed',
             date='2026-10-18')
-        if fee_mode in ('linked','linked_timestamp','early_timestamp'):
+        if fee_mode=='linked':
+            for index,fill in enumerate(fills,1):
+                activities.append(dict(fee,
+                    id='20261018120000000::01234567-89ab-cdef-0123-'+
+                        f'{999999999997+index:012d}',net_amount='-0.5',
+                    order_id=broker_id,execution_id=fill['id']))
+        elif fee_mode in ('partial_linked','linked_timestamp','early_timestamp'):
             fee.update(order_id=broker_id,execution_id=fills[-1]['id'])
             if fee_mode=='linked_timestamp':
                 fee['date']='2026-10-18T00:00:00Z'
             elif fee_mode=='early_timestamp':
                 fee['date']='2026-10-17T18:00:01Z'
+            activities.append(fee)
         elif fee_mode=='unknown':
             fee.update(order_id=broker_id,
                 execution_id='20261017180000000::01234567-89ab-cdef-0123-888888888888')
-        activities.append(fee)
+            activities.append(fee)
+        elif fee_mode=='unreferenced':
+            activities.append(fee)
     normalized=adapter.normalize(activities,[order],expected_account_id=account)
     observed_at=1792281600
     observation=validate(dict(schema=SCHEMA,declared_transport='INJECTED_UNATTESTED',
@@ -303,6 +313,14 @@ def fixture_report():
         try:review(**options)
         except ValueError as error:
             unbound=str(error)=='PAPER_REQUEST_ACTIVITY_ACCEPTANCE_ACCEPTED_HISTORY_REQUIRED'
+        timed_root=root/'timed';timed_root.mkdir()
+        timed_options,_=_fixture(timed_root,submission_admission=1792263600)
+        timed_result=review(**timed_options)
+        pre_submission_rejected=(
+            timed_result['local_request_activity_agreement'] is False and
+            {'FILL_BEFORE_SUBMISSION_ADMISSION',
+             'ORDER_SNAPSHOT_BEFORE_SUBMISSION_ADMISSION'} <= set(
+                timed_result['request_activity_review']['agreement_blockers']))
         component=result['request_activity_review']
         passed=(result['complete_accepted_history_replayed'] and
             result['accepted_pacing_operations_typed'] and
@@ -310,7 +328,8 @@ def fixture_report():
             result['accepted_pacing_request_targets_bound'] and
             result['local_request_activity_agreement'] and
             component['request_reviews'][0]['explicit_fill_count']==2 and
-            result['semantic_reader_failures_rechecked'] and before==after and unbound)
+            result['semantic_reader_failures_rechecked'] and before==after and
+            unbound and pre_submission_rejected)
         return dict(source='SYNTHETIC_LOCAL_ACCEPTED_REQUEST_FILL_FIXTURE',passed=passed,
             accepted_history_bound=result['complete_accepted_history_replayed'],
             accepted_pacing_operations_typed=result['accepted_pacing_operations_typed'],
@@ -319,6 +338,7 @@ def fixture_report():
             original_request_linked=result['local_request_activity_agreement'],
             explicit_fills_checked=component['request_reviews'][0]['explicit_fill_count']==2,
             journals_unchanged=before==after,unbound_activity_rejected=unbound,
+            pre_submission_activity_rejected=pre_submission_rejected,
             semantic_reader_failures_rechecked=
                 result['semantic_reader_failures_rechecked'],
             actual_provider_access=False,actual_vault_access=False,

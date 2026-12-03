@@ -36,6 +36,7 @@ PACING_LIMITATIONS = ('Disposable local journal policy only; no provider '
     'runtime default integration.')
 PACING_PUBLIC_KEYS = frozenset(('read_completion','snapshot_time',
     'path_preflight','typed_operations','owner_scope_durability',
+    'owner_acquisition_cleanup',
     'bounded_recovery_crash_drill',
     'bounded_recovery_step','submission_admission',
     'single_attempt_submission_transport','resolved_unknown_post_recovery',
@@ -133,7 +134,8 @@ HTTP_FAILURE_PHASES = frozenset({
     'ENDPOINT_FOUND_MARKETS', 'ENDPOINT_TRIAL_READINESS',
     'ENDPOINT_EXECUTION_RECOVERY', 'ENDPOINT_FORWARD_RECOVERY',
     'ENDPOINT_ROOT_REDIRECT', 'ENDPOINT_PORTAL', 'BOUNDARY', 'DEFAULTS',
-    'PACING', 'PAPER_TOOLS', 'EMERGENCY_CLI_PROCESS_CONTROL'})
+    'PACING', 'PAPER_TOOLS', 'EMERGENCY_CLI_PROCESS_CONTROL',
+    'EMERGENCY_FINAL_CROSS_CHECK'})
 
 
 def _http_phase(phase, operation, *args, **kwargs):
@@ -595,9 +597,12 @@ def _http_trial():
     result['paper_tools_source']=_http_phase('PAPER_TOOLS', _paper_tools_phase,
         paper_tools_trial,
         [sys.executable,str(Path(__file__).resolve().parents[1]/'portable'/'desktop.py')])
-    from nexus.emergency_cut_tool import cli_process_control_fixture
+    from nexus.emergency_cut_tool import (
+        cli_process_control_fixture,final_cut_cross_check_fixture)
     result['emergency_cli_process_control']=_http_phase(
         'EMERGENCY_CLI_PROCESS_CONTROL',cli_process_control_fixture)
+    result['emergency_final_cross_check']=_http_phase(
+        'EMERGENCY_FINAL_CROSS_CHECK',final_cut_cross_check_fixture)
     return result
 
 
@@ -956,10 +961,13 @@ def _pacing_trial():
         bounded_step=recovery_step_fixture()
         from nexus.paper_recovery_drill import fixture_report as crash_fixture
         crash=crash_fixture()
+        from nexus.owner_acquisition_evidence import (
+            fixture_report as owner_acquisition_fixture)
+        owner_acquisition=owner_acquisition_fixture()
         from nexus.sqlite_journal_guard import path_fixture_report
         from nexus.alpaca_paper_contract import timestamp_fixture_report
         from nexus.paper_read_pacing import completion_fixture_report
-        return dict(read_completion=completion_fixture_report(),snapshot_time=timestamp_fixture_report(),path_preflight=path_fixture_report(),typed_operations=typed_fixture_report(),owner_scope_durability=_owner_scope_durability_trial(),bounded_recovery_crash_drill=crash,bounded_recovery_step=bounded_step,submission_admission=submission,single_attempt_submission_transport=submission_transport,resolved_unknown_post_recovery=post_recovery,replaced_owner_post_interruption=post_interruption,provider_read_budget_recovery=read_recovery,provider_budget_write_acknowledgement=budget_ack,account_read_pacing_recovery=account_recovery,provider_read_history_review=provider_read_review,account_read_history_review=account_read_review,provider_post_history_review=post_review,provider_post_activity_review=post_activity,passed=True, source='FIXED_LOCAL_INJECTED_CLOCK_FIXTURE', completed_sessions=state['sessions'],
+        return dict(read_completion=completion_fixture_report(),snapshot_time=timestamp_fixture_report(),path_preflight=path_fixture_report(),typed_operations=typed_fixture_report(),owner_scope_durability=_owner_scope_durability_trial(),owner_acquisition_cleanup=owner_acquisition,bounded_recovery_crash_drill=crash,bounded_recovery_step=bounded_step,submission_admission=submission,single_attempt_submission_transport=submission_transport,resolved_unknown_post_recovery=post_recovery,replaced_owner_post_interruption=post_interruption,provider_read_budget_recovery=read_recovery,provider_budget_write_acknowledgement=budget_ack,account_read_pacing_recovery=account_recovery,provider_read_history_review=provider_read_review,account_read_history_review=account_read_review,provider_post_history_review=post_review,provider_post_activity_review=post_activity,passed=True, source='FIXED_LOCAL_INJECTED_CLOCK_FIXTURE', completed_sessions=state['sessions'],
             replayed_events=state['events'], cooldown_enforced=cooldown, retry_after_retained=rate_limit,
             authentication_block_retained=auth, pending_read_not_auto_released=interrupted,
             explicit_owned_interruption_retained=explicit_review, interrupted_full_day_cooldown=long_wait,
@@ -1392,7 +1400,9 @@ def _validate(profile, result):
         from nexus.emergency_cut_tool import (
             CLI_PROCESS_CONTROL_AUTHORITY_FLAGS,
             CLI_PROCESS_CONTROL_CHECKS,
-            CLI_PROCESS_CONTROL_PUBLIC_KEYS)
+            CLI_PROCESS_CONTROL_PUBLIC_KEYS,
+            FINAL_CROSS_CHECK_AUTHORITY_FLAGS,FINAL_CROSS_CHECK_CHECKS,
+            FINAL_CROSS_CHECK_PUBLIC_KEYS)
         tools=result['paper_tools_source']
         native_windows_required=tools['host_os']=='WINDOWS_NT'
         _require(tools['mode']=='PACKAGED_PAPER_OPERATOR_TOOLS_SMOKE' and tools['passed'] is True and
@@ -1423,6 +1433,18 @@ def _validate(profile, result):
         _require(all(emergency_cli[key] is False
             for key in CLI_PROCESS_CONTROL_AUTHORITY_FLAGS),
             'HTTP_EMERGENCY_CLI_AUTHORITY')
+        emergency_final=result['emergency_final_cross_check']
+        _require(type(emergency_final) is dict and
+            frozenset(emergency_final)==FINAL_CROSS_CHECK_PUBLIC_KEYS and
+            emergency_final['source']==
+                'TEMPORARY_EMERGENCY_FINAL_CROSS_CHECK_FIXTURE' and
+            emergency_final['passed'] is True and
+            all(emergency_final[key] is True
+                for key in FINAL_CROSS_CHECK_CHECKS),
+            'HTTP_EMERGENCY_FINAL_CROSS_CHECK')
+        _require(all(emergency_final[key] is False
+            for key in FINAL_CROSS_CHECK_AUTHORITY_FLAGS),
+            'HTTP_EMERGENCY_FINAL_CROSS_CHECK_AUTHORITY')
         _require(result['progress_estimate_scope_checked'] is True,'HTTP_PROGRESS_ASSESSMENT')
         authority=result['authority_inventory']
         _require(type(authority) is dict and
@@ -2054,6 +2076,29 @@ def _validate(profile, result):
             'OWNER_DURABILITY_PARENT')
         _require(all(owner[key] is False for key in
             OWNER_SCOPE_DURABILITY_FLAGS),'OWNER_DURABILITY_AUTHORITY')
+        from nexus.owner_acquisition_evidence import (
+            CHECKS as OWNER_ACQUISITION_CHECKS,
+            FLAGS as OWNER_ACQUISITION_FLAGS,
+            PUBLIC_FIXTURE_KEYS as OWNER_ACQUISITION_PUBLIC_KEYS,
+            SOURCE as OWNER_ACQUISITION_SOURCE)
+        acquisition=result['owner_acquisition_cleanup']
+        _require(type(acquisition) is dict and
+            frozenset(acquisition)==OWNER_ACQUISITION_PUBLIC_KEYS,
+            'PACING_OWNER_ACQUISITION_SCHEMA')
+        _require(acquisition['source']==OWNER_ACQUISITION_SOURCE and
+            acquisition['passed'] is True and all(
+                acquisition[key] is True
+                for key in OWNER_ACQUISITION_CHECKS),
+            'PACING_OWNER_ACQUISITION_CLEANUP')
+        native_groups=hasattr(builtins,'BaseExceptionGroup')
+        _require(acquisition['process_control_groups_supported'] is
+            native_groups and
+            acquisition['nested_process_control_cleanup_preserved'] is
+                native_groups,
+            'PACING_OWNER_ACQUISITION_PROCESS_CONTROL')
+        _require(all(acquisition[key] is False
+            for key in OWNER_ACQUISITION_FLAGS),
+            'PACING_OWNER_ACQUISITION_AUTHORITY')
         from nexus.paper_read_pacing import (OPERATION_CHECKS,
             OPERATION_FLAGS,OPERATION_PUBLIC_KEYS)
         typed=result['typed_operations']
@@ -2084,8 +2129,13 @@ def _validate(profile, result):
         completion=result['read_completion']
         _require(completion['source']=='TEMPORARY_ORIGINAL_READ_LEASE_FIXTURE' and completion['passed'] is True and all(completion[k] is True for k in COMPLETION_CHECKS),'READ_COMPLETION_LEASE')
         _require(all(completion[k] is False for k in OPERATION_FLAGS),'READ_COMPLETION_AUTHORITY')
-        from nexus.paper_read_pacing_recovery import RECOVERY_CHECKS,RECOVERY_FLAGS as ACCOUNT_RECOVERY_FLAGS
+        from nexus.paper_read_pacing_recovery import (
+            RECOVERY_CHECKS, RECOVERY_FLAGS as ACCOUNT_RECOVERY_FLAGS,
+            RECOVERY_PUBLIC_KEYS as ACCOUNT_RECOVERY_PUBLIC_KEYS)
         account_recovery=result['account_read_pacing_recovery']
+        _require(type(account_recovery) is dict and
+            frozenset(account_recovery)==ACCOUNT_RECOVERY_PUBLIC_KEYS,
+            'ACCOUNT_READ_RECOVERY_SCHEMA')
         _require(account_recovery['source']=='TEMPORARY_ACCOUNT_READ_RECOVERY_FIXTURE' and
             account_recovery['passed'] is True and
             all(account_recovery[k] is True for k in RECOVERY_CHECKS),
@@ -2106,9 +2156,8 @@ def _validate(profile, result):
         _require(submission['source']=='TEMPORARY_LOCAL_SUBMISSION_ADMISSION_FIXTURE' and all(submission[k] is True for k in ('preflight_passive_no_authority','preflight_marked_requires_recovery','lookup_begin_clock_rollback','lookup_result_clock_rollback','retained_clock_rejected','rate_cooldown_rejected','rate_deadline_allows_marker_only','account_review_blocks_begin','marker_commit_observed','recovery_pair_reserved','duplicate_begin_rejected','revoked_admission_unchanged','pending_lookup_completion_reserved','terminal_lookup_releases_reserve','reopened_terminal_observation')),'SUBMISSION_ADMISSION_FENCES')
         _require(all(submission[k] is False for k in ('transport_invoked','routing_authorized','broker_connected','ledger_applied','broker_account_reconciled','live_orders_enabled','money_movement_enabled','release_approved')),'SUBMISSION_ADMISSION_AUTHORITY')
         transport=result['single_attempt_submission_transport']
-        _require(transport['source']=='INJECTED_SINGLE_ATTEMPT_PAPER_SUBMISSION_FIXTURE' and
-            transport['passed'] is True and all(transport[k] is True for k in
-            ('marker_committed_before_post','exactly_one_post','response_retained',
+        transport_checks=(
+            'marker_committed_before_post','exactly_one_post','response_retained',
              'account_and_position_capacity_resampled',
              'post_reservation_risk_resampled',
              'post_reservation_asset_resampled',
@@ -2130,6 +2179,7 @@ def _validate(profile, result):
              'request_marker_admission_window_bound',
              'provider_budget_commit_durability_stops_before_post',
              'request_marker_commit_durability_stops_before_post',
+             'response_budget_completion_commit_durability_stops_before_replay',
              'response_observation_cold_replayed',
              'response_budget_completion_cold_replayed',
              'post_response_persistence_stop_independent',
@@ -2149,10 +2199,19 @@ def _validate(profile, result):
              'exact_asset_flag_types_required',
              'final_provider_owner_reproved_before_post',
              'transport_loss_preserved_for_original_id_lookup','repeat_submission_blocked',
-             'output_never_sendable')),'SUBMISSION_TRANSPORT_FENCES')
-        _require(all(transport[k] is False for k in ('actual_provider_access','actual_vault_access',
+             'local_provider_post_budget_retained','output_never_sendable')
+        transport_flags=('actual_provider_access','actual_vault_access',
             'broker_account_reconciled','spendable_funds_verified','ready_for_routing',
-            'live_orders_enabled','money_movement_enabled','release_approved')),
+            'live_orders_enabled','money_movement_enabled','release_approved')
+        _require(type(transport) is dict and
+            frozenset(transport)==frozenset(('source','passed',*transport_checks,
+                *transport_flags)), 'SUBMISSION_TRANSPORT_SCHEMA')
+        _require(type(transport['source']) is str and
+            transport['source']=='INJECTED_SINGLE_ATTEMPT_PAPER_SUBMISSION_FIXTURE' and
+            transport['passed'] is True and
+            all(transport[k] is True for k in transport_checks),
+            'SUBMISSION_TRANSPORT_FENCES')
+        _require(all(transport[k] is False for k in transport_flags),
             'SUBMISSION_TRANSPORT_AUTHORITY')
         from nexus.paper_provider_post_recovery import (
             CHECKS as POST_RECOVERY_CHECKS,
@@ -2206,22 +2265,21 @@ def _validate(profile, result):
         _require(all(post_interruption[k] is False
             for k in POST_INTERRUPTION_FLAGS),
             'POST_INTERRUPTION_AUTHORITY')
+        from nexus.paper_provider_budget_recovery import (
+            RECOVERY_CHECKS as PROVIDER_RECOVERY_CHECKS,
+            RECOVERY_FLAGS as PROVIDER_RECOVERY_FLAGS,
+            RECOVERY_PUBLIC_KEYS as PROVIDER_RECOVERY_PUBLIC_KEYS)
         read_recovery=result['provider_read_budget_recovery']
+        _require(type(read_recovery) is dict and
+            frozenset(read_recovery)==PROVIDER_RECOVERY_PUBLIC_KEYS,
+            'PROVIDER_READ_RECOVERY_SCHEMA')
         _require(read_recovery['source']==
             'TEMPORARY_PROVIDER_READ_BUDGET_RECOVERY_FIXTURE' and
-            read_recovery['passed'] is True and all(read_recovery[k] is True for k in
-            ('exact_review_block_bound','recovery_acknowledgement_cold_replayed',
-             'provider_budget_file_identity_rechecked',
-             'provider_budget_file_fingerprint_rechecked',
-             'provider_budget_file_set_rechecked_on_return',
-             'provider_budget_ownership_rechecked_on_exit',
-             'blocked_history_preserved','cooldown_preserved',
-             'session_capacity_not_reclaimed')),
+            read_recovery['passed'] is True and all(
+                read_recovery[k] is True for k in PROVIDER_RECOVERY_CHECKS),
             'PROVIDER_READ_RECOVERY_FENCES')
-        _require(all(read_recovery[k] is False for k in ('actual_provider_access',
-            'actual_vault_access','broker_account_reconciled','spendable_funds_verified',
-            'ready_for_routing','live_orders_enabled','money_movement_enabled',
-            'release_approved')),
+        _require(all(read_recovery[k] is False
+            for k in PROVIDER_RECOVERY_FLAGS),
             'PROVIDER_READ_RECOVERY_AUTHORITY')
         budget_ack=result['provider_budget_write_acknowledgement']
         from nexus.paper_provider_budget_ack_evidence import (
@@ -2474,6 +2532,7 @@ def _validate(profile, result):
                 'balance_disagreement_rejected',
                 'insufficient_known_fee_funding_rejected',
                 'missing_fee_history_rejected',
+                'partial_fill_fee_history_rejected',
                 'primary_replay_matches',
                 'repeat_review_matches','journals_unchanged',
                 'output_never_authoritative')),
@@ -2597,6 +2656,7 @@ def _validate(profile, result):
                 'first_failure_retained_without_retry',
                 'lost_reservation_ack_replays_without_provider_request',
                 'lost_retry_result_ack_replays_without_new_attempt',
+                'cursor_commit_durability_diagnostic_preserved',
                 'reservation_commit_durability_replays_exactly',
                 'commit_sync_preserves_process_control',
                 'emergency_stop_blocks_before_reconnect_storage',
@@ -3260,7 +3320,10 @@ def _validate(profile, result):
             re.fullmatch('[a-f0-9]{64}',value) is not None for value in hashes),
             'FORWARD_SESSION_BINDING')
         _require(type(recovered['commands']) is int and recovered['commands']==143 and
-            all(recovered[key] is True for key in ('forward_stopped','ownership_released','halted','flat','portfolio_reconciled')),
+            all(recovered[key] is True for key in ('forward_stopped','ownership_released',
+                'halted','flat','portfolio_reconciled',
+                'intermediate_event_policy_identity_rejected',
+                'intermediate_event_lifecycle_rejected')),
             'FORWARD_RECOVERY')
         _require(coverage['mode']=='RETAINED_FORWARD_OPERATIONAL_COVERAGE_REVIEW' and
             coverage['status']=='REVIEW_REQUIRED' and coverage['read_only'] is True and
@@ -3352,8 +3415,8 @@ def _validate(profile, result):
         _require(all(offload[key] is False for key in OFFLOAD_FLAGS),'ORDER_OFFLOAD_AUTHORITY')
     if profile == 'recovery':
         from nexus.paper_policy import POLICY, admit
-        from nexus.recovery_drill import (LIMITATIONS, PUBLIC_KEYS,
-            RECOVERED_PUBLIC_KEYS)
+        from nexus.recovery_drill import (COLD_HALT_CHECKS,COLD_HALT_FLAGS,
+            COLD_HALT_PUBLIC_KEYS,LIMITATIONS,PUBLIC_KEYS,RECOVERED_PUBLIC_KEYS)
         _require(type(result) is dict and frozenset(result)==PUBLIC_KEYS,
             'RECOVERY_PROFILE_SCHEMA')
         recovered=result['recovered']
@@ -3366,6 +3429,16 @@ def _validate(profile, result):
         _require(all(result[key] is False for key in
             ('broker_connected','live_orders_enabled','release_approved')),
             'RECOVERY_AUTHORITY')
+        cold_halt=result['cold_halt_independence']
+        _require(type(cold_halt) is dict and
+            frozenset(cold_halt)==COLD_HALT_PUBLIC_KEYS,
+            'RECOVERY_COLD_HALT_SCHEMA')
+        _require(cold_halt['mode']=='DISPOSABLE_COLD_EMERGENCY_HALT_INDEPENDENCE' and
+            cold_halt['passed'] is True and
+            all(cold_halt[key] is True for key in COLD_HALT_CHECKS),
+            'RECOVERY_COLD_HALT_FENCES')
+        _require(all(cold_halt[key] is False for key in COLD_HALT_FLAGS),
+            'RECOVERY_COLD_HALT_AUTHORITY')
         session=recovered['session'];order_ids=recovered['session_order_ids']
         _require(type(session) is str and re.fullmatch('[a-f0-9]{16}',session) is not None and
             type(order_ids) is list and order_ids==[

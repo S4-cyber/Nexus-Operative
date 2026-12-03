@@ -36,7 +36,7 @@ def test_known_fee_reserve_path_matches_supplied_closing_without_writes(tmp_path
     assert result['accepted_orders_with_referenced_fees'] == 1
     assert result['execution_groups_reviewed'] == 2
     assert result['accepted_fills_reviewed'] == 2
-    assert result['retained_fees_reviewed'] == 1
+    assert result['retained_fees_reviewed'] == 2
     assert result['retained_known_fee_debits'] == {'USD': '1', 'BTC': '0'}
     assert result['minimum_known_fee_reserved_balances'] == {
         'USD': '801', 'BTC': '0'}
@@ -101,6 +101,23 @@ def test_zero_fee_record_cannot_make_reserve_path_vacuously_pass(tmp_path):
     with pytest.raises(ValueError, match='POSITIVE_FEE_OBLIGATION_REQUIRED'):
         subject._reserve_path(records, {'USD': Decimal(1000),
             'BTC': Decimal(0)})
+
+
+def test_each_accepted_fill_requires_its_own_explicit_fee_reference():
+    order = '11234567-89ab-cdef-0123-456789abcdef'
+    first = dict(kind='FILL', activity_id='fill_1', broker_order_id=order,
+        occurred_at='2026-10-17T18:00:01+00:00', quantity='1', price='98',
+        side='BUY')
+    second = dict(kind='FILL', activity_id='fill_2', broker_order_id=order,
+        occurred_at='2026-10-17T18:00:02+00:00', quantity='1', price='100',
+        side='BUY')
+    fee = dict(kind='FEE', activity_id='fee_2', order_reference=order,
+        unverified_execution_reference='fill_2', asset='USD', amount='1')
+
+    with pytest.raises(ValueError,
+            match='ACCEPTED_FILL_WITHOUT_REFERENCED_FEE'):
+        subject._reserve_path([first, second, fee],
+            {'USD': Decimal(1000), 'BTC': Decimal(0)})
 
 
 @pytest.mark.parametrize(('changes','code'), [
@@ -405,6 +422,25 @@ def test_fixture_is_public_aggregate_only():
     assert all(token not in encoded for token in (
         '01234567', 'retained_known_fee_path_sha256', '"retained_known_fee_debits":',
         'minimum_known_fee_reserved_balances', '2026-10-18'))
+
+
+def test_fixture_negative_controls_require_exact_diagnostics(monkeypatch):
+    original = subject.review
+
+    def wrapped(**kwargs):
+        try:
+            return original(**kwargs)
+        except ValueError as error:
+            if str(error) == ('PAPER_PROVIDER_POST_KNOWN_FEE_RESERVE_'
+                    'ACCEPTED_FILL_WITHOUT_REFERENCED_FEE'):
+                raise ValueError('WRAPPED_PAPER_PROVIDER_POST_KNOWN_FEE_'
+                    'RESERVE_ACCEPTED_FILL_WITHOUT_REFERENCED_FEE')
+            raise
+
+    monkeypatch.setattr(subject, 'review', wrapped)
+    result = subject.fixture_report()
+    assert result['partial_fill_fee_history_rejected'] is False
+    assert result['passed'] is False
 
 @pytest.mark.parametrize('field', (
     'pacing_path', 'activity_store_path', 'acceptance_store_path'))

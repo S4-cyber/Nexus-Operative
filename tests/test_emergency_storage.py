@@ -103,6 +103,22 @@ def test_real_portfolio_write_lock_does_not_delay_emergency_cut(control):
         'status']=='SIMULATED_CANCELLED'
 
 
+def test_cold_halt_confirmation_does_not_require_linked_portfolio(control):
+    _c,g,r,*_=control
+    g.initialize_account(10000);g.link_portfolio()
+    g.submit('partial','BTC-USD','BUY',100,tier='terrestrial')
+    g.simulate_priced_fill('partial','f1',1,1,25)
+    assert g.emergency_halt()['halted']
+    assert g.halt_recovery_report()['halted']
+    portfolio=g._path().parent/'paper_portfolio.sqlite3'
+    portfolio.write_bytes(b'corrupt-linked-portfolio')
+    before=portfolio.read_bytes()
+
+    assert api._recover_emergency_cut()==(True,True)
+    assert r.status()['cut_requested'] and not r.status()['enabled']
+    assert portfolio.read_bytes()==before
+
+
 @pytest.mark.parametrize('side',['BUY','SELL'])
 def test_cut_signal_vetoes_fill_after_actual_sqlite_write_wait(control,monkeypatch,side):
     c,g,r,w,starts,obs=control;clock=Clock()

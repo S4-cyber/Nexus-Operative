@@ -3,6 +3,8 @@
 Reported snapshot times select diagnostic observations, never trading authority.
 Requested creation windows are not observed execution/fee coverage.
 """
+from decimal import localcontext
+
 from nexus import alpaca_activity_normalizer as adapter
 from nexus.alpaca_paper_contract import TERMINAL, number, sha
 from nexus.broker_activity_store import BrokerActivityStore, _raw
@@ -20,12 +22,36 @@ REVIEW_PUBLIC_KEYS=frozenset(('mode','status','read_only','account_sha256',
     'collection_observation_review','requested_window_review','review_reasons',
     'source','limitations',*REVIEW_FLAGS))
 FIXTURE_CHECKS=('passed','isolated_temporary_storage',
-    'contradictory_fill_remainder_rejected')
+    'contradictory_fill_remainder_rejected',
+    'intermediate_snapshot_notional_rejected')
 FIXTURE_FLAGS=('application_accounts_changed','broker_connected',
     'live_orders_enabled','release_approved')
 PUBLIC_FIXTURE_KEYS=frozenset(('mode','source','review',*FIXTURE_CHECKS,
     *FIXTURE_FLAGS))
 REVIEW_LIMITATIONS='Retained supplied observations only. Latest reported order time is not an atomic broker snapshot or verified event order. Equal-time conflicts and quantity/terminal revisions require review. Requested-window unions/gaps describe collection intent, not received-page completeness, boundary inclusion, execution/fee coverage or source attestation. No guessed fee links, posting times, fills, holdings, spending or resume permission.'
+
+
+def _snapshot_average_disagrees(order, fills):
+    """Compare only an exact zero-origin explicit-fill prefix boundary."""
+    quantity = number(order['filled_quantity'], zero=True)
+    if not quantity or order['average_fill_price'] is None:
+        return False
+    previous = number('0', zero=True)
+    notional = number('0', zero=True)
+    with localcontext() as context:
+        context.prec = 80
+        for fill in sorted(fills, key=lambda row: number(row['cumulative_quantity'])):
+            cumulative = number(fill['cumulative_quantity'])
+            if cumulative > quantity:
+                break
+            fill_quantity = number(fill['quantity'])
+            if (cumulative != previous + fill_quantity or
+                    fill['occurred_at'] > order['updated_at']):
+                return False
+            notional += fill_quantity * number(fill['price'])
+            previous = cumulative
+        return (previous == quantity and
+            notional != quantity * number(order['average_fill_price']))
 
 
 def review(store):
@@ -38,7 +64,10 @@ def review(store):
 def _review_snapshot(retained, *, account):
     """Internal reuse of one already replay-validated, account-bound snapshot."""
     reasons = {'ACTIVITY_COVERAGE_UNVERIFIED', 'FEE_LINK_AND_TIMING_UNVERIFIED'}
-    snapshots = {}; windows = set(); versions = 0
+    snapshots = {}; windows = set(); versions = 0; fills = {}
+    for activity in retained['normalized_activities']:
+        if activity['kind'] == 'FILL':
+            fills.setdefault(activity['broker_order_id'], []).append(activity)
     for receipt in retained['receipts'].values():
         windows.add((receipt['after'], receipt['until']))
         for order in receipt['orders']:
@@ -61,6 +90,10 @@ def _review_snapshot(retained, *, account):
         sequence = [next(iter(timeline[at].values())) for at in sorted(timeline)]
         previous = None
         for order in sequence:
+            if (oid not in regressed and
+                    _snapshot_average_disagrees(order, fills.get(oid, ()))):
+                reasons.add('SNAPSHOT_CUMULATIVE_FILL_AVERAGE_DISAGREEMENT')
+                regressed.append(oid)
             if previous is not None:
                 if number(order['filled_quantity'], zero=True) < number(previous['filled_quantity'], zero=True):
                     reasons.add('SNAPSHOT_FILLED_QUANTITY_REGRESSION'); regressed.append(oid)
@@ -154,8 +187,21 @@ def fixture_report():
         rejected = ('FILL_TYPE_REMAINDER_DISAGREEMENT' in
             contradiction['review_reasons'] and
             contradiction['broker_account_reconciled'] is False)
+        intermediate = BrokerActivityStore(
+            Path(temporary)/'intermediate-snapshot-activities.db',
+            'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')
+        intermediate.retain([first],
+            [dict(initial_order, average_fill_price='84')], **scope)
+        intermediate.retain([second] + rows[1:], orders, **scope)
+        intermediate_review = intermediate.review()
+        intermediate_rejected = (
+            'SNAPSHOT_CUMULATIVE_FILL_AVERAGE_DISAGREEMENT' in
+            intermediate_review['review_reasons'] and
+            intermediate_review['normalization_evaluated'] is False and
+            intermediate_review['broker_account_reconciled'] is False)
     return dict(mode='DISPOSABLE_MERGED_ACTIVITY_REVIEW', passed=True, source='FIXED_SYNTHETIC_REST_EXAMPLE',
                 review=report, isolated_temporary_storage=True,
                 contradictory_fill_remainder_rejected=rejected,
+                intermediate_snapshot_notional_rejected=intermediate_rejected,
                 application_accounts_changed=False,
                 broker_connected=False, live_orders_enabled=False, release_approved=False)

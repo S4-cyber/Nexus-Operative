@@ -346,6 +346,18 @@ def test_new_data_root_is_not_created_until_after_priority_request(tmp_path,monk
     assert report['data_root_path_pinned'] is True and root.is_dir()
 
 
+def test_directory_resolution_runtime_fault_is_failed_closed(tmp_path,monkeypatch):
+    from nexus import emergency_cut_tool
+    identity=tmp_path.stat();original=Path.resolve
+
+    def fail_selected_directory(self,*args,**kwargs):
+        if self==tmp_path:raise RuntimeError('PRIVATE_SYMLINK_LOOP')
+        return original(self,*args,**kwargs)
+
+    monkeypatch.setattr(Path,'resolve',fail_selected_directory)
+    assert emergency_cut_tool._same_directory(tmp_path,identity) is False
+
+
 def test_absent_data_root_ancestor_replacement_during_priority_prevents_creation(
         tmp_path,monkeypatch):
     parent=tmp_path/'selected';retired=tmp_path/'retired';parent.mkdir()
@@ -586,7 +598,7 @@ def test_final_latch_sample_journal_replacement_cannot_remain_verified(
         return result
     monkeypatch.setattr(emergency_cut_tool,'_same_intent',replace_after_sample)
     report=emergency_cut_tool.activate(tmp_path)
-    assert calls==[1,1]
+    assert calls==[1,1,1]
     assert not report['passed'] and report['emergency_cut_state']=='UNCONFIRMED'
     assert report['intent_preceded_durable_halt']
     assert not report['durable_order_halt_confirmed']
@@ -602,18 +614,18 @@ def test_root_replacement_during_final_journal_sample_preserves_only_history(
     from nexus import emergency_cut_tool
     original_intent=emergency_cut_tool._same_intent
     original_order=emergency_cut_tool._same_order
-    final_latch_sampled=False
+    final_latch_sampled=False;displaced=False
     def sample_intent(order_path,identity):
         nonlocal final_latch_sampled
         result=original_intent(order_path,identity)
-        if final_latch_sampled:
-            raise AssertionError('unexpected extra intent sample')
         if sample_intent.calls==1:final_latch_sampled=True
         sample_intent.calls+=1
         return result
     sample_intent.calls=0
     def displace_root_during_journal_sample(order_path,identity):
-        if final_latch_sampled:
+        nonlocal displaced
+        if final_latch_sampled and not displaced:
+            displaced=True
             root.rename(retired);root.mkdir()
             (retired/'order_lifecycle.sqlite3').replace(
                 root/'order_lifecycle.sqlite3')
@@ -627,6 +639,7 @@ def test_root_replacement_during_final_journal_sample_preserves_only_history(
     assert report['durable_order_halt_confirmed'] and report['halted']
     assert not report['emergency_intent_present']
     assert not report['data_root_path_pinned']
+    assert sample_intent.calls==3 and displaced
     assert emergency_intent.requested(retired/'order_lifecycle.sqlite3')
     assert DurableOrderGateway(
         root/'order_lifecycle.sqlite3').recovery_report()['halted']
@@ -870,6 +883,185 @@ def test_same_inode_reset_after_first_replay_cannot_report_verified(
     assert emergency_intent.requested(order_path)
 
 
+def test_same_inode_reset_during_final_cross_check_cannot_report_verified(
+        tmp_path,monkeypatch):
+    order_path=tmp_path/'order_lifecycle.sqlite3'
+    from nexus import emergency_cut_tool
+    original=emergency_cut_tool._same_order;observations=[]
+
+    def reset_after_final_identity_sample(path,identity):
+        result=original(path,identity);observations.append(1)
+        if len(observations)==5:
+            before=path.stat()
+            DurableOrderGateway(path).reset()
+            after=path.stat()
+            assert os.path.samestat(before,after)
+            emergency_intent.clear(path)
+        return result
+
+    monkeypatch.setattr(emergency_cut_tool,'_same_order',
+        reset_after_final_identity_sample)
+    report=emergency_cut_tool.activate(tmp_path)
+    cold=DurableOrderGateway(order_path).halt_recovery_report()
+
+    assert len(observations)>=5
+    assert not report['passed'] and report['emergency_cut_state']=='UNCONFIRMED'
+    assert report['intent_preceded_durable_halt']
+    assert not report['durable_order_halt_confirmed']
+    assert not report['emergency_intent_present']
+    assert not report['halted'] and report['data_root_path_pinned']
+    assert cold=={'journal_present':True,'commands':2,'halted':False}
+    assert not emergency_intent.requested(order_path)
+
+
+def test_same_inode_reset_without_latch_clear_preserves_only_latch_cut(
+        tmp_path,monkeypatch):
+    order_path=tmp_path/'order_lifecycle.sqlite3'
+    from nexus import emergency_cut_tool
+    original=emergency_cut_tool._same_order;observations=[]
+
+    def reset_after_final_identity_sample(path,identity):
+        result=original(path,identity);observations.append(1)
+        if len(observations)==5:
+            before=path.stat()
+            DurableOrderGateway(path).reset()
+            after=path.stat()
+            assert os.path.samestat(before,after)
+        return result
+
+    monkeypatch.setattr(emergency_cut_tool,'_same_order',
+        reset_after_final_identity_sample)
+    report=emergency_cut_tool.activate(tmp_path)
+    cold=DurableOrderGateway(order_path).halt_recovery_report()
+
+    assert len(observations)>=5
+    assert not report['passed'] and report['emergency_cut_state']=='UNCONFIRMED'
+    assert report['intent_preceded_durable_halt']
+    assert not report['durable_order_halt_confirmed']
+    assert report['emergency_intent_present']
+    assert report['halted'] and report['data_root_path_pinned']
+    assert cold=={'journal_present':True,'commands':2,'halted':False}
+    assert emergency_intent.requested(order_path)
+
+
+def test_same_inode_reset_after_final_latch_sample_requires_semantic_replay(
+        tmp_path,monkeypatch):
+    order_path=tmp_path/'order_lifecycle.sqlite3'
+    from nexus import emergency_cut_tool
+    original=emergency_cut_tool._same_intent;observations=[]
+
+    def reset_after_final_latch_sample(path,identity):
+        result=original(path,identity);observations.append(1)
+        if len(observations)==2:
+            before=path.stat()
+            DurableOrderGateway(path).reset()
+            after=path.stat()
+            assert os.path.samestat(before,after)
+            emergency_intent.clear(path)
+        return result
+
+    monkeypatch.setattr(emergency_cut_tool,'_same_intent',
+        reset_after_final_latch_sample)
+    report=emergency_cut_tool.activate(tmp_path)
+    cold=DurableOrderGateway(order_path).halt_recovery_report()
+
+    assert len(observations)>=2
+    assert not report['passed'] and report['emergency_cut_state']=='UNCONFIRMED'
+    assert report['intent_preceded_durable_halt']
+    assert not report['durable_order_halt_confirmed']
+    assert not report['emergency_intent_present']
+    assert not report['halted'] and report['data_root_path_pinned']
+    assert cold=={'journal_present':True,'commands':2,'halted':False}
+    assert not emergency_intent.requested(order_path)
+
+
+def test_same_inode_reset_during_final_semantic_replay_is_unconfirmed(
+        tmp_path,monkeypatch):
+    order_path=tmp_path/'order_lifecycle.sqlite3'
+    from nexus import emergency_cut_tool
+    original=emergency_cut_tool._same_order;observations=[]
+
+    def reset_after_replay_identity_sample(path,identity):
+        result=original(path,identity);observations.append(1)
+        if len(observations)==6:
+            before=path.stat()
+            DurableOrderGateway(path).reset()
+            after=path.stat()
+            assert os.path.samestat(before,after)
+            emergency_intent.clear(path)
+        return result
+
+    monkeypatch.setattr(emergency_cut_tool,'_same_order',
+        reset_after_replay_identity_sample)
+    report=emergency_cut_tool.activate(tmp_path)
+    cold=DurableOrderGateway(order_path).halt_recovery_report()
+
+    assert len(observations)>=6
+    assert not report['passed'] and report['emergency_cut_state']=='UNCONFIRMED'
+    assert not report['durable_order_halt_confirmed']
+    assert not report['emergency_intent_present'] and not report['halted']
+    assert cold=={'journal_present':True,'commands':2,'halted':False}
+
+
+def test_same_inode_reset_after_closing_latch_resamples_public_latch(
+        tmp_path,monkeypatch):
+    order_path=tmp_path/'order_lifecycle.sqlite3'
+    from nexus import emergency_cut_tool
+    original=emergency_cut_tool.require_file_fingerprints;checks=[]
+
+    def reset_clear_before_fingerprint_check(*args):
+        checks.append(1)
+        before=order_path.stat()
+        DurableOrderGateway(order_path).reset()
+        after=order_path.stat()
+        assert os.path.samestat(before,after)
+        emergency_intent.clear(order_path)
+        return original(*args)
+
+    monkeypatch.setattr(emergency_cut_tool,'require_file_fingerprints',
+        reset_clear_before_fingerprint_check)
+    report=emergency_cut_tool.activate(tmp_path)
+    cold=DurableOrderGateway(order_path).halt_recovery_report()
+
+    assert checks==[1]
+    assert not report['passed'] and report['emergency_cut_state']=='UNCONFIRMED'
+    assert not report['durable_order_halt_confirmed']
+    assert not report['emergency_intent_present'] and not report['halted']
+    assert cold=={'journal_present':True,'commands':2,'halted':False}
+    assert not emergency_intent.requested(order_path)
+
+
+def test_final_cross_check_fixture_requires_closing_fingerprint_guard(monkeypatch):
+    from nexus import emergency_cut_tool
+    monkeypatch.setattr(emergency_cut_tool,'require_file_fingerprints',
+        lambda *_:None)
+    report=emergency_cut_tool.final_cut_cross_check_fixture()
+    assert not report['passed']
+    assert not report['stale_reset_clear_rejected']
+
+
+def test_final_cross_check_ordinary_replay_fault_is_structured_unconfirmed(
+        tmp_path,monkeypatch):
+    from nexus import emergency_cut_tool
+    original=emergency_cut_tool._halt_replayed_bounded;replays=[]
+
+    def fail_final_replay(*args):
+        replays.append(1)
+        if len(replays)==3:
+            raise ValueError('ORDER_ROTATION_RECOVERY_REQUIRED')
+        return original(*args)
+
+    monkeypatch.setattr(emergency_cut_tool,'_halt_replayed_bounded',
+        fail_final_replay)
+    report=emergency_cut_tool.activate(tmp_path)
+
+    assert replays==[1,1,1]
+    assert not report['passed'] and report['emergency_cut_state']=='UNCONFIRMED'
+    assert not report['durable_order_halt_confirmed']
+    assert report['emergency_intent_present'] and report['halted']
+    assert report['data_root_path_pinned']
+
+
 def test_final_persist_fault_cannot_skip_second_replay(tmp_path,monkeypatch):
     order_path=tmp_path/'order_lifecycle.sqlite3'
     original=emergency_intent.persist;persist_calls=[]
@@ -954,10 +1146,16 @@ def test_malformed_intent_status_cannot_confirm_or_change_boolean_schema(
     # identity observation consistent with that isolated durable result.
     monkeypatch.setattr(emergency_cut_tool,'_same_order',
         lambda path,observed:observed is identity)
+    fingerprint=object()
+    monkeypatch.setattr(emergency_cut_tool,'capture_file_fingerprints',
+        lambda *_:fingerprint)
+    monkeypatch.setattr(emergency_cut_tool,'require_file_fingerprints',
+        lambda *args:None if args[2] is fingerprint else (_ for _ in ()).throw(
+            AssertionError('unexpected fingerprint')))
     report=emergency_cut_tool.activate(tmp_path)
     order_path=tmp_path/'order_lifecycle.sqlite3'
     assert halts==[order_path]
-    assert replays==[(order_path,halt_result,identity)]*2
+    assert replays==[(order_path,halt_result,identity)]*3
     assert not report['intent_preceded_durable_halt']
     assert report['durable_order_halt_confirmed']
     assert report['halted'] is True
@@ -983,7 +1181,7 @@ def test_transient_final_replay_fault_is_bounded_and_read_only(
     monkeypatch.setattr(DurableOrderGateway,'halt_recovery_report',
         transient_second_replay)
     report=emergency_cut_tool.activate(tmp_path)
-    assert calls==[1,1,1]
+    assert calls==[1,1,1,1]
     assert report['passed'] and report['durable_order_halt_confirmed']
     recovery=DurableOrderGateway(
         tmp_path/'order_lifecycle.sqlite3').recovery_report()

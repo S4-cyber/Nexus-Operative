@@ -1,4 +1,383 @@
 # Nexus Operative continuity instructions
+## v0.340.455 — durable cut and broker evidence ordering
+
+Emergency-cut intent now reaches the independent local latch before the
+ordinary trading-control lock can delay it. The existing SQLite halt, runner
+stop and audit remain serialized, and an intent-write failure still performs
+the required cleanup before returning a fixed fail-closed result.
+
+Original-request reconciliation now retains the validated durable submission
+admission marker and rejects fills or order snapshots that predate it with
+fixed blockers. The boundary is inclusive, preserves canonical fractional
+ordering, and keeps legacy untimed journals readable without inventing timing
+credit. Mandatory private synthetic fixtures prove both denial paths.
+
+No dependency, Portal control or modifiable parameter changed. Engagement and
+optional AI remain OFF by default; limits, account checks, reducing exits,
+fail-closed behavior, seven beginner-friendly tabs and black/bright-purple
+bottom-right hover help remain intact. Progress remains exact 38% weighted
+(about 40%, 30–45% low confidence), with 0/9 accepted stages and no release or
+trading permission. This is local synthetic M7/M8 evidence, not broker/source/
+account/funds acceptance, a genuine-feed sustained trial, native Windows/
+installer, cloud, profitability or independent release acceptance.
+
+## v0.340.454 — retained readers replay the runtime lifecycle
+
+Both retained forward readers now enforce the runner's state progression. One
+cycle-zero, quote-free `START` must occur exactly at session start. A later
+`START`, any different decision after the first `STOP` or `PAUSED`, or any
+event whose clock sample is untrusted makes the trace incomplete with fixed
+public reason codes and prevents incident-free coverage credit. Repeated
+identical terminal acknowledgements remain valid.
+
+The mandatory negative fixture coherently rewrites only a private temporary
+copy, requires both the per-session receipt and retained-window review to deny
+it, and proves the source database remains byte-identical. No dependency,
+Portal control or modifiable parameter changed. Engagement and optional AI
+remain OFF by default; limits, account checks, reducing exits, fail-closed
+behavior, independent emergency-stop operation, seven beginner-friendly tabs
+and black/bright-purple bottom-right hover help remain intact. Progress remains
+exact 38% weighted (about 40%, 30–45% low confidence), with 0/9 accepted stages
+and no release or trading permission.
+
+This is local synthetic M7.2 reconciliation evidence, not broker/source/
+account/funds acceptance, a genuine-feed sustained trial, native Windows/
+installer, cloud, profitability or independent release acceptance.
+
+## v0.340.453 — every durable event keeps its admitted policy identity
+
+Every retained lifecycle, scheduler and outcome event is now compared with
+the admitted session product, policy identifier and policy digest. A
+self-consistent rehash can no longer hide an intermediate disagreement: the
+session trace becomes incomplete with the fixed
+`DURABLE_EVENT_POLICY_DISAGREEMENT` reason, and retained-window review denies
+the evidence before coverage credit.
+
+The mandatory negative fixture rewrites only a private temporary copy,
+requires the fixed denial and proves the source database remains
+byte-identical. No dependency, Portal control or modifiable parameter
+changed. Engagement and optional AI remain OFF by default; limits, account
+checks, reducing exits, fail-closed behavior, independent emergency-stop
+operation, seven beginner-friendly tabs and black/bright-purple bottom-right
+hover help remain intact. Progress remains exact 38% weighted (about 40%,
+30–45% low confidence), with 0/9 accepted stages and no release or trading
+permission.
+
+This is local synthetic M7.2 evidence, not broker/source/account/funds
+acceptance, a genuine-feed sustained trial, native Windows/installer, cloud,
+profitability or independent release acceptance.
+
+## v0.340.452 — intermediate snapshot notional stays exact
+
+A correct terminal average can no longer conceal an earlier retained order
+snapshot whose cumulative quantity and average contradict the explicit fills
+retained through that exact quantity boundary. The review compares only a
+zero-origin contiguous fill prefix ending at the snapshot quantity; it never
+infers a missing prefix, fill price, fee, event order or broker state.
+
+A proven mismatch publishes the fixed aggregate disagreement, identifies the
+order as revised, withholds merged normalization and blocks downstream
+original-request agreement while leaving both journals byte-identical.
+Mandatory disposable evidence exercises both review layers without exposing
+raw identifiers, times, quantities or prices. No dependency, Portal control
+or modifiable parameter changed. Engagement and optional AI remain OFF by
+default; limits, account checks, reducing exits, fail-closed behavior, the
+independent emergency stop, seven beginner-friendly tabs and black/bright-
+purple bottom-right hover help remain intact. Progress remains exact 38%
+weighted (about 40%, 30–45% low confidence), with 0/9 accepted stages and no
+release or trading permission.
+
+This is local synthetic reconciliation evidence, not broker source/account/
+funds acceptance, a genuine-feed sustained trial, native Windows/installer,
+cloud, profitability or independent release acceptance.
+
+## v0.340.451 — missing order history cannot mask retained evidence
+
+Cold startup now describes the primary order journal as absent only while the
+exact storage root stays pinned, the unfinished-rotation marker and all
+supported SQLite sidecars remain absent, and the primary leaf remains absent
+on both sides of the final emergency-intent sample. A retained rollback, WAL
+or shared-memory sidecar, a rotation marker, or a journal appearing during
+that sample fails closed before publication and requests the independent
+runner cut.
+
+The missing-history path remains read-only: it does not initialize, repair,
+delete or reinterpret any retained file. Focused regressions preserve every
+artifact byte-for-byte, prove no primary journal is created, retain a genuine
+empty first launch, and cross a real prepared halted journal into the final
+sample. Mandatory disposable recovery evidence exercises all four retained
+artifact classes. No dependency, Portal control or modifiable parameter
+changed. Engagement and optional AI remain OFF by default; limits, account
+checks, reducing exits, fail-closed behavior, the independent emergency stop,
+seven beginner-friendly tabs and black/bright-purple bottom-right hover help
+remain intact. Progress remains exact 38% weighted (about 40%, 30–45% low
+confidence), with 0/9 accepted stages and no release or trading permission.
+
+Complete local and hosted exact-head verification must remain recorded as
+evidence, not inferred from this version number. This is local synthetic
+fault coverage, not physical-power-loss, broker/account/funds,
+realistic-market, sustained-trial, native ordinary-profile Windows/installer,
+cloud or independent release acceptance.
+
+## v0.340.450 — cursor durability denial stays exact
+
+The explicit Activity SSE reconnect coordinator now preserves the cursor
+store's fixed `COMMIT_DURABILITY_UNCERTAIN` diagnostic after an acknowledged
+SQLite commit whose exact main-file flush fails. After its existing cursor and
+budget store-binding proofs, it returns that exact built-in denial before
+sampling the outcome clock, replaying a checkpoint binding or finishing the
+reconnect budget. Ordinary post-commit lost acknowledgements retain their
+existing fixed reconnect-budget diagnostic and explicit no-network recovery.
+
+A real-main-file `os.fsync` fault regression and the mandatory disposable
+release fixture prove one injected paper-data GET, one failed cursor flush,
+zero post-failure outcome-clock/checkpoint-replay/budget-finish calls, a
+pending first-attempt reservation and cache-visible cursor bytes that are not
+described as durable or reconciled. This grants no retry, repair, re-arm,
+provider, credential, account, funds, routing, live, money-movement or release
+authority. No dependency, Portal control or modifiable parameter changed.
+Engagement and optional AI remain OFF by default; limits, account checks,
+reducing exits, fail-closed behavior, the independent emergency stop, seven
+beginner-friendly tabs and black/bright-purple bottom-right hover help remain
+intact. Progress remains exact 38% weighted (about 40%, 30–45% low
+confidence), with 0/9 accepted stages and no release or trading permission.
+
+Observed local verification on the exact v0.340.450 source passed 7,478 tests
+with four skips; the synchronized release/version/roadmap/Windows-workflow
+focus passed 120 with two skips. All sixteen bounded offline profiles
+independently reverified against the 443-file source fingerprint
+`ae08c6322bd9c5de05e7fd7ed3c7e3e06a239ef77cb96a2013d1848efbc64ea2`;
+the report SHA-256 is
+`bbcbf6e8389a42ac6f904cbb9cab8954a00fd515bde423e54372b92b4f192fcf`.
+Compilation, dependency integrity, deterministic roadmap equality, diff checks
+and all 35 CI-inventory checks passed. The 173-member wheel reports
+v0.340.450, is 919,509 bytes and has SHA-256
+`cb346740c94d449cff5e336f3eb29d7f062ee0e1f3348c7f627d6e3f15b5dafd`.
+These local synthetic/offline results do not establish hosted CI, native
+Windows/installer, broker-paper, genuine-market or release acceptance.
+
+## v0.340.449 — cold-recovery evidence closes owned handles
+
+The disposable cross-WAL recovery fixture now names and closes its owned
+SQLite connection before the isolated evidence directory is released. A
+regression captures that real connection and requires it to reject later use,
+preventing Windows file-handle retention from masking the intended recovery
+result or blocking temporary-directory cleanup. The late journal-image
+replacement seam keeps its real POSIX mutation and uses the equivalent
+identity-change denial on Windows, where replacing an opened SQLite file is
+itself rejected by the operating system.
+
+This repairs portable evidence execution without weakening runtime startup,
+journal-image or emergency-cut checks. It adds no dependency and grants no
+provider, credential, account, funds, routing, live, money-movement or release
+authority. No Portal control or modifiable parameter changed. Engagement and
+optional AI remain OFF by default; limits, account checks, reducing exits,
+fail-closed behavior, the independent emergency stop, seven beginner-friendly
+tabs and black/bright-purple bottom-right hover help remain intact. Progress
+remains exact 38% weighted (about 40%, 30–45% low confidence), with 0/9
+accepted stages and no release or trading permission.
+
+## v0.340.448 — cold startup rejects crossed observations
+
+Portal startup now requires two matching observations before it can publish
+CLEAR or VERIFIED. Each observation fences the storage root, samples the
+independent intent inside that fence, binds the exact regular single-link
+journal and its bounded image to SQLite's read transaction, and rechecks the
+image after replay. A missing first-launch root must remain absent across both
+observations. Root replacement and same-inode CLEAR/HALT transitions therefore
+remain stopped and UNCONFIRMED instead of publishing a stale decision. Startup
+also rejects WAL mode and rollback/WAL/shared-memory sidecars; publication runs
+inside the reviewed DELETE-mode read transaction.
+
+Disposable evidence exercises root retargeting plus both semantic transition
+directions. A stable committed halt remains portfolio-independent; a stable
+clear journal still requires linked reconciliation. This is same-host local
+safety evidence, not broker, funds, realistic-market, sustained-trial,
+native-Windows, cloud or release acceptance. No Portal control or editable
+parameter changed. Engagement and optional AI remain OFF by default; limits,
+account checks, reducing exits, fail-closed behavior, seven beginner-friendly
+tabs and black/bright-purple bottom-right hover help remain intact. Progress
+remains exact 38% weighted (about 40%, 30–45% low confidence), with 0/9
+accepted stages and no release or trading permission.
+
+## v0.340.447 — cold startup preserves independent halt confirmation
+
+A fresh Portal now binds its startup decision to the exact journal identity
+sampled before opening one guarded read-only replay. A bounded image hash from
+that inode must match SQLite's opened read transaction before replay. An exact committed halt is adopted as VERIFIED
+Non-regular paths and runtimes without the required image-verification capability fail closed.
+without opening the portfolio, so portfolio corruption or contention cannot
+delay or downgrade the independent stop. If the journal is not halted, startup
+reconciles the linked portfolio against that same replay before it can report
+CLEAR; denial, pre-open replacement or later journal identity drift remains halted, UNCONFIRMED and fail
+closed.
+
+Mandatory fresh-process controls corrupt isolated synthetic portfolios after a
+halted and a clear journal respectively. They require the halted case to remain
+VERIFIED, the clear case to remain UNCONFIRMED, every retained file to remain
+byte-identical and all external authority flags to remain false. This proves a
+local safety boundary only, not portfolio integrity, provider/account/funds,
+native-Windows, realistic-market, sustained-trial or release acceptance. No
+Portal control or editable parameter changed. Engagement and optional AI remain
+OFF by default; limits, account checks, reducing exits, fail-closed behavior,
+seven beginner-friendly tabs and black/bright-purple bottom-right hover help
+remain intact. Progress remains exact 38% weighted (about 40%, 30–45% low
+confidence), with 0/9 accepted stages and no trading permission.
+
+## v0.340.446 — retained fee references cover every accepted fill
+
+The private known-fee reserve review now requires every accepted fill in the
+selected retained activity history to have at least one explicit fee reference.
+A reference attached to another execution on the same order cannot satisfy the
+missing fill. Multiple positive referenced fee records for one fill remain
+additive; absence is never treated as zero or as complete fee coverage.
+
+The synthetic positive path retains two fills and two half-USD references while
+preserving the existing one-USD debit. A mandatory exact-schema negative control
+retains only one reference and must fail before reserve arithmetic is accepted.
+Public evidence exposes aggregate booleans only. This does not attest provider
+identity, reference semantics, posting time, completeness, holds, settlement,
+spendable funds, account reconciliation or profitability. No Portal control or
+editable parameter changed. Engagement and optional AI remain OFF by default;
+limits, account checks, reducing exits, fail-closed behavior, the independent
+emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right
+hover help remain intact. Progress remains exact 38% weighted (about 40%,
+30–45% low confidence), with 0/9 accepted stages and no trading permission.
+
+## v0.340.445 — order terms in disconnected fee projection
+
+Direct projection now requires normalized requested quantity and limit price.
+It rejects a contradictory fill quantity, status or average price. A linked
+execution beyond the order limit is excluded from quantities, notional and
+balances; its fee is not admitted or counted toward fee coverage. Offsetting
+executions cannot hide the violation. Missing-term legacy REST snapshots stay
+readable for replay but are not admissible to direct projection.
+
+One mandatory boolean in the exact balance evidence schema exercises both
+paths on supplied fixtures. This is local consistency only, with no provider,
+credential, account, order, funds, routing, cloud, live or release authority.
+No Portal control changed. Engagement and optional AI remain OFF by default;
+limits, account checks, reducing exits, fail-closed behavior, the independent
+emergency stop, seven beginner-friendly tabs and black/bright-purple
+bottom-right hover help remain intact. Progress remains exact 38% weighted
+(about 40%, 30–45% low confidence), with 0/9 accepted stages.
+
+## v0.340.444 POST terminal commit-durability boundary
+
+The explicit single-attempt paper POST now propagates the exact SQLite
+`PAPER_PROVIDER_POST_BUDGET_COMMIT_DURABILITY_UNCERTAIN` diagnostic from
+terminal `RESPONSE_OBSERVED` completion before cold completion-receipt replay.
+A cache-visible terminal row cannot turn a failed main-file flush into a
+successful local acknowledgement. The already-issued single POST and retained
+response are preserved; no retry, second finish, rollback, repair, re-arm,
+capacity reclaim or cooldown change is attempted. Ordinary opaque lost
+acknowledgements still use exact cold replay.
+
+Mandatory disposable pacing evidence proves the exact denial, one injected
+POST, one terminal finish and zero completion-receipt reads. The built-in
+exact-key transport report publishes only an allowlisted boolean for the
+treatment; every external authority flag remains false. No Portal control or
+editable parameter changed. Engagement and optional AI remain OFF by default;
+limits, account checks, reducing exits, fail-closed behavior, the independent
+emergency stop, seven beginner-friendly tabs and black/bright-purple
+bottom-right hover help remain intact. This is local storage-boundary evidence,
+not physical-power-loss, broker/account, genuine-market, sustained-trial,
+native-Windows, cloud or release acceptance. Progress remains exact 38%
+weighted (displayed about 40%, 30–45% low confidence), with 0/9 stages
+accepted and no trading permission.
+
+## v0.340.443 GET recovery commit-durability boundary
+
+Provider-wide and account-scoped GET review recovery now distinguish ordinary
+lost acknowledgements from the exact SQLite
+`COMMIT_DURABILITY_UNCERTAIN` diagnostics. A failed main-journal flush is
+propagated before fingerprint capture or recovery-receipt replay, so
+cache-visible pages cannot produce a successful recovery acknowledgement. No
+retry, rollback, capacity reclaim or cooldown change is attempted. Ordinary
+opaque acknowledgement loss retains exact cold replay.
+
+Both recovery CLIs map ordinary failures, bare or native nested process-control
+signals, including `SystemExit(0)`, to fixed content-free status 2 while
+unrelated `BaseException` values remain observable. Mandatory pacing evidence
+requires built-in dictionaries with exact public key sets for both recovery
+scopes; extra, missing and subclassed schemas fail closed. Transport-matrix
+evidence covers both fail-closed treatments using isolated per-call subclasses.
+Every external authority remains false. No Portal control or editable parameter changed.
+Engagement and optional AI remain OFF by default; limits, account checks,
+reducing exits, fail-closed behavior, the independent emergency stop, seven
+beginner-friendly tabs and black/bright-purple bottom-right hover help remain
+intact. This is local storage-boundary evidence, not physical-power-loss,
+broker, genuine-market, sustained-trial, native-Windows, cloud or release
+acceptance. Progress remains exact 38% weighted (displayed about 40%, 30-45%
+low-confidence), with 0/9 stages accepted and no trading permission.
+
+## v0.340.442 final emergency-cut crossed observation
+
+The standalone local-paper emergency stop no longer treats final journal inode
+continuity as sufficient current halt evidence. Its final canonical latch
+sample is crossed with one bounded read-only semantic replay of the exact
+halted journal and a closing canonical-latch sample, bracketed by the pinned
+data root. A same-inode reset/clear during that boundary therefore yields
+`UNCONFIRMED` instead of stale `VERIFIED`; fingerprint rejection re-samples the
+canonical latch so its public field cannot remain stale. Directory-resolution
+loops during closing identity checks also fail closed as ordinary observation
+faults. The command still performs no reset, second halt mutation or mutation
+retry.
+
+Mandatory exact-schema HTTP evidence performs one disposable local cut and a
+separate reset/clear at the crossed fingerprint boundary. It requires one halt
+command, a cold halted replay, the canonical latch and stale-evidence
+rejection, while keeping every external authority flag false. No Portal control or editable
+parameter changed. Engagement and optional AI remain OFF by default; limits,
+account checks, reducing exits, fail-closed behavior, the independent emergency
+stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover
+help remain intact. This is local truthfulness evidence, not broker,
+genuine-market, sustained-trial, native-Windows, cloud or release acceptance.
+Progress remains exact 38% weighted (displayed about 40%, 30-45%
+low-confidence), with 0/9 stages accepted and no trading permission.
+
+## v0.340.441 bounded Windows crash-drill child ceiling
+
+The three disposable abrupt-termination call sites in the forward-runner drill
+now share the same finite per-child 180-second ceiling as its other child
+processes. One call site launches two phases, so a full run makes four bounded
+crash-child launches. This addresses the
+observed PR #140 Windows timeout without retrying a crash treatment or changing
+its injected exit, durable review, or fail-closed result. The bound remains
+finite and is evidence infrastructure only; exact-head Windows CI is still
+required.
+
+No Portal control or editable parameter changed. Engagement and optional AI
+remain OFF by default; limits, account checks, reducing exits, fail-closed
+behavior, independent emergency stop, seven beginner-friendly tabs and
+black/bright-purple bottom-right hover help remain intact. This creates no
+provider, credential, account, order, funds, trading, cloud or release
+authority and closes no accepted stage. Progress remains exact 38% weighted
+(displayed about 40%, 30-45% low-confidence), with 0/9 stages accepted.
+
+## v0.340.440 owner-acquisition cleanup hardening
+
+Provider POST, provider-read, account-read and Activity SSE cursor ownership
+now share a bounded acquisition-cleanup primitive. If an interrupt or process
+exit lands immediately after the process-local claim is published, that claim
+is released. After acquisition captures an OS descriptor, cleanup attempts its
+close before releasing the process claim, attempts both actions exactly once and
+retains the first cleanup failure. An exact bare or native nested-grouped
+process-control signal remains the raised value, with cleanup failure chained
+as its cause.
+
+Mandatory exact-schema pacing evidence exercises all four production owner
+types in disposable local storage. It performs no provider, vault, credential,
+account, order, funds, trading or cloud action and every authority flag remains
+false. No Portal button or editable parameter changed. Engagement and optional
+AI remain OFF by default; limits, account checks, reducing exits, fail-closed
+behavior, the independent emergency stop, seven beginner-friendly tabs and
+black/bright-purple bottom-right hover help remain unchanged. This is local
+failure-boundary evidence, not broker, realistic-market, sustained-trial,
+native-Windows, cloud or release acceptance. Progress remains exact 38%
+weighted (displayed about 40%, 30-45% low-confidence), with 0/9 stages accepted
+and no trading permission.
+
 ## v0.340.439 emergency CLI process-control failure mapping
 
 The standalone emergency-stop command and installed launcher now convert

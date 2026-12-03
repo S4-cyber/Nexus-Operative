@@ -21,6 +21,8 @@ from nexus.paper_provider_post_budget import (
 from nexus.sqlite_journal_guard import (
     capture_file_fingerprints, capture_file_identities, check_path_set,
     require_file_fingerprints, require_file_identities)
+from nexus.submission_activity_order import (
+    terminal_snapshot_precedes_submission)
 
 MAX_REQUEST_JOURNALS = 7
 FLAGS = (
@@ -30,6 +32,15 @@ FLAGS = (
     'ready_for_routing', 'live_orders_enabled', 'money_movement_enabled',
     'release_approved',
 )
+CHECKS = (
+    'exact_multi_account_history', 'every_attempt_bound',
+    'every_outcome_bound', 'journal_file_fingerprints_rechecked',
+    'semantic_reader_failures_rechecked', 'exact_terminal_recovery_history',
+    'pre_submission_recovery_history_rejected',
+    'outcome_disagreement_requires_review', 'changed_head_denied',
+    'omitted_account_requires_review', 'output_never_authoritative',
+)
+PUBLIC_FIXTURE_KEYS = frozenset(('source', 'passed', *CHECKS, *FLAGS))
 
 
 def _fail(code):
@@ -199,7 +210,8 @@ def _review_exact(post_budget, *, expected_post_head, request_bindings):
             request['submission_attempt_marked'] is True and
             request['recovery_state'] == 'OBSERVED_TERMINAL_RECONCILIATION_REQUIRED' and
             request['lookup_by_original_client_id_required'] is False and
-            type(snapshot) is dict and snapshot.get('terminal') is True)
+            type(snapshot) is dict and snapshot.get('terminal') is True and
+            not terminal_snapshot_precedes_submission(request))
         if valid:
             exact_recoveries += 1
             valid_recovery_by_attempt.setdefault(blocked,recovery)
@@ -478,6 +490,58 @@ def fixture_report():
             expected_post_head=recovered['head_sha256'],
             request_bindings=[dict(journal=recovered_journal,
                 expected_head=resolution_head)])
+
+        pre_account = '41234567-89ab-cdef-0123-456789abcdef'
+        pre_identity = 'nx_post_review_pre_submission'
+        pre_plan = contract.preview(pre_identity, 'BTC-USD', 'BUY', '2', '100',
+            asset, metadata_at=4000, evaluated_at=4001)
+        pre_journal = BrokerRequestJournal(root/'pre-submission.sqlite3',
+            pre_account)
+        pre_budget = PaperProviderPostBudget(root/'pre-submission-post.sqlite3')
+        pre_journal.prepare(pre_plan)
+        pre_selected = pre_journal.lookup_request(pre_identity)
+        with pre_budget.ownership() as owner:
+            pre_token = pre_budget.begin(account_id=pre_account,
+                request_before_head_sha256=pre_selected['head_sha256'],
+                payload_sha256=pre_plan['payload_sha256'],
+                client_order_id=pre_identity, admission=lambda:4000,
+                ownership=owner, expected_head=ZERO)
+            pre_journal.begin_submission_checked(pre_identity,
+                expected_head=pre_selected['head_sha256'],
+                expected_payload_sha256=pre_plan['payload_sha256'],
+                admission=lambda:4000)
+            pre_blocked_head = pre_budget.finish(pre_token,
+                outcome='OUTCOME_UNKNOWN',
+                request_after_head_sha256=pre_journal.recovery()['head_sha256'],
+                actual_posts=1, admission=lambda:4001, ownership=owner)
+        pre_journal.observe(pre_identity,
+            dict(id=pre_account, client_order_id=pre_identity,
+                symbol='BTC/USD', side='buy', type='limit', time_in_force='ioc',
+                asset_class='crypto', qty='2', limit_price='100', status='filled',
+                filled_qty='2', filled_avg_price='99',
+                updated_at='1970-01-01T01:06:39.999999999Z'))
+        pre_resolution_head = pre_journal.recovery()['head_sha256']
+        pre_proof = dict(account_sha256=pre_journal.account_digest,
+            payload_sha256=pre_plan['payload_sha256'],
+            client_order_sha256=hashlib.sha256(pre_identity.encode()).hexdigest(),
+            request_resolution_head_sha256=pre_resolution_head,
+            recovery_state='OBSERVED_TERMINAL_RECONCILIATION_REQUIRED',
+            lookup_by_original_client_id_required=False,
+            submission_attempt_marked=True)
+        with pre_budget.ownership() as owner:
+            pre_recovered = pre_budget.recover_resolved_unknown(
+                expected_head=pre_blocked_head,
+                expected_account_id=pre_account,
+                expected_payload_sha256=pre_plan['payload_sha256'],
+                expected_client_order_id=pre_identity,
+                expected_request_resolution_head=pre_resolution_head,
+                resolution_check=lambda:dict(pre_proof),
+                confirm_original_id_resolved=True,confirm_no_resubmission=True,
+                admission=lambda:4002,ownership=owner)
+        pre_review = review(pre_budget,
+            expected_post_head=pre_recovered['head_sha256'],
+            request_bindings=[dict(journal=pre_journal,
+                expected_head=pre_resolution_head)])
         checks = dict(exact_multi_account_history=result['complete_local_history_consistent'],
             every_attempt_bound=result['exact_attempt_bindings'] == 2,
             every_outcome_bound=result['outcome_bound_attempts'] == 2,
@@ -490,6 +554,13 @@ def fixture_report():
                 recovered_review['post_recoveries'] == 1 and
                 recovered_review['exact_recovery_bindings'] == 1 and
                 recovered_review['recovery_request_history_disagreements'] == 0),
+            pre_submission_recovery_history_rejected=(
+                pre_review['complete_local_history_consistent'] is False and
+                pre_review['post_recoveries']==1 and
+                pre_review['exact_recovery_bindings']==0 and
+                pre_review['recovery_request_history_disagreements']==1 and
+                pre_review['reasons']==[
+                    'POST_RECOVERY_REQUEST_HISTORY_DISAGREEMENT']),
             outcome_disagreement_requires_review=(
                 'POST_OUTCOME_REQUEST_HISTORY_DISAGREEMENT' in mismatch['reasons']),
             changed_head_denied=changed_head_denied,

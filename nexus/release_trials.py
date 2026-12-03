@@ -2343,10 +2343,16 @@ def _validate(profile, result):
         _require(all(account_read[k] is False for k in ACCOUNT_READ_FLAGS),
             'ACCOUNT_READ_HISTORY_AUTHORITY')
         post_review=result['provider_post_history_review']
+        from nexus.paper_provider_post_review import (
+            PUBLIC_FIXTURE_KEYS as POST_REVIEW_PUBLIC_KEYS)
+        _require(type(post_review) is dict and
+            set(post_review)==POST_REVIEW_PUBLIC_KEYS,
+            'POST_HISTORY_REVIEW_SCHEMA')
         _require(post_review['source']=='TEMPORARY_LOCAL_PROVIDER_POST_HISTORY_REVIEW_FIXTURE' and
             post_review['passed'] is True and all(post_review[k] is True for k in
             ('exact_multi_account_history','every_attempt_bound','every_outcome_bound',
              'exact_terminal_recovery_history',
+             'pre_submission_recovery_history_rejected',
              'journal_file_fingerprints_rechecked',
              'semantic_reader_failures_rechecked',
              'outcome_disagreement_requires_review','changed_head_denied',

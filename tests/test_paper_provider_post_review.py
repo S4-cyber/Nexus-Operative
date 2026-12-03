@@ -1,4 +1,5 @@
 """Exact-head composition of provider POST and request-journal histories."""
+import hashlib
 import os
 import shutil
 import sqlite3
@@ -14,7 +15,7 @@ from test_broker_request_journal import ACCOUNT, OTHER
 
 
 def retained(tmp_path, *, account=ACCOUNT, identity='nx_fixture', outcome='NOT_SENT',
-        post_head=ZERO, at=1000, budget=None, observed=False):
+        post_head=ZERO, at=1000, budget=None, observed=False, timed=True):
     prepared = plan(client_order_id=identity)
     journal = BrokerRequestJournal(tmp_path/f'{identity}.sqlite3', account)
     journal.prepare(prepared); selected = journal.lookup_request(identity)
@@ -24,9 +25,13 @@ def retained(tmp_path, *, account=ACCOUNT, identity='nx_fixture', outcome='NOT_S
             request_before_head_sha256=selected['head_sha256'],
             payload_sha256=prepared['payload_sha256'], client_order_id=identity,
             admission=lambda:at, ownership=owner, expected_head=post_head)
-        journal.begin_submission_checked(identity,
-            expected_head=selected['head_sha256'],
-            expected_payload_sha256=prepared['payload_sha256'], admission=lambda:at)
+        if timed:
+            journal.begin_submission_checked(identity,
+                expected_head=selected['head_sha256'],
+                expected_payload_sha256=prepared['payload_sha256'],
+                admission=lambda:at)
+        else:
+            journal.mark_submission_uncertain(identity)
         if observed:
             journal.observe(identity,response(client_order_id=identity))
         head = budget.finish(token, outcome=outcome,
@@ -150,6 +155,58 @@ def test_recovery_resolution_prefix_disagreement_requires_review(
     assert result['exact_recovery_bindings']==0
     assert result['recovery_request_history_disagreements']==1
     assert result['reasons']==['POST_RECOVERY_REQUEST_HISTORY_DISAGREEMENT']
+
+
+def test_pre_submission_terminal_recovery_history_requires_review(tmp_path):
+    journal,budget,_=retained(tmp_path,outcome='OUTCOME_UNKNOWN')
+    journal.observe('nx_fixture',response(status='filled',filled_qty='2',
+        filled_avg_price='99',
+        updated_at='1970-01-01T00:16:39.999999999Z'))
+    request_head=journal.recovery()['head_sha256']
+    prepared=plan()
+    proof=dict(account_sha256=hashlib.sha256(ACCOUNT.encode()).hexdigest(),
+        payload_sha256=prepared['payload_sha256'],
+        client_order_sha256=hashlib.sha256(b'nx_fixture').hexdigest(),
+        request_resolution_head_sha256=request_head,
+        recovery_state='OBSERVED_TERMINAL_RECONCILIATION_REQUIRED',
+        lookup_by_original_client_id_required=False,
+        submission_attempt_marked=True)
+    with budget.ownership() as owner:
+        recovered=budget.recover_resolved_unknown(
+            expected_head=budget.inspect()['head_sha256'],
+            expected_account_id=ACCOUNT,
+            expected_payload_sha256=prepared['payload_sha256'],
+            expected_client_order_id='nx_fixture',
+            expected_request_resolution_head=request_head,
+            resolution_check=lambda:dict(proof),
+            confirm_original_id_resolved=True,confirm_no_resubmission=True,
+            admission=lambda:1002,ownership=owner)
+    result=subject.review(budget,expected_post_head=recovered['head_sha256'],
+        request_bindings=[binding(journal)])
+    assert result['complete_local_history_consistent'] is False
+    assert result['exact_recovery_bindings']==0
+    assert result['recovery_request_history_disagreements']==1
+    assert result['reasons']==['POST_RECOVERY_REQUEST_HISTORY_DISAGREEMENT']
+
+
+def test_legacy_untimed_terminal_recovery_history_remains_readable(tmp_path):
+    journal,budget,_=retained(tmp_path,outcome='OUTCOME_UNKNOWN',timed=False)
+    journal.observe('nx_fixture',response(status='filled',filled_qty='2',
+        filled_avg_price='99',updated_at='1970-01-01T00:00:00Z'))
+    request_head=journal.recovery()['head_sha256']
+    recovered=paper_provider_post_recovery.recover(budget.path,journal.path,
+        expected_account_id=ACCOUNT,client_order_id='nx_fixture',
+        expected_post_budget_head=budget.inspect()['head_sha256'],
+        expected_request_head=request_head,confirm_original_id_resolved=True,
+        confirm_no_resubmission=True,admission=lambda:1002)
+    result=subject.review(budget,expected_post_head=recovered['head_sha256'],
+        request_bindings=[binding(journal)])
+    assert result['complete_local_history_consistent'] is False
+    assert result['exact_recovery_bindings']==1
+    assert result['recovery_request_history_disagreements']==0
+    assert 'LEGACY_REQUEST_MARKER_UNBOUND' in result['reasons']
+    assert 'POST_RECOVERY_REQUEST_HISTORY_DISAGREEMENT' not in result['reasons']
+    assert journal.recovery()['requests'][0]['submission_admission'] is None
 
 
 def test_resolved_interruption_binds_exact_terminal_request_prefix(tmp_path):
@@ -484,4 +541,5 @@ def test_rollback_sidecar_fails_before_request_replay(tmp_path, monkeypatch):
 
 def test_fixture_has_no_authority():
     result=subject.fixture_report()
+    assert frozenset(result)==subject.PUBLIC_FIXTURE_KEYS
     assert result['passed'] and all(result[field] is False for field in subject.FLAGS)

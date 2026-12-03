@@ -905,6 +905,7 @@ def test_pacing_profile_requires_replaced_owner_interruption_fences():
 def test_pacing_profile_requires_resolved_unknown_post_recovery_fences():
     result=trials._pacing_trial();trials._validate('pacing',result)
     for field in ('unresolved_request_denied','exact_terminal_resolution_bound',
+                  'pre_submission_terminal_rejected',
                   'request_writer_excluded_through_commit',
                   'request_path_identity_rechecked',
                   'request_file_fingerprint_rechecked',
@@ -1073,6 +1074,7 @@ def test_pacing_profile_requires_provider_post_history_review_fences():
     result=trials._pacing_trial();trials._validate('pacing',result)
     for field in ('exact_multi_account_history','every_attempt_bound','every_outcome_bound',
                   'exact_terminal_recovery_history',
+                  'pre_submission_recovery_history_rejected',
                   'journal_file_fingerprints_rechecked',
                   'semantic_reader_failures_rechecked',
                   'outcome_disagreement_requires_review','changed_head_denied',
@@ -1084,6 +1086,24 @@ def test_pacing_profile_requires_provider_post_history_review_fences():
         changed=copy.deepcopy(result);changed['provider_post_history_review'][field]=True
         with pytest.raises(ValueError,match='POST_HISTORY_REVIEW_AUTHORITY'):
             trials._validate('pacing',changed)
+
+
+@pytest.mark.parametrize('mutation',('extra','missing','subclass'))
+def test_pacing_profile_requires_exact_provider_post_history_review_schema(
+        mutation):
+    result=trials._pacing_trial()
+    component=copy.deepcopy(result['provider_post_history_review'])
+    if mutation=='extra':
+        component['private_extension']=True
+    elif mutation=='missing':
+        component.pop('pre_submission_recovery_history_rejected')
+    else:
+        class MappingSubclass(dict):
+            pass
+        component=MappingSubclass(component)
+    result['provider_post_history_review']=component
+    with pytest.raises(ValueError,match='POST_HISTORY_REVIEW_SCHEMA'):
+        trials._validate('pacing',result)
 
 
 def test_pacing_profile_requires_provider_read_history_review_fences():

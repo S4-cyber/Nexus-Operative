@@ -1,4 +1,24 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.456 — terminal recovery cannot precede admission
+
+An ambiguous provider POST can no longer clear its review latch using a retained
+terminal order update whose supplied timestamp is strictly earlier than the
+durable checked submission-admission marker. Retained recovery-history review
+uses the same exact nanosecond lower bound, preventing impossible historical
+evidence from receiving exact recovery credit. Equality and equivalent timezone
+offsets remain admissible; legacy untimed journals remain readable without
+invented timing credit.
+
+Both denial paths are covered by mandatory private synthetic aggregate
+evidence. Active rejection happens before provider-budget mutation and preserves
+both journals, the unknown-outcome history, cooldown and attempt capacity. No
+dependency, Portal control or modifiable parameter changed; OFF defaults,
+limits, account checks, reducing exits and independent emergency-stop behavior
+remain intact. Weighted implementation remains 38% (30–45%, low confidence),
+with 0/9 accepted stages. This is local synthetic M8 evidence, not broker-paper,
+source/account/funds, genuine-feed sustained-trial, native Windows/installer,
+cloud, performance, profitability or release acceptance.
+
 ## v0.340.455 — ordering guards precede evidence credit
 
 Emergency-cut intent now persists through the independent local latch before

@@ -1,4 +1,20 @@
 # Nexus Operative versioning and launch gates
+## v0.340.456
+
+- Reject terminal provider-POST recovery evidence that strictly predates its
+  durable checked submission-admission marker before clearing the review latch.
+- Apply the same exact nanosecond lower bound to retained recovery-history
+  review; equality and equivalent timezone offsets remain admissible.
+- Preserve legacy untimed journals without granting timing credit, and keep
+  journals, unknown-outcome history, cooldown and attempt capacity unchanged on
+  denial.
+- Require private synthetic aggregate evidence for active and historical denial
+  paths.
+- Add no dependency, Portal control or authority. Progress remains 38% weighted
+  (30–45%, low confidence), 0/9 accepted stages and no release or trading
+  permission. Hosted exact-head, broker-paper, sustained trial and native
+  Windows/installer acceptance remain separate gates.
+
 ## v0.340.455
 
 - Persist emergency-cut intent through the independent local latch before

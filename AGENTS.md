@@ -1,4 +1,26 @@
 # Nexus Operative continuity instructions
+## v0.340.455 — durable cut and broker evidence ordering
+
+Emergency-cut intent now reaches the independent local latch before the
+ordinary trading-control lock can delay it. The existing SQLite halt, runner
+stop and audit remain serialized, and an intent-write failure still performs
+the required cleanup before returning a fixed fail-closed result.
+
+Original-request reconciliation now retains the validated durable submission
+admission marker and rejects fills or order snapshots that predate it with
+fixed blockers. The boundary is inclusive, preserves canonical fractional
+ordering, and keeps legacy untimed journals readable without inventing timing
+credit. Mandatory private synthetic fixtures prove both denial paths.
+
+No dependency, Portal control or modifiable parameter changed. Engagement and
+optional AI remain OFF by default; limits, account checks, reducing exits,
+fail-closed behavior, seven beginner-friendly tabs and black/bright-purple
+bottom-right hover help remain intact. Progress remains exact 38% weighted
+(about 40%, 30–45% low confidence), with 0/9 accepted stages and no release or
+trading permission. This is local synthetic M7/M8 evidence, not broker/source/
+account/funds acceptance, a genuine-feed sustained trial, native Windows/
+installer, cloud, profitability or independent release acceptance.
+
 ## v0.340.454 — retained readers replay the runtime lifecycle
 
 Both retained forward readers now enforce the runner's state progression. One

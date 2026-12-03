@@ -1,6 +1,7 @@
 """Read-only original-request/retained-activity agreement; never order authority."""
 from contextlib import closing
-from decimal import localcontext
+from datetime import datetime, timezone
+from decimal import Decimal, localcontext
 import re
 
 from nexus import alpaca_activity_normalizer as adapter
@@ -15,7 +16,7 @@ FLAGS=('source_attested','activity_coverage_verified','fee_coverage_complete',
        'live_orders_enabled','money_movement_enabled','automatic_retry','release_approved')
 CHECKS=('passed','original_request_linked','explicit_fills_checked',
         'offsetting_bad_price_detected','intermediate_snapshot_notional_rejected',
-        'journals_unchanged')
+        'pre_submission_activity_rejected','journals_unchanged')
 PUBLIC_FIXTURE_KEYS=frozenset(('source',*CHECKS,*FLAGS))
 
 
@@ -28,7 +29,26 @@ def _requests(journal):
     if journal.path.exists():
         with closing(journal._connect()) as db:requests,_,_,head=journal._load(db)
     return dict(head_sha256=head,requests={key:dict(plan=r['plan'],
-        marked=r['uncertain'],snapshot=r['tracker'].status()['latest']) for key,r in requests.items()})
+        marked=r['uncertain'],snapshot=r['tracker'].status()['latest'],
+        submission_admission=(None if r['submission_admission'] is None else
+            dict(r['submission_admission']))) for key,r in requests.items()})
+
+
+def _before_submission(canonical, admitted_at):
+    """Compare normalized RFC3339 nanoseconds to the retained epoch exactly."""
+    if admitted_at is None:
+        return False
+    wall=canonical[:-6]
+    base, separator, fraction=wall.partition('.')
+    if not separator:
+        fraction=''
+    instant=datetime.fromisoformat(base + '+00:00')
+    epoch=datetime(1970,1,1,tzinfo=timezone.utc)
+    delta=instant-epoch
+    seconds=Decimal(delta.days*86400+delta.seconds)
+    if fraction:
+        seconds+=Decimal('0.'+fraction)
+    return seconds < Decimal(str(admitted_at))
 
 
 def _review_exact(journal,store,*,expected_request_head,expected_activity_head):
@@ -53,6 +73,8 @@ def _review_exact(journal,store,*,expected_request_head,expected_activity_head):
     bound={};rows=[]
     for identity,request in requests['requests'].items():
         reasons=set();snapshot=request['snapshot'];payload=request['plan']['payload']
+        submission_admission=(None if request['submission_admission'] is None else
+            request['submission_admission']['evaluated_at'])
         if not request['marked']:reasons.add('REQUEST_ATTEMPT_NOT_MARKED')
         if snapshot is None:reasons.add('REQUEST_OBSERVATION_MISSING')
         else:
@@ -67,6 +89,8 @@ def _review_exact(journal,store,*,expected_request_head,expected_activity_head):
         with localcontext() as context:
             context.prec=80;quantity=number(payload['qty']);limit=number(payload['limit_price']);total=number('0',zero=True)
             for observed in matched:
+                if _before_submission(observed['updated_at'],submission_admission):
+                    reasons.add('ORDER_SNAPSHOT_BEFORE_SUBMISSION_ADMISSION')
                 if 'requested_quantity' not in observed:
                     reasons.add('ACTIVITY_REQUESTED_QUANTITY_UNBOUND')
                 elif number(observed['requested_quantity'])!=quantity:
@@ -76,6 +100,8 @@ def _review_exact(journal,store,*,expected_request_head,expected_activity_head):
                 elif number(observed['limit_price'])!=limit:
                     reasons.add('ACTIVITY_LIMIT_PRICE_DISAGREEMENT')
             for fill in fills:
+                if _before_submission(fill['occurred_at'],submission_admission):
+                    reasons.add('FILL_BEFORE_SUBMISSION_ADMISSION')
                 total+=number(fill['quantity'])
                 if fill['client_order_id']!=identity or fill['side']!=payload['side'].upper() or fill['product']!='BTC-USD':reasons.add('FILL_REQUEST_IDENTITY_DISAGREEMENT')
                 if number(fill['cumulative_quantity'])+number(fill['leaves_quantity'],zero=True)!=quantity:reasons.add('FILL_REQUEST_QUANTITY_DISAGREEMENT')
@@ -87,11 +113,12 @@ def _review_exact(journal,store,*,expected_request_head,expected_activity_head):
         rows.append(dict(client_order_id=identity,payload_sha256=request['plan']['payload_sha256'],
             broker_order_id=None if snapshot is None else snapshot['broker_order_id'],
             explicit_fill_count=len(fills),explicit_fill_quantity=text(total),
+            submission_admission_bound=submission_admission is not None,
             local_terms_agree=not reasons,reasons=sorted(reasons)))
     untracked=sorted(set(orders)-set(bound))
     if untracked:blockers.add('UNTRACKED_ACTIVITY_ORDERS_REQUIRE_REVIEW')
     if _requests(journal)!=requests or store.inspect()!=retained:_fail('JOURNALS_CHANGED_DURING_REVIEW')
-    scope=dict(policy='nexus.request-activity-review.v2',account_sha256=journal.account_digest,
+    scope=dict(policy='nexus.request-activity-review.v3',account_sha256=journal.account_digest,
         request_head_sha256=expected_request_head,activity_head_sha256=expected_activity_head)
     reasons=sorted(blockers|{'ACTIVITY_COVERAGE_UNVERIFIED','FEE_LINK_AND_TIMING_UNVERIFIED','HOLD_AND_ACCOUNT_RECONCILIATION_REQUIRED'})
     return dict(mode='BROKER_REQUEST_ACTIVITY_REVIEW',status='REVIEW_REQUIRED',read_only=True,
@@ -152,9 +179,24 @@ def fixture_report():
             'SNAPSHOT_CUMULATIVE_FILL_AVERAGE_DISAGREEMENT' in
             intermediate_review['agreement_blockers'] and
             intermediate_review['local_request_activity_agreement'] is False)
-        return dict(source='TEMPORARY_REQUEST_ACTIVITY_LINK_FIXTURE',passed=r['local_request_activity_agreement'] and unchanged and 'INDIVIDUAL_FILL_LIMIT_DISAGREEMENT' in rejected['agreement_blockers'],
+        timed=BrokerRequestJournal(root/'timed-requests.sqlite3',account)
+        timed.prepare(plan)
+        timed.begin_submission_checked('nx_link_fixture',
+            expected_head=timed.recovery()['head_sha256'],
+            expected_payload_sha256=plan['payload_sha256'],
+            admission=lambda:1792263600)
+        timed.observe('nx_link_fixture',raw)
+        timed_review=review(timed,s,
+            expected_request_head=timed.recovery()['head_sha256'],
+            expected_activity_head=s.inspect()['head_sha256'])
+        pre_submission_rejected=(timed_review['local_request_activity_agreement'] is False and
+            {'FILL_BEFORE_SUBMISSION_ADMISSION',
+             'ORDER_SNAPSHOT_BEFORE_SUBMISSION_ADMISSION'} <=
+            set(timed_review['agreement_blockers']))
+        return dict(source='TEMPORARY_REQUEST_ACTIVITY_LINK_FIXTURE',passed=r['local_request_activity_agreement'] and unchanged and 'INDIVIDUAL_FILL_LIMIT_DISAGREEMENT' in rejected['agreement_blockers'] and pre_submission_rejected,
             original_request_linked=r['local_request_activity_agreement'],explicit_fills_checked=r['request_reviews'][0]['explicit_fill_count']==2,
             offsetting_bad_price_detected='INDIVIDUAL_FILL_LIMIT_DISAGREEMENT' in rejected['agreement_blockers'],
             intermediate_snapshot_notional_rejected=intermediate_rejected,
+            pre_submission_activity_rejected=pre_submission_rejected,
             journals_unchanged=unchanged,
             **{flag:False for flag in FLAGS})

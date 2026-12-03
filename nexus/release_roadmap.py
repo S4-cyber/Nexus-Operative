@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.454'
+REVISION = '0.340.455'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1795,8 +1795,13 @@ DELIVERY_STAGES = tuple((dict(stage,
         'acceptance.') if stage['id']=='D3' else stage)
     for stage in DELIVERY_STAGES)
 
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; emergency-cut intent now reaches its independent local latch before ordinary trading-control lock acquisition, while the SQLite halt, runner stop and audit remain serialized and fail closed' if item.id=='M7' else
+        '; original-request reconciliation now preserves the validated durable submission-admission marker and rejects retained fills or order snapshots earlier than that lower bound while legacy untimed history remains readable without invented timing credit' if item.id=='M8' else ''),
+    item.remaining) for item in MILESTONES)
+
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.454 replays the runtime forward-event lifecycle in both retained readers. One exact cycle-zero, quote-free START must occur at session start; a later START, any decision change after the first STOP or PAUSED, or any untrusted event clock makes the trace incomplete with fixed reason codes and prevents incident-free coverage credit. Repeated identical terminal acknowledgements remain valid. Mandatory disposable evidence coherently rewrites only a private temporary copy, requires both the per-session receipt and retained-window review to deny it, and proves the source database remains byte-identical. This adds no dependency, Portal control or authority and is local synthetic M7.2 reconciliation evidence only, not broker/source/account/funds, realistic-market, sustained-trial, native Windows/installer, cloud or independent release acceptance. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
+CURRENT_HARDENING = "v0.340.455 hardens two ordering boundaries. Emergency-cut intent is persisted through the independent local latch before an ordinary trading-control lock can delay the serialized SQLite halt and runner cleanup. Original-request reconciliation preserves the validated durable submission-admission marker and rejects retained fills or order snapshots that predate it with fixed blockers; equality is accepted and legacy untimed journals remain readable without invented timing credit. Mandatory disposable evidence proves both denials using private synthetic journals. This adds no dependency, Portal control, modifiable parameter or authority and is local synthetic M7/M8 evidence only, not broker/source/account/funds, realistic-market, sustained-trial, native Windows/installer, cloud or independent release acceptance. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 
 def markdown():

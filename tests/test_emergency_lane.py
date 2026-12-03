@@ -66,6 +66,32 @@ def test_emergency_cut_and_status_bypass_saturated_general_workers(lane,monkeypa
     asyncio.run(exercise())
 
 
+def test_emergency_intent_persists_before_ordinary_trading_lock(lane,monkeypatch):
+    _client,g,r,w,starts,obs=lane
+    entered=threading.Event();errors=[]
+    original=api.emergency_intent.persist
+
+    def observed(path):
+        value=original(path);entered.set();return value
+
+    def cut():
+        try:api._complete_emergency_cut()
+        except BaseException as error:errors.append(error)
+
+    monkeypatch.setattr(api.emergency_intent,'persist',observed)
+    with api._trading_control_lock:
+        worker=threading.Thread(target=cut,name='intent-before-control-lock-fixture')
+        worker.start()
+        persisted=entered.wait(.5)
+        requested=api.emergency_intent.requested(g._path()) if persisted else False
+        waiting_for_serialized_cleanup=worker.is_alive()
+    worker.join(10)
+    assert persisted and requested and waiting_for_serialized_cleanup
+    assert not worker.is_alive() and errors==[]
+    assert g.recovery_report()['halted'] and not r.status()['enabled']
+    assert starts==[] and obs==[]
+
+
 def test_repeated_cut_requests_share_one_cleanup_job_and_no_reset_window(lane,monkeypatch):
     c,g,r,w,starts,obs=lane;c.post('/api/portal',json={'enabled':True})
     entered=threading.Event();release=threading.Event();calls=[];original=g.emergency_halt;before=api._cut_epoch
@@ -338,3 +364,43 @@ def test_reset_queued_before_new_cut_cannot_clear_it_after_worker_queue_unblocks
         assert info.value.status_code==409
     asyncio.run(exercise())
     assert api._halted and g.recovery_report()['halted']
+
+
+def test_active_reset_never_clears_newer_persisted_cut(lane,monkeypatch):
+    c,g,r,w,starts,obs=lane;c.post('/api/simulate/halt')
+    reset_ready=threading.Event();release_reset=threading.Event()
+    persisted=threading.Event();clear_calls=[]
+    original_reset=g.reset;original_persist=api.emergency_intent.persist
+    original_clear=api.emergency_intent.clear
+
+    def blocked_reset():
+        result=original_reset();reset_ready.set()
+        assert release_reset.wait(10)
+        return result
+
+    def observed_persist(path):
+        value=original_persist(path);persisted.set();return value
+
+    def observed_clear(path):
+        clear_calls.append(1);return original_clear(path)
+
+    monkeypatch.setattr(g,'reset',blocked_reset)
+    monkeypatch.setattr(api.emergency_intent,'persist',observed_persist)
+    monkeypatch.setattr(api.emergency_intent,'clear',observed_clear)
+
+    async def exercise():
+        loop=asyncio.get_running_loop();epoch=api._cut_epoch
+        reset=loop.run_in_executor(None,api._complete_halt_reset,epoch)
+        await until(reset_ready.is_set)
+        cut=asyncio.create_task(api.halt())
+        await until(persisted.is_set)
+        assert api.emergency_intent.requested(g._path())
+        release_reset.set()
+        with pytest.raises(api.HTTPException) as info:await reset
+        assert info.value.status_code==409
+        assert (await cut)['emergency_cut_state']=='VERIFIED'
+
+    asyncio.run(exercise())
+    assert clear_calls==[]
+    assert api.emergency_intent.requested(g._path())
+    assert api._halted and g.recovery_report()['halted'] and not r.status()['enabled']

@@ -1,4 +1,20 @@
 # Nexus Operative versioning and launch gates
+## v0.340.455
+
+- Persist emergency-cut intent through the independent local latch before
+  ordinary trading-control lock acquisition while retaining serialized SQLite
+  halt, runner stop, audit and fail-closed cleanup.
+- Preserve the validated durable submission-admission marker in detached
+  request replay and reject retained fills or order snapshots before it using
+  fixed blockers and exact fractional-time ordering.
+- Accept equality at the admission boundary and preserve legacy untimed
+  journals without granting invented timing credit.
+- Require private synthetic aggregate evidence for both denial paths.
+- Add no dependency, Portal control or authority. Progress remains 38%
+  weighted (30–45%, low confidence), 0/9 accepted stages and no release or
+  trading permission. Hosted exact-head, broker-paper, sustained trial and
+  native Windows/installer acceptance remain separate gates.
+
 ## v0.340.454
 
 - Replay the runtime lifecycle in both retained forward readers: one exact

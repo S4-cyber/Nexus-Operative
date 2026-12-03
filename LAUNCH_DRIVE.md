@@ -1,4 +1,22 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.455 — ordering guards precede evidence credit
+
+Emergency-cut intent now persists through the independent local latch before
+ordinary trading-control serialization can delay it; SQLite halt, runner stop
+and audit remain serialized and fail closed. Original-request reconciliation
+now uses the validated durable submission-admission marker as a lower bound for
+retained fills and order snapshots, with exact fractional-time comparison and
+inclusive equality. Legacy untimed history remains readable but receives no
+invented timing evidence.
+
+Mandatory private synthetic fixtures prove both denial paths. No dependency,
+Portal control or modifiable parameter changed; OFF defaults, limits, account
+checks, reducing exits and independent emergency-stop behavior remain intact.
+Weighted implementation remains 38% (30–45%, low confidence), with 0/9
+accepted stages. This is local synthetic M7/M8 evidence, not broker-paper,
+source/account/funds, genuine-feed sustained-trial, native Windows/installer,
+cloud, performance, profitability or release acceptance.
+
 ## v0.340.454 — forward lifecycle replay is reader-enforced
 
 Per-session and retained-window readers now replay the runner's lifecycle:

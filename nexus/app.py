@@ -99,7 +99,7 @@ async def application_lifespan(application):
             if lifecycle_executor is not None:
                 lifecycle_executor.shutdown(wait=True,cancel_futures=False)
 
-app = FastAPI(title="Nexus Operative", version="0.340.454",lifespan=application_lifespan)
+app = FastAPI(title="Nexus Operative", version="0.340.455",lifespan=application_lifespan)
 from nexus.local_http_boundary import LocalHTTPBoundary
 app.add_middleware(LocalHTTPBoundary)
 _started = time.monotonic()
@@ -108,6 +108,7 @@ _paused = True
 _engine_control_lock = threading.Lock()
 _trading_control_lock = threading.RLock()
 _cut_lock = threading.Lock()
+_emergency_intent_lock = threading.Lock()
 _cut_epoch = 0
 _cut_pending = 0
 _cut_executor = None
@@ -429,7 +430,7 @@ def status():
     with _cut_lock:
         halted=_halted;pending=bool(_cut_pending)
         cut_state='CLEAR' if not halted else 'PENDING' if pending else 'VERIFIED' if _cut_confirmed else 'UNCONFIRMED'
-    return {"version":"0.340.454", "mode":"SYNTHETIC_PAPER_ONLY", "portal_enabled":not _paused,
+    return {"version":"0.340.455", "mode":"SYNTHETIC_PAPER_ONLY", "portal_enabled":not _paused,
       "halted":halted, "emergency_cut_pending":pending,"emergency_cut_state":cut_state,
       "broker_connected":False,"bank_connected":False,
       "live_orders_enabled":False, "money_movement_enabled":False, "ai_connected":False}
@@ -1007,22 +1008,33 @@ def portal(cmd:PortalCommand):
             return status()
 
 def _complete_emergency_cut():
-    with _trading_control_lock:
+    try:
+        # Persist the independent intent before ordinary trading-control work
+        # can delay it.  The process-local cut was already published by
+        # halt(); SQLite halt, runner stop and audit remain serialized below.
+        order_path=research_order_gateway._path()
         try:
-            # Independent intent precedes SQLite. Still halt/stop if its disk write fails.
-            order_path=research_order_gateway._path()
-            try:emergency_intent.persist(order_path)
-            finally:
+            with _emergency_intent_lock:emergency_intent.persist(order_path)
+        finally:
+            with _trading_control_lock:
                 try:
                     result=research_order_gateway.emergency_halt()
                     if not emergency_halt_replayed(order_path,result):
                         raise ValueError('DURABLE_HALT_REPLAY_UNCONFIRMED')
                 finally:paper_forward_runner.stop('EMERGENCY_THROTTLE_CUT')
-        except (ValueError,OSError,sqlite3.Error,RuntimeError):
-            raise HTTPException(status_code=503,detail="HALTED_LOCALLY_CUT_CLEANUP_UNCONFIRMED")
-        try:audit('emergency_halt')
-        except (ValueError,OSError,sqlite3.Error):
-            raise HTTPException(status_code=503,detail="HALTED_EXECUTION_STOPPED_AUDIT_UNAVAILABLE")
+                # An intent-persistence failure is still the active exception
+                # here; preserve it after the required halt/stop finally and
+                # do not publish a success audit for an unconfirmed cut.
+                if sys.exc_info()[0] is None:
+                    try:audit('emergency_halt')
+                    except (ValueError,OSError,sqlite3.Error):
+                        raise HTTPException(status_code=503,
+                            detail="HALTED_EXECUTION_STOPPED_AUDIT_UNAVAILABLE")
+    except HTTPException:
+        raise
+    except (ValueError,OSError,sqlite3.Error,RuntimeError):
+        raise HTTPException(status_code=503,
+            detail="HALTED_LOCALLY_CUT_CLEANUP_UNCONFIRMED")
 
 
 def _emergency_cut_done(future):
@@ -1117,15 +1129,23 @@ def _complete_halt_reset(epoch):
         try:
             paper_forward_runner.stop('THROTTLE_RESET_STAYS_DISENGAGED')
             research_order_gateway.reset()
-            # Serialized with cut persistence; a newer queued cut writes after this reset.
-            emergency_intent.clear(research_order_gateway._path())
+            # Serialize only the intent entry boundary. A cut that persisted
+            # first advances the epoch and prevents this reset from clearing
+            # it; a cut arriving during clear persists after clear completes.
+            with _emergency_intent_lock:
+                with _cut_lock:
+                    clear_current=epoch==_cut_epoch and not _cut_pending
+                if clear_current:
+                    emergency_intent.clear(research_order_gateway._path())
         except (ValueError,OSError,sqlite3.Error):
             # reset() may already have committed and clear() may have unlinked the
             # intent before its directory sync fails. Re-establish both durable
             # barriers before reporting the reset as unconfirmed. Each operation
             # is attempted even if the other fails; the process-local cut remains.
             try:
-                try:emergency_intent.persist(research_order_gateway._path())
+                try:
+                    with _emergency_intent_lock:
+                        emergency_intent.persist(research_order_gateway._path())
                 finally:research_order_gateway.emergency_halt()
             except (ValueError,OSError,sqlite3.Error,RuntimeError):
                 pass
@@ -1139,7 +1159,9 @@ def _complete_halt_reset(epoch):
         if interrupted:
             # A newer cut always wins, including one received during durable reset.
             try:
-                try:emergency_intent.persist(research_order_gateway._path())
+                try:
+                    with _emergency_intent_lock:
+                        emergency_intent.persist(research_order_gateway._path())
                 finally:research_order_gateway.emergency_halt()
             except (ValueError,OSError,sqlite3.Error):
                 raise HTTPException(status_code=503,detail="HALTED_LOCALLY_ORDER_STORAGE_UNAVAILABLE")
@@ -1155,7 +1177,9 @@ def _complete_halt_reset(epoch):
                 _cut_epoch+=1
                 paper_forward_runner.request_cut()
             try:
-                try:emergency_intent.persist(research_order_gateway._path())
+                try:
+                    with _emergency_intent_lock:
+                        emergency_intent.persist(research_order_gateway._path())
                 finally:research_order_gateway.emergency_halt()
             except (ValueError,OSError,sqlite3.Error,RuntimeError):
                 pass

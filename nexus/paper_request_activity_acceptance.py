@@ -37,7 +37,8 @@ CHECKS = ('passed', 'accepted_history_bound',
     'accepted_pacing_result_receipts_bound',
     'accepted_pacing_request_targets_bound', 'original_request_linked',
     'explicit_fills_checked', 'journals_unchanged',
-    'unbound_activity_rejected', 'semantic_reader_failures_rechecked')
+    'unbound_activity_rejected', 'pre_submission_activity_rejected',
+    'semantic_reader_failures_rechecked')
 PUBLIC_FIXTURE_KEYS = frozenset(('source', *CHECKS,
     'actual_provider_access', 'actual_vault_access', *FLAGS))
 JOURNAL_LIMITS = (REQUEST_DATABASE_BYTES, PACING_DATABASE_BYTES,
@@ -312,6 +313,14 @@ def fixture_report():
         try:review(**options)
         except ValueError as error:
             unbound=str(error)=='PAPER_REQUEST_ACTIVITY_ACCEPTANCE_ACCEPTED_HISTORY_REQUIRED'
+        timed_root=root/'timed';timed_root.mkdir()
+        timed_options,_=_fixture(timed_root,submission_admission=1792263600)
+        timed_result=review(**timed_options)
+        pre_submission_rejected=(
+            timed_result['local_request_activity_agreement'] is False and
+            {'FILL_BEFORE_SUBMISSION_ADMISSION',
+             'ORDER_SNAPSHOT_BEFORE_SUBMISSION_ADMISSION'} <= set(
+                timed_result['request_activity_review']['agreement_blockers']))
         component=result['request_activity_review']
         passed=(result['complete_accepted_history_replayed'] and
             result['accepted_pacing_operations_typed'] and
@@ -319,7 +328,8 @@ def fixture_report():
             result['accepted_pacing_request_targets_bound'] and
             result['local_request_activity_agreement'] and
             component['request_reviews'][0]['explicit_fill_count']==2 and
-            result['semantic_reader_failures_rechecked'] and before==after and unbound)
+            result['semantic_reader_failures_rechecked'] and before==after and
+            unbound and pre_submission_rejected)
         return dict(source='SYNTHETIC_LOCAL_ACCEPTED_REQUEST_FILL_FIXTURE',passed=passed,
             accepted_history_bound=result['complete_accepted_history_replayed'],
             accepted_pacing_operations_typed=result['accepted_pacing_operations_typed'],
@@ -328,6 +338,7 @@ def fixture_report():
             original_request_linked=result['local_request_activity_agreement'],
             explicit_fills_checked=component['request_reviews'][0]['explicit_fill_count']==2,
             journals_unchanged=before==after,unbound_activity_rejected=unbound,
+            pre_submission_activity_rejected=pre_submission_rejected,
             semantic_reader_failures_rechecked=
                 result['semantic_reader_failures_rechecked'],
             actual_provider_access=False,actual_vault_access=False,

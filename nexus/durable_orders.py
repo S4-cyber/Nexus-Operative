@@ -286,6 +286,17 @@ class DurableOrderGateway:
         except OSError:raise ValueError('ORDER_ROTATION_STATE_UNAVAILABLE') from None
         raise ValueError('ORDER_ROTATION_RECOVERY_REQUIRED')
 
+    def _require_stable_startup_absence(self,path,root_guard):
+        """Require one read-only, unambiguous missing-history sample."""
+        root_guard.require_current()
+        self._require_rotation_clear(path)
+        _require_startup_sidecars_absent(path)
+        try:path.lstat()
+        except FileNotFoundError:pass
+        except OSError:raise ValueError('ORDER_HISTORY_CHANGED') from None
+        else:raise ValueError('ORDER_HISTORY_CHANGED')
+        root_guard.require_current()
+
     def _connect(self,path=None):
         path=self._path() if path is None else Path(path)
         root_guard=_OrderRootIdentity(path,create=True)
@@ -794,10 +805,10 @@ class DurableOrderGateway:
         root_guard.require_current()
         try:initial=path.lstat()
         except FileNotFoundError:
-            root_guard.require_current()
+            self._require_stable_startup_absence(path,root_guard)
             try:second_intent=emergency_intent.requested(path)
             except (ValueError,OSError):raise ValueError('ORDER_INTENT_UNAVAILABLE') from None
-            root_guard.require_current()
+            self._require_stable_startup_absence(path,root_guard)
             intent_requested=first_intent or second_intent
             binding=_StartupRecoveryBinding(root_guard.observed,None,None,intent_requested)
             if expected_leaf is not None or (expected_binding is not None and

@@ -73,6 +73,46 @@ def test_rotation_marker_refusal_does_not_create_absent_order_journal(tmp_path):
     assert not path.exists()
 
 
+@pytest.mark.parametrize(('artifact','error'),[
+    ('-journal','ORDER_HISTORY_JOURNAL_MODE_UNSUPPORTED'),
+    ('-wal','ORDER_HISTORY_JOURNAL_MODE_UNSUPPORTED'),
+    ('-shm','ORDER_HISTORY_JOURNAL_MODE_UNSUPPORTED'),
+    ('rotation','ORDER_ROTATION_RECOVERY_REQUIRED'),
+])
+def test_startup_missing_journal_rejects_retained_artifact_without_mutation(
+        tmp_path,artifact,error):
+    path=tmp_path/'orders.sqlite3'
+    retained=(tmp_path/'nexus-order-rotation.intent' if artifact=='rotation'
+        else path.with_name(path.name+artifact))
+    retained.write_bytes(b'private-retained-order-history')
+    before=retained.read_bytes()
+
+    with pytest.raises(ValueError,match='^'+error+'$'):
+        DurableOrderGateway(path).startup_recovery_report()
+
+    assert not path.exists() and retained.read_bytes()==before
+
+
+def test_startup_missing_journal_rejects_leaf_appearing_during_final_intent_sample(
+        tmp_path,monkeypatch):
+    path=tmp_path/'orders.sqlite3'
+    replacement=DurableOrderGateway(tmp_path/'replacement.sqlite3')
+    replacement.emergency_halt()
+    original=durable_orders.emergency_intent.requested;calls=0
+    def install_halted_journal(order_path):
+        nonlocal calls
+        result=original(order_path);calls+=1
+        if calls==2:os.replace(replacement._path(),path)
+        return result
+    monkeypatch.setattr(durable_orders.emergency_intent,'requested',install_halted_journal)
+
+    with pytest.raises(ValueError,match='^ORDER_HISTORY_CHANGED$'):
+        DurableOrderGateway(path).startup_recovery_report()
+
+    assert calls==2 and path.is_file()
+    assert DurableOrderGateway(path).halt_recovery_report()['halted']
+
+
 def test_polymorphic_command_number_is_rejected_before_storage_creation(tmp_path):
     class ForgedNotional(float):
         def __str__(self):return '25'

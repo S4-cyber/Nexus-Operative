@@ -1,4 +1,32 @@
 # Nexus Operative continuity instructions
+## v0.340.451 — missing order history cannot mask retained evidence
+
+Cold startup now describes the primary order journal as absent only while the
+exact storage root stays pinned, the unfinished-rotation marker and all
+supported SQLite sidecars remain absent, and the primary leaf remains absent
+on both sides of the final emergency-intent sample. A retained rollback, WAL
+or shared-memory sidecar, a rotation marker, or a journal appearing during
+that sample fails closed before publication and requests the independent
+runner cut.
+
+The missing-history path remains read-only: it does not initialize, repair,
+delete or reinterpret any retained file. Focused regressions preserve every
+artifact byte-for-byte, prove no primary journal is created, retain a genuine
+empty first launch, and cross a real prepared halted journal into the final
+sample. Mandatory disposable recovery evidence exercises all four retained
+artifact classes. No dependency, Portal control or modifiable parameter
+changed. Engagement and optional AI remain OFF by default; limits, account
+checks, reducing exits, fail-closed behavior, the independent emergency stop,
+seven beginner-friendly tabs and black/bright-purple bottom-right hover help
+remain intact. Progress remains exact 38% weighted (about 40%, 30–45% low
+confidence), with 0/9 accepted stages and no release or trading permission.
+
+Complete local and hosted exact-head verification must remain recorded as
+evidence, not inferred from this version number. This is local synthetic
+fault coverage, not physical-power-loss, broker/account/funds,
+realistic-market, sustained-trial, native ordinary-profile Windows/installer,
+cloud or independent release acceptance.
+
 ## v0.340.450 — cursor durability denial stays exact
 
 The explicit Activity SSE reconnect coordinator now preserves the cursor

@@ -23,7 +23,8 @@ RECOVERED_PUBLIC_KEYS=frozenset(('session','halted','portfolio_reconciled','forw
 COLD_HALT_CHECKS=('verified_halt_without_portfolio','clear_requires_portfolio_reconciliation',
     'positive_files_unchanged','negative_files_unchanged','engagement_remained_off',
     'root_retarget_crossing_rejected','clear_to_halt_crossing_rejected',
-    'halt_to_clear_crossing_rejected','wal_mode_rejected')
+    'halt_to_clear_crossing_rejected','wal_mode_rejected',
+    'missing_history_artifacts_rejected')
 COLD_HALT_FLAGS=('broker_connected','live_orders_enabled','money_movement_enabled',
     'automatic_start','automatic_repair','release_approved')
 COLD_HALT_PUBLIC_KEYS=frozenset(('mode','passed',*COLD_HALT_CHECKS,*COLD_HALT_FLAGS))
@@ -207,11 +208,31 @@ def _cold_observation_crossings(root):
         wal_rejected=str(error)=='ORDER_HISTORY_JOURNAL_MODE_UNSUPPORTED'
     else:wal_rejected=False
 
+    missing_artifacts_rejected=True
+    for label,suffix,error in (
+            ('journal','-journal','ORDER_HISTORY_JOURNAL_MODE_UNSUPPORTED'),
+            ('wal','-wal','ORDER_HISTORY_JOURNAL_MODE_UNSUPPORTED'),
+            ('shm','-shm','ORDER_HISTORY_JOURNAL_MODE_UNSUPPORTED'),
+            ('rotation',None,'ORDER_ROTATION_RECOVERY_REQUIRED')):
+        missing_root=root/('cross-missing-'+label);missing_root.mkdir()
+        missing=DurableOrderGateway(missing_root/'order_lifecycle.sqlite3')
+        retained=(missing_root/'nexus-order-rotation.intent' if suffix is None
+            else Path(str(missing._path())+suffix))
+        retained.write_bytes(b'disposable-retained-order-history')
+        before=retained.read_bytes()
+        try:missing.startup_recovery_report(include_binding=True)
+        except ValueError as observed:
+            rejected=str(observed)==error
+        else:rejected=False
+        missing_artifacts_rejected=(missing_artifacts_rejected and rejected and
+            not missing._path().exists() and retained.read_bytes()==before)
+
     return dict(
         root_retarget_crossing_rejected=root_retarget_rejected and retained_halt,
         clear_to_halt_crossing_rejected=clear_to_halt_rejected and same_clear_inode,
         halt_to_clear_crossing_rejected=halt_to_clear_rejected and same_halt_inode,
-        wal_mode_rejected=wal_enabled and wal_rejected)
+        wal_mode_rejected=wal_enabled and wal_rejected,
+        missing_history_artifacts_rejected=missing_artifacts_rejected)
 
 
 def _cold_halt_independence_trial(root):

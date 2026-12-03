@@ -1,4 +1,22 @@
 # Nexus Operative versioning and launch gates
+## v0.340.451
+
+- Require the exact order storage root, rotation state, SQLite sidecars and
+  missing primary leaf to remain unambiguous around the final cold-start
+  emergency-intent sample.
+- Reject retained `-journal`, `-wal`, `-shm` or
+  `nexus-order-rotation.intent` evidence without creating or repairing the
+  primary journal.
+- Reject a primary journal that appears during the final intent sample before
+  any clear state can be published; application recovery requests the
+  independent runner cut and remains unconfirmed.
+- Bind all four retained-artifact treatments into mandatory disposable
+  recovery evidence with retained bytes unchanged and every authority false.
+- Add no dependency, Portal control or authority. Progress remains 38%
+  weighted (30–45%, low confidence), 0/9 accepted stages and no release or
+  trading permission. Hosted exact-head, native Windows/installer and
+  external acceptance remain separate gates.
+
 ## v0.340.450
 
 - Preserve the exact fixed cursor-store commit-durability diagnostic after

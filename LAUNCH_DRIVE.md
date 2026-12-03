@@ -1,4 +1,26 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.451 — missing-history startup is artifact-complete
+
+Cold startup no longer treats a missing primary order journal as sufficient
+evidence of an empty local history. The exact storage root is pinned while the
+unfinished-rotation marker, rollback/WAL/shared-memory sidecars and primary
+leaf are sampled before and after the final emergency-intent read. Any
+contradictory retained artifact or a journal appearing during that sample
+fails closed before local publication and requests the independent runner
+cut.
+
+The boundary is read-only and byte-preserving: it performs no journal
+creation, repair, deletion or automatic recovery. A genuine stable first
+launch remains clear. Mandatory disposable recovery evidence covers all four
+artifact classes and keeps every broker, account, funds, routing, live,
+money-movement and release authority false. No dependency, Portal control or
+modifiable parameter changed; OFF defaults, limits, account checks, reducing
+exits and the independent emergency stop remain intact. Weighted
+implementation remains 38% (30–45%, low confidence); 0/9 stages are accepted.
+This is local synthetic fault evidence, not physical-power-loss,
+broker-paper, genuine-feed, sustained-trial, native Windows/installer, cloud
+or release acceptance.
+
 ## v0.340.450 — exact cursor durability uncertainty
 
 The Activity SSE reconnect coordinator now distinguishes a known cursor

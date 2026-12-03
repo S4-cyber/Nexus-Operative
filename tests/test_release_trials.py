@@ -2255,7 +2255,8 @@ def test_recovery_trial_consumes_exact_restored_scope():
         trials._validate('recovery',changed)
     for field in ('verified_halt_without_portfolio',
             'clear_requires_portfolio_reconciliation','positive_files_unchanged',
-            'negative_files_unchanged','engagement_remained_off'):
+            'negative_files_unchanged','engagement_remained_off',
+            'missing_history_artifacts_rejected'):
         changed=copy.deepcopy(result);changed['cold_halt_independence'][field]=False
         with pytest.raises(ValueError,match='RECOVERY_COLD_HALT_FENCES'):
             trials._validate('recovery',changed)

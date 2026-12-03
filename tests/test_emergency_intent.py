@@ -244,6 +244,23 @@ def test_startup_missing_root_requires_two_stable_absence_observations(
     assert not root.exists() and not r.status()['cut_requested']
 
 
+@pytest.mark.parametrize('artifact',['-journal','-wal','-shm','rotation'])
+def test_startup_missing_journal_artifact_requests_independent_cut_without_repair(
+        control,tmp_path,monkeypatch,artifact):
+    _c,_g,r,*_=control
+    path=tmp_path/'retained'/'orders.sqlite3';path.parent.mkdir()
+    gateway=DurableOrderGateway(path)
+    retained=(path.parent/'nexus-order-rotation.intent' if artifact=='rotation'
+        else path.with_name(path.name+artifact))
+    retained.write_bytes(b'private-retained-order-history')
+    before=retained.read_bytes()
+    monkeypatch.setattr(api,'research_order_gateway',gateway)
+
+    assert api._recover_emergency_cut()==(True,False)
+    assert r.status()['cut_requested']
+    assert not path.exists() and retained.read_bytes()==before
+
+
 def test_startup_clear_to_halt_same_inode_transition_fails_closed(
         control,monkeypatch):
     _c,g,r,*_=control

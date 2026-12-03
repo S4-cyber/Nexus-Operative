@@ -47,6 +47,7 @@ def test_disposable_drill_preserves_caller_data_and_environment(tmp_path,monkeyp
     assert cold['clear_to_halt_crossing_rejected']
     assert cold['halt_to_clear_crossing_rejected']
     assert cold['wal_mode_rejected']
+    assert cold['missing_history_artifacts_rejected']
     assert not cold['automatic_start'] and not cold['automatic_repair']
 
 

@@ -2,9 +2,11 @@
 import ctypes
 import os
 import stat
+from contextlib import contextmanager
 from pathlib import Path
 import pytest
 from nexus import app as api, emergency_intent as intent
+from nexus.durable_orders import DurableOrderGateway
 from test_emergency_storage import control, rig
 
 
@@ -182,6 +184,114 @@ def test_intent_unreadable_recovery_fails_closed_even_with_clear_database(contro
     monkeypatch.setattr(intent,'requested',fail)
     assert api._recover_emergency_cut()==(True,False)
     assert r.status()['cut_requested'] and not g.recovery_report()['halted']
+
+
+def test_clear_journal_still_requires_full_portfolio_recovery(control):
+    _c,g,r,*_=control
+    g.initialize_account(10000);g.link_portfolio()
+    g.emergency_halt();g.reset()
+    assert not g.halt_recovery_report()['halted']
+    portfolio=g._path().parent/'paper_portfolio.sqlite3'
+    portfolio.write_bytes(b'corrupt-linked-portfolio')
+
+    assert api._recover_emergency_cut()==(True,False)
+    assert r.status()['cut_requested']
+
+
+def test_clear_journal_disappearance_after_guarded_replay_fails_closed(control,monkeypatch):
+    _c,g,r,*_=control
+    g.emergency_halt();g.reset()
+    original=g.startup_recovery_report
+    def inspect_then_remove(*,expected_leaf=None):
+        report=original(expected_leaf=expected_leaf)
+        g._path().unlink()
+        return report
+    monkeypatch.setattr(g,'startup_recovery_report',inspect_then_remove)
+
+    assert api._recover_emergency_cut()==(True,False)
+    assert r.status()['cut_requested'] and not g._path().exists()
+
+
+def test_startup_replay_is_bound_to_callers_initial_journal_identity(
+        control,tmp_path,monkeypatch):
+    _c,g,r,*_=control
+    g.emergency_halt();g.reset()
+    replacement=DurableOrderGateway(tmp_path/'replacement.sqlite3')
+    replacement.emergency_halt();replacement.reset()
+    original_path=g._path();saved=tmp_path/'saved.sqlite3'
+    replacement_bytes=replacement._path().read_bytes()
+    original_startup=g.startup_recovery_report
+    identity_bound=[]
+    def replay_replacement_then_restore(*,expected_leaf=None):
+        identity_bound.append(expected_leaf is not None)
+        original_path.rename(saved)
+        try:
+            original_path.write_bytes(replacement_bytes)
+            if expected_leaf is None:return original_startup()
+            return original_startup(expected_leaf=expected_leaf)
+        finally:
+            original_path.unlink()
+            saved.rename(original_path)
+    monkeypatch.setattr(g,'startup_recovery_report',replay_replacement_then_restore)
+
+    assert api._recover_emergency_cut()==(True,False)
+    assert identity_bound==[True] and r.status()['cut_requested'] and original_path.is_file()
+
+
+def test_startup_replay_cannot_be_retargeted_during_path_resolution(
+        control,tmp_path,monkeypatch):
+    _c,g,_r,*_=control
+    g.emergency_halt();g.reset()
+    replacement=DurableOrderGateway(tmp_path/'replacement.sqlite3')
+    replacement.emergency_halt()
+    original_path=g._path();expected=original_path.lstat()
+    original_resolve=Path.resolve
+    replacement_path=replacement._path().resolve()
+    def retarget(self,*args,**kwargs):
+        if self==original_path:return replacement_path
+        return original_resolve(self,*args,**kwargs)
+    monkeypatch.setattr(Path,'resolve',retarget)
+
+    with pytest.raises(ValueError,match='^ORDER_HISTORY_CONNECTION_MISMATCH$'):
+        g.startup_recovery_report(expected_leaf=expected)
+
+
+@pytest.mark.skipif(not hasattr(os,'mkfifo'),reason='POSIX FIFO fixture')
+def test_startup_replay_rejects_fifo_without_blocking(tmp_path):
+    path=tmp_path/'orders.sqlite3';os.mkfifo(path)
+    gateway=DurableOrderGateway(path)
+    with pytest.raises(ValueError,match='^ORDER_HISTORY_CHANGED$'):
+        gateway.startup_recovery_report(expected_leaf=path.lstat())
+
+
+def test_startup_replay_missing_serialize_capability_fails_closed(control,monkeypatch):
+    _c,g,_r,*_=control;g.emergency_halt();g.reset()
+    original=g._read_connection
+    @contextmanager
+    def without_serialize(*args,**kwargs):
+        with original(*args,**kwargs) as db:
+            class Connection:
+                serialize=None
+                def __getattr__(self,name):return getattr(db,name)
+            yield Connection()
+    monkeypatch.setattr(g,'_read_connection',without_serialize)
+    with pytest.raises(ValueError,match='^ORDER_HISTORY_CONNECTION_UNVERIFIABLE$'):
+        g.startup_recovery_report(expected_leaf=g._path().lstat())
+
+
+def test_startup_replay_image_allocation_failure_adopts_cut(control,monkeypatch):
+    _c,g,r,*_=control;g.emergency_halt();g.reset()
+    original=g._read_connection
+    @contextmanager
+    def failed_serialize(*args,**kwargs):
+        with original(*args,**kwargs) as db:
+            class Connection:
+                def __getattr__(self,name):return getattr(db,name)
+                def serialize(self):raise MemoryError
+            yield Connection()
+    monkeypatch.setattr(g,'_read_connection',failed_serialize)
+    assert api._recover_emergency_cut()==(True,False)
+    assert r.status()['cut_requested']
 
 
 def test_failed_intent_reset_retains_cut_and_explicit_retry_stays_disengaged(control,monkeypatch):

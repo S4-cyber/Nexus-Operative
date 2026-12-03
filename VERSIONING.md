@@ -1,4 +1,20 @@
 # Nexus Operative versioning and launch gates
+## v0.340.447
+
+- Confirm a committed emergency halt from one order-journal replay bound to the
+  caller's initially sampled leaf identity and opened SQLite image hash,
+  without opening the linked portfolio.
+- Require a clear journal to reconcile the linked portfolio against that same
+  replay; accounting denial, pre-open replacement or later identity drift remains stopped and
+  UNCONFIRMED.
+- Reject non-regular journal paths before nonblocking open and fail closed when
+  the runtime cannot serialize the opened SQLite image for comparison.
+- Bind fresh-process corrupt-portfolio positive and negative controls, retained
+  byte stability and false authority flags into the exact recovery schema.
+- No Portal control or default changed and every external authority stays false.
+  Progress remains 38% weighted (30–45%, low confidence), 0/9 accepted stages
+  and no release or trading permission.
+
 ## v0.340.446
 
 - Require at least one explicit retained fee reference for every accepted fill,

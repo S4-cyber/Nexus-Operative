@@ -1,4 +1,28 @@
 # Nexus Operative continuity instructions
+## v0.340.447 — cold startup preserves independent halt confirmation
+
+A fresh Portal now binds its startup decision to the exact journal identity
+sampled before opening one guarded read-only replay. A bounded image hash from
+that inode must match SQLite's opened read transaction before replay. An exact committed halt is adopted as VERIFIED
+Non-regular paths and runtimes without the required image-verification capability fail closed.
+without opening the portfolio, so portfolio corruption or contention cannot
+delay or downgrade the independent stop. If the journal is not halted, startup
+reconciles the linked portfolio against that same replay before it can report
+CLEAR; denial, pre-open replacement or later journal identity drift remains halted, UNCONFIRMED and fail
+closed.
+
+Mandatory fresh-process controls corrupt isolated synthetic portfolios after a
+halted and a clear journal respectively. They require the halted case to remain
+VERIFIED, the clear case to remain UNCONFIRMED, every retained file to remain
+byte-identical and all external authority flags to remain false. This proves a
+local safety boundary only, not portfolio integrity, provider/account/funds,
+native-Windows, realistic-market, sustained-trial or release acceptance. No
+Portal control or editable parameter changed. Engagement and optional AI remain
+OFF by default; limits, account checks, reducing exits, fail-closed behavior,
+seven beginner-friendly tabs and black/bright-purple bottom-right hover help
+remain intact. Progress remains exact 38% weighted (about 40%, 30–45% low
+confidence), with 0/9 accepted stages and no trading permission.
+
 ## v0.340.446 — retained fee references cover every accepted fill
 
 The private known-fee reserve review now requires every accepted fill in the

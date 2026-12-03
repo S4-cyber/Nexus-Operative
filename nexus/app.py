@@ -1,6 +1,7 @@
 """Nexus Operative development desktop API. Simulation only: no brokerage or money movement."""
 import math
 import json
+import os
 import re
 import threading
 import asyncio
@@ -98,7 +99,7 @@ async def application_lifespan(application):
             if lifecycle_executor is not None:
                 lifecycle_executor.shutdown(wait=True,cancel_futures=False)
 
-app = FastAPI(title="Nexus Operative", version="0.340.446",lifespan=application_lifespan)
+app = FastAPI(title="Nexus Operative", version="0.340.447",lifespan=application_lifespan)
 from nexus.local_http_boundary import LocalHTTPBoundary
 app.add_middleware(LocalHTTPBoundary)
 _started = time.monotonic()
@@ -119,9 +120,23 @@ def _recover_emergency_cut():
         # A first launch must not create accounting databases just to inspect a
         # stop state. stat distinguishes missing history from inaccessible state.
         if order_path.is_symlink(): raise ValueError('ORDER_STARTUP_SYMLINK')
-        try: order_path.stat()
+        try: observed_order = order_path.lstat()
         except FileNotFoundError: durable_halt = False
-        else: durable_halt = research_order_gateway.recovery_report()["halted"]
+        else:
+            # One guarded replay prevents a temporary leaf replacement from
+            # splitting the halt decision from linked reconciliation.  A
+            # committed halt still returns before opening the portfolio;
+            # CLEAR still requires linked reconciliation on that same replay.
+            recovery_report = research_order_gateway.startup_recovery_report(
+                expected_leaf=observed_order)
+            if recovery_report["journal_present"] is not True:
+                raise ValueError('ORDER_STARTUP_HISTORY_DISAPPEARED')
+            durable_halt = recovery_report["halted"]
+            try: current_order = order_path.lstat()
+            except OSError:
+                raise ValueError('ORDER_STARTUP_HISTORY_CHANGED') from None
+            if not os.path.samestat(observed_order,current_order):
+                raise ValueError('ORDER_STARTUP_HISTORY_CHANGED')
         halted, confirmed = pending_intent or durable_halt, durable_halt
     except (ValueError,OSError,sqlite3.Error):
         halted, confirmed = True, False
@@ -412,7 +427,7 @@ def status():
     with _cut_lock:
         halted=_halted;pending=bool(_cut_pending)
         cut_state='CLEAR' if not halted else 'PENDING' if pending else 'VERIFIED' if _cut_confirmed else 'UNCONFIRMED'
-    return {"version":"0.340.446", "mode":"SYNTHETIC_PAPER_ONLY", "portal_enabled":not _paused,
+    return {"version":"0.340.447", "mode":"SYNTHETIC_PAPER_ONLY", "portal_enabled":not _paused,
       "halted":halted, "emergency_cut_pending":pending,"emergency_cut_state":cut_state,
       "broker_connected":False,"bank_connected":False,
       "live_orders_enabled":False, "money_movement_enabled":False, "ai_connected":False}

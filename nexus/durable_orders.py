@@ -23,6 +23,7 @@ from nexus.execution_capacity import report as capacity_report, CONTROL_RESERVE
 MAX_COMMANDS = 10000
 MAX_RETAINED_COMMANDS = 100000
 MAX_PORTFOLIO_SNAPSHOT_ROWS = MAX_RETAINED_COMMANDS*4+256
+MAX_STARTUP_JOURNAL_BYTES = 256*1024*1024
 DB_BUSY_TIMEOUT_MS = 10_000
 ROTATION_MARKER = 'nexus-order-rotation.intent'
 METHODS = frozenset(('submit', 'submit_reducing', 'simulate_event', 'cancel', 'emergency_halt', 'reset', 'initialize_account', 'simulate_priced_fill', 'link_portfolio', 'set_execution_terms', 'expire_order', 'simulate_quote_fill', 'expire_due', 'archive_terminal', 'bind_replacement_epoch'))
@@ -694,6 +695,71 @@ class DurableOrderGateway:
                                   archive_batch_limit=MAX_ARCHIVE_BATCHES,batches=list(gateway.archive_batches.values()),
                                   command_history_deleted=False,physical_compaction=False),
                     note='Missing order history is not evidence of a flat account or absence of a separate portfolio. Reference notionals cannot establish quantities, positions or ownership. Read-only snapshots grant no execution permission.')
+
+    def startup_recovery_report(self, *, expected_leaf=None):
+        """Make the cold-admission decision from one guarded journal replay.
+
+        A durable halt is independently authoritative and therefore returns
+        without opening the linked portfolio.  A clear journal is admitted
+        only after its linked portfolio is reconciled while the same read-only
+        journal connection and leaf-identity guard remain active.
+        """
+        root_guard=_OrderRootIdentity(self._path(),create=False);path=root_guard.path
+        try:initial=path.lstat()
+        except OSError:raise ValueError('ORDER_HISTORY_CHANGED') from None
+        expected=initial if expected_leaf is None else expected_leaf
+        if (stat.S_ISLNK(initial.st_mode) or not stat.S_ISREG(initial.st_mode) or
+                initial.st_nlink!=1 or not os.path.samestat(expected,initial) or
+                initial.st_size>MAX_STARTUP_JOURNAL_BYTES):
+            raise ValueError('ORDER_HISTORY_CHANGED')
+        flags=(os.O_RDONLY | getattr(os,'O_CLOEXEC',0) |
+            getattr(os,'O_NOFOLLOW',0) | getattr(os,'O_NONBLOCK',0) |
+            getattr(os,'O_BINARY',0))
+        descriptor=None
+        try:
+            descriptor=os.open(path,flags)
+            opened=os.fstat(descriptor)
+            if (not stat.S_ISREG(opened.st_mode) or opened.st_nlink!=1 or
+                    not os.path.samestat(expected,opened) or
+                    opened.st_size>MAX_STARTUP_JOURNAL_BYTES):
+                raise ValueError('ORDER_HISTORY_CHANGED')
+            digest=hashlib.sha256();total=0
+            while True:
+                block=os.read(descriptor,1024*1024)
+                if not block:break
+                total+=len(block)
+                if total>MAX_STARTUP_JOURNAL_BYTES:
+                    raise ValueError('ORDER_HISTORY_CHANGED')
+                digest.update(block)
+            expected_image=(total,digest.digest())
+        except OSError:raise ValueError('ORDER_HISTORY_CHANGED') from None
+        finally:
+            if descriptor is not None:os.close(descriptor)
+        with self._read_connection(path,root_guard) as db:
+            present=db is not None
+            if db is None:raise ValueError('ORDER_HISTORY_CHANGED')
+            page_size=db.execute('PRAGMA page_size').fetchone()[0]
+            page_count=db.execute('PRAGMA page_count').fetchone()[0]
+            if (type(page_size) is not int or type(page_count) is not int or
+                    page_size<1 or page_count<1 or
+                    page_size*page_count>MAX_STARTUP_JOURNAL_BYTES):
+                raise ValueError('ORDER_HISTORY_CONNECTION_MISMATCH')
+            serialize=getattr(db,'serialize',None)
+            if not callable(serialize):
+                raise ValueError('ORDER_HISTORY_CONNECTION_UNVERIFIABLE')
+            try:image=serialize()
+            except (MemoryError,OverflowError):
+                raise ValueError('ORDER_HISTORY_CONNECTION_UNVERIFIABLE') from None
+            if (len(image),hashlib.sha256(image).digest())!=expected_image:
+                raise ValueError('ORDER_HISTORY_CONNECTION_MISMATCH')
+            gateway,count=self._read_restore(db,path=path,root_guard=root_guard)
+            if db is not None and not gateway.halted and gateway.portfolio_linked:
+                root_guard.require_current()
+                portfolio=execution_portfolio.attach_read_only(
+                    db,path.parent/'paper_portfolio.sqlite3')
+                execution_portfolio.compare_linked(portfolio,gateway)
+                root_guard.require_current()
+        return dict(journal_present=present,commands=count,halted=gateway.halted)
 
     def halt_recovery_report(self):
         """Replay only the order journal when confirming an independent halt."""

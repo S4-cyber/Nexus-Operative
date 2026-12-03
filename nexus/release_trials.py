@@ -3411,8 +3411,8 @@ def _validate(profile, result):
         _require(all(offload[key] is False for key in OFFLOAD_FLAGS),'ORDER_OFFLOAD_AUTHORITY')
     if profile == 'recovery':
         from nexus.paper_policy import POLICY, admit
-        from nexus.recovery_drill import (LIMITATIONS, PUBLIC_KEYS,
-            RECOVERED_PUBLIC_KEYS)
+        from nexus.recovery_drill import (COLD_HALT_CHECKS,COLD_HALT_FLAGS,
+            COLD_HALT_PUBLIC_KEYS,LIMITATIONS,PUBLIC_KEYS,RECOVERED_PUBLIC_KEYS)
         _require(type(result) is dict and frozenset(result)==PUBLIC_KEYS,
             'RECOVERY_PROFILE_SCHEMA')
         recovered=result['recovered']
@@ -3425,6 +3425,16 @@ def _validate(profile, result):
         _require(all(result[key] is False for key in
             ('broker_connected','live_orders_enabled','release_approved')),
             'RECOVERY_AUTHORITY')
+        cold_halt=result['cold_halt_independence']
+        _require(type(cold_halt) is dict and
+            frozenset(cold_halt)==COLD_HALT_PUBLIC_KEYS,
+            'RECOVERY_COLD_HALT_SCHEMA')
+        _require(cold_halt['mode']=='DISPOSABLE_COLD_EMERGENCY_HALT_INDEPENDENCE' and
+            cold_halt['passed'] is True and
+            all(cold_halt[key] is True for key in COLD_HALT_CHECKS),
+            'RECOVERY_COLD_HALT_FENCES')
+        _require(all(cold_halt[key] is False for key in COLD_HALT_FLAGS),
+            'RECOVERY_COLD_HALT_AUTHORITY')
         session=recovered['session'];order_ids=recovered['session_order_ids']
         _require(type(session) is str and re.fullmatch('[a-f0-9]{16}',session) is not None and
             type(order_ids) is list and order_ids==[

@@ -1,4 +1,24 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.447 — cold emergency halt remains portfolio-independent
+
+The standalone emergency path already commits and verifies its halt from the
+order journal without the linked portfolio. Portal startup now binds one
+guarded read-only replay to the exact journal identity sampled before opening it.
+A bounded image hash from that inode must match SQLite's opened transaction. A committed
+halt therefore remains VERIFIED even when the portfolio is corrupt or
+unavailable. A clear journal still cannot establish CLEAR alone: its linked
+portfolio must reconcile against that same replay, closing both pre-open and
+between-replay temporary-leaf replacement windows. Failure keeps the process stopped and UNCONFIRMED.
+Non-regular journal paths and runtimes lacking image verification also fail closed.
+
+Fresh-process synthetic controls exercise both sides and prove no retained
+bytes change. Public release evidence exposes fixed aggregate booleans only and
+every external authority stays false. This does not prove accounting integrity,
+provider/account/funds, native-Windows behavior, real-market operation,
+sustained trials or release readiness. No Portal control changed; OFF defaults,
+limits, exits and the independent stop remain in place. Weighted implementation
+remains 38% (30–45%, low confidence); 0/9 stages are accepted.
+
 ## v0.340.446 — every retained fill has a fee reference
 
 Known-fee reserve review previously accepted two fills on one order when only

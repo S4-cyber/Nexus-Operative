@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.446'
+REVISION = '0.340.447'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1772,8 +1772,31 @@ DELIVERY_STAGES = tuple((dict(stage,
         'native-Windows acceptance.')
     if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
 
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; cold Portal startup now replays the order journal alone '
+        'before linked accounting and immediately adopts an exact committed '
+        'halt, so a corrupt or unavailable portfolio cannot delay or downgrade '
+        'the independent stop; one image-bound journal replay tied to the caller-sampled leaf identity now spans '
+        'that decision and conditional linked reconciliation, so a non-halted '
+        'journal cannot reach CLEAR through a temporary leaf replacement and denial remains '
+        'UNCONFIRMED and fail closed; mandatory fresh-process evidence proves '
+        'both cases without repair, retry, provider access or retained-byte '
+        'mutation' if item.id in ('M3','M4','M7','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Cold startup now uses one image-bound read-only order-journal replay '
+        'bound to the caller-sampled leaf identity, preserving the independent stop through '
+        'portfolio corruption or unavailability while binding any clear result '
+        'to linked reconciliation against that same replay. Failure remains stopped and '
+        'UNCONFIRMED. Disposable fresh-process controls are byte-stable and '
+        'grant no provider, account, funds, live or release authority. This is '
+        'local same-host safety evidence, not native-Windows or sustained-trial '
+        'acceptance.') if stage['id']=='D3' else stage)
+    for stage in DELIVERY_STAGES)
+
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.446 requires every accepted fill in the selected retained history to have at least one explicit fee reference before the known-fee reserve path can pass. A fee linked to another execution on the same order no longer hides the missing reference. Multiple explicit records for one fill remain additive; absence is never inferred as zero or complete coverage. One mandatory exact-schema reconciliation treatment exercises a two-fill/two-reference positive path and a two-fill/one-reference denial on synthetic private journals; public evidence exposes only aggregate booleans and all external authority remains false. This is local retained-history consistency only, not provider/reference attestation, complete fee history, broker/account/funds, realistic-market, sustained-trial, native-Windows, cloud or independent release acceptance. No Portal control or editable parameter changed. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
+CURRENT_HARDENING = "v0.340.447 makes cold Portal recognition of a committed emergency halt independent of the linked portfolio. Startup uses one read-only order-journal replay bound to the caller's initially sampled leaf identity and requires SQLite's opened transaction image to match a bounded hash captured from that inode before replay; non-regular paths and runtimes without image verification fail closed. When halted it adopts VERIFIED immediately without opening linked accounting. A non-halted journal reconciles the linked portfolio against that same replay, so corrupt or unavailable accounting and pre-open or between-replay journal replacement cannot produce CLEAR and instead remain stopped and UNCONFIRMED. Mandatory fresh-process positive and negative controls corrupt isolated synthetic portfolios, require retained bytes to remain unchanged and keep every external authority false. This is local same-host safety evidence only, not portfolio integrity, broker/account/funds, realistic-market, sustained-trial, native-Windows, cloud or independent release acceptance. No Portal control or editable parameter changed. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 
 def markdown():

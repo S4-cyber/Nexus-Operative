@@ -22,6 +22,11 @@ def test_disposable_drill_preserves_caller_data_and_environment(tmp_path,monkeyp
     assert recovered['modeled_buy_orders']==recovered['modeled_sell_orders']==1
     assert recovered['quote_observations']==8
     assert recovered['source_modes']==['INJECTED_TRANSPORT_UNATTESTED']
+    cold=report['cold_halt_independence']
+    assert cold['passed'] and cold['verified_halt_without_portfolio']
+    assert cold['clear_requires_portfolio_reconciliation']
+    assert cold['positive_files_unchanged'] and cold['negative_files_unchanged']
+    assert not cold['automatic_start'] and not cold['automatic_repair']
 
 
 @pytest.mark.parametrize('kind',['missing','ledger','quote'])
@@ -46,6 +51,18 @@ def test_drill_rejects_restored_fingerprint_mismatch(monkeypatch):
         return report
     monkeypatch.setattr(drill,'_child',altered)
     with pytest.raises(ValueError,match='RESTORED_STATE_DISAGREEMENT'):drill.run()
+
+
+def test_drill_rejects_failed_cold_halt_independence(monkeypatch):
+    original=drill._cold_halt_independence_trial
+    def failed(root):
+        report=original(root)
+        report['passed']=False
+        report['verified_halt_without_portfolio']=False
+        return report
+    monkeypatch.setattr(drill,'_cold_halt_independence_trial',failed)
+    with pytest.raises(ValueError,match='COLD_HALT_INDEPENDENCE_FAILED'):
+        drill.run()
 
 
 def test_recovery_drill_cli():

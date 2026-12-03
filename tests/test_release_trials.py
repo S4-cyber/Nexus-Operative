@@ -2246,6 +2246,21 @@ def test_recovery_trial_consumes_exact_restored_scope():
     for changed,code in ((dict(result,unconsumed=True),'RECOVERY_PROFILE_SCHEMA'),
         (RecoveryMapping(result),'RECOVERY_PROFILE_SCHEMA')):
         with pytest.raises(ValueError,match=code):trials._validate('recovery',changed)
+    cold=result['cold_halt_independence']
+    changed=copy.deepcopy(result);changed['cold_halt_independence']=dict(cold,unconsumed=True)
+    with pytest.raises(ValueError,match='RECOVERY_COLD_HALT_SCHEMA'):
+        trials._validate('recovery',changed)
+    for field in ('verified_halt_without_portfolio',
+            'clear_requires_portfolio_reconciliation','positive_files_unchanged',
+            'negative_files_unchanged','engagement_remained_off'):
+        changed=copy.deepcopy(result);changed['cold_halt_independence'][field]=False
+        with pytest.raises(ValueError,match='RECOVERY_COLD_HALT_FENCES'):
+            trials._validate('recovery',changed)
+    for field in ('broker_connected','live_orders_enabled','money_movement_enabled',
+            'automatic_start','automatic_repair','release_approved'):
+        changed=copy.deepcopy(result);changed['cold_halt_independence'][field]=True
+        with pytest.raises(ValueError,match='RECOVERY_COLD_HALT_AUTHORITY'):
+            trials._validate('recovery',changed)
     changed=copy.deepcopy(result);changed['recovered']['unconsumed']=True
     with pytest.raises(ValueError,match='RECOVERY_RESULT_SCHEMA'):trials._validate('recovery',changed)
     changed=copy.deepcopy(result);changed['recovered']=RecoveryMapping(changed['recovered'])

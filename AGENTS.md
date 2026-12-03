@@ -1,4 +1,41 @@
 # Nexus Operative continuity instructions
+## v0.340.450 — cursor durability denial stays exact
+
+The explicit Activity SSE reconnect coordinator now preserves the cursor
+store's fixed `COMMIT_DURABILITY_UNCERTAIN` diagnostic after an acknowledged
+SQLite commit whose exact main-file flush fails. After its existing cursor and
+budget store-binding proofs, it returns that exact built-in denial before
+sampling the outcome clock, replaying a checkpoint binding or finishing the
+reconnect budget. Ordinary post-commit lost acknowledgements retain their
+existing fixed reconnect-budget diagnostic and explicit no-network recovery.
+
+A real-main-file `os.fsync` fault regression and the mandatory disposable
+release fixture prove one injected paper-data GET, one failed cursor flush,
+zero post-failure outcome-clock/checkpoint-replay/budget-finish calls, a
+pending first-attempt reservation and cache-visible cursor bytes that are not
+described as durable or reconciled. This grants no retry, repair, re-arm,
+provider, credential, account, funds, routing, live, money-movement or release
+authority. No dependency, Portal control or modifiable parameter changed.
+Engagement and optional AI remain OFF by default; limits, account checks,
+reducing exits, fail-closed behavior, the independent emergency stop, seven
+beginner-friendly tabs and black/bright-purple bottom-right hover help remain
+intact. Progress remains exact 38% weighted (about 40%, 30–45% low
+confidence), with 0/9 accepted stages and no release or trading permission.
+
+Observed local verification on the exact v0.340.450 source passed 7,478 tests
+with four skips; the synchronized release/version/roadmap/Windows-workflow
+focus passed 120 with two skips. All sixteen bounded offline profiles
+independently reverified against the 443-file source fingerprint
+`ae08c6322bd9c5de05e7fd7ed3c7e3e06a239ef77cb96a2013d1848efbc64ea2`;
+the report SHA-256 is
+`bbcbf6e8389a42ac6f904cbb9cab8954a00fd515bde423e54372b92b4f192fcf`.
+Compilation, dependency integrity, deterministic roadmap equality, diff checks
+and all 35 CI-inventory checks passed. The 173-member wheel reports
+v0.340.450, is 919,509 bytes and has SHA-256
+`cb346740c94d449cff5e336f3eb29d7f062ee0e1f3348c7f627d6e3f15b5dafd`.
+These local synthetic/offline results do not establish hosted CI, native
+Windows/installer, broker-paper, genuine-market or release acceptance.
+
 ## v0.340.449 — cold-recovery evidence closes owned handles
 
 The disposable cross-WAL recovery fixture now names and closes its owned

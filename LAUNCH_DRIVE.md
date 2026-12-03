@@ -1,4 +1,33 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.450 — exact cursor durability uncertainty
+
+The Activity SSE reconnect coordinator now distinguishes a known cursor
+main-file flush failure from an ordinary lost checkpoint acknowledgement.
+After the existing cursor/budget binding checks, the exact fixed cursor-store
+diagnostic escapes before any outcome-clock sample, checkpoint replay or
+budget finish. The first explicit reservation remains pending and no retry,
+repair, re-arm or second request occurs. Ordinary lost acknowledgements retain
+their explicit no-network reconciliation path.
+
+Mandatory disposable evidence injects a real cursor-main `os.fsync` failure
+and requires one injected GET, one flush fault, zero post-failure recovery
+reads or finish calls, and a bounded pending split. Cache-visible bytes are not
+claimed durable or reconciled. No dependency, Portal control or authority was
+added; OFF defaults, limits, account checks, reducing exits and the independent
+emergency stop remain intact. This is local synthetic fault evidence, not
+physical-power-loss, broker/account/funds, realistic-market, sustained-trial,
+native ordinary-profile Windows/installer, cloud or release acceptance.
+Weighted implementation remains 38% (30–45%, low confidence); 0/9 stages are
+accepted.
+
+Exact-source local verification passed 7,478 tests with four skips, plus a
+120-test release/version/roadmap/Windows-workflow focus with two skips. All
+16 bounded profiles reverified against the current source, all 35 CI-inventory
+checks passed, and the synchronized 173-member wheel reports v0.340.450. These
+are synthetic/offline implementation checks only; hosted exact-head CI,
+native Windows/installer execution, broker-paper evidence and owner approval
+remain required.
+
 ## v0.340.449 — portable cold-recovery evidence teardown
 
 The cross-WAL recovery drill now explicitly closes the SQLite connection it

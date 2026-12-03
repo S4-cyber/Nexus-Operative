@@ -2656,6 +2656,7 @@ def _validate(profile, result):
                 'first_failure_retained_without_retry',
                 'lost_reservation_ack_replays_without_provider_request',
                 'lost_retry_result_ack_replays_without_new_attempt',
+                'cursor_commit_durability_diagnostic_preserved',
                 'reservation_commit_durability_replays_exactly',
                 'commit_sync_preserves_process_control',
                 'emergency_stop_blocks_before_reconnect_storage',

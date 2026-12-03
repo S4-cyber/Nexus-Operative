@@ -1,4 +1,25 @@
 # Nexus Operative versioning and launch gates
+## v0.340.450
+
+- Preserve the exact fixed cursor-store commit-durability diagnostic after
+  existing store-binding checks and before outcome-clock sampling, cursor
+  replay or reconnect-budget finish.
+- Keep the first explicit reconnect reservation pending; do not retry, repair,
+  re-arm or describe cache-visible cursor bytes as durable or reconciled.
+- Retain the existing fixed lost-acknowledgement diagnostic and explicit
+  no-network recovery for ordinary exceptions after a successfully flushed
+  cursor commit.
+- Require a real cursor-main `os.fsync` failure in the disposable release
+  fixture and exact release/matrix schemas.
+- Add no dependency, Portal control or authority. Progress remains 38%
+  weighted (30–45%, low confidence), 0/9 accepted stages and no release or
+  trading permission.
+- Verify 7,478 tests with four skips, a 120-test synchronized focus with two
+  skips, 16/16 saved offline profiles, 35/35 CI-inventory checks, deterministic
+  roadmap equality, dependency integrity and a 173-member v0.340.450 wheel.
+  Hosted exact-head, native Windows/installer and external acceptance remain
+  separate gates.
+
 ## v0.340.449
 
 - Explicitly close the disposable cross-WAL recovery fixture's owned SQLite

@@ -61,6 +61,14 @@ FLAGS = ('actual_provider_access', 'actual_vault_access',
     'native_power_loss_durability_verified', 'fee_coverage_complete',
     'broker_account_reconciled', 'ready_for_routing',
     'live_orders_enabled', 'money_movement_enabled', 'release_approved')
+COMMIT_DURABILITY_UNCERTAIN = \
+    'ALPACA_ACTIVITY_SSE_CURSOR_STORE_COMMIT_DURABILITY_UNCERTAIN'
+
+
+class ActivitySSECursorCommitDurabilityError(ValueError):
+    """Exact post-COMMIT main-file flush denial; never caller text."""
+
+
 def _fail(code):
     raise ValueError('ALPACA_ACTIVITY_SSE_CURSOR_STORE_' + code) from None
 
@@ -353,9 +361,16 @@ class ActivitySSECursorStore:
             if acknowledgement_error is not None:
                 raise acknowledgement_error
             if committed_fingerprint is not None:
-                sync_committed_main(bound_path, main_identity,
-                    committed_fingerprint, MAX_DATABASE_BYTES,
-                    'ALPACA_ACTIVITY_SSE_CURSOR_STORE_', new=new)
+                try:
+                    sync_committed_main(bound_path, main_identity,
+                        committed_fingerprint, MAX_DATABASE_BYTES,
+                        'ALPACA_ACTIVITY_SSE_CURSOR_STORE_', new=new)
+                except ValueError as error:
+                    if (type(error) is ValueError and
+                            error.args == (COMMIT_DURABILITY_UNCERTAIN,)):
+                        raise ActivitySSECursorCommitDurabilityError(
+                            COMMIT_DURABILITY_UNCERTAIN) from None
+                    raise
             if uncommitted:
                 _fail('UNCOMMITTED_TRANSACTION')
 

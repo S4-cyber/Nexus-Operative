@@ -23,6 +23,9 @@ def components():
 
 
 def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
+    assert 'cursor_commit_durability_diagnostic_preserved' in matrix.SSE_KEYS
+    assert components[4][
+        'cursor_commit_durability_diagnostic_preserved'] is True
     assert {
         'process_control_groups_supported',
         'write_process_control_group_preserved',
@@ -91,6 +94,7 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
     (3,'commit_durability_denial_preserved'),
     (3,'terminal_original_id_recovery_bound'),
     (4,'first_failure_retained_without_retry'),
+    (4,'cursor_commit_durability_diagnostic_preserved'),
     (4,'emergency_stop_retires_pending_without_external_access'),
     (4,'checkpoint_reconciliation_replay_is_byte_stable')))
 def test_matrix_rejects_missing_required_treatment(components,component,key):

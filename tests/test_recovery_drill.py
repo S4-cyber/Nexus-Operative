@@ -3,9 +3,26 @@ import os
 import sqlite3
 import subprocess
 import sys
+from pathlib import Path
 from types import SimpleNamespace
 import pytest
 from nexus import recovery_drill as drill
+
+
+def test_cold_observation_crossings_closes_wal_connection(tmp_path,monkeypatch):
+    original=sqlite3.connect;captured=[]
+    def capture(database,*args,**kwargs):
+        connection=original(database,*args,**kwargs)
+        if Path(database).parent.name=='cross-wal':captured.append(connection)
+        return connection
+    monkeypatch.setattr(sqlite3,'connect',capture)
+
+    report=drill._cold_observation_crossings(tmp_path)
+
+    assert report['wal_mode_rejected'] and captured
+    for connection in captured:
+        with pytest.raises(sqlite3.ProgrammingError,match='closed'):
+            connection.execute('SELECT 1')
 
 
 def test_disposable_drill_preserves_caller_data_and_environment(tmp_path,monkeypatch):

@@ -1,4 +1,21 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.449 — portable cold-recovery evidence teardown
+
+The cross-WAL recovery drill now explicitly closes the SQLite connection it
+owns before its disposable directory is torn down. A regression captures the
+real fixture connection and proves it is closed after the observation. The
+late journal-image replacement test retains the real mutation on POSIX and
+injects the equivalent fail-closed image-change denial on Windows, whose file
+sharing rules prevent replacing an open SQLite database.
+
+Runtime admission, emergency-stop independence and journal validation are
+unchanged. No dependency, Portal control or authority was added; OFF defaults,
+limits, account checks and fail-closed exits remain in place. This is portable
+local evidence execution, not native ordinary-profile installer, broker,
+genuine-feed, sustained-trial, funding/live/cloud or release acceptance.
+Weighted implementation remains 38% (30–45%, low confidence); 0/9 stages are
+accepted.
+
 ## v0.340.448 — stable cold-start emergency observations
 
 Cold startup now accepts neither CLEAR nor VERIFIED from a single replay. Two

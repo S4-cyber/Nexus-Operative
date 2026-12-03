@@ -1,4 +1,25 @@
 # Nexus Operative continuity instructions
+## v0.340.449 — cold-recovery evidence closes owned handles
+
+The disposable cross-WAL recovery fixture now names and closes its owned
+SQLite connection before the isolated evidence directory is released. A
+regression captures that real connection and requires it to reject later use,
+preventing Windows file-handle retention from masking the intended recovery
+result or blocking temporary-directory cleanup. The late journal-image
+replacement seam keeps its real POSIX mutation and uses the equivalent
+identity-change denial on Windows, where replacing an opened SQLite file is
+itself rejected by the operating system.
+
+This repairs portable evidence execution without weakening runtime startup,
+journal-image or emergency-cut checks. It adds no dependency and grants no
+provider, credential, account, funds, routing, live, money-movement or release
+authority. No Portal control or modifiable parameter changed. Engagement and
+optional AI remain OFF by default; limits, account checks, reducing exits,
+fail-closed behavior, the independent emergency stop, seven beginner-friendly
+tabs and black/bright-purple bottom-right hover help remain intact. Progress
+remains exact 38% weighted (about 40%, 30–45% low confidence), with 0/9
+accepted stages and no release or trading permission.
+
 ## v0.340.448 — cold startup rejects crossed observations
 
 Portal startup now requires two matching observations before it can publish

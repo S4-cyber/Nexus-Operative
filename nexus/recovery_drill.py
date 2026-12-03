@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+from contextlib import closing
 from pathlib import Path
 import subprocess
 import sys
@@ -199,7 +200,7 @@ def _cold_observation_crossings(root):
     wal=DurableOrderGateway(wal_root/'order_lifecycle.sqlite3')
     wal.emergency_halt();wal.reset()
     import sqlite3
-    with sqlite3.connect(wal._path()) as db:
+    with closing(sqlite3.connect(wal._path())) as db,db:
         wal_enabled=db.execute('PRAGMA journal_mode=WAL').fetchone()==('wal',)
     try:wal.startup_recovery_report(include_binding=True)
     except ValueError as error:

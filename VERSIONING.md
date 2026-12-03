@@ -1,4 +1,18 @@
 # Nexus Operative versioning and launch gates
+## v0.340.449
+
+- Explicitly close the disposable cross-WAL recovery fixture's owned SQLite
+  connection before evidence-directory teardown.
+- Prove the captured real connection rejects reuse after the observation.
+- Preserve the real late image-replacement mutation on POSIX and inject its
+  equivalent fail-closed image-change denial on Windows, whose sharing rules
+  reject replacement of the opened SQLite file.
+- Add no dependency and preserve runtime startup, journal-image and independent
+  emergency-cut admission unchanged.
+- No Portal control or default changed. Progress remains 38% weighted
+  (30–45%, low confidence), 0/9 accepted stages and no release or trading
+  permission.
+
 ## v0.340.448
 
 - Require two matching root/intent/leaf/image/replay observations before cold

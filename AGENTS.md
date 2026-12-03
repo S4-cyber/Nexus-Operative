@@ -1,4 +1,24 @@
 # Nexus Operative continuity instructions
+## v0.340.446 — retained fee references cover every accepted fill
+
+The private known-fee reserve review now requires every accepted fill in the
+selected retained activity history to have at least one explicit fee reference.
+A reference attached to another execution on the same order cannot satisfy the
+missing fill. Multiple positive referenced fee records for one fill remain
+additive; absence is never treated as zero or as complete fee coverage.
+
+The synthetic positive path retains two fills and two half-USD references while
+preserving the existing one-USD debit. A mandatory exact-schema negative control
+retains only one reference and must fail before reserve arithmetic is accepted.
+Public evidence exposes aggregate booleans only. This does not attest provider
+identity, reference semantics, posting time, completeness, holds, settlement,
+spendable funds, account reconciliation or profitability. No Portal control or
+editable parameter changed. Engagement and optional AI remain OFF by default;
+limits, account checks, reducing exits, fail-closed behavior, the independent
+emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right
+hover help remain intact. Progress remains exact 38% weighted (about 40%,
+30–45% low confidence), with 0/9 accepted stages and no trading permission.
+
 ## v0.340.445 — order terms in disconnected fee projection
 
 Direct projection now requires normalized requested quantity and limit price.

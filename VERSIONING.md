@@ -1,4 +1,16 @@
 # Nexus Operative versioning and launch gates
+## v0.340.446
+
+- Require at least one explicit retained fee reference for every accepted fill,
+  not merely for every order represented by the selected history.
+- Preserve additive multiple fee records, reject two fills with only one
+  referenced execution, and never infer missing fees as zero or complete.
+- Bind a two-fill positive path and one-reference negative control into the
+  exact reconciliation release schema using synthetic private journals only.
+- No Portal control or default changed and every external authority stays false.
+  Progress remains 38% weighted (30–45%, low confidence), 0/9 accepted stages
+  and no release or trading permission.
+
 ## v0.340.445
 
 - Require normalized requested quantity and limit price on direct fee

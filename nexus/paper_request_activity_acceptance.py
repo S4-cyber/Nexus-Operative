@@ -236,24 +236,33 @@ def _fixture(root,*,submission_admission=None,fee_mode=None):
         type='partial_fill' if i==1 else 'fill',qty='1',price=price,cum_qty=str(i),
         leaves_qty=str(2-i),transaction_time=f'2026-10-17T18:00:0{i}Z')
         for i,price in ((1,'98'),(2,'100'))]
-    if fee_mode not in (None,'linked','linked_timestamp','early_timestamp',
-            'unreferenced','unknown'):
+    if fee_mode not in (None,'linked','partial_linked','linked_timestamp',
+            'early_timestamp','unreferenced','unknown'):
         raise ValueError('PAPER_REQUEST_ACTIVITY_ACCEPTANCE_FIXTURE_FEE_MODE')
     activities=list(fills)
     if fee_mode is not None:
         fee=dict(id='20261018120000000::01234567-89ab-cdef-0123-999999999999',
             activity_type='FEE',symbol='BTCUSD',net_amount='-1',status='executed',
             date='2026-10-18')
-        if fee_mode in ('linked','linked_timestamp','early_timestamp'):
+        if fee_mode=='linked':
+            for index,fill in enumerate(fills,1):
+                activities.append(dict(fee,
+                    id='20261018120000000::01234567-89ab-cdef-0123-'+
+                        f'{999999999997+index:012d}',net_amount='-0.5',
+                    order_id=broker_id,execution_id=fill['id']))
+        elif fee_mode in ('partial_linked','linked_timestamp','early_timestamp'):
             fee.update(order_id=broker_id,execution_id=fills[-1]['id'])
             if fee_mode=='linked_timestamp':
                 fee['date']='2026-10-18T00:00:00Z'
             elif fee_mode=='early_timestamp':
                 fee['date']='2026-10-17T18:00:01Z'
+            activities.append(fee)
         elif fee_mode=='unknown':
             fee.update(order_id=broker_id,
                 execution_id='20261017180000000::01234567-89ab-cdef-0123-888888888888')
-        activities.append(fee)
+            activities.append(fee)
+        elif fee_mode=='unreferenced':
+            activities.append(fee)
     normalized=adapter.normalize(activities,[order],expected_account_id=account)
     observed_at=1792281600
     observation=validate(dict(schema=SCHEMA,declared_transport='INJECTED_UNATTESTED',

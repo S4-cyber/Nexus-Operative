@@ -1,4 +1,21 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.446 — every retained fill has a fee reference
+
+Known-fee reserve review previously accepted two fills on one order when only
+one fill had any explicit fee reference. It now compares exact accepted fill
+identities with fee-reference identities before arithmetic. One fill cannot
+borrow coverage from another execution on the same order, while multiple
+positive explicit fee records for a fill remain additive.
+
+Synthetic private journals exercise a two-fill/two-reference positive path and
+a two-fill/one-reference denial. Public release evidence exposes only fixed
+aggregate booleans and every external authority remains false. This does not
+prove fee completeness, provider/reference authenticity, posting time, holds,
+settlement, spendable funds, broker acceptance, profitability or routing
+authority. No Portal control changed; OFF defaults, limits, exits and the
+independent stop remain in place. Weighted implementation remains 38%
+(30–45%, low confidence); 0/9 stages are accepted.
+
 ## v0.340.445 — disconnected order-term and execution checks
 
 A matching weighted average can conceal a buy above its limit or a sell below

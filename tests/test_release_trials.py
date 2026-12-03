@@ -1661,6 +1661,25 @@ def test_balance_trial_requires_exact_public_schemas():
             trials._validate('balance',changed)
 
 
+def test_reconciliation_trial_requires_partial_fill_fee_history_rejection():
+    result=trials._execute('reconciliation_acceptance')
+    reserve=result['provider_post_known_fee_reserve']
+    key='partial_fill_fee_history_rejected'
+    assert reserve.get(key) is True
+    trials._validate('reconciliation_acceptance',result)
+    for value in (False,1,'true',None):
+        changed=copy.deepcopy(result)
+        changed['provider_post_known_fee_reserve'][key]=value
+        with pytest.raises(ValueError,
+                match='^RELEASE_TRIAL_PROVIDER_POST_KNOWN_FEE_RESERVE$'):
+            trials._validate('reconciliation_acceptance',changed)
+    changed=copy.deepcopy(result)
+    del changed['provider_post_known_fee_reserve'][key]
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_PROVIDER_POST_KNOWN_FEE_RESERVE$'):
+        trials._validate('reconciliation_acceptance',changed)
+
+
 def test_pacing_trial_requires_exact_root_and_typed_operation_schemas():
     from nexus.paper_read_pacing import OPERATION_PUBLIC_KEYS
     result=trials._execute('pacing');trials._validate('pacing',result)

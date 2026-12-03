@@ -14,7 +14,8 @@ FLAGS=('source_attested','activity_coverage_verified','fee_coverage_complete',
        'spendable_funds_verified','ledger_applied','ready_for_routing','broker_connected',
        'live_orders_enabled','money_movement_enabled','automatic_retry','release_approved')
 CHECKS=('passed','original_request_linked','explicit_fills_checked',
-        'offsetting_bad_price_detected','journals_unchanged')
+        'offsetting_bad_price_detected','intermediate_snapshot_notional_rejected',
+        'journals_unchanged')
 PUBLIC_FIXTURE_KEYS=frozenset(('source',*CHECKS,*FLAGS))
 
 
@@ -139,7 +140,21 @@ def fixture_report():
         bad=BrokerActivityStore(root/'bad.sqlite3',account)
         bad.retain([dict(fills[0],price='85'),dict(fills[1],price='113')],[order],after='2026-10-17T00:00:00Z',until='2026-10-18T00:00:00Z')
         rejected=review(j,bad,expected_request_head=j.recovery()['head_sha256'],expected_activity_head=bad.inspect()['head_sha256'])
+        intermediate=BrokerActivityStore(root/'intermediate.sqlite3',account)
+        partial=dict(order,status='partially_filled',filled_quantity='1',
+            average_fill_price='97',updated_at='2026-10-17T18:00:01+00:00')
+        intermediate.retain([fills[0]],[partial],after='2026-10-17T00:00:00Z',until='2026-10-18T00:00:00Z')
+        intermediate.retain([fills[1]],[order],after='2026-10-17T00:00:00Z',until='2026-10-18T00:00:00Z')
+        intermediate_review=review(j,intermediate,
+            expected_request_head=j.recovery()['head_sha256'],
+            expected_activity_head=intermediate.inspect()['head_sha256'])
+        intermediate_rejected=(
+            'SNAPSHOT_CUMULATIVE_FILL_AVERAGE_DISAGREEMENT' in
+            intermediate_review['agreement_blockers'] and
+            intermediate_review['local_request_activity_agreement'] is False)
         return dict(source='TEMPORARY_REQUEST_ACTIVITY_LINK_FIXTURE',passed=r['local_request_activity_agreement'] and unchanged and 'INDIVIDUAL_FILL_LIMIT_DISAGREEMENT' in rejected['agreement_blockers'],
             original_request_linked=r['local_request_activity_agreement'],explicit_fills_checked=r['request_reviews'][0]['explicit_fill_count']==2,
-            offsetting_bad_price_detected='INDIVIDUAL_FILL_LIMIT_DISAGREEMENT' in rejected['agreement_blockers'],journals_unchanged=unchanged,
+            offsetting_bad_price_detected='INDIVIDUAL_FILL_LIMIT_DISAGREEMENT' in rejected['agreement_blockers'],
+            intermediate_snapshot_notional_rejected=intermediate_rejected,
+            journals_unchanged=unchanged,
             **{flag:False for flag in FLAGS})

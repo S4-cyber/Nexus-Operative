@@ -1,4 +1,23 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.452 — intermediate cumulative notional is reconciled
+
+The retained broker-activity review now checks every unambiguous order
+snapshot against the exact explicit fill prefix ending at the same cumulative
+quantity. A contradictory earlier average cannot be masked by offsetting
+later fills that make the selected terminal average correct. The comparison
+requires a zero-origin contiguous prefix and therefore does not infer missing
+history or execution prices.
+
+A proven mismatch blocks merged normalization and downstream original-request
+agreement while every journal remains unchanged. Mandatory disposable
+evidence covers both layers using aggregate booleans only. No dependency,
+Portal control or modifiable parameter changed; OFF defaults, limits, account
+checks, reducing exits and emergency-stop independence remain intact.
+Weighted implementation remains 38% (30–45%, low confidence), with 0/9
+accepted stages. This is local synthetic M4/M8 evidence, not broker-paper,
+source/account/funds, genuine-feed sustained-trial, native Windows/installer,
+cloud, performance, profitability or release acceptance.
+
 ## v0.340.451 — missing-history startup is artifact-complete
 
 Cold startup no longer treats a missing primary order journal as sufficient

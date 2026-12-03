@@ -1,4 +1,28 @@
 # Nexus Operative continuity instructions
+## v0.340.452 — intermediate snapshot notional stays exact
+
+A correct terminal average can no longer conceal an earlier retained order
+snapshot whose cumulative quantity and average contradict the explicit fills
+retained through that exact quantity boundary. The review compares only a
+zero-origin contiguous fill prefix ending at the snapshot quantity; it never
+infers a missing prefix, fill price, fee, event order or broker state.
+
+A proven mismatch publishes the fixed aggregate disagreement, identifies the
+order as revised, withholds merged normalization and blocks downstream
+original-request agreement while leaving both journals byte-identical.
+Mandatory disposable evidence exercises both review layers without exposing
+raw identifiers, times, quantities or prices. No dependency, Portal control
+or modifiable parameter changed. Engagement and optional AI remain OFF by
+default; limits, account checks, reducing exits, fail-closed behavior, the
+independent emergency stop, seven beginner-friendly tabs and black/bright-
+purple bottom-right hover help remain intact. Progress remains exact 38%
+weighted (about 40%, 30–45% low confidence), with 0/9 accepted stages and no
+release or trading permission.
+
+This is local synthetic reconciliation evidence, not broker source/account/
+funds acceptance, a genuine-feed sustained trial, native Windows/installer,
+cloud, profitability or independent release acceptance.
+
 ## v0.340.451 — missing order history cannot mask retained evidence
 
 Cold startup now describes the primary order journal as absent only while the

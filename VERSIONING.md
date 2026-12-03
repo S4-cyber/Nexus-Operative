@@ -1,4 +1,21 @@
 # Nexus Operative versioning and launch gates
+## v0.340.452
+
+- Compare each unambiguous retained order snapshot with the exact explicit
+  zero-origin fill prefix ending at its cumulative filled quantity.
+- Reject a contradictory intermediate cumulative average even when later
+  fills produce a matching terminal average.
+- Do not infer unmatched quantity boundaries, missing prefixes, fill prices,
+  fees, event order or broker state.
+- Withhold merged normalization and downstream original-request agreement on
+  proven mismatch while preserving all retained journal bytes.
+- Require aggregate mandatory negative evidence in both activity and
+  request/activity release fixtures without exposing private fields.
+- Add no dependency, Portal control or authority. Progress remains 38%
+  weighted (30–45%, low confidence), 0/9 accepted stages and no release or
+  trading permission. Hosted exact-head, broker-paper, sustained trial and
+  native Windows/installer acceptance remain separate gates.
+
 ## v0.340.451
 
 - Require the exact order storage root, rotation state, SQLite sidecars and

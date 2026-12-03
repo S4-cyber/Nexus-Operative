@@ -1300,6 +1300,25 @@ def test_activity_profile_requires_fill_type_remainder_negative_fence():
         trials._validate('activity',changed)
 
 
+@pytest.mark.parametrize(('path','reason'), [
+    (('intermediate_snapshot_notional_rejected',), 'ACTIVITY_PROFILE'),
+    (('request_activity_link','intermediate_snapshot_notional_rejected'),
+        'REQUEST_ACTIVITY_LINK'),
+])
+def test_activity_profile_requires_intermediate_snapshot_notional_fences(
+        path, reason):
+    result=trials._execute('activity')
+    trials._validate('activity',result)
+    changed=copy.deepcopy(result)
+    target=changed
+    for key in path[:-1]:
+        target=target[key]
+    assert target[path[-1]] is True
+    target[path[-1]]=False
+    with pytest.raises(ValueError,match=reason):
+        trials._validate('activity',changed)
+
+
 def test_reconciliation_acceptance_profile_requires_exact_binding_and_no_authority():
     from nexus.paper_reconciliation_acceptance import fixture_report
     result=trials._execute('reconciliation_acceptance');trials._validate('reconciliation_acceptance',result)

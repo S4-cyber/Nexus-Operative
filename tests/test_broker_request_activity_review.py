@@ -49,6 +49,22 @@ def test_acceptable_average_cannot_hide_an_individual_limit_violation(tmp_path,s
     assert r['agreement_blockers']==['INDIVIDUAL_FILL_LIMIT_DISAGREEMENT']
 
 
+def test_intermediate_snapshot_notional_conflict_blocks_request_agreement(tmp_path):
+    j, s, _, order = stores(tmp_path)
+    intermediate = dict(
+        order, status='partially_filled', filled_quantity='1',
+        average_fill_price='97', updated_at='2026-10-17T18:00:01+00:00')
+    s.retain([], [intermediate], after=START, until=END)
+    before = {path.name: path.read_bytes() for path in tmp_path.iterdir()}
+    result = review(j, s)
+    assert not result['local_request_activity_agreement']
+    assert result['agreement_blockers'] == [
+        'MERGED_ACTIVITY_NORMALIZATION_UNAVAILABLE',
+        'SNAPSHOT_CUMULATIVE_FILL_AVERAGE_DISAGREEMENT']
+    assert result['broker_account_reconciled'] is False
+    assert before == {path.name: path.read_bytes() for path in tmp_path.iterdir()}
+
+
 def test_consistent_activity_leaves_must_still_match_original_quantity(tmp_path):
     j,s,_,_=stores(tmp_path,leaves=('2','1'))
     assert 'REMAINING_QUANTITY_DISAGREEMENT' not in s.review()['review_reasons']
@@ -175,7 +191,8 @@ def test_distinct_replay_matches_complete_primary_review(tmp_path):
 
 
 def test_disposable_release_fixture():
-    r=module.fixture_report();assert r['passed'] and r['offsetting_bad_price_detected'] and r['journals_unchanged']
+    r=module.fixture_report();assert r['passed'] and r['offsetting_bad_price_detected']
+    assert r['intermediate_snapshot_notional_rejected'] and r['journals_unchanged']
     assert all(r[k] is False for k in module.FLAGS)
 
 

@@ -31,11 +31,104 @@ def test_replay_and_input_order_do_not_double_count_execution_or_fee():
     assert replay['duplicate_records_ignored']==dict(orders=2,executions=2,fees=2)
 
 
+@pytest.mark.parametrize('term',['requested_quantity','limit_price'])
+def test_missing_order_terms_fail_closed(term):
+    data=inputs()
+    del data['orders'][0][term]
+    with pytest.raises(ValueError,match='^INVALID_BROKER_PROJECTION_RECORD$'):
+        projection.reconcile(**data)
+
+
+@pytest.mark.parametrize('term',['requested_quantity','limit_price'])
+def test_rest_activity_normalizer_keeps_legacy_orders_without_both_terms_readable(term):
+    from nexus import alpaca_activity_normalizer
+
+    order=inputs()['orders'][0]
+    del order[term]
+    _,orders,_,_,_=alpaca_activity_normalizer.canonical_inputs(
+        [],[order],expected_account_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')
+    assert term not in orders[order['broker_order_id']]
+
+
+@pytest.mark.parametrize('status,requested,reason',[
+    pytest.param('filled','0.5','BROKER_CUMULATIVE_OVERFILL',id='overfill'),
+    pytest.param('filled','2','BROKER_STATUS_QUANTITY_DISAGREEMENT',id='filled-below-request'),
+    pytest.param('partially_filled','1','BROKER_STATUS_QUANTITY_DISAGREEMENT',id='partial-at-request'),
+])
+def test_cumulative_fill_quantity_must_agree_with_order_status(status,requested,reason):
+    data=inputs()
+    data['orders'][0].update(status=status,requested_quantity=requested)
+    with pytest.raises(ValueError,match=f'^{reason}$'):
+        projection.reconcile(**data)
+
+
+@pytest.mark.parametrize('index,price,observed_usd',[
+    pytest.param(0,'101','1008.78011',id='buy-above-limit'),
+    pytest.param(1,'109','1008.78111',id='sell-below-limit'),
+])
+def test_order_average_fill_price_must_respect_side_specific_limit(index,price,observed_usd):
+    data=inputs()
+    data['orders'][index]['average_fill_price']=price
+    data['executions'][index]['price']=price
+    data['observed_balances']['USD']=observed_usd
+    with pytest.raises(ValueError,match='^BROKER_FILL_LIMIT_DISAGREEMENT$'):
+        projection.reconcile(**data)
+
+
+@pytest.mark.parametrize('status',['canceled','pending_cancel'])
+def test_canceled_or_pending_cancel_status_can_retain_a_partial_fill_at_limit(status):
+    data=inputs()
+    data['orders'][0].update(status=status,requested_quantity='2')
+    result=projection.reconcile(**data)
+    assert result['input_consistency_ok']
+    assert result['projected_balances']=={'USD':'1009.78011','BTC':'0'}
+
+
+@pytest.mark.parametrize('index,violating_price,compliant_price,fees,observed,projected,gross',[
+    pytest.param(0,'101','99',('0.001','0.002'),{'USD':'900','BTC':'1.997'},
+                 {'USD':'950.5','BTC':'1.498'},('49.5','0'),id='buy-above-limit'),
+    pytest.param(1,'109','111',('0.01','0.02'),{'USD':'1109.97','BTC':'0'},
+                 {'USD':'1055.48','BTC':'0.5'},('0','55.5'),id='sell-below-limit'),
+])
+def test_execution_limit_violation_is_not_hidden_by_compliant_order_average(
+        index,violating_price,compliant_price,fees,observed,projected,gross):
+    data=inputs()
+    order,execution,fee=(data[field][index] for field in ('orders','executions','fees'))
+    # Equal quantities at offsetting prices would match the snapshot average.
+    order.update(requested_quantity='1',filled_quantity='1')
+    execution.update(quantity='0.5',price=violating_price)
+    fee['amount']=fees[0]
+    data.update(orders=[order],executions=[execution,dict(execution,execution_id='compliant',price=compliant_price)],
+                fees=[fee,dict(fee,activity_id='compliant_fee',execution_id='compliant',amount=fees[1])],
+                opening_balances={'USD':'1000','BTC':'1'},observed_balances=observed)
+    result=projection.reconcile(**data)
+    assert result['input_consistency_ok'] is False
+    assert result['projection_matches_declared_balances'] is False
+    assert 'EXECUTION_LIMIT_PRICE_DISAGREEMENT' in result['reasons']
+    assert 'ORDER_EXECUTION_QUANTITY_DISAGREEMENT' in result['reasons']
+    assert 'ORDER_EXECUTION_AVERAGE_DISAGREEMENT' in result['reasons']
+    assert 'FEE_EXECUTION_NOT_ADMITTED' in result['reasons']
+    assert 'EXECUTION_FEE_ACTIVITY_MISSING' in result['reasons']
+    assert result['projected_balances']==projected
+    assert (result['gross_buy_notional'],result['gross_sell_notional'])==gross
+    assert result['fees_by_asset']==({'BTC':fees[1],'USD':'0'} if index==0 else {'BTC':'0','USD':fees[1]})
+
+
+def test_linked_execution_price_limit_violation_is_reported_even_outside_window():
+    data=inputs()
+    data['executions'][0].update(price='101',occurred_at='2026-10-17T18:00:04Z')
+    result=projection.reconcile(**data)
+    assert 'EXECUTION_TIME_OUTSIDE_RECONCILIATION_WINDOW' in result['reasons']
+    assert 'EXECUTION_LIMIT_PRICE_DISAGREEMENT' in result['reasons']
+
+
 @pytest.mark.parametrize('kind',['orders','executions','fees'])
 def test_conflicting_id_cannot_replace_a_prior_record(kind):
     data=inputs();changed=copy.deepcopy(data[kind][0])
     field={'orders':'filled_quantity','executions':'quantity','fees':'amount'}[kind]
-    changed[field]='0.5';data[kind].append(changed)
+    changed[field]='0.5'
+    if kind=='orders':changed['requested_quantity']='0.5'
+    data[kind].append(changed)
     original=copy.deepcopy(data)
     with pytest.raises(ValueError,match='DUPLICATE_CONFLICT'):projection.reconcile(**data)
     assert data==original
@@ -82,7 +175,7 @@ def test_missing_execution_is_never_inferred_from_cumulative_order_average():
 
 
 def test_explicit_zero_fee_activity_can_be_consistent_but_never_attested():
-    data=inputs();data['orders'][1]['filled_quantity']='1';data['executions'][1]['quantity']='1'
+    data=inputs();data['orders'][1].update(requested_quantity='1',filled_quantity='1');data['executions'][1]['quantity']='1'
     for fee in data['fees']:fee['amount']='0'
     data['observed_balances']={'USD':'1010','BTC':'0'}
     result=projection.reconcile(**data)

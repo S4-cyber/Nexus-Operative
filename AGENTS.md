@@ -1,4 +1,22 @@
 # Nexus Operative continuity instructions
+## v0.340.445 — order terms in disconnected fee projection
+
+Direct projection now requires normalized requested quantity and limit price.
+It rejects a contradictory fill quantity, status or average price. A linked
+execution beyond the order limit is excluded from quantities, notional and
+balances; its fee is not admitted or counted toward fee coverage. Offsetting
+executions cannot hide the violation. Missing-term legacy REST snapshots stay
+readable for replay but are not admissible to direct projection.
+
+One mandatory boolean in the exact balance evidence schema exercises both
+paths on supplied fixtures. This is local consistency only, with no provider,
+credential, account, order, funds, routing, cloud, live or release authority.
+No Portal control changed. Engagement and optional AI remain OFF by default;
+limits, account checks, reducing exits, fail-closed behavior, the independent
+emergency stop, seven beginner-friendly tabs and black/bright-purple
+bottom-right hover help remain intact. Progress remains exact 38% weighted
+(about 40%, 30–45% low confidence), with 0/9 accepted stages.
+
 ## v0.340.444 POST terminal commit-durability boundary
 
 The explicit single-attempt paper POST now propagates the exact SQLite

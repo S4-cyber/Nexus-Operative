@@ -1,4 +1,21 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.445 — disconnected order-term and execution checks
+
+A matching weighted average can conceal a buy above its limit or a sell below
+its limit. The fee projection now checks each execution before adding its
+quantity or notional and denies its fee when the execution is excluded. Direct
+projection requires both normalized order terms and rejects contradictory
+quantity, status or average price. Old REST snapshots lacking terms remain
+readable for replay; that compatibility grants no accounting admission.
+
+One exact mandatory boolean in the balance trial covers both sides, fee
+non-admission, strict denial and legacy replay. The supplied fixture makes no
+provider or account request and grants no external authority. No Portal
+control changed; OFF defaults, limits, exits and the independent stop remain
+in place. Broker reconciliation, realistic markets, sustained trials, native
+Windows, cloud and release acceptance remain open. Weighted implementation
+remains 38% (30–45%, low confidence); 0/9 stages are accepted.
+
 ## v0.340.444 POST terminal commit-durability boundary
 
 The single-attempt paper submission path now propagates the exact SQLite

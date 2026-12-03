@@ -1593,6 +1593,20 @@ def test_balance_trial_requires_both_accounting_and_negative_fences_without_spen
         with pytest.raises(ValueError,match='BALANCE_NEGATIVE_FENCES'): trials._validate('balance',altered)
 
 
+def test_balance_trial_requires_strict_projection_order_terms_treatment():
+    result=trials._execute('balance')
+    key='strict_projection_order_terms_enforced'
+    assert result['negative_checks'].get(key) is True
+    trials._validate('balance',result)
+    for value in (False,1,'true',None):
+        changed=copy.deepcopy(result);changed['negative_checks'][key]=value
+        with pytest.raises(ValueError,match='^RELEASE_TRIAL_BALANCE_NEGATIVE_FENCES$'):
+            trials._validate('balance',changed)
+    del result['negative_checks'][key]
+    with pytest.raises(ValueError,match='^RELEASE_TRIAL_BALANCE_NEGATIVE_SCHEMA$'):
+        trials._validate('balance',result)
+
+
 def test_balance_trial_requires_exact_public_schemas():
     from nexus.broker_balance_review import (NEGATIVE_CHECKS,
         PUBLIC_FIXTURE_KEYS, REVIEW_PUBLIC_KEYS)

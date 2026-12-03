@@ -1,4 +1,17 @@
 # Nexus Operative versioning and launch gates
+## v0.340.445
+
+- Require normalized requested quantity and limit price on direct fee
+  projection; deny cumulative overfill, status/quantity contradictions and
+  side-specific average-price violations.
+- Exclude each limit-violating execution and its fee before accounting even
+  when the weighted average complies. Legacy missing-term REST replay remains
+  readable, not admissible to direct projection.
+- Require one exact boolean balance treatment using supplied fixtures only.
+  No Portal control or default changed and every external authority stays
+  false. Progress remains 38% weighted (30–45%, low confidence), 0/9 accepted
+  stages and no release or trading permission.
+
 ## v0.340.444
 
 - Propagate exact terminal paper POST budget commit-durability uncertainty

@@ -1,4 +1,27 @@
 # Nexus Operative continuity instructions
+## v0.340.454 — retained readers replay the runtime lifecycle
+
+Both retained forward readers now enforce the runner's state progression. One
+cycle-zero, quote-free `START` must occur exactly at session start. A later
+`START`, any different decision after the first `STOP` or `PAUSED`, or any
+event whose clock sample is untrusted makes the trace incomplete with fixed
+public reason codes and prevents incident-free coverage credit. Repeated
+identical terminal acknowledgements remain valid.
+
+The mandatory negative fixture coherently rewrites only a private temporary
+copy, requires both the per-session receipt and retained-window review to deny
+it, and proves the source database remains byte-identical. No dependency,
+Portal control or modifiable parameter changed. Engagement and optional AI
+remain OFF by default; limits, account checks, reducing exits, fail-closed
+behavior, independent emergency-stop operation, seven beginner-friendly tabs
+and black/bright-purple bottom-right hover help remain intact. Progress remains
+exact 38% weighted (about 40%, 30–45% low confidence), with 0/9 accepted stages
+and no release or trading permission.
+
+This is local synthetic M7.2 reconciliation evidence, not broker/source/
+account/funds acceptance, a genuine-feed sustained trial, native Windows/
+installer, cloud, profitability or independent release acceptance.
+
 ## v0.340.453 — every durable event keeps its admitted policy identity
 
 Every retained lifecycle, scheduler and outcome event is now compared with

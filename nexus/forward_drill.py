@@ -25,7 +25,8 @@ PUBLIC_KEYS=frozenset(('mode','passed','rounds','cycles','cycle_latency','recove
     'isolated_temporary_storage','broker_connected','live_orders_enabled','release_approved','target_validated','limitations'))
 RECOVERED_PUBLIC_KEYS=frozenset(('sessions','commands','account_sha256','coverage_review','forward_stopped',
     'ownership_released','halted','flat','portfolio_reconciled',
-    'intermediate_event_policy_identity_rejected'))
+    'intermediate_event_policy_identity_rejected',
+    'intermediate_event_lifecycle_rejected'))
 SESSION_PUBLIC_KEYS=frozenset(('session','orders_sha256','evidence_sha256','quote_observations','modeled_buy_orders',
     'modeled_sell_orders','durable_event_records','event_head_sha256',
     'reconciliation_sha256','review_receipt_sha256','review_reason_codes_sha256',
@@ -306,6 +307,64 @@ def _intermediate_event_policy_identity_rejected(source,after,until):
         path.unlink(missing_ok=True)
 
 
+def _intermediate_event_lifecycle_rejected(source,after,until,runner,session):
+    """Require both retained readers to deny a coherent impossible replay."""
+    from nexus import forward_event_evidence
+    from nexus.forward_trial_review import review as coverage_review
+    source=Path(source);before=source.read_bytes()
+    directory=Path(tempfile.mkdtemp(prefix='event-lifecycle-negative-',
+        dir=source.parent));path=directory/'paper_forward.sqlite3'
+    previous_portable=os.environ.get('NEXUS_PORTABLE_DATA')
+    try:
+        shutil.copyfile(source,path)
+        with closing(sqlite3.connect(path)) as db,db:
+            rows=db.execute('SELECT sequence,payload FROM forward_events '
+                'WHERE session=? ORDER BY sequence',(session,)).fetchall()
+            parent=forward_event_evidence.GENESIS;changed=False
+            for sequence,raw in rows:
+                data=json.loads(raw);record=data['record']
+                if not changed and record.get('decision')=='HOLD':
+                    record['decision']='STOP';record['reason']='EMERGENCY_STOP'
+                    changed=True
+                kind=forward_event_evidence.classify(record);data['kind']=kind
+                payload=forward_event_evidence.canonical(data)
+                digest=forward_event_evidence.digest(parent,payload)
+                db.execute('UPDATE forward_events SET kind=?,payload=?,previous=?,digest=? '
+                    'WHERE session=? AND sequence=?',
+                    (kind,payload,parent,digest,session,sequence))
+                parent=digest
+            _require(changed,'EVENT_LIFECYCLE_NEGATIVE_FIXTURE')
+            counts_raw=db.execute('SELECT counts_json FROM sessions WHERE id=?',
+                (session,)).fetchone()[0]
+            counts=json.loads(counts_raw);counts['HOLD']-=1
+            if counts['HOLD']==0:counts.pop('HOLD')
+            counts['STOP']=counts.get('STOP',0)+1
+            db.execute('UPDATE sessions SET counts_json=? WHERE id=?',
+                (json.dumps(counts,sort_keys=True,separators=(',',':')),session))
+            db.execute('UPDATE forward_event_heads SET events=?,head=? WHERE session=?',
+                (len(rows),parent,session))
+            _require(forward_event_evidence.review(db,session)['integrity_ok'] is True,
+                'EVENT_LIFECYCLE_NEGATIVE_CHAIN')
+        rewritten_before=path.read_bytes()
+        os.environ['NEXUS_PORTABLE_DATA']=str(directory)
+        session_report=runner.evidence_report(session)
+        os.environ['NEXUS_PORTABLE_DATA']=(previous_portable
+            if previous_portable is not None else str(source.parent))
+        coverage=coverage_review(path,after=after,until=until)
+        return (session_report['local_consistency_ok'] is False and
+            session_report['durable_event_evidence']['event_trace_complete'] is False and
+            'DURABLE_EVENT_LIFECYCLE_DISAGREEMENT' in session_report['reasons'] and
+            session_report['review_receipt']['local_consistency_ok'] is False and
+            coverage['event_trace_complete'] is False and
+            coverage['event_incident_records_in_window']>=1 and
+            coverage['incident_free_coverage_target_met'] is False and
+            path.read_bytes()==rewritten_before and source.read_bytes()==before)
+    finally:
+        if previous_portable is None:os.environ.pop('NEXUS_PORTABLE_DATA',None)
+        else:os.environ['NEXUS_PORTABLE_DATA']=previous_portable
+        shutil.rmtree(directory)
+
+
 def _review(sessions):
     from nexus.durable_orders import DurableOrderGateway
     from nexus.paper_forward import PaperForwardRunner
@@ -359,10 +418,14 @@ def _review(sessions):
     identity_rejected=_intermediate_event_policy_identity_rejected(
         root/'paper_forward.sqlite3',after,until)
     _require(identity_rejected,'EVENT_POLICY_IDENTITY')
+    lifecycle_rejected=_intermediate_event_lifecycle_rejected(
+        root/'paper_forward.sqlite3',after,until,r,sessions[0])
+    _require(lifecycle_rejected,'EVENT_LIFECYCLE')
     return dict(sessions=reviews,commands=report['commands'],account_sha256=fingerprint(report['execution_account']),coverage_review=coverage,
                 forward_stopped=True,ownership_released=True,halted=True,flat=True,
                 portfolio_reconciled=True,
-                intermediate_event_policy_identity_rejected=identity_rejected)
+                intermediate_event_policy_identity_rejected=identity_rejected,
+                intermediate_event_lifecycle_rejected=lifecycle_rejected)
 
 
 def _exercise(rounds):

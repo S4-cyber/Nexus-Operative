@@ -52,6 +52,53 @@ def event_policy_binding_reasons(record,policy):
     return []
 
 
+def event_lifecycle_review(points,started_at,state):
+    """Replay retained lifecycle invariants without granting action authority.
+
+    The runner admits one cycle-zero START and, after a terminal PAUSED or
+    STOP, only identical terminal acknowledgements.  Readers must replay the
+    same progression so a coherently rehashed impossible history cannot earn
+    reconciliation or incident-free coverage credit.
+    """
+    reasons=[];invalid=[];terminal=None
+    if (type(points) is not list or not points or
+            type(started_at) not in (int,float) or not math.isfinite(started_at) or
+            state not in ('RUNNING','PAUSED','STOPPED')):
+        return dict(reasons=['DURABLE_EVENT_LIFECYCLE_DISAGREEMENT'],
+            invalid_sequences=[])
+    for index,point in enumerate(points,1):
+        sequence=point.get('sequence') if type(point) is dict else None
+        record=point.get('record') if type(point) is dict else None
+        if type(sequence) is not int or sequence<1 or type(record) is not dict:
+            reasons.append('DURABLE_EVENT_LIFECYCLE_DISAGREEMENT')
+            if type(sequence) is int and sequence>=1:invalid.append(sequence)
+            continue
+        decision=record.get('decision')
+        if record.get('clock_sample_valid') is not True:
+            reasons.append('DURABLE_EVENT_CLOCK_UNTRUSTED');invalid.append(sequence)
+        lifecycle_ok=True
+        if index==1:
+            lifecycle_ok=(decision=='START' and record.get('cycle')==0 and
+                record.get('quote_evidence_sha256') is None and
+                record.get('at')==started_at)
+        elif decision=='START':
+            lifecycle_ok=False
+        elif terminal is not None and decision!=terminal:
+            lifecycle_ok=False
+        if not lifecycle_ok:
+            reasons.append('DURABLE_EVENT_LIFECYCLE_DISAGREEMENT')
+            invalid.append(sequence)
+        if terminal is None and decision in ('PAUSED','STOP'):
+            terminal=decision
+    expected={'RUNNING':None,'PAUSED':'PAUSED','STOPPED':'STOP'}[state]
+    if terminal!=expected:
+        reasons.append('DURABLE_EVENT_LIFECYCLE_DISAGREEMENT')
+        sequence=points[-1].get('sequence') if type(points[-1]) is dict else None
+        if type(sequence) is int and sequence>=1:invalid.append(sequence)
+    return dict(reasons=sorted(set(reasons)),
+        invalid_sequences=sorted(set(invalid)))
+
+
 def binding_reasons(last,state,session,policy,quote_head,observations,last_quote_cycle,parent_quote_head=None):
     """Return fixed local-consistency reasons; never repairs retained metadata."""
     reasons=[]

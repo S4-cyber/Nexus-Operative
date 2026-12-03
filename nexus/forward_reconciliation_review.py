@@ -20,6 +20,8 @@ REASONS=frozenset((
     'DURABLE_EVENT_COUNTER_DISAGREEMENT',
     'DURABLE_EVENT_TIME_OR_CYCLE_DISAGREEMENT',
     'DURABLE_EVENT_POLICY_DISAGREEMENT',
+    'DURABLE_EVENT_LIFECYCLE_DISAGREEMENT',
+    'DURABLE_EVENT_CLOCK_UNTRUSTED',
     'QUOTE_OUTCOME_BIJECTION_DISAGREEMENT',
     'DURABLE_ORDER_OUTCOME_DISAGREEMENT',
     'DURABLE_FILL_ATTEMPT_DIGEST_DISAGREEMENT',
@@ -222,6 +224,9 @@ def reconcile(*,session,started_at,updated_at,state,policy,counts,last,quotes,ev
             reasons.append('DURABLE_EVENT_TAIL_DISAGREEMENT')
         if dict(event_counts)!=counts:
             reasons.append('DURABLE_EVENT_COUNTER_DISAGREEMENT')
+        lifecycle=forward_sessions.event_lifecycle_review(
+            event_points,started_at,state)
+        reasons.extend(lifecycle['reasons'])
 
         quote_outcomes=0
         for point in quote_points:
@@ -349,6 +354,8 @@ def reconcile(*,session,started_at,updated_at,state,policy,counts,last,quotes,ev
             'DURABLE_EVENT_TAIL_DISAGREEMENT','DURABLE_EVENT_COUNTER_DISAGREEMENT',
             'DURABLE_EVENT_TIME_OR_CYCLE_DISAGREEMENT',
             'DURABLE_EVENT_POLICY_DISAGREEMENT',
+            'DURABLE_EVENT_LIFECYCLE_DISAGREEMENT',
+            'DURABLE_EVENT_CLOCK_UNTRUSTED',
             'QUOTE_OUTCOME_BIJECTION_DISAGREEMENT'))
         summary=dict(read_only=True,events=len(event_points),
             head_sha256=events.get('head_sha256'),

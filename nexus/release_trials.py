@@ -3322,7 +3322,8 @@ def _validate(profile, result):
         _require(type(recovered['commands']) is int and recovered['commands']==143 and
             all(recovered[key] is True for key in ('forward_stopped','ownership_released',
                 'halted','flat','portfolio_reconciled',
-                'intermediate_event_policy_identity_rejected')),
+                'intermediate_event_policy_identity_rejected',
+                'intermediate_event_lifecycle_rejected')),
             'FORWARD_RECOVERY')
         _require(coverage['mode']=='RETAINED_FORWARD_OPERATIONAL_COVERAGE_REVIEW' and
             coverage['status']=='REVIEW_REQUIRED' and coverage['read_only'] is True and

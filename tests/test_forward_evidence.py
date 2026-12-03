@@ -25,6 +25,33 @@ def test_event_policy_binding_rejects_matching_malformed_identity(
         'DURABLE_EVENT_POLICY_DISAGREEMENT']
 
 
+@pytest.mark.parametrize(('terminal','state'),[
+    ('STOP','STOPPED'),('PAUSED','PAUSED'),
+])
+def test_event_lifecycle_replay_allows_repeated_terminal_acknowledgements(
+        terminal,state):
+    points=[
+        dict(sequence=1,record=event_record()),
+        dict(sequence=2,record=event_record(at=2,decision=terminal)),
+        dict(sequence=3,record=event_record(at=3,decision=terminal)),
+    ]
+    assert forward_sessions.event_lifecycle_review(points,1,state)=={
+        'reasons':[],'invalid_sequences':[]}
+
+
+@pytest.mark.parametrize('changes',[
+    {'at':2},
+    {'quote_evidence_sha256':'f'*64},
+])
+def test_event_lifecycle_replay_binds_first_start_to_session_origin(changes):
+    result=forward_sessions.event_lifecycle_review([
+        dict(sequence=1,record=event_record(**changes))],1,'RUNNING')
+    assert result=={
+        'reasons':['DURABLE_EVENT_LIFECYCLE_DISAGREEMENT'],
+        'invalid_sequences':[1],
+    }
+
+
 def admission_quote():
     return dict(provider='coinbase_exchange_public',product='BTC-USD',
         bid=100,ask=100.01,last=100,received_at=1000,
@@ -313,6 +340,38 @@ def _rewrite_event_chain(db,mutate):
         db.execute('UPDATE forward_event_heads SET events=?,head=? WHERE session=?',(events,head,session))
 
 
+def _rewrite_first_hold_and_counts(db,changes):
+    rows=db.execute('SELECT session,sequence,payload FROM forward_events '
+        'ORDER BY session,sequence').fetchall()
+    previous={};last={};changed=False
+    for session,sequence,raw in rows:
+        data=json.loads(raw);record=data['record']
+        if not changed and record['decision']=='HOLD':
+            record.update(changes);changed=True
+        kind=forward_event_evidence.classify(record);data['kind']=kind
+        payload=forward_event_evidence.canonical(data)
+        parent=previous.get(session,forward_event_evidence.GENESIS)
+        digest=forward_event_evidence.digest(parent,payload)
+        db.execute('UPDATE forward_events SET kind=?,payload=?,previous=?,digest=? '
+            'WHERE session=? AND sequence=?',
+            (kind,payload,parent,digest,session,sequence))
+        previous[session]=digest;last[session]=(sequence,digest)
+    assert changed
+    for session,(event_count,head) in last.items():
+        db.execute('UPDATE forward_event_heads SET events=?,head=? WHERE session=?',
+            (event_count,head,session))
+    for session,raw in db.execute('SELECT id,counts_json FROM sessions'):
+        counts={}
+        rows=db.execute('SELECT payload FROM forward_events WHERE session=? '
+            'ORDER BY sequence',(session,)).fetchall()
+        for payload, in rows:
+            decision=json.loads(payload)['record']['decision']
+            counts[decision]=counts.get(decision,0)+1
+        db.execute('UPDATE sessions SET counts_json=? WHERE id=?',
+            (forward_event_evidence.canonical(counts),session))
+        assert forward_event_evidence.review(db,session)['integrity_ok']
+
+
 def test_self_consistent_wrong_event_order_id_fails_three_way_reconciliation(tmp_path,monkeypatch):
     r,g,c=setup(tmp_path,monkeypatch);warmup(r,c);r.stop();changed=False
     def mutate(data):
@@ -349,6 +408,29 @@ def test_self_consistent_interior_event_policy_disagreement_fails_session_review
     events=report['durable_event_evidence']
     assert not events['event_trace_complete']
     assert 'DURABLE_EVENT_POLICY_DISAGREEMENT' in report['reasons']
+    assert not report['local_consistency_ok']
+    assert not report['review_receipt']['local_consistency_ok']
+
+
+@pytest.mark.parametrize(('changes','reason'),[
+    ({'decision':'STOP','reason':'EMERGENCY_STOP'},
+        'DURABLE_EVENT_LIFECYCLE_DISAGREEMENT'),
+    ({'decision':'START','reason':'TEST_DUPLICATE_START'},
+        'DURABLE_EVENT_LIFECYCLE_DISAGREEMENT'),
+    ({'clock_sample_valid':False},'DURABLE_EVENT_CLOCK_UNTRUSTED'),
+])
+def test_self_consistent_interior_lifecycle_disagreement_fails_session_review(
+        tmp_path,monkeypatch,changes,reason):
+    r,g,c=setup(tmp_path,monkeypatch)
+    r.single_cycle();c.now+=5;r.single_cycle();r.stop()
+    journal=tmp_path/'paper_forward.sqlite3'
+    with sqlite3.connect(journal) as db:_rewrite_first_hold_and_counts(db,changes)
+    before=journal.read_bytes()
+    report=r.evidence_report(r.status()['session'])
+    assert journal.read_bytes()==before
+    events=report['durable_event_evidence']
+    assert not events['event_trace_complete']
+    assert reason in report['reasons']
     assert not report['local_consistency_ok']
     assert not report['review_receipt']['local_consistency_ok']
 

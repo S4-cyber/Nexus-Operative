@@ -1,4 +1,20 @@
 # Nexus Operative versioning and launch gates
+## v0.340.454
+
+- Replay the runtime lifecycle in both retained forward readers: one exact
+  cycle-zero, quote-free `START` at session start and no later `START` or
+  decision change after the first `STOP` or `PAUSED`.
+- Require every retained event clock sample to remain trusted while preserving
+  repeated identical terminal acknowledgements.
+- Mark the trace incomplete with fixed lifecycle or clock reason codes and
+  prevent incident-free coverage credit for a disagreement.
+- Require mandatory private-copy negative evidence at both review layers while
+  proving the source database remains byte-identical.
+- Add no dependency, Portal control or authority. Progress remains 38%
+  weighted (30–45%, low confidence), 0/9 accepted stages and no release or
+  trading permission. Hosted exact-head, broker-paper, sustained trial and
+  native Windows/installer acceptance remain separate gates.
+
 ## v0.340.453
 
 - Bind every retained lifecycle, scheduler and outcome event to the admitted

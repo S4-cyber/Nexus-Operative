@@ -347,6 +347,10 @@ def _review_bound(path, *, after, until, start, end, stable_source,
                 event_points=events['points']
                 session_modeled_in_window=0
                 if not events['integrity_ok']:session_event_complete=False
+                lifecycle=forward_sessions.event_lifecycle_review(
+                    event_points,started,state)
+                invalid_lifecycle_sequences=set(lifecycle['invalid_sequences'])
+                if lifecycle['reasons']:session_event_complete=False
                 if event_points:
                     first_event=event_points[0]['record'];last_event=event_points[-1]['record']
                     if first_event['decision']!='START' or first_event['cycle']!=0 or last_event!=last:
@@ -367,7 +371,9 @@ def _review_bound(path, *, after, until, start, end, stable_source,
                             session_event_complete=False
                         if start<=event_at<=end:
                             events_in_window+=1
-                            if event['kind']=='SCHEDULER' or record['decision'] in ('PAUSED','VETO'):
+                            if (event['kind']=='SCHEDULER' or
+                                    record['decision'] in ('PAUSED','VETO') or
+                                    event['sequence'] in invalid_lifecycle_sequences):
                                 event_incidents+=1
                             if record['decision'] in ('BUY','SELL'):
                                 modeled_execution_events+=1

@@ -1,4 +1,20 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.457 — Windows release inventory cannot skip mandatory boundaries
+
+The supplemental offline CI inventory now rejects a green-looking Windows
+release summary unless exact-source binding, standalone private paper-tools
+smoke and final exact installer upload-set validation each appear once, pass,
+and occur in workflow order. Missing, skipped, duplicated or post-upload
+validation remains review-required.
+
+No workflow, dependency, Portal control or modifiable parameter changed. OFF
+defaults, limits, account checks, reducing exits and independent emergency-stop
+behavior remain intact. Weighted implementation remains 38% (30–45%, low
+confidence), with 0/9 accepted stages. This is local M1/M9 evidence-integrity
+hardening, not GitHub attestation, native Windows/installer, broker-paper,
+source/account/funds, genuine-feed sustained-trial, cloud, performance,
+profitability or release acceptance.
+
 ## v0.340.456 — terminal recovery cannot precede admission
 
 An ambiguous provider POST can no longer clear its review latch using a retained

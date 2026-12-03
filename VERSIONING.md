@@ -1,4 +1,15 @@
 # Nexus Operative versioning and launch gates
+## v0.340.457
+
+- Require exact-source binding, standalone private paper-tools smoke and final
+  exact installer upload-set validation in the offline Windows CI inventory.
+- Reject omitted, skipped, duplicated or late mandatory steps while preserving
+  the strict exported-summary schema and false authority flags.
+- Add no workflow, dependency, Portal control or authority. Progress remains
+  38% weighted (30–45%, low confidence), 0/9 accepted stages and no release or
+  trading permission. Hosted exact-head and native Windows/installer acceptance
+  remain separate gates.
+
 ## v0.340.456
 
 - Reject terminal provider-POST recovery evidence that strictly predates its

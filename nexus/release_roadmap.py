@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.456'
+REVISION = '0.340.457'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1801,7 +1801,12 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.remaining) for item in MILESTONES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.456 prevents ambiguous provider-POST recovery from clearing its review latch when the retained terminal order update predates the durable checked submission-admission marker. The same exact nanosecond lower bound now excludes impossible retained recovery history from exact evidence credit; equality and equivalent timezone offsets remain admissible, while legacy untimed journals remain readable without invented timing credit. Rejection occurs before POST-budget mutation and preserves both journals, the unknown-outcome history, cooldown and attempt capacity. Mandatory private synthetic fixtures prove both active and historical denial paths using aggregate booleans only. This adds no dependency, Portal control, modifiable parameter or authority and is local synthetic M8 evidence only, not broker/source/account/funds, realistic-market, sustained-trial, native Windows/installer, cloud or independent release acceptance. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
+CURRENT_HARDENING = "v0.340.457 makes the offline CI inventory reviewer require the Windows release job's exact-source binding, standalone private paper-tools smoke and final exact installer upload-set validation in their workflow order. Omitted, skipped, duplicated or late mandatory steps fail closed. This changes no workflow, dependency, Portal control, modifiable parameter or authority and is local M1/M9 evidence-integrity hardening only, not GitHub attestation, native Windows/installer, broker/source/account/funds, realistic-market, sustained-trial, cloud or independent release acceptance. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; offline CI inventory now requires the Windows release job exact-source binding, standalone private paper-tools smoke and final exact installer upload-set validation exactly once, green and in workflow order, so omission, skip, duplication or late validation cannot masquerade as complete release evidence' if item.id in ('M1','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 
 def markdown():

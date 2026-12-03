@@ -1,4 +1,23 @@
 # Nexus Operative continuity instructions
+## v0.340.457 — Windows inventory requires every release boundary
+
+The offline CI inventory reviewer now requires the Windows release job's exact
+source binding, standalone private paper-tools smoke and final exact installer
+upload-set validation exactly once, green and in workflow order. Omission,
+skip, duplication or validation after upload fails closed instead of allowing a
+green-looking exported summary to imply complete release evidence.
+
+No workflow, dependency, Portal control or modifiable parameter changed.
+Engagement and optional AI remain OFF by default; limits, account checks,
+reducing exits, fail-closed behavior, the independent emergency stop, seven
+beginner-friendly tabs and black/bright-purple bottom-right hover help remain
+intact. Progress remains exact 38% weighted (about 40%, 30–45% low confidence),
+with 0/9 accepted stages and no release or trading permission. This is local
+M1/M9 evidence-integrity hardening, not GitHub attestation, native Windows or
+installer acceptance, broker/source/account/funds acceptance, a genuine-feed
+sustained trial, cloud deployment, profitability or independent release
+acceptance.
+
 ## v0.340.456 — terminal recovery respects submission admission
 
 Ambiguous provider-POST recovery now rejects a retained terminal order update

@@ -9,7 +9,7 @@ const stepsFor={
  'offline-release-evidence':['Run actions/checkout@fake','Bind job to exact source commit','Run bounded offline release trials','Revalidate saved offline evidence against this source','Complete job'],
  'portal-browser-help':['Run actions/checkout@fake','Bind job to exact source commit','Verify real-browser control help with isolated fixtures','Complete job'],
  'offline-ci-inventory-review':['Run actions/checkout@fake','Bind job to exact source commit','Run offline CI inventory verifier tests','Complete job'],
- 'test-and-build':['Run actions/checkout@fake','Package standalone EXE','Verify EXE starts','Build installer (Inno Setup)','Verify installed application, reinstall and data-preserving uninstall','Validate installer phase evidence','Create distribution checksum manifest','Upload distribution with source and checksum manifest','Complete job']};
+ 'test-and-build':['Run actions/checkout@fake','Bind evidence to an exact reviewed source commit','Package standalone EXE','Verify standalone private paper tools without desktop startup','Verify EXE starts','Build installer (Inno Setup)','Verify installed application, reinstall and data-preserving uninstall','Validate installer phase evidence','Create distribution checksum manifest','Validate exact installer upload set','Upload distribution with source and checksum manifest','Complete job']};
 const spec=[['Public repository security',['reachable-history-and-secrets']],['Nexus research safety regression',['offline-regression-0-of-2','offline-regression-1-of-2','offline-release-evidence','portal-browser-help','offline-ci-inventory-review']],['Windows simulated-research build',['test-and-build']]];
 function fixture(){let id=1;return {expected_commit:SHA,runs:spec.map(([name,jobs])=>{let runId=id++;return {run:{id:runId,name,head_sha:SHA,checked_out_sha:SHA,status:'completed',conclusion:'success',run_attempt:1,event:name==='Windows simulated-research build'?'push':'pull_request'},jobs:jobs.map(j=>({id:id++,run_id:runId,run_attempt:1,name:j,status:'completed',conclusion:'success',steps:stepsFor[j].map(name=>({name,status:'completed',conclusion:'success'}))}))}})}}
 test('valid inventory is never release approval',()=>{let r=review(fixture());assert.equal(r.release_approved,false);assert.equal(r.workflows_reviewed,3)});
@@ -51,6 +51,11 @@ const cases=[
  ['cancelled installer',b=>b.runs[2].run.conclusion='cancelled'],
  ['missing distribution upload',b=>b.runs[2].jobs[0].steps.splice(-2,1)],
  ['skipped critical action',b=>b.runs[2].jobs[0].steps.at(-2).conclusion='skipped'],
+ ['missing installer source binding',b=>b.runs[2].jobs[0].steps.splice(1,1)],
+ ['skipped standalone private paper tools',b=>b.runs[2].jobs[0].steps[3].conclusion='skipped'],
+ ['missing final installer upload-set validation',b=>b.runs[2].jobs[0].steps.splice(-3,1)],
+ ['duplicate standalone private paper tools',b=>b.runs[2].jobs[0].steps.splice(4,0,structuredClone(b.runs[2].jobs[0].steps[3]))],
+ ['installer upload-set validation after upload',b=>{const steps=b.runs[2].jobs[0].steps;[steps[9],steps[10]]=[steps[10],steps[9]];}],
  ['wrong order',b=>b.runs[2].jobs[0].steps.reverse()],
  ['missing browser',b=>b.runs[1].jobs.splice(3,1)],
  ['missing regression shard',b=>b.runs[1].jobs.splice(1,1)],

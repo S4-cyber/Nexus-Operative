@@ -57,7 +57,16 @@ def fixture(tmp_path):
     result_path = tmp_path / review.INSTALLER_RESULT_REVIEW_NAME
     result_path.write_text(json.dumps(result_review, sort_keys=True), encoding="utf-8")
     result_raw = result_path.read_bytes()
-    artifact = manifest([installer, standalone, phase_path, result_path], VERSION, SOURCE)
+    release_evidence = tmp_path / "release-trial-evidence.json"
+    probe_tool = tmp_path / "windows-owner-profile-probe.ps1"
+    reviewer_tool = tmp_path / "windows-owner-profile-review.py"
+    release_evidence.write_bytes(b"release evidence fixture")
+    probe_tool.write_bytes(b"probe tool fixture")
+    reviewer_tool.write_bytes(b"review tool fixture")
+    artifact = manifest([
+        installer, standalone, release_evidence, phase_path, result_path,
+        probe_tool, reviewer_tool,
+    ], VERSION, SOURCE)
     return installer, size, digest, phase, result_review, result_raw, artifact
 
 
@@ -86,6 +95,10 @@ def test_exact_phase_installer_and_manifest_binding_passes(tmp_path):
     assert result["standalone_executable_manifest_bound"] is True
     assert result["installed_executable_manifest_bound"] is True
     assert result["reinstalled_executable_manifest_bound"] is True
+    assert result["complete_artifact_manifest_bound"] is True
+    assert result["release_trial_evidence_manifest_bound"] is True
+    assert result["probe_tool_manifest_bound"] is True
+    assert result["review_tool_manifest_bound"] is True
     assert result["installer_result_session_id"] == parts[3]["session_id"]
     assert result["phase_review_manifest_bound"] is True
     assert result["phase_review_bytes"] == parts[4]["phase_review_bytes"]
@@ -172,6 +185,39 @@ def test_missing_or_changed_standalone_manifest_entry_is_rejected(tmp_path):
         if row["name"] == review.INSTALLER_RESULT_REVIEW_NAME)
     entry["sha256"] = "d" * 64
     with pytest.raises(review.DistributionBindingError, match="result review manifest binding"):
+        verify(*parts)
+
+
+@pytest.mark.parametrize("name", (
+    "release-trial-evidence.json",
+    "windows-owner-profile-probe.ps1",
+    "windows-owner-profile-review.py",
+))
+def test_complete_distribution_manifest_rejects_missing_release_artifact(tmp_path, name):
+    parts = fixture(tmp_path)
+    parts[6]["artifacts"] = [
+        entry for entry in parts[6]["artifacts"] if entry["name"] != name
+    ]
+    with pytest.raises(review.DistributionBindingError, match="artifact manifest membership"):
+        verify(*parts)
+
+
+def test_complete_distribution_manifest_rejects_unexpected_artifact(tmp_path):
+    parts = fixture(tmp_path)
+    parts[6]["artifacts"].append({
+        "name": "unexpected.txt", "bytes": 1, "sha256": "f" * 64,
+    })
+    with pytest.raises(review.DistributionBindingError, match="artifact manifest membership"):
+        verify(*parts)
+
+
+def test_complete_distribution_manifest_rejects_wrong_name_at_same_count(tmp_path):
+    parts = fixture(tmp_path)
+    for entry in parts[6]["artifacts"]:
+        if entry["name"] == "release-trial-evidence.json":
+            entry["name"] = "unexpected.txt"
+            break
+    with pytest.raises(review.DistributionBindingError, match="artifact manifest membership"):
         verify(*parts)
 
 

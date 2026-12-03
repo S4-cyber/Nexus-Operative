@@ -1,4 +1,15 @@
 # Nexus Operative versioning and launch gates
+## v0.340.458
+
+- Requires exact seven-file inner Windows distribution manifest membership at
+  both the CI distribution-binding and ordinary-owner review boundaries.
+- Explicitly binds the saved release-trial evidence and both shipped
+  owner-profile tools without reinterpreting checksum consistency as signing,
+  provenance, native Windows acceptance or release approval.
+- Preserves OFF-by-default engagement, false authority fields, limits, account
+  checks, reducing exits, fail-closed behavior and the independent emergency
+  stop. Progress remains 38% weighted with 0/9 accepted stages.
+
 ## v0.340.457
 
 - Require exact-source binding, standalone private paper-tools smoke and final

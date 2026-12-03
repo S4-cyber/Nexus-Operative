@@ -1,4 +1,25 @@
 # Nexus Operative continuity instructions
+## v0.340.458 — Windows distribution manifests are exact
+
+Both automated Windows distribution review boundaries now require exactly the
+seven files produced by the release workflow: standalone EXE, versioned
+installer, saved release-trial evidence, phase review, result review and both
+ordinary-owner review tools. The CI binding record explicitly carries complete
+manifest, release-evidence and tool membership; the later owner-profile review
+requires that strict record and the same exact set. Omission or an unexpected
+inner artifact fails closed.
+
+No workflow, dependency, Portal control or modifiable parameter changed.
+Engagement and optional AI remain OFF by default; limits, account checks,
+reducing exits, fail-closed behavior, the independent emergency stop, seven
+beginner-friendly tabs and black/bright-purple bottom-right hover help remain
+intact. Progress remains exact 38% weighted (about 40%, 30–45% low confidence),
+with 0/9 accepted stages and no release or trading permission. This is local
+M1/M9 evidence-integrity hardening, not GitHub attestation, native Windows or
+installer acceptance, broker/source/account/funds acceptance, a genuine-feed
+sustained trial, cloud deployment, profitability or independent release
+acceptance.
+
 ## v0.340.457 — Windows inventory requires every release boundary
 
 The offline CI inventory reviewer now requires the Windows release job's exact

@@ -25,10 +25,12 @@ def fixture(tmp_path):
     executable = tmp_path / "NexusOperative.exe"
     probe_tool = tmp_path / review.PROBE_NAME
     reviewer_tool = tmp_path / review.REVIEWER_NAME
+    release_evidence = tmp_path / "release-trial-evidence.json"
     installer.write_bytes(b"installer")
     executable.write_bytes(b"installed executable")
     probe_tool.write_bytes((ROOT / "tools/windows_owner_profile_probe.ps1").read_bytes())
     reviewer_tool.write_bytes((ROOT / "tools/windows_owner_profile_review.py").read_bytes())
+    release_evidence.write_bytes(b"release evidence fixture")
     installer_info, executable_info = _sha(installer), _sha(executable)
     probe_info, reviewer_info = _sha(probe_tool), _sha(reviewer_tool)
     phase_review = {
@@ -88,12 +90,16 @@ def fixture(tmp_path):
         "standalone_executable_manifest_bound": True,
         "installed_executable_manifest_bound": True,
         "reinstalled_executable_manifest_bound": True,
+        "complete_artifact_manifest_bound": True,
+        "release_trial_evidence_manifest_bound": True,
+        "probe_tool_manifest_bound": True,
+        "review_tool_manifest_bound": True,
         "final_installer_rehashed": True, "native_windows_acceptance": False,
         "actual_broker_acceptance": False, "live_orders_enabled": False,
         "money_movement_enabled": False, "release_approved": False, "limitations": "fixture",
     }
     artifact = manifest(
-        [installer, executable, probe_tool, reviewer_tool, phase_review_path,
+        [installer, executable, release_evidence, probe_tool, reviewer_tool, phase_review_path,
          installer_result_path], VERSION, SOURCE)
     artifact_raw = json.dumps(artifact, sort_keys=True).encode("utf-8")
     binding_raw = json.dumps(binding, sort_keys=True).encode("utf-8")
@@ -153,6 +159,8 @@ def test_exact_owner_profile_probe_is_bound_without_promoting_authority(tmp_path
     assert result["phase_review_artifact_bound"] is True
     assert result["raw_phase_evidence_bound"] is True
     assert result["review_tool_manifest_bound"] and result["executing_reviewer_bound"]
+    assert result["complete_artifact_manifest_bound"] is True
+    assert result["release_trial_evidence_manifest_bound"] is True
     assert result["private_paths_retained"] is False
     assert all(result[key] is False for key in (
         "native_windows_acceptance", "actual_broker_acceptance", "live_orders_enabled",
@@ -199,6 +207,10 @@ def test_owner_json_loader_rejects_overflow_float(tmp_path):
     ("binding", "installer_sha256", "b" * 64),
     ("binding", "standalone_executable_sha256", "b" * 64),
     ("binding", "installed_executable_manifest_bound", False),
+    ("binding", "complete_artifact_manifest_bound", False),
+    ("binding", "release_trial_evidence_manifest_bound", False),
+    ("binding", "probe_tool_manifest_bound", False),
+    ("binding", "review_tool_manifest_bound", False),
     ("manifest", "release_approved", True),
     ("manifest", "source_commit", "b" * 40),
 ))
@@ -207,6 +219,19 @@ def test_stale_private_or_promoted_evidence_is_rejected(tmp_path, target, key, v
     subject = {"probe": parts[0], "binding": parts[1], "manifest": parts[2]}[target]
     subject[key] = value
     with pytest.raises(review.OwnerProfileReviewError):
+        verify(parts)
+
+
+@pytest.mark.parametrize("key", (
+    "complete_artifact_manifest_bound",
+    "release_trial_evidence_manifest_bound",
+    "probe_tool_manifest_bound",
+    "review_tool_manifest_bound",
+))
+def test_distribution_binding_requires_explicit_completeness_fields(tmp_path, key):
+    parts = fixture(tmp_path)
+    del parts[1][key]
+    with pytest.raises(review.OwnerProfileReviewError, match="binding shape"):
         verify(parts)
 
 
@@ -226,6 +251,31 @@ def test_missing_or_changed_manifest_tools_are_rejected(tmp_path):
             expected_version=VERSION, expected_source_commit=SOURCE,
             probe_tool=tuple(changed), reviewer_tool=parts[4],
             executing_reviewer_tool=parts[4])
+
+
+def test_owner_review_requires_exact_complete_inner_manifest(tmp_path):
+    parts = fixture(tmp_path)
+    parts[2]["artifacts"] = [
+        row for row in parts[2]["artifacts"]
+        if row["name"] != "release-trial-evidence.json"
+    ]
+    with pytest.raises(review.OwnerProfileReviewError, match="manifest membership"):
+        verify(parts)
+
+    parts = fixture(tmp_path / "wrong-name")
+    for row in parts[2]["artifacts"]:
+        if row["name"] == "release-trial-evidence.json":
+            row["name"] = "unexpected.txt"
+            break
+    with pytest.raises(review.OwnerProfileReviewError, match="manifest membership"):
+        verify(parts)
+
+    parts = fixture(tmp_path / "unexpected")
+    parts[2]["artifacts"].append({
+        "name": "unexpected.txt", "bytes": 1, "sha256": "f" * 64,
+    })
+    with pytest.raises(review.OwnerProfileReviewError, match="manifest membership"):
+        verify(parts)
 
 
 def test_installer_result_semantics_and_manifest_binding_are_required(tmp_path):

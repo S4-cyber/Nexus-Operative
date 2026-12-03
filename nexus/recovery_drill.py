@@ -20,7 +20,9 @@ RECOVERED_PUBLIC_KEYS=frozenset(('session','halted','portfolio_reconciled','forw
     'quote_outcome_bijection','durable_order_outcomes_reconciled','durable_fill_attempts_bound',
     'cut_evidence_stable','cut_binding_verified','order_snapshot_stable'))
 COLD_HALT_CHECKS=('verified_halt_without_portfolio','clear_requires_portfolio_reconciliation',
-    'positive_files_unchanged','negative_files_unchanged','engagement_remained_off')
+    'positive_files_unchanged','negative_files_unchanged','engagement_remained_off',
+    'root_retarget_crossing_rejected','clear_to_halt_crossing_rejected',
+    'halt_to_clear_crossing_rejected','wal_mode_rejected')
 COLD_HALT_FLAGS=('broker_connected','live_orders_enabled','money_movement_enabled',
     'automatic_start','automatic_repair','release_approved')
 COLD_HALT_PUBLIC_KEYS=frozenset(('mode','passed',*COLD_HALT_CHECKS,*COLD_HALT_FLAGS))
@@ -147,6 +149,70 @@ def _cold_halt_case(directory, *, halted):
     return status,before==after
 
 
+def _cold_observation_crossings(root):
+    """Exercise identity/content leases using disposable same-host journals."""
+    from nexus.durable_orders import DurableOrderGateway
+
+    retarget_root=root/'cross-retarget';retarget_root.mkdir()
+    retarget=DurableOrderGateway(retarget_root/'order_lifecycle.sqlite3')
+    retarget.emergency_halt()
+    first=retarget.startup_recovery_report(include_binding=True)
+    hidden=root/'cross-retarget-hidden';retarget_root.rename(hidden);retarget_root.mkdir()
+    try:
+        retarget.startup_recovery_report(expected_binding=first['_binding'],
+            include_binding=True)
+    except ValueError as error:
+        root_retarget_rejected=str(error)=='ORDER_HISTORY_CHANGED'
+    else:root_retarget_rejected=False
+    retained_halt=DurableOrderGateway(
+        hidden/'order_lifecycle.sqlite3').halt_recovery_report()['halted']
+
+    clear_root=root/'cross-clear-halt';clear_root.mkdir()
+    clear=DurableOrderGateway(clear_root/'order_lifecycle.sqlite3')
+    clear.emergency_halt();clear.reset()
+    clear_identity=clear._path().lstat()
+    first=clear.startup_recovery_report(include_binding=True)
+    clear.emergency_halt()
+    same_clear_inode=os.path.samestat(clear_identity,clear._path().lstat())
+    try:
+        clear.startup_recovery_report(expected_binding=first['_binding'],
+            include_binding=True)
+    except ValueError as error:
+        clear_to_halt_rejected=str(error)=='ORDER_HISTORY_CHANGED'
+    else:clear_to_halt_rejected=False
+
+    halt_root=root/'cross-halt-clear';halt_root.mkdir()
+    halt=DurableOrderGateway(halt_root/'order_lifecycle.sqlite3')
+    halt.emergency_halt()
+    halt_identity=halt._path().lstat()
+    first=halt.startup_recovery_report(include_binding=True)
+    halt.reset()
+    same_halt_inode=os.path.samestat(halt_identity,halt._path().lstat())
+    try:
+        halt.startup_recovery_report(expected_binding=first['_binding'],
+            include_binding=True)
+    except ValueError as error:
+        halt_to_clear_rejected=str(error)=='ORDER_HISTORY_CHANGED'
+    else:halt_to_clear_rejected=False
+
+    wal_root=root/'cross-wal';wal_root.mkdir()
+    wal=DurableOrderGateway(wal_root/'order_lifecycle.sqlite3')
+    wal.emergency_halt();wal.reset()
+    import sqlite3
+    with sqlite3.connect(wal._path()) as db:
+        wal_enabled=db.execute('PRAGMA journal_mode=WAL').fetchone()==('wal',)
+    try:wal.startup_recovery_report(include_binding=True)
+    except ValueError as error:
+        wal_rejected=str(error)=='ORDER_HISTORY_JOURNAL_MODE_UNSUPPORTED'
+    else:wal_rejected=False
+
+    return dict(
+        root_retarget_crossing_rejected=root_retarget_rejected and retained_halt,
+        clear_to_halt_crossing_rejected=clear_to_halt_rejected and same_clear_inode,
+        halt_to_clear_crossing_rejected=halt_to_clear_rejected and same_halt_inode,
+        wal_mode_rejected=wal_enabled and wal_rejected)
+
+
 def _cold_halt_independence_trial(root):
     positive=root/'cold-halted';negative=root/'cold-clear'
     positive.mkdir();negative.mkdir()
@@ -161,6 +227,7 @@ def _cold_halt_independence_trial(root):
         negative_files_unchanged=negative_unchanged,
         engagement_remained_off=(halted.get('portal_enabled') is False and
             clear.get('portal_enabled') is False))
+    checks.update(_cold_observation_crossings(root))
     return dict(mode='DISPOSABLE_COLD_EMERGENCY_HALT_INDEPENDENCE',passed=all(checks.values()),
         **checks,broker_connected=False,live_orders_enabled=False,
         money_movement_enabled=False,automatic_start=False,automatic_repair=False,

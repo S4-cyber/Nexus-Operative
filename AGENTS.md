@@ -1,4 +1,27 @@
 # Nexus Operative continuity instructions
+## v0.340.448 — cold startup rejects crossed observations
+
+Portal startup now requires two matching observations before it can publish
+CLEAR or VERIFIED. Each observation fences the storage root, samples the
+independent intent inside that fence, binds the exact regular single-link
+journal and its bounded image to SQLite's read transaction, and rechecks the
+image after replay. A missing first-launch root must remain absent across both
+observations. Root replacement and same-inode CLEAR/HALT transitions therefore
+remain stopped and UNCONFIRMED instead of publishing a stale decision. Startup
+also rejects WAL mode and rollback/WAL/shared-memory sidecars; publication runs
+inside the reviewed DELETE-mode read transaction.
+
+Disposable evidence exercises root retargeting plus both semantic transition
+directions. A stable committed halt remains portfolio-independent; a stable
+clear journal still requires linked reconciliation. This is same-host local
+safety evidence, not broker, funds, realistic-market, sustained-trial,
+native-Windows, cloud or release acceptance. No Portal control or editable
+parameter changed. Engagement and optional AI remain OFF by default; limits,
+account checks, reducing exits, fail-closed behavior, seven beginner-friendly
+tabs and black/bright-purple bottom-right hover help remain intact. Progress
+remains exact 38% weighted (about 40%, 30–45% low confidence), with 0/9
+accepted stages and no release or trading permission.
+
 ## v0.340.447 — cold startup preserves independent halt confirmation
 
 A fresh Portal now binds its startup decision to the exact journal identity

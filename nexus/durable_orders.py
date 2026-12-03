@@ -100,7 +100,10 @@ class _OrderRootIdentity:
         try:before=parent.lstat()
         except FileNotFoundError:
             if create:raise ValueError('ORDER_STORAGE_ROOT_UNAVAILABLE') from None
-            self.path=configured_path;self.parent=None;self.observed=None
+            # Retain the absent public parent as an identity fence. A caller
+            # inspecting first-launch state must not silently follow a parent
+            # that appears (or is retargeted) during the observation.
+            self.path=configured_path;self.parent=parent;self.observed=None
             return
         if stat.S_ISLNK(before.st_mode):raise ValueError('ORDER_STORAGE_ROOT_SYMLINK')
         if not stat.S_ISDIR(before.st_mode):raise ValueError('ORDER_STORAGE_ROOT_DIRECTORY_REQUIRED')
@@ -115,11 +118,79 @@ class _OrderRootIdentity:
         self.observed=before
 
     def require_current(self):
-        if self.parent is None:return
+        if self.observed is None:
+            try:self.parent.lstat()
+            except FileNotFoundError:return
+            except OSError:raise ValueError('ORDER_STORAGE_ROOT_CHANGED') from None
+            raise ValueError('ORDER_STORAGE_ROOT_CHANGED')
         try:current=self.parent.lstat()
         except OSError:raise ValueError('ORDER_STORAGE_ROOT_CHANGED') from None
         if stat.S_ISLNK(current.st_mode) or not os.path.samestat(self.observed,current):
             raise ValueError('ORDER_STORAGE_ROOT_CHANGED')
+
+
+class _StartupRecoveryBinding:
+    """Private identity and content lease carried across cold observations."""
+    __slots__=('root','leaf','image','intent_requested')
+    def __init__(self,root,leaf,image,intent_requested):
+        self.root=root;self.leaf=leaf;self.image=image
+        self.intent_requested=intent_requested
+
+    @staticmethod
+    def _same_identity(left,right):
+        if left is None or right is None:return left is right
+        return os.path.samestat(left,right)
+
+    def matches(self,other):
+        return (type(other) is _StartupRecoveryBinding and
+            self._same_identity(self.root,other.root) and
+            self._same_identity(self.leaf,other.leaf) and
+            self.image==other.image and
+            self.intent_requested is other.intent_requested)
+
+
+def _startup_journal_image(path,expected):
+    """Hash one bounded, no-follow regular journal through its exact inode."""
+    flags=(os.O_RDONLY | getattr(os,'O_CLOEXEC',0) |
+        getattr(os,'O_NOFOLLOW',0) | getattr(os,'O_NONBLOCK',0) |
+        getattr(os,'O_BINARY',0))
+    descriptor=None
+    try:
+        before=path.lstat()
+        if (stat.S_ISLNK(before.st_mode) or not stat.S_ISREG(before.st_mode) or
+                before.st_nlink!=1 or not os.path.samestat(expected,before)):
+            raise ValueError('ORDER_HISTORY_CHANGED')
+        descriptor=os.open(path,flags)
+        opened=os.fstat(descriptor)
+        if (not stat.S_ISREG(opened.st_mode) or opened.st_nlink!=1 or
+                not os.path.samestat(expected,opened) or
+                opened.st_size>MAX_STARTUP_JOURNAL_BYTES):
+            raise ValueError('ORDER_HISTORY_CHANGED')
+        digest=hashlib.sha256();total=0
+        while True:
+            block=os.read(descriptor,1024*1024)
+            if not block:break
+            total+=len(block)
+            if total>MAX_STARTUP_JOURNAL_BYTES:
+                raise ValueError('ORDER_HISTORY_CHANGED')
+            digest.update(block)
+        after=path.lstat()
+        if (stat.S_ISLNK(after.st_mode) or not stat.S_ISREG(after.st_mode) or
+                after.st_nlink!=1 or not os.path.samestat(opened,after)):
+            raise ValueError('ORDER_HISTORY_CHANGED')
+        return total,digest.digest()
+    except OSError:raise ValueError('ORDER_HISTORY_CHANGED') from None
+    finally:
+        if descriptor is not None:os.close(descriptor)
+
+
+def _require_startup_sidecars_absent(path):
+    """Cold admission accepts only a sidecar-free rollback-journal main file."""
+    for suffix in ('-journal','-wal','-shm'):
+        try:Path(str(path)+suffix).lstat()
+        except FileNotFoundError:continue
+        except OSError:raise ValueError('ORDER_HISTORY_CHANGED') from None
+        raise ValueError('ORDER_HISTORY_JOURNAL_MODE_UNSUPPORTED')
 
 
 class _MutableOrderLeaf:
@@ -696,48 +767,62 @@ class DurableOrderGateway:
                                   command_history_deleted=False,physical_compaction=False),
                     note='Missing order history is not evidence of a flat account or absence of a separate portfolio. Reference notionals cannot establish quantities, positions or ownership. Read-only snapshots grant no execution permission.')
 
-    def startup_recovery_report(self, *, expected_leaf=None):
-        """Make the cold-admission decision from one guarded journal replay.
+    def startup_recovery_report(self, *, expected_leaf=None,
+                                expected_binding=None,include_binding=False,
+                                _publish=None):
+        """Make one identity-bound cold-admission observation.
 
         A durable halt is independently authoritative and therefore returns
         without opening the linked portfolio.  A clear journal is admitted
         only after its linked portfolio is reconciled while the same read-only
-        journal connection and leaf-identity guard remain active.
+        journal connection and leaf-identity guard remain active. Startup
+        admission uses two matching observations so an in-place journal change
+        or storage-root retarget cannot cross the published decision.
         """
+        if type(include_binding) is not bool:
+            raise ValueError('ORDER_STARTUP_BINDING_INVALID')
+        if expected_leaf is not None and expected_binding is not None:
+            raise ValueError('ORDER_STARTUP_BINDING_INVALID')
+        if expected_binding is not None and type(expected_binding) is not _StartupRecoveryBinding:
+            raise ValueError('ORDER_STARTUP_BINDING_INVALID')
+        if _publish is not None and (expected_binding is None or not callable(_publish)):
+            raise ValueError('ORDER_STARTUP_BINDING_INVALID')
         root_guard=_OrderRootIdentity(self._path(),create=False);path=root_guard.path
+        root_guard.require_current()
+        try:first_intent=emergency_intent.requested(path)
+        except (ValueError,OSError):raise ValueError('ORDER_INTENT_UNAVAILABLE') from None
+        root_guard.require_current()
         try:initial=path.lstat()
+        except FileNotFoundError:
+            root_guard.require_current()
+            try:second_intent=emergency_intent.requested(path)
+            except (ValueError,OSError):raise ValueError('ORDER_INTENT_UNAVAILABLE') from None
+            root_guard.require_current()
+            intent_requested=first_intent or second_intent
+            binding=_StartupRecoveryBinding(root_guard.observed,None,None,intent_requested)
+            if expected_leaf is not None or (expected_binding is not None and
+                    not binding.matches(expected_binding)):
+                raise ValueError('ORDER_HISTORY_CHANGED')
+            report=dict(journal_present=False,commands=0,halted=False)
+            if include_binding:
+                report.update(intent_requested=intent_requested,_binding=binding)
+            if _publish is not None:_publish(report)
+            return report
         except OSError:raise ValueError('ORDER_HISTORY_CHANGED') from None
         expected=initial if expected_leaf is None else expected_leaf
         if (stat.S_ISLNK(initial.st_mode) or not stat.S_ISREG(initial.st_mode) or
                 initial.st_nlink!=1 or not os.path.samestat(expected,initial) or
                 initial.st_size>MAX_STARTUP_JOURNAL_BYTES):
             raise ValueError('ORDER_HISTORY_CHANGED')
-        flags=(os.O_RDONLY | getattr(os,'O_CLOEXEC',0) |
-            getattr(os,'O_NOFOLLOW',0) | getattr(os,'O_NONBLOCK',0) |
-            getattr(os,'O_BINARY',0))
-        descriptor=None
-        try:
-            descriptor=os.open(path,flags)
-            opened=os.fstat(descriptor)
-            if (not stat.S_ISREG(opened.st_mode) or opened.st_nlink!=1 or
-                    not os.path.samestat(expected,opened) or
-                    opened.st_size>MAX_STARTUP_JOURNAL_BYTES):
-                raise ValueError('ORDER_HISTORY_CHANGED')
-            digest=hashlib.sha256();total=0
-            while True:
-                block=os.read(descriptor,1024*1024)
-                if not block:break
-                total+=len(block)
-                if total>MAX_STARTUP_JOURNAL_BYTES:
-                    raise ValueError('ORDER_HISTORY_CHANGED')
-                digest.update(block)
-            expected_image=(total,digest.digest())
-        except OSError:raise ValueError('ORDER_HISTORY_CHANGED') from None
-        finally:
-            if descriptor is not None:os.close(descriptor)
+        _require_startup_sidecars_absent(path)
+        expected_image=_startup_journal_image(path,expected)
         with self._read_connection(path,root_guard) as db:
             present=db is not None
             if db is None:raise ValueError('ORDER_HISTORY_CHANGED')
+            mode=db.execute('PRAGMA journal_mode').fetchone()
+            if mode!=('delete',):
+                raise ValueError('ORDER_HISTORY_JOURNAL_MODE_UNSUPPORTED')
+            _require_startup_sidecars_absent(path)
             page_size=db.execute('PRAGMA page_size').fetchone()[0]
             page_count=db.execute('PRAGMA page_count').fetchone()[0]
             if (type(page_size) is not int or type(page_count) is not int or
@@ -759,7 +844,34 @@ class DurableOrderGateway:
                     db,path.parent/'paper_portfolio.sqlite3')
                 execution_portfolio.compare_linked(portfolio,gateway)
                 root_guard.require_current()
-        return dict(journal_present=present,commands=count,halted=gateway.halted)
+            root_guard.require_current()
+            try:second_intent=emergency_intent.requested(path)
+            except (ValueError,OSError):raise ValueError('ORDER_INTENT_UNAVAILABLE') from None
+            root_guard.require_current()
+            if _startup_journal_image(path,initial)!=expected_image:
+                raise ValueError('ORDER_HISTORY_CHANGED')
+            root_guard.require_current()
+            _require_startup_sidecars_absent(path)
+            try:final_leaf=path.lstat()
+            except OSError:raise ValueError('ORDER_HISTORY_CHANGED') from None
+            if (stat.S_ISLNK(final_leaf.st_mode) or
+                    not stat.S_ISREG(final_leaf.st_mode) or
+                    final_leaf.st_nlink!=1 or
+                    not os.path.samestat(initial,final_leaf)):
+                raise ValueError('ORDER_HISTORY_CHANGED')
+            intent_requested=first_intent or second_intent
+            binding=_StartupRecoveryBinding(root_guard.observed,initial,
+                expected_image,intent_requested)
+            if expected_binding is not None and not binding.matches(expected_binding):
+                raise ValueError('ORDER_HISTORY_CHANGED')
+            report=dict(journal_present=present,commands=count,halted=gateway.halted)
+            if include_binding:
+                report.update(intent_requested=intent_requested,_binding=binding)
+            # Publish while the exact read transaction and all identity/content
+            # checks are still live. The application cannot insert work between
+            # this verified state and its process-local admission decision.
+            if _publish is not None:_publish(report)
+        return report
 
     def halt_recovery_report(self):
         """Replay only the order journal when confirming an independent halt."""

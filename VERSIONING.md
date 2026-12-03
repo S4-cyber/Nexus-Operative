@@ -1,4 +1,20 @@
 # Nexus Operative versioning and launch gates
+## v0.340.448
+
+- Require two matching root/intent/leaf/image/replay observations before cold
+  startup can publish CLEAR or VERIFIED.
+- Fence absent first-launch storage and reject storage-root retargeting plus
+  same-inode CLEAR-to-HALT and HALT-to-CLEAR transitions as UNCONFIRMED.
+- Reject WAL mode and rollback/WAL/shared-memory sidecars; publish the matched
+  result before releasing the validated DELETE-mode read transaction.
+- Preserve portfolio-independent confirmation only for a stable committed halt;
+  a stable clear journal still requires linked reconciliation.
+- Bind three disposable crossed-observation checks into the exact recovery
+  evidence schema with every external authority flag false.
+- No Portal control or default changed. Progress remains 38% weighted
+  (30–45%, low confidence), 0/9 accepted stages and no release or trading
+  permission.
+
 ## v0.340.447
 
 - Confirm a committed emergency halt from one order-journal replay bound to the

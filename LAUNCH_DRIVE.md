@@ -1,4 +1,24 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.448 — stable cold-start emergency observations
+
+Cold startup now accepts neither CLEAR nor VERIFIED from a single replay. Two
+complete observations must agree on storage-root identity, independent intent,
+journal identity, bounded journal image, replay result and command count. A
+first launch also requires the storage root to stay absent across both samples.
+Root replacement and same-inode CLEAR-to-HALT or HALT-to-CLEAR changes fail
+closed as stopped and UNCONFIRMED. WAL mode and any rollback/WAL/shared-memory
+sidecar are rejected, and local state is published before the validated
+DELETE-mode read transaction is released.
+
+The committed-halt path still does not depend on the linked portfolio, while a
+stable clear journal still reconciles it. Disposable mandatory evidence covers
+all three crossed states with no provider, credential, account, funds, routing,
+live, money-movement or release authority. This is not native-Windows,
+physical-power-loss, realistic-market or sustained-trial acceptance. No Portal
+control changed; OFF defaults, limits, exits and the independent stop remain in
+place. Weighted implementation remains 38% (30–45%, low confidence); 0/9
+stages are accepted.
+
 ## v0.340.447 — cold emergency halt remains portfolio-independent
 
 The standalone emergency path already commits and verifies its halt from the

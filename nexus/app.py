@@ -99,7 +99,7 @@ async def application_lifespan(application):
             if lifecycle_executor is not None:
                 lifecycle_executor.shutdown(wait=True,cancel_futures=False)
 
-app = FastAPI(title="Nexus Operative", version="0.340.447",lifespan=application_lifespan)
+app = FastAPI(title="Nexus Operative", version="0.340.448",lifespan=application_lifespan)
 from nexus.local_http_boundary import LocalHTTPBoundary
 app.add_middleware(LocalHTTPBoundary)
 _started = time.monotonic()
@@ -113,34 +113,36 @@ _cut_pending = 0
 _cut_executor = None
 _cut_future = None
 _cut_lane_closing = False
+_halted = True
+_cut_confirmed = False
 def _recover_emergency_cut():
+    global _halted,_cut_confirmed
     try:
-        order_path = research_order_gateway._path()
-        pending_intent = emergency_intent.requested(order_path)
-        # A first launch must not create accounting databases just to inspect a
-        # stop state. stat distinguishes missing history from inaccessible state.
-        if order_path.is_symlink(): raise ValueError('ORDER_STARTUP_SYMLINK')
-        try: observed_order = order_path.lstat()
-        except FileNotFoundError: durable_halt = False
-        else:
-            # One guarded replay prevents a temporary leaf replacement from
-            # splitting the halt decision from linked reconciliation.  A
-            # committed halt still returns before opening the portfolio;
-            # CLEAR still requires linked reconciliation on that same replay.
-            recovery_report = research_order_gateway.startup_recovery_report(
-                expected_leaf=observed_order)
-            if recovery_report["journal_present"] is not True:
-                raise ValueError('ORDER_STARTUP_HISTORY_DISAPPEARED')
-            durable_halt = recovery_report["halted"]
-            try: current_order = order_path.lstat()
-            except OSError:
-                raise ValueError('ORDER_STARTUP_HISTORY_CHANGED') from None
-            if not os.path.samestat(observed_order,current_order):
-                raise ValueError('ORDER_STARTUP_HISTORY_CHANGED')
-        halted, confirmed = pending_intent or durable_halt, durable_halt
+        # Bind first-launch absence, intent, halt replay, and clear-journal
+        # portfolio reconciliation to two matching complete observations.
+        first = research_order_gateway.startup_recovery_report(
+            include_binding=True)
+        published=[]
+        def publish(report):
+            global _halted,_cut_confirmed
+            pending_intent=report['intent_requested']
+            durable_halt=report['halted']
+            halted,confirmed=pending_intent or durable_halt,durable_halt
+            _halted,_cut_confirmed=halted,confirmed
+            if halted:paper_forward_runner.request_cut()
+            published.append((halted,confirmed))
+        recovery_report = research_order_gateway.startup_recovery_report(
+            expected_binding=first['_binding'],include_binding=True,
+            _publish=publish)
+        public_fields=('journal_present','commands','halted','intent_requested')
+        if any(first[field]!=recovery_report[field] for field in public_fields):
+            raise ValueError('ORDER_STARTUP_OBSERVATION_CHANGED')
+        if len(published)!=1:raise ValueError('ORDER_STARTUP_NOT_PUBLISHED')
+        halted,confirmed=published[0]
     except (ValueError,OSError,sqlite3.Error):
         halted, confirmed = True, False
-    if halted:paper_forward_runner.request_cut()
+        _halted,_cut_confirmed=halted,confirmed
+        paper_forward_runner.request_cut()
     return halted, confirmed
 
 _halted, _cut_confirmed = _recover_emergency_cut()
@@ -427,7 +429,7 @@ def status():
     with _cut_lock:
         halted=_halted;pending=bool(_cut_pending)
         cut_state='CLEAR' if not halted else 'PENDING' if pending else 'VERIFIED' if _cut_confirmed else 'UNCONFIRMED'
-    return {"version":"0.340.447", "mode":"SYNTHETIC_PAPER_ONLY", "portal_enabled":not _paused,
+    return {"version":"0.340.448", "mode":"SYNTHETIC_PAPER_ONLY", "portal_enabled":not _paused,
       "halted":halted, "emergency_cut_pending":pending,"emergency_cut_state":cut_state,
       "broker_connected":False,"bank_connected":False,
       "live_orders_enabled":False, "money_movement_enabled":False, "ai_connected":False}

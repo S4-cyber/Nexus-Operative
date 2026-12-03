@@ -1,4 +1,27 @@
 # Nexus Operative continuity instructions
+## v0.340.453 — every durable event keeps its admitted policy identity
+
+Every retained lifecycle, scheduler and outcome event is now compared with
+the admitted session product, policy identifier and policy digest. A
+self-consistent rehash can no longer hide an intermediate disagreement: the
+session trace becomes incomplete with the fixed
+`DURABLE_EVENT_POLICY_DISAGREEMENT` reason, and retained-window review denies
+the evidence before coverage credit.
+
+The mandatory negative fixture rewrites only a private temporary copy,
+requires the fixed denial and proves the source database remains
+byte-identical. No dependency, Portal control or modifiable parameter
+changed. Engagement and optional AI remain OFF by default; limits, account
+checks, reducing exits, fail-closed behavior, independent emergency-stop
+operation, seven beginner-friendly tabs and black/bright-purple bottom-right
+hover help remain intact. Progress remains exact 38% weighted (about 40%,
+30–45% low confidence), with 0/9 accepted stages and no release or trading
+permission.
+
+This is local synthetic M7.2 evidence, not broker/source/account/funds
+acceptance, a genuine-feed sustained trial, native Windows/installer, cloud,
+profitability or independent release acceptance.
+
 ## v0.340.452 — intermediate snapshot notional stays exact
 
 A correct terminal average can no longer conceal an earlier retained order

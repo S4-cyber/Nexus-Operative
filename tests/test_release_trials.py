@@ -2159,6 +2159,10 @@ def test_forward_trial_coverage_cannot_promote_injected_evidence_to_market_accep
     with pytest.raises(ValueError,match='FORWARD_SCOPE'):trials._validate('forward',changed)
     changed=copy.deepcopy(result);changed['broker_connected']=1
     with pytest.raises(ValueError,match='FORWARD_AUTHORITY'):trials._validate('forward',changed)
+    changed=copy.deepcopy(result)
+    changed['recovered']['intermediate_event_policy_identity_rejected']=False
+    with pytest.raises(ValueError,match='FORWARD_RECOVERY'):
+        trials._validate('forward',changed)
     for name,field,value in (
         ('nominal','start_intervals',[7.0,7.0]),
         ('overrun','cycle_starts',[100.0,105.0]),

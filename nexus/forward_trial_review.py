@@ -355,6 +355,8 @@ def _review_bound(path, *, after, until, start, end, stable_source,
                     previous_event_at=None;previous_event_cycle=-1
                     for event in event_points:
                         record=event['record'];event_at=_number(record['at'])
+                        if forward_sessions.event_policy_binding_reasons(record,policy):
+                            _fail()
                         if record['cycle']>0:
                             events_by_quote_point.setdefault(
                                 (sid,record['cycle']),[]).append(event)

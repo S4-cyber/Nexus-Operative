@@ -9,6 +9,7 @@ import hashlib
 import json
 import math
 import re
+from nexus import forward_sessions
 from nexus.order_accounting import modeled_fill_sha256,no_fill_attempt_sha256
 
 
@@ -18,6 +19,7 @@ REASONS=frozenset((
     'DURABLE_EVENT_TAIL_DISAGREEMENT',
     'DURABLE_EVENT_COUNTER_DISAGREEMENT',
     'DURABLE_EVENT_TIME_OR_CYCLE_DISAGREEMENT',
+    'DURABLE_EVENT_POLICY_DISAGREEMENT',
     'QUOTE_OUTCOME_BIJECTION_DISAGREEMENT',
     'DURABLE_ORDER_OUTCOME_DISAGREEMENT',
     'DURABLE_FILL_ATTEMPT_DIGEST_DISAGREEMENT',
@@ -180,14 +182,15 @@ def review_receipt(*,session,started_at,updated_at,state,policy,counts,last,
     return receipt
 
 
-def reconcile(*,session,started_at,updated_at,state,counts,last,quotes,events,
+def reconcile(*,session,started_at,updated_at,state,policy,counts,last,quotes,events,
               order_snapshot,final_order_snapshot,cut_evidence):
     """Return a bounded public summary and fixed local-consistency reasons."""
     reasons=[]
     try:
         event_points=events['points'];quote_points=quotes['points']
         if (type(event_points) is not list or type(quote_points) is not list or
-                type(counts) is not dict or type(last) is not dict or
+                type(policy) is not dict or type(counts) is not dict or
+                type(last) is not dict or
                 type(order_snapshot) is not dict or type(final_order_snapshot) is not dict or
                 type(cut_evidence) is not dict):
             raise ValueError()
@@ -208,6 +211,7 @@ def reconcile(*,session,started_at,updated_at,state,counts,last,quotes,events,
             decision=record.get('decision')
             if type(decision) is not str or kind not in ('LIFECYCLE','OUTCOME','SCHEDULER'):
                 raise ValueError()
+            reasons.extend(forward_sessions.event_policy_binding_reasons(record,policy))
             event_counts[decision]+=1;kind_counts[kind]+=1
             if kind=='OUTCOME':outcomes.setdefault(cycle,[]).append(record)
             previous_at=at;previous_cycle=cycle
@@ -344,6 +348,7 @@ def reconcile(*,session,started_at,updated_at,state,counts,last,quotes,events,
             'DURABLE_EVENT_CHAIN_DISAGREEMENT','DURABLE_EVENT_START_DISAGREEMENT',
             'DURABLE_EVENT_TAIL_DISAGREEMENT','DURABLE_EVENT_COUNTER_DISAGREEMENT',
             'DURABLE_EVENT_TIME_OR_CYCLE_DISAGREEMENT',
+            'DURABLE_EVENT_POLICY_DISAGREEMENT',
             'QUOTE_OUTCOME_BIJECTION_DISAGREEMENT'))
         summary=dict(read_only=True,events=len(event_points),
             head_sha256=events.get('head_sha256'),

@@ -1,4 +1,20 @@
 # Nexus Operative versioning and launch gates
+## v0.340.453
+
+- Bind every retained lifecycle, scheduler and outcome event to the admitted
+  session product, policy identifier and policy digest.
+- Mark the per-session trace incomplete with the fixed
+  `DURABLE_EVENT_POLICY_DISAGREEMENT` reason for any disagreement, even when
+  the retained event chain was coherently rehashed.
+- Deny retained-window review with its existing fixed failure before coverage
+  credit, without mutating the reviewed database.
+- Require aggregate mandatory negative evidence from a private temporary copy
+  while proving the source database remains byte-identical.
+- Add no dependency, Portal control or authority. Progress remains 38%
+  weighted (30–45%, low confidence), 0/9 accepted stages and no release or
+  trading permission. Hosted exact-head, broker-paper, sustained trial and
+  native Windows/installer acceptance remain separate gates.
+
 ## v0.340.452
 
 - Compare each unambiguous retained order snapshot with the exact explicit

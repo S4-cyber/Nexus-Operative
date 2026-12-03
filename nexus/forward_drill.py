@@ -5,6 +5,8 @@ from contextlib import closing
 import json
 import os
 from pathlib import Path
+import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -22,7 +24,8 @@ PUBLIC_KEYS=frozenset(('mode','passed','rounds','cycles','cycle_latency','recove
     'broker_intent_binding','broker_intent_reconciliation',
     'isolated_temporary_storage','broker_connected','live_orders_enabled','release_approved','target_validated','limitations'))
 RECOVERED_PUBLIC_KEYS=frozenset(('sessions','commands','account_sha256','coverage_review','forward_stopped',
-    'ownership_released','halted','flat','portfolio_reconciled'))
+    'ownership_released','halted','flat','portfolio_reconciled',
+    'intermediate_event_policy_identity_rejected'))
 SESSION_PUBLIC_KEYS=frozenset(('session','orders_sha256','evidence_sha256','quote_observations','modeled_buy_orders',
     'modeled_sell_orders','durable_event_records','event_head_sha256',
     'reconciliation_sha256','review_receipt_sha256','review_reason_codes_sha256',
@@ -258,6 +261,51 @@ def _broker_intent_binding(directory):
         else:os.environ['NEXUS_PORTABLE_DATA']=previous
 
 
+def _intermediate_event_policy_identity_rejected(source,after,until):
+    """Exercise the retained-window denial on a disposable coherent rewrite."""
+    from nexus import forward_event_evidence
+    from nexus.forward_trial_review import review as coverage_review
+    source=Path(source);before=source.read_bytes()
+    handle,path=tempfile.mkstemp(prefix='event-policy-negative-',suffix='.sqlite3',
+        dir=source.parent)
+    os.close(handle);path=Path(path)
+    try:
+        shutil.copyfile(source,path)
+        with closing(sqlite3.connect(path)) as db,db:
+            rows=db.execute('SELECT session,sequence,payload FROM forward_events '
+                'ORDER BY session,sequence').fetchall()
+            previous={};counts={};changed=False
+            for session,sequence,raw in rows:
+                data=json.loads(raw)
+                if not changed and data['record'].get('decision')=='HOLD':
+                    current=data['record'].get('policy_sha256')
+                    data['record']['policy_sha256']=('f'*64 if current!='f'*64 else 'e'*64)
+                    changed=True
+                payload=forward_event_evidence.canonical(data)
+                parent=previous.get(session,forward_event_evidence.GENESIS)
+                digest=forward_event_evidence.digest(parent,payload)
+                db.execute('UPDATE forward_events SET payload=?,previous=?,digest=? '
+                    'WHERE session=? AND sequence=?',
+                    (payload,parent,digest,session,sequence))
+                previous[session]=digest;counts[session]=counts.get(session,0)+1
+            _require(changed,'EVENT_POLICY_NEGATIVE_FIXTURE')
+            for session,head in previous.items():
+                db.execute('UPDATE forward_event_heads SET events=?,head=? WHERE session=?',
+                    (counts[session],head,session))
+            for session in previous:
+                _require(forward_event_evidence.review(db,session)['integrity_ok'] is True,
+                    'EVENT_POLICY_NEGATIVE_CHAIN')
+        rewritten_before=path.read_bytes()
+        rejected=False
+        try:coverage_review(path,after=after,until=until)
+        except ValueError as error:
+            rejected=str(error)=='FORWARD_TRIAL_REVIEW_FAILED'
+        return (rejected and path.read_bytes()==rewritten_before and
+            source.read_bytes()==before)
+    finally:
+        path.unlink(missing_ok=True)
+
+
 def _review(sessions):
     from nexus.durable_orders import DurableOrderGateway
     from nexus.paper_forward import PaperForwardRunner
@@ -306,9 +354,15 @@ def _review(sessions):
     with r._read_db() as db:
         start,end=db.execute('SELECT MIN(started_at),MAX(updated_at) FROM sessions').fetchone()
     stamp=lambda value:datetime.fromtimestamp(value,timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
-    coverage=coverage_review(root/'paper_forward.sqlite3',after=stamp(start),until=stamp(end))
+    after,until=stamp(start),stamp(end)
+    coverage=coverage_review(root/'paper_forward.sqlite3',after=after,until=until)
+    identity_rejected=_intermediate_event_policy_identity_rejected(
+        root/'paper_forward.sqlite3',after,until)
+    _require(identity_rejected,'EVENT_POLICY_IDENTITY')
     return dict(sessions=reviews,commands=report['commands'],account_sha256=fingerprint(report['execution_account']),coverage_review=coverage,
-                forward_stopped=True,ownership_released=True,halted=True,flat=True,portfolio_reconciled=True)
+                forward_stopped=True,ownership_released=True,halted=True,flat=True,
+                portfolio_reconciled=True,
+                intermediate_event_policy_identity_rejected=identity_rejected)
 
 
 def _exercise(rounds):

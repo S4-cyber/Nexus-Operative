@@ -43,6 +43,7 @@ def test_repeated_runner_drill_isolated_and_recovered(tmp_path,monkeypatch):
     recovered=report['recovered']
     assert recovered['flat'] and recovered['portfolio_reconciled'] and recovered['halted']
     assert recovered['forward_stopped'] and recovered['ownership_released']
+    assert recovered['intermediate_event_policy_identity_rejected'] is True
     assert len(recovered['sessions'])==2
     assert all(s['quote_observations']==14 for s in recovered['sessions'])
     assert all(s['modeled_buy_orders']==s['modeled_sell_orders']==1 for s in recovered['sessions'])
@@ -62,6 +63,17 @@ def test_repeated_runner_drill_isolated_and_recovered(tmp_path,monkeypatch):
         'automatic_repair','automatic_retries','automatic_restart','forward_enabled',
         'ownership_held','actual_provider_requests','broker_connected','live_orders_enabled',
         'release_approved'))
+
+
+def test_fresh_review_fails_if_event_policy_negative_is_not_rejected(
+        tmp_path,monkeypatch):
+    baseline=drill._child(tmp_path,1)
+    sessions=[item['session'] for item in baseline['recovered']['sessions']]
+    monkeypatch.setenv('NEXUS_PORTABLE_DATA',str(tmp_path))
+    monkeypatch.setattr(drill,'_intermediate_event_policy_identity_rejected',
+        lambda *args:False)
+    with pytest.raises(ValueError,match='FORWARD_DRILL_EVENT_POLICY_IDENTITY'):
+        drill._review(sessions)
 
 
 @pytest.mark.parametrize('damage',['ledger','quotes','missing'])

@@ -1,4 +1,20 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.453 — intermediate event identity is policy-bound
+
+Every retained forward event now has to agree exactly with the admitted
+session product, policy identifier and policy digest. A coherently rehashed
+intermediate disagreement makes the session trace incomplete and causes the
+retained-window reviewer to fail closed before it can grant coverage credit.
+
+Mandatory disposable evidence mutates only a private temporary copy and
+requires the fixed denial while preserving the source bytes. No dependency,
+Portal control or modifiable parameter changed; OFF defaults, limits, account
+checks, reducing exits and emergency-stop independence remain intact.
+Weighted implementation remains 38% (30–45%, low confidence), with 0/9
+accepted stages. This is local synthetic M7.2 evidence, not broker-paper,
+source/account/funds, genuine-feed sustained-trial, native Windows/installer,
+cloud, performance, profitability or release acceptance.
+
 ## v0.340.452 — intermediate cumulative notional is reconciled
 
 The retained broker-activity review now checks every unambiguous order

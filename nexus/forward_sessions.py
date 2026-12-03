@@ -1,6 +1,7 @@
 """Validation for diagnostic session records; never repairs retained evidence."""
 import json
 import math
+import re
 
 
 def event(raw):
@@ -33,14 +34,30 @@ def parse(started,updated,state,policy_raw,counts_raw,last_raw):
     return policy,counts,last
 
 
+def event_policy_binding_reasons(record,policy):
+    """Bind one retained event to the admitted session policy exactly."""
+    record_fields=(record.get('product'),record.get('policy_id'),
+        record.get('policy_sha256')) if type(record) is dict else ()
+    policy_fields=(policy.get('product'),policy.get('id'),
+        policy.get('policy_sha256')) if type(policy) is dict else ()
+    if (len(record_fields)!=3 or len(policy_fields)!=3 or
+            any(type(value) is not str or not value for value in
+                (*record_fields,*policy_fields)) or
+            re.fullmatch(r'[a-f0-9]{64}',record_fields[2]) is None or
+            re.fullmatch(r'[a-f0-9]{64}',policy_fields[2]) is None or
+            record.get('policy_id')!=policy.get('id') or
+            record.get('policy_sha256')!=policy.get('policy_sha256') or
+            record.get('product')!=policy.get('product')):
+        return ['DURABLE_EVENT_POLICY_DISAGREEMENT']
+    return []
+
+
 def binding_reasons(last,state,session,policy,quote_head,observations,last_quote_cycle,parent_quote_head=None):
     """Return fixed local-consistency reasons; never repairs retained metadata."""
     reasons=[]
     if last.get('session')!=session:
         reasons.append('TERMINAL_EVENT_SESSION_DISAGREEMENT')
-    if (last.get('policy_id')!=policy.get('id') or
-            last.get('policy_sha256')!=policy.get('policy_sha256') or
-            last.get('product')!=policy.get('product')):
+    if event_policy_binding_reasons(last,policy):
         reasons.append('TERMINAL_EVENT_POLICY_DISAGREEMENT')
     if last.get('simulation_only') is not True:
         reasons.append('TERMINAL_EVENT_SCOPE_DISAGREEMENT')

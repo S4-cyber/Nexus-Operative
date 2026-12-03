@@ -2,7 +2,8 @@ import json
 import sqlite3
 import pytest
 from test_paper_forward import setup,warmup
-from nexus import emergency_intent,forward_evidence,forward_event_evidence
+from nexus import (emergency_intent,forward_evidence,forward_event_evidence,
+    forward_sessions)
 
 
 def event_record(**changes):
@@ -10,6 +11,18 @@ def event_record(**changes):
         quote_evidence_sha256=None,decision='START',reason='TEST',product='BTC-USD',
         tier='terrestrial',simulation_only=True,policy_id='fixture',policy_sha256='a'*64)
     row.update(changes);return row
+
+
+@pytest.mark.parametrize(('record_field','policy_field','value'),[
+    ('product','product',''),('policy_id','id',True),
+    ('policy_sha256','policy_sha256','f'*63),
+])
+def test_event_policy_binding_rejects_matching_malformed_identity(
+        record_field,policy_field,value):
+    policy=dict(id='fixture',product='BTC-USD',policy_sha256='a'*64)
+    record=event_record();policy[policy_field]=value;record[record_field]=value
+    assert forward_sessions.event_policy_binding_reasons(record,policy)==[
+        'DURABLE_EVENT_POLICY_DISAGREEMENT']
 
 
 def admission_quote():
@@ -313,6 +326,31 @@ def test_self_consistent_wrong_event_order_id_fails_three_way_reconciliation(tmp
     assert not report['durable_event_evidence']['durable_order_outcomes_reconciled']
     assert 'DURABLE_ORDER_OUTCOME_DISAGREEMENT' in report['reasons']
     assert not report['local_consistency_ok']
+
+
+@pytest.mark.parametrize(('field','value'),[
+    ('product','ETH-USD'),
+    ('policy_id','alternate_policy'),
+    ('policy_sha256','f'*64),
+])
+def test_self_consistent_interior_event_policy_disagreement_fails_session_review(
+        tmp_path,monkeypatch,field,value):
+    r,g,c=setup(tmp_path,monkeypatch);r.single_cycle();r.stop();changed=False
+    def mutate(data):
+        nonlocal changed
+        if not changed and data['record']['decision']=='HOLD':
+            data['record'][field]=value;changed=True
+    journal=tmp_path/'paper_forward.sqlite3'
+    with sqlite3.connect(journal) as db:_rewrite_event_chain(db,mutate)
+    assert changed
+    before=journal.read_bytes()
+    report=r.evidence_report(r.status()['session'])
+    assert journal.read_bytes()==before
+    events=report['durable_event_evidence']
+    assert not events['event_trace_complete']
+    assert 'DURABLE_EVENT_POLICY_DISAGREEMENT' in report['reasons']
+    assert not report['local_consistency_ok']
+    assert not report['review_receipt']['local_consistency_ok']
 
 
 def test_missing_durable_event_tables_leave_legacy_session_readable_but_incomplete(tmp_path,monkeypatch):

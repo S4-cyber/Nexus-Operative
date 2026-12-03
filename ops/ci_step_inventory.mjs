@@ -17,9 +17,13 @@ const REQUIRED = Object.freeze({
     'portal-browser-help': ['Run actions/checkout@', 'Bind job to exact source commit', 'Verify real-browser control help with isolated fixtures', 'Complete job'],
     'offline-ci-inventory-review': ['Run actions/checkout@', 'Bind job to exact source commit', 'Run offline CI inventory verifier tests', 'Complete job']},
   'Windows simulated-research build': {'test-and-build': [
-    'Run actions/checkout@', 'Package standalone EXE', 'Verify EXE starts',
+    'Run actions/checkout@', 'Bind evidence to an exact reviewed source commit',
+    'Package standalone EXE',
+    'Verify standalone private paper tools without desktop startup',
+    'Verify EXE starts',
     'Build installer (Inno Setup)', 'Verify installed application, reinstall and data-preserving uninstall',
     'Validate installer phase evidence', 'Create distribution checksum manifest',
+    'Validate exact installer upload set',
     'Upload distribution with source and checksum manifest', 'Complete job']}
 });
 const own = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);

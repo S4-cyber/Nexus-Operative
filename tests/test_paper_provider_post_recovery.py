@@ -18,7 +18,7 @@ from test_alpaca_paper_contract import plan, response
 from test_broker_request_journal import ACCOUNT, OTHER
 
 
-def ambiguous(tmp_path, outcome='OUTCOME_UNKNOWN'):
+def ambiguous(tmp_path, outcome='OUTCOME_UNKNOWN', *, timed=True):
     journal = BrokerRequestJournal(tmp_path/'requests.sqlite3', ACCOUNT)
     prepared = plan(); journal.prepare(prepared)
     selected = journal.lookup_request('nx_fixture')
@@ -29,10 +29,13 @@ def ambiguous(tmp_path, outcome='OUTCOME_UNKNOWN'):
             payload_sha256=prepared['payload_sha256'],
             client_order_id='nx_fixture', admission=lambda:1000,
             ownership=owner, expected_head=ZERO)
-        journal.begin_submission_checked('nx_fixture',
-            expected_head=selected['head_sha256'],
-            expected_payload_sha256=prepared['payload_sha256'],
-            admission=lambda:1000)
+        if timed:
+            journal.begin_submission_checked('nx_fixture',
+                expected_head=selected['head_sha256'],
+                expected_payload_sha256=prepared['payload_sha256'],
+                admission=lambda:1000)
+        else:
+            journal.mark_submission_uncertain('nx_fixture')
         if outcome=='OUTCOME_UNKNOWN':
             budget.finish(token, outcome='OUTCOME_UNKNOWN',
                 request_after_head_sha256=journal.recovery()['head_sha256'],
@@ -43,9 +46,18 @@ def ambiguous(tmp_path, outcome='OUTCOME_UNKNOWN'):
     return journal, budget
 
 
-def resolve(journal):
+def resolve(journal, *, updated_at=None):
+    changes = {} if updated_at is None else {'updated_at': updated_at}
     journal.observe('nx_fixture', response(status='filled', filled_qty='2',
-        filled_avg_price='99'))
+        filled_avg_price='99', **changes))
+    return journal.recovery()['head_sha256']
+
+
+def resolve_via_original_id_lookup(journal, *, updated_at):
+    lookup=journal.begin_lookup('nx_fixture',evaluated_at=1001)
+    journal.finish_lookup('nx_fixture',lookup['lookup_token'],evaluated_at=1002,
+        status_code=200,response=response(status='filled',filled_qty='2',
+            filled_avg_price='99',updated_at=updated_at))
     return journal.recovery()['head_sha256']
 
 
@@ -90,6 +102,42 @@ def test_terminal_original_id_resolution_clears_only_shared_budget_review(tmp_pa
         'automatic_continuation','broker_wide_quota_verified','distributed_ownership_verified',
         'broker_account_reconciled','ready_for_routing','live_orders_enabled',
         'money_movement_enabled','release_approved'))
+
+
+def test_terminal_before_checked_submission_admission_cannot_clear_review(tmp_path):
+    journal,budget=ambiguous(tmp_path)
+    request_head=resolve_via_original_id_lookup(journal,
+        updated_at='1970-01-01T00:16:39.999999999Z')
+    before=(journal.path.read_bytes(),budget.path.read_bytes(),
+        journal.recovery(),budget.inspect(),budget.history())
+    with pytest.raises(ValueError,match=(
+            '^PAPER_PROVIDER_POST_RECOVERY_TERMINAL_BEFORE_SUBMISSION_ADMISSION$')):
+        recover(journal,budget,request_head)
+    assert before==(journal.path.read_bytes(),budget.path.read_bytes(),
+        journal.recovery(),budget.inspect(),budget.history())
+    assert budget.inspect()['review_required'] is True
+    assert budget.inspect()['recoveries']==0
+
+
+@pytest.mark.parametrize('updated_at',(
+    '1970-01-01T00:16:40Z',
+    '1970-01-01T01:16:40+01:00',
+    '1970-01-01T00:16:40.000000001Z'))
+def test_terminal_at_or_after_checked_submission_admission_is_admissible(
+        tmp_path,updated_at):
+    journal,budget=ambiguous(tmp_path)
+    result=recover(journal,budget,resolve(journal,updated_at=updated_at))
+    assert result['review_block_cleared'] is True
+    assert budget.inspect()['review_required'] is False
+    assert budget.inspect()['recoveries']==1
+
+
+def test_legacy_untimed_terminal_recovery_remains_readable(tmp_path):
+    journal,budget=ambiguous(tmp_path,timed=False)
+    result=recover(journal,budget,resolve(journal,
+        updated_at='1970-01-01T00:00:00Z'))
+    assert result['review_block_cleared'] is True
+    assert journal.recovery()['requests'][0]['submission_admission'] is None
 
 
 def test_interrupted_terminal_resolution_clears_only_exact_review_latch(tmp_path):

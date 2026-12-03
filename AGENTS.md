@@ -1,4 +1,26 @@
 # Nexus Operative continuity instructions
+## v0.340.456 — terminal recovery respects submission admission
+
+Ambiguous provider-POST recovery now rejects a retained terminal order update
+that is strictly earlier than its durable checked submission-admission marker,
+before the provider budget can be mutated. The same exact nanosecond boundary
+applies to retained recovery-history review, so impossible evidence cannot count
+as an exact recovery after the fact. Equality and equivalent timezone offsets
+remain admissible. Legacy untimed journals remain readable but receive no
+invented timing credit.
+
+Mandatory private synthetic fixtures prove both denial paths using aggregate
+booleans only. Rejection preserves both journals, the unknown-outcome review
+latch, cooldown, history and attempt capacity. No dependency, Portal control or
+modifiable parameter changed. Engagement and optional AI remain OFF by default;
+limits, account checks, reducing exits, fail-closed behavior, the independent
+emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-
+right hover help remain intact. Progress remains exact 38% weighted (about 40%,
+30–45% low confidence), with 0/9 accepted stages and no release or trading
+permission. This is local synthetic M8 evidence, not broker/source/account/funds
+acceptance, a genuine-feed sustained trial, native Windows/installer, cloud,
+profitability or independent release acceptance.
+
 ## v0.340.455 — durable cut and broker evidence ordering
 
 Emergency-cut intent now reaches the independent local latch before the

@@ -24,8 +24,11 @@ from nexus.sqlite_journal_guard import (
     capture_file_fingerprints, capture_file_identities, check_path_set,
     guard_file_set_finalization, require_file_fingerprints,
     require_file_identities)
+from nexus.submission_activity_order import (
+    terminal_snapshot_precedes_submission)
 
 CHECKS = ('unresolved_request_denied', 'exact_terminal_resolution_bound',
+    'pre_submission_terminal_rejected',
     'request_writer_excluded_through_commit',
     'request_path_identity_rechecked', 'request_file_fingerprint_rechecked',
     'request_replay_fingerprint_rechecked_after_load',
@@ -63,6 +66,9 @@ def _proof(snapshot, client_order_id, expected_request_head):
     if (snapshot['head_sha256'] != expected_request_head or
             row['client_order_id'] != client_order_id):
         raise ValueError('PAPER_PROVIDER_POST_RECOVERY_REQUEST_HEAD_CHANGED')
+    if terminal_snapshot_precedes_submission(row):
+        raise ValueError(
+            'PAPER_PROVIDER_POST_RECOVERY_TERMINAL_BEFORE_SUBMISSION_ADMISSION')
     return dict(account_sha256=snapshot['account_sha256'],
         payload_sha256=row['payload_sha256'],
         client_order_sha256=hashlib.sha256(client_order_id.encode()).hexdigest(),
@@ -326,6 +332,51 @@ def fixture_report():
             admission=lambda:1002,budget_factory=LostAcknowledgementBudget)
         retained=journal.recovery()['requests'][0];after=budget.inspect()
 
+        pre_root=root/'pre-submission-terminal';pre_root.mkdir()
+        pre_identity='nx_post_recovery_pre_submission'
+        pre_plan=contract.preview(pre_identity,'BTC-USD','BUY','2','100',asset,
+            metadata_at=1000,evaluated_at=1001)
+        pre_journal=BrokerRequestJournal(pre_root/'requests.sqlite3',account)
+        pre_budget=PaperProviderPostBudget(pre_root/'post-budget.sqlite3')
+        pre_journal.prepare(pre_plan)
+        pre_selected=pre_journal.lookup_request(pre_identity)
+        with pre_budget.ownership() as owner:
+            pre_token=pre_budget.begin(account_id=account,
+                request_before_head_sha256=pre_selected['head_sha256'],
+                payload_sha256=pre_plan['payload_sha256'],
+                client_order_id=pre_identity,admission=lambda:1000,
+                ownership=owner,expected_head='0'*64)
+            pre_journal.begin_submission_checked(pre_identity,
+                expected_head=pre_selected['head_sha256'],
+                expected_payload_sha256=pre_plan['payload_sha256'],
+                admission=lambda:1000)
+            pre_budget.finish(pre_token,outcome='OUTCOME_UNKNOWN',
+                request_after_head_sha256=pre_journal.recovery()['head_sha256'],
+                actual_posts=1,admission=lambda:1001,ownership=owner)
+        pre_raw=dict(**pre_plan['payload'],
+            id='21234567-89ab-cdef-0123-456789abcdef',asset_class='crypto',
+            status='filled',filled_qty='2',filled_avg_price='99',
+            updated_at='1970-01-01T00:16:39.999999999Z')
+        pre_lookup=pre_journal.begin_lookup(pre_identity,evaluated_at=1001)
+        pre_journal.finish_lookup(pre_identity,pre_lookup['lookup_token'],
+            evaluated_at=1002,status_code=200,response=pre_raw)
+        pre_before=(pre_journal.path.read_bytes(),pre_budget.path.read_bytes())
+        pre_submission_terminal_rejected=False
+        try:
+            recover(pre_budget.path,pre_journal.path,
+                expected_account_id=account,client_order_id=pre_identity,
+                expected_post_budget_head=pre_budget.inspect()['head_sha256'],
+                expected_request_head=pre_journal.recovery()['head_sha256'],
+                confirm_original_id_resolved=True,confirm_no_resubmission=True,
+                admission=lambda:1002)
+        except ValueError as error:
+            pre_submission_terminal_rejected=(str(error)==
+                'PAPER_PROVIDER_POST_RECOVERY_TERMINAL_BEFORE_SUBMISSION_ADMISSION' and
+                pre_before==(pre_journal.path.read_bytes(),
+                    pre_budget.path.read_bytes()) and
+                pre_budget.inspect()['review_required'] is True and
+                pre_budget.inspect()['recoveries']==0)
+
         def process_control_fixture(client_order_id, signal_type, *,
                 receipt_call=None, grouped=False, corrupt_owner=False):
             signal_plan=contract.preview(client_order_id,'BTC-USD','BUY','2','100',
@@ -453,6 +504,7 @@ def fixture_report():
             for signal_type in (KeyboardInterrupt,SystemExit)))
         checks=dict(unresolved_request_denied=unresolved_denied,
             exact_terminal_resolution_bound=result['review_block_cleared'] is True,
+            pre_submission_terminal_rejected=pre_submission_terminal_rejected,
             request_writer_excluded_through_commit=
                 result['request_writer_exclusion_held'] is True,
             request_path_identity_rechecked=

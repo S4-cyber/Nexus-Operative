@@ -33,6 +33,7 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
         'owner_finalization_process_control_preserved',
         'owner_finalization_process_control_group_preserved',
         'process_control_group_boundary_safe',
+        'pre_submission_terminal_rejected',
     } <= matrix.POST_RECOVERY_KEYS
     assert {
         'write_process_control_preserved',

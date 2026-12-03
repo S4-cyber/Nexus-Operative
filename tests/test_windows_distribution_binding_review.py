@@ -1,6 +1,8 @@
+import errno
 import json
 import os
 import hashlib
+from types import SimpleNamespace
 
 import pytest
 
@@ -67,16 +69,22 @@ def fixture(tmp_path):
         installer, standalone, release_evidence, phase_path, result_path,
         probe_tool, reviewer_tool,
     ], VERSION, SOURCE)
-    return installer, size, digest, phase, result_review, result_raw, artifact
+    release_raw = release_evidence.read_bytes()
+    release_info = (len(release_raw), hashlib.sha256(release_raw).hexdigest())
+    return (installer, size, digest, phase, result_review, result_raw, artifact,
+            release_evidence, release_info)
 
 
-def verify(installer, size, digest, phase, result_review, result_raw, artifact):
+def verify(installer, size, digest, phase, result_review, result_raw, artifact,
+           release_evidence, release_info):
     phase_raw = json.dumps(phase, sort_keys=True).encode()
     return review.verify(phase, result_review, artifact,
         phase_review_bytes=len(phase_raw),
         phase_review_sha256=hashlib.sha256(phase_raw).hexdigest(),
         installer_result_bytes=len(result_raw),
         installer_result_sha256=hashlib.sha256(result_raw).hexdigest(),
+        release_trial_evidence_bytes=release_info[0],
+        release_trial_evidence_sha256=release_info[1],
         expected_version=VERSION, expected_source_commit=SOURCE,
         installer_name=installer.name, installer_bytes=size, installer_sha256=digest)
 
@@ -97,6 +105,9 @@ def test_exact_phase_installer_and_manifest_binding_passes(tmp_path):
     assert result["reinstalled_executable_manifest_bound"] is True
     assert result["complete_artifact_manifest_bound"] is True
     assert result["release_trial_evidence_manifest_bound"] is True
+    assert result["release_trial_evidence_bytes"] == parts[8][0]
+    assert result["release_trial_evidence_sha256"] == parts[8][1]
+    assert result["release_trial_evidence_file_bound"] is True
     assert result["probe_tool_manifest_bound"] is True
     assert result["review_tool_manifest_bound"] is True
     assert result["installer_result_session_id"] == parts[3]["session_id"]
@@ -221,8 +232,71 @@ def test_complete_distribution_manifest_rejects_wrong_name_at_same_count(tmp_pat
         verify(*parts)
 
 
+def test_release_evidence_manifest_row_must_match_observed_bytes(tmp_path):
+    parts = fixture(tmp_path)
+    entry = next(row for row in parts[6]["artifacts"]
+        if row["name"] == review.RELEASE_TRIAL_EVIDENCE_NAME)
+    entry["sha256"] = "d" * 64
+    with pytest.raises(review.DistributionBindingError,
+            match="release evidence manifest binding"):
+        verify(*parts)
+
+
+@pytest.mark.parametrize("kind", ("empty", "symlink", "hardlink", "oversized"))
+def test_release_evidence_reader_rejects_unsafe_files(tmp_path, kind):
+    target = tmp_path / review.RELEASE_TRIAL_EVIDENCE_NAME
+    if kind == "empty":
+        target.write_bytes(b"")
+    elif kind == "symlink":
+        real = tmp_path / "real-evidence.json"
+        real.write_bytes(b"{}")
+        try:
+            target.symlink_to(real)
+        except OSError as exc:
+            if (exc.errno in {errno.EPERM, errno.EACCES, errno.ENOTSUP}
+                    or getattr(exc, "winerror", None) == 1314):
+                pytest.skip("symlink creation is unavailable")
+            raise
+    elif kind == "hardlink":
+        target.write_bytes(b"{}")
+        os.link(target, tmp_path / "retained-evidence-alias.json")
+    else:
+        target.write_bytes(b"x" * (review.MAX_RELEASE_EVIDENCE_BYTES + 1))
+    with pytest.raises(review.DistributionBindingError,
+            match="release evidence file"):
+        review._release_evidence(target)
+
+
+def test_release_evidence_reader_rejects_path_rebinding(tmp_path, monkeypatch):
+    target = tmp_path / review.RELEASE_TRIAL_EVIDENCE_NAME
+    target.write_bytes(b"{}")
+    original_lstat = review.Path.lstat
+    samples = 0
+
+    def rebound_lstat(path):
+        nonlocal samples
+        observed = original_lstat(path)
+        if path == target:
+            samples += 1
+            if samples > 1:
+                return SimpleNamespace(
+                    st_mode=observed.st_mode, st_dev=observed.st_dev,
+                    st_ino=observed.st_ino + 1, st_nlink=observed.st_nlink,
+                    st_size=observed.st_size, st_mtime_ns=observed.st_mtime_ns,
+                    st_ctime_ns=observed.st_ctime_ns,
+                    st_file_attributes=getattr(observed, "st_file_attributes", 0),
+                )
+        return observed
+
+    monkeypatch.setattr(review.Path, "lstat", rebound_lstat)
+    with pytest.raises(review.DistributionBindingError,
+            match="release evidence changed"):
+        review._release_evidence(target)
+
+
 def test_cli_rehashes_final_installer_and_refuses_output_overwrite(tmp_path, monkeypatch):
-    installer, _, digest, phase, result_review, result_raw, artifact = fixture(tmp_path)
+    (installer, _, digest, phase, result_review, result_raw, artifact,
+     release_evidence, _) = fixture(tmp_path)
     phase_path = tmp_path / review.PHASE_REVIEW_NAME
     result_path = tmp_path / review.INSTALLER_RESULT_REVIEW_NAME
     manifest_path = tmp_path / "manifest.json"
@@ -232,15 +306,37 @@ def test_cli_rehashes_final_installer_and_refuses_output_overwrite(tmp_path, mon
     manifest_path.write_text(json.dumps(artifact))
     monkeypatch.setattr("sys.argv", ["binding-review", "--phase-review", str(phase_path),
         "--installer-result-review", str(result_path),
-        "--artifact-manifest", str(manifest_path), "--installer", str(installer),
+        "--artifact-manifest", str(manifest_path),
+        "--release-trial-evidence", str(release_evidence), "--installer", str(installer),
         "--expected-version", VERSION, "--expected-source-commit", SOURCE, "--output", str(output)])
     assert review.main() == 0
-    assert json.loads(output.read_text())["installer_sha256"] == digest
+    written = json.loads(output.read_text())
+    assert written["installer_sha256"] == digest
+    assert written["release_trial_evidence_sha256"] == hashlib.sha256(
+        release_evidence.read_bytes()).hexdigest()
     assert review.main() == 1
 
     installer.write_bytes(b"changed after smoke")
     output.unlink()
     assert review.main() == 1
+
+
+def test_cli_requires_release_trial_evidence_argument(tmp_path, monkeypatch):
+    (installer, _, _, phase, _, result_raw, artifact, _, _) = fixture(tmp_path)
+    phase_path = tmp_path / review.PHASE_REVIEW_NAME
+    result_path = tmp_path / review.INSTALLER_RESULT_REVIEW_NAME
+    manifest_path = tmp_path / "manifest.json"
+    phase_path.write_text(json.dumps(phase, sort_keys=True))
+    result_path.write_bytes(result_raw)
+    manifest_path.write_text(json.dumps(artifact))
+    monkeypatch.setattr("sys.argv", ["binding-review", "--phase-review", str(phase_path),
+        "--installer-result-review", str(result_path),
+        "--artifact-manifest", str(manifest_path), "--installer", str(installer),
+        "--expected-version", VERSION, "--expected-source-commit", SOURCE,
+        "--output", str(tmp_path / "binding.json")])
+    with pytest.raises(SystemExit) as exc:
+        review.main()
+    assert exc.value.code == 2
 
 
 def test_final_installer_rehash_rejects_hardlinked_alias(tmp_path):

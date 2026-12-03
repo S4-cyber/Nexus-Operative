@@ -1,4 +1,18 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.459 — shipped release-evidence bytes are bound twice
+
+- The CI distribution reviewer independently hashes the exact bounded
+  `release-trial-evidence.json` and matches its byte tuple to the inner manifest.
+- The ordinary-owner reviewer independently rehashes that file and requires the
+  same tuple in the manifest and strict distribution-binding record.
+- Both readers require the final public path to remain the same regular
+  single-link file, and CI compares the semantic verifier receipt with the
+  distribution digest. Missing, empty, oversized, linked, rebound, changed or
+  substituted evidence fails closed; output contains only size and SHA-256.
+- No dependency, UI control, permission, account access or external side effect
+  changed. Weighted implementation remains 38% (30–45%, low confidence), M1/M9
+  remain partial and 0/9 stages are accepted.
+
 ## v0.340.458 — Windows distribution manifest membership is exact
 
 - The CI distribution-binding reviewer now requires exactly the seven inner

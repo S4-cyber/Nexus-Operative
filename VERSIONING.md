@@ -1,4 +1,18 @@
 # Nexus Operative versioning and launch gates
+## v0.340.459
+
+- Independently hash the exact bounded `release-trial-evidence.json` at both
+  standalone Windows distribution review boundaries.
+- Require its byte count and SHA-256 to agree with the exact inner manifest and
+  strict distribution-binding record while retaining only aggregate hashes.
+- Require the final public path to remain bound to the opened regular
+  single-link file and the semantic verifier receipt to match the distribution
+  digest. Reject missing, empty, oversized, linked, rebound, changed or
+  substituted evidence; semantic validation remains a separate implementation.
+- Preserve OFF-by-default engagement, false authority fields, limits, account
+  checks, reducing exits, fail-closed behavior and the independent emergency
+  stop. Progress remains 38% weighted with 0/9 accepted stages.
+
 ## v0.340.458
 
 - Requires exact seven-file inner Windows distribution manifest membership at

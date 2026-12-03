@@ -14,6 +14,7 @@ import uuid
 
 
 MAX_JSON_BYTES = 256 * 1024
+MAX_RELEASE_EVIDENCE_BYTES = 16 * 1024 * 1024
 MAX_INSTALLER_BYTES = 1024 * 1024 * 1024
 SOURCE_COMMIT = re.compile(r"[0-9a-f]{40}")
 VERSION = re.compile(r"0\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)")
@@ -148,8 +149,62 @@ def _installer(path):
     return total, digest.hexdigest()
 
 
+def _release_evidence(path):
+    path = Path(path)
+    if path.name != RELEASE_TRIAL_EVIDENCE_NAME:
+        raise DistributionBindingError("release evidence file")
+    try:
+        observed = path.lstat()
+    except OSError:
+        raise DistributionBindingError("release evidence file") from None
+    reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+    if (stat.S_ISLNK(observed.st_mode)
+            or bool(getattr(observed, "st_file_attributes", 0) & reparse_flag)
+            or not stat.S_ISREG(observed.st_mode) or observed.st_nlink != 1
+            or not 1 <= observed.st_size <= MAX_RELEASE_EVIDENCE_BYTES):
+        raise DistributionBindingError("release evidence file")
+    flags = (os.O_RDONLY | getattr(os, "O_BINARY", 0)
+             | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+    digest = hashlib.sha256()
+    total = 0
+    descriptor_validated = False
+    try:
+        with os.fdopen(os.open(path, flags), "rb") as stream:
+            before = os.fstat(stream.fileno())
+            if (not stat.S_ISREG(before.st_mode) or before.st_nlink != 1
+                    or (observed.st_dev, observed.st_ino) != (before.st_dev, before.st_ino)
+                    or not 1 <= before.st_size <= MAX_RELEASE_EVIDENCE_BYTES):
+                raise DistributionBindingError("release evidence file")
+            descriptor_validated = True
+            while True:
+                chunk = stream.read(1024 * 1024)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > MAX_RELEASE_EVIDENCE_BYTES:
+                    raise DistributionBindingError("release evidence size")
+                digest.update(chunk)
+            after = os.fstat(stream.fileno())
+            final = path.lstat()
+    except DistributionBindingError:
+        raise
+    except (OSError, TypeError, ValueError):
+        message = "release evidence changed" if descriptor_validated else "release evidence file"
+        raise DistributionBindingError(message) from None
+    fields = ("st_dev", "st_ino", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
+    if (total != before.st_size
+            or not stat.S_ISREG(final.st_mode) or final.st_nlink != 1
+            or bool(getattr(final, "st_file_attributes", 0) & reparse_flag)
+            or any(getattr(before, field) != getattr(after, field) for field in fields)
+            or any(getattr(observed, field) != getattr(final, field) for field in fields)
+            or (final.st_dev, final.st_ino) != (after.st_dev, after.st_ino)):
+        raise DistributionBindingError("release evidence changed")
+    return total, digest.hexdigest()
+
+
 def verify(phase, installer_result, manifest, *, phase_review_bytes, phase_review_sha256,
            installer_result_bytes, installer_result_sha256,
+           release_trial_evidence_bytes, release_trial_evidence_sha256,
            expected_version, expected_source_commit, installer_name, installer_bytes, installer_sha256):
     if type(expected_version) is not str or VERSION.fullmatch(expected_version) is None:
         raise DistributionBindingError("expected version")
@@ -169,6 +224,12 @@ def verify(phase, installer_result, manifest, *, phase_review_bytes, phase_revie
         raise DistributionBindingError("phase review bytes")
     if type(phase_review_sha256) is not str or SHA256.fullmatch(phase_review_sha256) is None:
         raise DistributionBindingError("phase review digest")
+    if (type(release_trial_evidence_bytes) is not int
+            or not 1 <= release_trial_evidence_bytes <= MAX_RELEASE_EVIDENCE_BYTES):
+        raise DistributionBindingError("release evidence bytes")
+    if (type(release_trial_evidence_sha256) is not str
+            or SHA256.fullmatch(release_trial_evidence_sha256) is None):
+        raise DistributionBindingError("release evidence digest")
     if type(phase) is not dict or set(phase) != PHASE_KEYS:
         raise DistributionBindingError("phase shape")
     if type(installer_result) is not dict or set(installer_result) != RESULT_KEYS:
@@ -275,6 +336,11 @@ def verify(phase, installer_result, manifest, *, phase_review_bytes, phase_revie
         raise DistributionBindingError("standalone manifest binding")
     if set(entries) != EXPECTED_STATIC_ARTIFACT_NAMES | {installer_name}:
         raise DistributionBindingError("artifact manifest membership")
+    if entries[RELEASE_TRIAL_EVIDENCE_NAME] != {
+            "name": RELEASE_TRIAL_EVIDENCE_NAME,
+            "bytes": release_trial_evidence_bytes,
+            "sha256": release_trial_evidence_sha256}:
+        raise DistributionBindingError("release evidence manifest binding")
     return {
         "mode": "VERIFIED_INSTALLER_DISTRIBUTION_BINDING",
         "passed": True,
@@ -303,6 +369,9 @@ def verify(phase, installer_result, manifest, *, phase_review_bytes, phase_revie
         "reinstalled_executable_manifest_bound": True,
         "complete_artifact_manifest_bound": True,
         "release_trial_evidence_manifest_bound": True,
+        "release_trial_evidence_bytes": release_trial_evidence_bytes,
+        "release_trial_evidence_sha256": release_trial_evidence_sha256,
+        "release_trial_evidence_file_bound": True,
         "probe_tool_manifest_bound": True,
         "review_tool_manifest_bound": True,
         "final_installer_rehashed": True,
@@ -355,6 +424,7 @@ def main():
     parser.add_argument("--phase-review", required=True)
     parser.add_argument("--installer-result-review", required=True)
     parser.add_argument("--artifact-manifest", required=True)
+    parser.add_argument("--release-trial-evidence", required=True)
     parser.add_argument("--installer", required=True)
     parser.add_argument("--expected-version", required=True)
     parser.add_argument("--expected-source-commit", required=True)
@@ -363,6 +433,8 @@ def main():
     try:
         installer = Path(args.installer)
         size, digest = _installer(installer)
+        release_evidence_size, release_evidence_digest = _release_evidence(
+            args.release_trial_evidence)
         phase, phase_raw = _read_json_raw(args.phase_review)
         installer_result, installer_result_raw = _read_json_raw(args.installer_result_review)
         result = verify(
@@ -371,6 +443,8 @@ def main():
             phase_review_sha256=hashlib.sha256(phase_raw).hexdigest(),
             installer_result_bytes=len(installer_result_raw),
             installer_result_sha256=hashlib.sha256(installer_result_raw).hexdigest(),
+            release_trial_evidence_bytes=release_evidence_size,
+            release_trial_evidence_sha256=release_evidence_digest,
             expected_version=args.expected_version, expected_source_commit=args.expected_source_commit,
             installer_name=installer.name, installer_bytes=size, installer_sha256=digest,
         )

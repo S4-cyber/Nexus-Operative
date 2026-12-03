@@ -177,14 +177,30 @@ jobs:
           Copy-Item "$env:RUNNER_TEMP/nexus-installer-evidence/installer-result-review.json" release/installer-result-review.json
           python -m nexus.release_trials --expected-version $version --output release/release-trial-evidence.json
           if ($LASTEXITCODE -ne 0) { throw 'Distribution offline trials failed' }
-          python -m nexus.release_evidence release/release-trial-evidence.json --expected-version $version
+          $releaseEvidenceVerificationJson = python -m nexus.release_evidence release/release-trial-evidence.json --expected-version $version
           if ($LASTEXITCODE -ne 0) { throw 'Distribution evidence validation failed' }
+          try {
+            $releaseEvidenceVerification = $releaseEvidenceVerificationJson | ConvertFrom-Json -ErrorAction Stop
+          } catch {
+            throw 'Distribution evidence validation receipt was not valid JSON'
+          }
+          if ([string]$releaseEvidenceVerification.report_sha256 -notmatch '^[0-9a-f]{64}$') {
+            throw 'Distribution evidence validation receipt was incomplete'
+          }
           python -m nexus.artifact_manifest create --version $version --commit $sourceCommit --output release/artifact-manifest.json release/NexusOperative.exe "release/NexusOperative-Setup-$version.exe" release/release-trial-evidence.json release/installer-phase-review.json release/installer-result-review.json release/windows-owner-profile-probe.ps1 release/windows-owner-profile-review.py
           if ($LASTEXITCODE -ne 0) { throw 'Manifest creation failed' }
           python -m nexus.artifact_manifest verify release/artifact-manifest.json release
           if ($LASTEXITCODE -ne 0) { throw 'Manifest verification failed' }
-          python tools/windows_distribution_binding_review.py --phase-review release/installer-phase-review.json --installer-result-review release/installer-result-review.json --artifact-manifest release/artifact-manifest.json --installer "release/NexusOperative-Setup-$version.exe" --expected-version $version --expected-source-commit $env:NEXUS_SOURCE_COMMIT --output "$env:RUNNER_TEMP/nexus-installer-evidence/distribution-binding-review.json"
+          python tools/windows_distribution_binding_review.py --phase-review release/installer-phase-review.json --installer-result-review release/installer-result-review.json --artifact-manifest release/artifact-manifest.json --release-trial-evidence release/release-trial-evidence.json --installer "release/NexusOperative-Setup-$version.exe" --expected-version $version --expected-source-commit $env:NEXUS_SOURCE_COMMIT --output "$env:RUNNER_TEMP/nexus-installer-evidence/distribution-binding-review.json"
           if ($LASTEXITCODE -ne 0) { throw 'Installer distribution binding validation failed' }
+          try {
+            $distributionBinding = Get-Content "$env:RUNNER_TEMP/nexus-installer-evidence/distribution-binding-review.json" -Raw | ConvertFrom-Json -ErrorAction Stop
+          } catch {
+            throw 'Distribution binding review was not valid JSON'
+          }
+          if ([string]$distributionBinding.release_trial_evidence_sha256 -cne $releaseEvidenceVerification.report_sha256) {
+            throw 'Distribution evidence semantic receipt mismatch'
+          }
           Copy-Item "$env:RUNNER_TEMP/nexus-installer-evidence/distribution-binding-review.json" release/distribution-binding-review.json
           python -m nexus.artifact_manifest create --version $version --commit $sourceCommit --output release/distribution-envelope.json release/artifact-manifest.json release/distribution-binding-review.json
           if ($LASTEXITCODE -ne 0) { throw 'Distribution envelope creation failed' }

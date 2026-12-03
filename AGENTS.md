@@ -1,4 +1,29 @@
 # Nexus Operative continuity instructions
+## v0.340.459 — Windows release-evidence bytes are independently bound
+
+The CI distribution reviewer now reads the exact shipped
+`release-trial-evidence.json` through a bounded, no-follow, regular-single-link
+reader and records its byte count and SHA-256 only after matching the inner
+manifest row. The ordinary-owner reviewer independently rehashes the local file
+and requires the same tuple in both the manifest and strict distribution record.
+Both readers retain the open descriptor while proving that the final public path
+still names the same regular single-link file, and the workflow requires the
+semantic verifier receipt to name the same digest before publication. Missing,
+empty, oversized, linked, rebound, changed or substituted evidence fails closed.
+The standalone reviewers do not parse the evidence schema or copy its contents
+into review output.
+
+No dependency, Portal control or modifiable parameter changed. Engagement and
+optional AI remain OFF by default; limits, account checks, reducing exits,
+fail-closed behavior, the independent emergency stop, seven beginner-friendly
+tabs and black/bright-purple bottom-right hover help remain intact. Progress
+remains exact 38% weighted (about 40%, 30–45% low confidence), with 0/9 accepted
+stages and no release or trading permission. This is local M1/M9
+evidence-integrity hardening, not semantic evidence validation, GitHub
+attestation, native Windows or installer acceptance, broker/source/account/funds
+acceptance, a genuine-feed sustained trial, cloud deployment, profitability or
+independent release acceptance.
+
 ## v0.340.458 — Windows distribution manifests are exact
 
 Both automated Windows distribution review boundaries now require exactly the

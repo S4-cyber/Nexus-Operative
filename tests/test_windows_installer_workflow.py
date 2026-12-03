@@ -167,6 +167,8 @@ def test_windows_workflow_retains_bounded_release_tail_and_always_uploads_diagno
     assert 'name: Create distribution checksum manifest\n        timeout-minutes: 20' in workflow
     assert 'python -m nexus.release_trials --expected-version $version --output release/release-trial-evidence.json' in workflow
     assert 'python -m nexus.release_evidence release/release-trial-evidence.json --expected-version $version' in workflow
+    assert '$releaseEvidenceVerificationJson = python -m nexus.release_evidence release/release-trial-evidence.json --expected-version $version' in workflow
+    assert '$releaseEvidenceVerification = $releaseEvidenceVerificationJson | ConvertFrom-Json' in workflow
     assert 'old 120m deadline cancelled' in workflow
     assert "source_commit:\n        description: 'Optional exact 40-character commit descended from the current development head'" in workflow
     assert "required: false\n        default: ''" in workflow
@@ -198,6 +200,9 @@ def test_windows_workflow_retains_bounded_release_tail_and_always_uploads_diagno
     assert '--phase-review release/installer-phase-review.json' in workflow
     assert '--installer-result-review release/installer-result-review.json' in workflow
     assert '--artifact-manifest release/artifact-manifest.json' in workflow
+    assert '--release-trial-evidence release/release-trial-evidence.json' in workflow
+    assert '$distributionBinding.release_trial_evidence_sha256 -cne $releaseEvidenceVerification.report_sha256' in workflow
+    assert 'Distribution evidence semantic receipt mismatch' in workflow
     assert '--expected-source-commit $env:NEXUS_SOURCE_COMMIT' in workflow
     assert 'distribution-binding-review.json' in workflow
     phase_copy = workflow.index('Copy-Item "$env:RUNNER_TEMP/nexus-installer-evidence/installer-phase-review.json" release/installer-phase-review.json')
@@ -270,6 +275,9 @@ def test_owner_instructions_require_the_manifest_bound_installer_result_review()
     for text in (windows,owner):
         assert 'installer-result-review.json' in text
         assert '--installer-result-review' in text
+        assert 'release-trial-evidence.json' in text
+        assert '--release-trial-evidence' in text
+    assert 'For v0.340.459 or later' in owner
     assert '--distribution-envelope' in windows
     assert '--expected-source-commit' in windows
     assert '$expectedVersion = [string]$manifest.version' in windows

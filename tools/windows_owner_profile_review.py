@@ -22,6 +22,7 @@ import uuid
 
 MAX_JSON_BYTES = 256 * 1024
 MAX_TOOL_BYTES = 1024 * 1024
+MAX_RELEASE_EVIDENCE_BYTES = 16 * 1024 * 1024
 SOURCE = re.compile(r"[0-9a-f]{40}")
 SHA256 = re.compile(r"[0-9a-f]{64}")
 VERSION = re.compile(r"0\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)")
@@ -100,6 +101,8 @@ BINDING_KEYS = {
     "standalone_executable_sha256", "standalone_executable_manifest_bound",
     "installed_executable_manifest_bound", "reinstalled_executable_manifest_bound",
     "complete_artifact_manifest_bound", "release_trial_evidence_manifest_bound",
+    "release_trial_evidence_bytes", "release_trial_evidence_sha256",
+    "release_trial_evidence_file_bound",
     "probe_tool_manifest_bound", "review_tool_manifest_bound",
     "native_windows_acceptance", "actual_broker_acceptance", "live_orders_enabled",
     "money_movement_enabled", "release_approved", "limitations",
@@ -141,17 +144,42 @@ def _finite_float(value):
 
 def _read_bytes(path, limit):
     path = Path(path)
-    if path.is_symlink():
+    try:
+        observed = path.lstat()
+    except OSError:
+        raise OwnerProfileReviewError("file") from None
+    reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+    if (stat.S_ISLNK(observed.st_mode)
+            or bool(getattr(observed, "st_file_attributes", 0) & reparse_flag)
+            or not stat.S_ISREG(observed.st_mode) or observed.st_nlink != 1
+            or not 1 <= observed.st_size <= limit):
         raise OwnerProfileReviewError("file")
-    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
-    with os.fdopen(os.open(path, flags), "rb") as stream:
-        before = os.fstat(stream.fileno())
-        if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or not 1 <= before.st_size <= limit:
-            raise OwnerProfileReviewError("file")
-        raw = stream.read(limit + 1)
-        after = os.fstat(stream.fileno())
+    flags = (os.O_RDONLY | getattr(os, "O_BINARY", 0)
+             | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+    descriptor_validated = False
+    try:
+        with os.fdopen(os.open(path, flags), "rb") as stream:
+            before = os.fstat(stream.fileno())
+            if (not stat.S_ISREG(before.st_mode) or before.st_nlink != 1
+                    or (observed.st_dev, observed.st_ino) != (before.st_dev, before.st_ino)
+                    or not 1 <= before.st_size <= limit):
+                raise OwnerProfileReviewError("file")
+            descriptor_validated = True
+            raw = stream.read(limit + 1)
+            after = os.fstat(stream.fileno())
+            final = path.lstat()
+    except OwnerProfileReviewError:
+        raise
+    except (OSError, TypeError, ValueError):
+        message = "file changed" if descriptor_validated else "file"
+        raise OwnerProfileReviewError(message) from None
     fields = ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns", "st_nlink")
-    if len(raw) != before.st_size or any(getattr(before, key) != getattr(after, key) for key in fields):
+    if (len(raw) != before.st_size
+            or not stat.S_ISREG(final.st_mode) or final.st_nlink != 1
+            or bool(getattr(final, "st_file_attributes", 0) & reparse_flag)
+            or any(getattr(before, key) != getattr(after, key) for key in fields)
+            or any(getattr(observed, key) != getattr(final, key) for key in fields)
+            or (final.st_dev, final.st_ino) != (after.st_dev, after.st_ino)):
         raise OwnerProfileReviewError("file changed")
     return raw
 
@@ -178,6 +206,14 @@ def _tool(path, expected_name=None):
     if expected_name is not None and path.name != expected_name:
         raise OwnerProfileReviewError("tool name")
     raw = _read_bytes(path, MAX_TOOL_BYTES)
+    return len(raw), hashlib.sha256(raw).hexdigest()
+
+
+def _release_evidence(path):
+    path = Path(path)
+    if path.name != RELEASE_TRIAL_EVIDENCE_NAME:
+        raise OwnerProfileReviewError("release evidence name")
+    raw = _read_bytes(path, MAX_RELEASE_EVIDENCE_BYTES)
     return len(raw), hashlib.sha256(raw).hexdigest()
 
 
@@ -239,7 +275,8 @@ def _distribution_envelope(envelope, *, version, source_commit,
 def verify(probe, binding, installer_result, phase_review, manifest, envelope, *, artifact_manifest_raw,
            distribution_binding_raw, installer_result_raw, phase_review_raw,
            expected_version, expected_source_commit,
-           probe_tool, reviewer_tool, executing_reviewer_tool):
+           probe_tool, reviewer_tool, executing_reviewer_tool,
+           release_trial_evidence):
     if type(expected_version) is not str or VERSION.fullmatch(expected_version) is None:
         raise OwnerProfileReviewError("expected version")
     if type(expected_source_commit) is not str or SOURCE.fullmatch(expected_source_commit) is None:
@@ -248,6 +285,12 @@ def verify(probe, binding, installer_result, phase_review, manifest, envelope, *
         if (type(value) is not tuple or len(value) != 2 or type(value[0]) is not int or value[0] < 1
                 or type(value[1]) is not str or SHA256.fullmatch(value[1]) is None):
             raise OwnerProfileReviewError("tool binding")
+    if (type(release_trial_evidence) is not tuple or len(release_trial_evidence) != 2
+            or type(release_trial_evidence[0]) is not int
+            or not 1 <= release_trial_evidence[0] <= MAX_RELEASE_EVIDENCE_BYTES
+            or type(release_trial_evidence[1]) is not str
+            or SHA256.fullmatch(release_trial_evidence[1]) is None):
+        raise OwnerProfileReviewError("release evidence binding")
     if executing_reviewer_tool != reviewer_tool:
         raise OwnerProfileReviewError("executing reviewer binding")
     if type(probe) is not dict or set(probe) != PROBE_KEYS:
@@ -279,6 +322,10 @@ def verify(probe, binding, installer_result, phase_review, manifest, envelope, *
             or SHA256.fullmatch(binding["raw_phase_sha256"]) is None
             or type(binding["standalone_executable_sha256"]) is not str
             or SHA256.fullmatch(binding["standalone_executable_sha256"]) is None
+            or type(binding["release_trial_evidence_bytes"]) is not int
+            or not 1 <= binding["release_trial_evidence_bytes"] <= MAX_RELEASE_EVIDENCE_BYTES
+            or type(binding["release_trial_evidence_sha256"]) is not str
+            or SHA256.fullmatch(binding["release_trial_evidence_sha256"]) is None
             or any(binding[key] is not True for key in (
                 "phase_evidence_bound", "installer_result_review_bound",
                 "phase_review_bound", "phase_review_manifest_bound",
@@ -287,6 +334,7 @@ def verify(probe, binding, installer_result, phase_review, manifest, envelope, *
                 "final_installer_rehashed", "standalone_executable_manifest_bound",
                 "installed_executable_manifest_bound", "reinstalled_executable_manifest_bound",
                 "complete_artifact_manifest_bound", "release_trial_evidence_manifest_bound",
+                "release_trial_evidence_file_bound",
                 "probe_tool_manifest_bound", "review_tool_manifest_bound"))
             or any(binding[key] is not False for key in (
                 "native_windows_acceptance", "actual_broker_acceptance", "live_orders_enabled",
@@ -371,6 +419,11 @@ def verify(probe, binding, installer_result, phase_review, manifest, envelope, *
             raise OwnerProfileReviewError("manifest tool binding")
     if set(entries) != set(required_entries) | {RELEASE_TRIAL_EVIDENCE_NAME}:
         raise OwnerProfileReviewError("manifest membership")
+    if (entries[RELEASE_TRIAL_EVIDENCE_NAME] != release_trial_evidence
+            or release_trial_evidence != (
+                binding["release_trial_evidence_bytes"],
+                binding["release_trial_evidence_sha256"])):
+        raise OwnerProfileReviewError("release evidence binding")
     executable_bytes, executable_sha256 = entries["NexusOperative.exe"]
     if executable_bytes < 1 or executable_sha256 != binding["standalone_executable_sha256"]:
         raise OwnerProfileReviewError("executable")
@@ -411,6 +464,7 @@ def verify(probe, binding, installer_result, phase_review, manifest, envelope, *
         "raw_phase_evidence_bound": True,
         "complete_artifact_manifest_bound": True,
         "release_trial_evidence_manifest_bound": True,
+        "release_trial_evidence_file_bound": True,
         "probe_tool_manifest_bound": True,
         "review_tool_manifest_bound": True,
         "executing_reviewer_bound": True,
@@ -466,6 +520,7 @@ def main():
     parser.add_argument("--phase-review", required=True)
     parser.add_argument("--artifact-manifest", required=True)
     parser.add_argument("--distribution-envelope", required=True)
+    parser.add_argument("--release-trial-evidence", required=True)
     parser.add_argument("--probe-tool", required=True)
     parser.add_argument("--review-tool", required=True)
     parser.add_argument("--expected-version", required=True)
@@ -479,6 +534,7 @@ def main():
         # public hyphenated artifact name. Bind executing bytes independently
         # of that packaging rename; --review-tool still enforces artifact name.
         executing_reviewer_tool = _tool(Path(__file__).resolve())
+        release_trial_evidence = _release_evidence(args.release_trial_evidence)
         binding, binding_raw = _load_json_raw(args.distribution_binding)
         installer_result, installer_result_raw = _load_json_raw(args.installer_result_review)
         phase_review, phase_review_raw = _load_json_raw(args.phase_review)
@@ -492,6 +548,7 @@ def main():
             expected_version=args.expected_version,
             expected_source_commit=args.expected_source_commit, probe_tool=probe_tool,
             reviewer_tool=reviewer_tool, executing_reviewer_tool=executing_reviewer_tool,
+            release_trial_evidence=release_trial_evidence,
         )
         _write(args.output, result)
     except (OSError, OwnerProfileReviewError, MemoryError, RecursionError):

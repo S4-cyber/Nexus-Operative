@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.457'
+REVISION = '0.340.458'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1801,10 +1801,14 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.remaining) for item in MILESTONES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.457 makes the offline CI inventory reviewer require the Windows release job's exact-source binding, standalone private paper-tools smoke and final exact installer upload-set validation in their workflow order. Omitted, skipped, duplicated or late mandatory steps fail closed. This changes no workflow, dependency, Portal control, modifiable parameter or authority and is local M1/M9 evidence-integrity hardening only, not GitHub attestation, native Windows/installer, broker/source/account/funds, realistic-market, sustained-trial, cloud or independent release acceptance. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
+CURRENT_HARDENING = "v0.340.458 makes both Windows distribution review boundaries require the exact seven-file inner artifact manifest. The CI reviewer now records complete-manifest, saved-release-evidence and owner-profile-tool bindings, and the later ordinary-owner reviewer accepts only that strict record and the same exact set. Missing release evidence, either shipped tool or any unexpected inner artifact fails closed. This changes no workflow, dependency, Portal control, modifiable parameter or authority and is local M1/M9 evidence-integrity hardening only, not GitHub attestation, native Windows/installer, broker/source/account/funds, realistic-market, sustained-trial, cloud or independent release acceptance. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; offline CI inventory now requires the Windows release job exact-source binding, standalone private paper-tools smoke and final exact installer upload-set validation exactly once, green and in workflow order, so omission, skip, duplication or late validation cannot masquerade as complete release evidence' if item.id in ('M1','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; both Windows distribution review boundaries now require the exact seven-file inner artifact manifest and explicitly bind the saved release evidence plus both owner-profile tools, so a self-consistent subset or unexpected addition cannot imply a complete distribution' if item.id in ('M1','M9') else ''),
     item.remaining) for item in MILESTONES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'

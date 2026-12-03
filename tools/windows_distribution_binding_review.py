@@ -20,6 +20,17 @@ VERSION = re.compile(r"0\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)")
 SHA256 = re.compile(r"[0-9a-f]{64}")
 INSTALLER_RESULT_REVIEW_NAME = "installer-result-review.json"
 PHASE_REVIEW_NAME = "installer-phase-review.json"
+RELEASE_TRIAL_EVIDENCE_NAME = "release-trial-evidence.json"
+PROBE_TOOL_NAME = "windows-owner-profile-probe.ps1"
+REVIEW_TOOL_NAME = "windows-owner-profile-review.py"
+EXPECTED_STATIC_ARTIFACT_NAMES = frozenset({
+    "NexusOperative.exe",
+    RELEASE_TRIAL_EVIDENCE_NAME,
+    PHASE_REVIEW_NAME,
+    INSTALLER_RESULT_REVIEW_NAME,
+    PROBE_TOOL_NAME,
+    REVIEW_TOOL_NAME,
+})
 RESULT_LIMITATIONS = (
     "Successful CI installer semantic checks with bounded redirected-output drainage only; descendant "
     "containment is not verified; not clean-machine, native-window, ordinary-user, power-loss, broker, "
@@ -262,6 +273,8 @@ def verify(phase, installer_result, manifest, *, phase_review_bytes, phase_revie
     if (standalone_entry is None
             or standalone_entry["sha256"] != installer_result["standalone_executable_sha256"]):
         raise DistributionBindingError("standalone manifest binding")
+    if set(entries) != EXPECTED_STATIC_ARTIFACT_NAMES | {installer_name}:
+        raise DistributionBindingError("artifact manifest membership")
     return {
         "mode": "VERIFIED_INSTALLER_DISTRIBUTION_BINDING",
         "passed": True,
@@ -288,6 +301,10 @@ def verify(phase, installer_result, manifest, *, phase_review_bytes, phase_revie
         "standalone_executable_manifest_bound": True,
         "installed_executable_manifest_bound": True,
         "reinstalled_executable_manifest_bound": True,
+        "complete_artifact_manifest_bound": True,
+        "release_trial_evidence_manifest_bound": True,
+        "probe_tool_manifest_bound": True,
+        "review_tool_manifest_bound": True,
         "final_installer_rehashed": True,
         "native_windows_acceptance": False,
         "actual_broker_acceptance": False,

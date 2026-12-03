@@ -34,6 +34,7 @@ ARTIFACT_MANIFEST_NAME = "artifact-manifest.json"
 DISTRIBUTION_BINDING_NAME = "distribution-binding-review.json"
 INSTALLER_RESULT_REVIEW_NAME = "installer-result-review.json"
 PHASE_REVIEW_NAME = "installer-phase-review.json"
+RELEASE_TRIAL_EVIDENCE_NAME = "release-trial-evidence.json"
 INSTALLER_RESULT_LIMITATIONS = (
     "Successful CI installer semantic checks with bounded redirected-output drainage only; descendant "
     "containment is not verified; not clean-machine, native-window, ordinary-user, power-loss, broker, "
@@ -98,6 +99,8 @@ BINDING_KEYS = {
     "installer_result_semantics_bound", "artifact_manifest_bound", "final_installer_rehashed",
     "standalone_executable_sha256", "standalone_executable_manifest_bound",
     "installed_executable_manifest_bound", "reinstalled_executable_manifest_bound",
+    "complete_artifact_manifest_bound", "release_trial_evidence_manifest_bound",
+    "probe_tool_manifest_bound", "review_tool_manifest_bound",
     "native_windows_acceptance", "actual_broker_acceptance", "live_orders_enabled",
     "money_movement_enabled", "release_approved", "limitations",
 }
@@ -282,7 +285,9 @@ def verify(probe, binding, installer_result, phase_review, manifest, envelope, *
                 "raw_phase_evidence_bound",
                 "installer_result_semantics_bound", "artifact_manifest_bound",
                 "final_installer_rehashed", "standalone_executable_manifest_bound",
-                "installed_executable_manifest_bound", "reinstalled_executable_manifest_bound"))
+                "installed_executable_manifest_bound", "reinstalled_executable_manifest_bound",
+                "complete_artifact_manifest_bound", "release_trial_evidence_manifest_bound",
+                "probe_tool_manifest_bound", "review_tool_manifest_bound"))
             or any(binding[key] is not False for key in (
                 "native_windows_acceptance", "actual_broker_acceptance", "live_orders_enabled",
                 "money_movement_enabled", "release_approved"))
@@ -364,6 +369,8 @@ def verify(probe, binding, installer_result, phase_review, manifest, envelope, *
     for name, expected in required_entries.items():
         if name not in entries or (expected is not None and entries[name] != expected):
             raise OwnerProfileReviewError("manifest tool binding")
+    if set(entries) != set(required_entries) | {RELEASE_TRIAL_EVIDENCE_NAME}:
+        raise OwnerProfileReviewError("manifest membership")
     executable_bytes, executable_sha256 = entries["NexusOperative.exe"]
     if executable_bytes < 1 or executable_sha256 != binding["standalone_executable_sha256"]:
         raise OwnerProfileReviewError("executable")
@@ -402,6 +409,8 @@ def verify(probe, binding, installer_result, phase_review, manifest, envelope, *
         "installer_execution_identity_chain_bound": True,
         "phase_review_artifact_bound": True,
         "raw_phase_evidence_bound": True,
+        "complete_artifact_manifest_bound": True,
+        "release_trial_evidence_manifest_bound": True,
         "probe_tool_manifest_bound": True,
         "review_tool_manifest_bound": True,
         "executing_reviewer_bound": True,

@@ -1,4 +1,16 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.458 — Windows distribution manifest membership is exact
+
+- The CI distribution-binding reviewer now requires exactly the seven inner
+  release artifacts already created and uploaded by the Windows workflow.
+- The strict binding record explicitly retains complete-manifest,
+  release-evidence and both owner-profile-tool membership as true evidence
+  fields while every authority field remains false.
+- The ordinary-owner reviewer consumes those fields and independently requires
+  the same exact seven names; subsets and unexpected additions fail closed.
+- No workflow, dependency, control, live permission, account access or external
+  side effect changed. M1/M9 remain partial and 0/9 stages are accepted.
+
 ## v0.340.457 — Windows release inventory cannot skip mandatory boundaries
 
 The supplemental offline CI inventory now rejects a green-looking Windows

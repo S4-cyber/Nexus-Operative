@@ -26,3 +26,10 @@ Provider references, reviewed2026-10-18:
 - https://docs.cdp.coinbase.com/exchange/rest-api/rate-limits — public quotas are per IP; the durable local journal still does not coordinate other clients or machines on that IP.
 
 Run `tests/test_found_markets.py`, `tests/test_found_market_budget.py`, `tools/found_markets_smoke.cjs`, checklist/help/controller tests, full regression and the16 offline release profiles. Fixtures must prove atomic burst publication, durable pre-transport allowance, exact shared-local caps under concurrent first use, restart/toggle retention, expiry/clock behavior, unsafe-file refusal and passive missing-path behavior. The real-loopback HTTP profile verifies stopped passive discovery with zero request attempts and unchanged policy. Browser fixtures intercept all discovery responses; rendered, native Windows, provider/shared-IP quota, sustained feed, real-account and independent/owner1.0 acceptance remain separate.
+
+## Public spending intelligence — proposed expansion
+
+See [Scout public spending roadmap](docs/SCOUT_PUBLIC_SPENDING_ROADMAP.md) for the prioritized government-data
+source registry, USAspending/SEC/SAM integration, point-in-time evidence and
+acceptance gates. This is a planning addendum; existing runtime scope, consent
+and release gates are unchanged.

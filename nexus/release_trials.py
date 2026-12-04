@@ -512,7 +512,15 @@ def _http_trial():
             'HTTP_AUTHORITY_INVENTORY')
         trial=responses['/api/paper/forward/trial-readiness']
         owner=trial['local_owner_quiescence']
+        admission_capacity=trial['exchange_admission_capacity']
         _require(trial['read_only'] is True and trial['status']=='NO_RETAINED_HISTORY' and trial['review'] is None and trial['quote_capacity']['estimated_additional_observations']==51841 and trial['event_capacity']['estimated_additional_events']==103685 and trial['event_capacity']['room_for_additional_requested_window'] is True and all(trial[k] is False for k in ('automatic_start','strategy_validated','sustained_forward_accepted','release_approved','live_orders_enabled','money_movement_enabled')), 'HTTP_TRIAL_READINESS_PASSIVE')
+        _require(type(admission_capacity) is dict and
+            admission_capacity['retained']==0 and
+            admission_capacity['limit']==100000 and
+            admission_capacity['remaining']==100000 and
+            admission_capacity['estimated_additional_admissions']==51841 and
+            admission_capacity['room_for_additional_requested_window'] is True,
+            'HTTP_TRIAL_READINESS_ADMISSION_CAPACITY')
         _require(owner['checked'] is True and owner['state']=='OWNER_PATH_ABSENCE_BOUND' and
             owner['retained_history_requires_owner_lock'] is True and
             all(owner[key] is False for key in ('active_owner_detected',
@@ -538,7 +546,7 @@ def _http_trial():
         result = dict(passed=True, transport='REAL_LOOPBACK_TCP_HTTP', startup_engine_stopped=True,
             endpoints_checked=list(responses), startup_data_files=0, passive_forward_reads_preserved_missing_storage=True, **attempts,
             authority_inventory=authority_inventory,
-            paper_pacing=paper_pacing,first_run_defaults=first_run_defaults,read_only_preflight_preserved_stopped_gate=True,found_markets_passive_read=True,found_markets_shared_budget_scope_checked=True,trial_readiness_passive_read=True,trial_readiness_owner_quiescence_checked=True,progress_estimate_scope_checked=True,
+            paper_pacing=paper_pacing,first_run_defaults=first_run_defaults,read_only_preflight_preserved_stopped_gate=True,found_markets_passive_read=True,found_markets_shared_budget_scope_checked=True,trial_readiness_passive_read=True,trial_readiness_owner_quiescence_checked=True,trial_readiness_exchange_admission_capacity_checked=True,progress_estimate_scope_checked=True,
             credential_policy_branch='INJECTED_WINDOWS_ONLY_GATE',untrusted_host_rejected=True,cross_origin_rejected=True,api_no_store=True,proxy_headers_trusted=False,
             limitations='Real local source-process HTTP only; paper credential and provider seams are injected fixtures with temporary retained pacing. No rendered browser, Windows executable, actual provider, order or sustained market test.')
     finally:
@@ -1515,7 +1523,8 @@ def _validate(profile, result):
             authority['ai_advisory_transport_present'] is True,
             'HTTP_AUTHORITY_EXTERNAL_TRANSPORTS')
         _require(result['trial_readiness_passive_read'] is True and
-            result['trial_readiness_owner_quiescence_checked'] is True,
+            result['trial_readiness_owner_quiescence_checked'] is True and
+            result['trial_readiness_exchange_admission_capacity_checked'] is True,
             'HTTP_TRIAL_READINESS_READ')
         _require(result['found_markets_passive_read'] is True and result['found_markets_shared_budget_scope_checked'] is True,'HTTP_FOUND_MARKETS_READ')
         _require(result['read_only_preflight_preserved_stopped_gate'] is True,'HTTP_PREFLIGHT_GATE')

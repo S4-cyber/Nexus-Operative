@@ -248,6 +248,8 @@ def build(path,*,hours=72,now=None,order_gateway=None,
             reconciliation_bundle=bundle_path) if present else None)
         retained=review['retained_observations'] if review else 0
         retained_events=review['retained_event_records'] if review else 0
+        retained_admissions=(review['retained_exchange_admissions']
+            if review else 0)
         sessions=review['retained_sessions'] if review else 0
         remaining=max(0,forward_evidence.LIMIT-retained)
         needed=math.ceil(seconds/POLICY['interval_seconds'])+1
@@ -306,6 +308,13 @@ def build(path,*,hours=72,now=None,order_gateway=None,
             estimated_additional_events=needed_events,
             room_for_additional_requested_window=forward_event_evidence.LIMIT-retained_events>=needed_events,
             scope='Conservative START, outcome, scheduler-overrun and terminal event-row estimate only; no reservation, uptime, disk-space, incident-free-trial or execution guarantee. Durable event evidence is never pruned automatically.'),
+        exchange_admission_capacity=dict(retained=retained_admissions,
+            limit=forward_evidence.ADMISSION_LIMIT,
+            remaining=max(0,forward_evidence.ADMISSION_LIMIT-retained_admissions),
+            estimated_additional_admissions=needed,
+            room_for_additional_requested_window=(
+                forward_evidence.ADMISSION_LIMIT-retained_admissions>=needed),
+            scope='One durable exchange-admission marker per estimated policy-cadence observation; no reservation, source attestation, uptime, execution or automatic pruning.'),
         session_capacity=dict(retained=sessions,limit=SESSION_LIMIT,remaining=max(0,SESSION_LIMIT-sessions),
             additional_sessions_required=1,room_for_additional_session=sessions<SESSION_LIMIT,
             scope='One additional local session record only; no ownership, uptime, cleanup or automatic-start guarantee.'),

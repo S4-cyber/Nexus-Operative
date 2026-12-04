@@ -1,4 +1,20 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.462 — exact-prefix fill chronology is fail-closed
+
+- Every unambiguous intermediate snapshot now checks its exact zero-origin
+  cumulative fill prefix against retained explicit fill times.
+- A prefix fill strictly after the snapshot, or the first greater cumulative
+  fill strictly before it, adds one fixed blocker. A later valid terminal
+  snapshot cannot hide the earlier contradiction.
+- Equality remains admissible; missing and duplicate cumulative boundaries do
+  not become inferred coverage. Merged normalization and downstream request/
+  activity agreement are withheld under policy
+  `nexus.request-activity-review.v4`.
+- Mandatory disposable fixtures preserve retained journals byte-for-byte. No
+  dependency, provider I/O, UI control, permission, account access or external
+  side effect changed. Weighted implementation remains 38% (30–45%, low
+  confidence), M4/M8 remain partial and 0/9 stages are accepted.
+
 ## v0.340.461 — semantic verification receipt is durable and independently bound
 
 - The strict offline release-evidence verifier output is retained as an exact

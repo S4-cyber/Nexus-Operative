@@ -1,4 +1,22 @@
 # Nexus Operative versioning and launch gates
+## v0.340.462
+
+- Reject an exact-prefix intermediate order snapshot when a retained credited
+  fill occurs strictly after it or the first greater cumulative fill occurs
+  strictly before it.
+- Preserve equal instants and leave missing or duplicate cumulative boundaries
+  unevaluated, avoiding invented fill coverage or ordering.
+- Propagate the fixed aggregate blocker through request/activity agreement and
+  advance its semantic policy identity to `nexus.request-activity-review.v4`.
+- Require the bounded activity profile's explicit prefix-after and successor-
+  before chronology-denial checks plus retained-journal byte preservation.
+- Keep engagement and optional AI OFF by default, all limits/account checks/
+  reducing exits/fail-closed paths and the independent emergency stop intact.
+  This is local synthetic M4/M8 reconciliation evidence only; it grants no
+  broker, source, account, funds, genuine-market, Windows, cloud, release or
+  trading authority. Progress remains exact 38% weighted (about 40%, 30–45%
+  low confidence), with 0/9 accepted stages.
+
 ## v0.340.461
 
 - Retain the strict offline release-evidence verifier receipt as the exact

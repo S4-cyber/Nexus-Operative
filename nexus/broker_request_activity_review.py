@@ -16,6 +16,10 @@ FLAGS=('source_attested','activity_coverage_verified','fee_coverage_complete',
        'live_orders_enabled','money_movement_enabled','automatic_retry','release_approved')
 CHECKS=('passed','original_request_linked','explicit_fills_checked',
         'offsetting_bad_price_detected','intermediate_snapshot_notional_rejected',
+        'intermediate_snapshot_fill_time_rejected',
+        'intermediate_snapshot_prefix_after_time_rejected',
+        'intermediate_snapshot_successor_before_time_rejected',
+        'chronology_journals_unchanged',
         'pre_submission_activity_rejected','journals_unchanged')
 PUBLIC_FIXTURE_KEYS=frozenset(('source',*CHECKS,*FLAGS))
 
@@ -123,7 +127,7 @@ def _review_exact(journal,store,*,expected_request_head,expected_activity_head):
     untracked=sorted(set(orders)-set(bound))
     if untracked:blockers.add('UNTRACKED_ACTIVITY_ORDERS_REQUIRE_REVIEW')
     if _requests(journal)!=requests or store.inspect()!=retained:_fail('JOURNALS_CHANGED_DURING_REVIEW')
-    scope=dict(policy='nexus.request-activity-review.v3',account_sha256=journal.account_digest,
+    scope=dict(policy='nexus.request-activity-review.v4',account_sha256=journal.account_digest,
         request_head_sha256=expected_request_head,activity_head_sha256=expected_activity_head)
     reasons=sorted(blockers|{'ACTIVITY_COVERAGE_UNVERIFIED','FEE_LINK_AND_TIMING_UNVERIFIED','HOLD_AND_ACCOUNT_RECONCILIATION_REQUIRED'})
     return dict(mode='BROKER_REQUEST_ACTIVITY_REVIEW',status='REVIEW_REQUIRED',read_only=True,
@@ -184,6 +188,47 @@ def fixture_report():
             'SNAPSHOT_CUMULATIVE_FILL_AVERAGE_DISAGREEMENT' in
             intermediate_review['agreement_blockers'] and
             intermediate_review['local_request_activity_agreement'] is False)
+        def chronology_case(name, first_time, second_time, snapshot_time,
+                            terminal_time):
+            chronology=BrokerActivityStore(root/name,account)
+            chronology_fills=[
+                dict(fills[0],transaction_time=first_time),
+                dict(fills[1],transaction_time=second_time)]
+            chronology_partial=dict(
+                order,status='partially_filled',filled_quantity='1',
+                average_fill_price='98',updated_at=snapshot_time)
+            chronology_terminal=dict(order,updated_at=terminal_time)
+            chronology.retain([chronology_fills[0]],[chronology_partial],
+                after='2026-10-17T00:00:00Z',until='2026-10-18T00:00:00Z')
+            chronology.retain([chronology_fills[1]],[chronology_terminal],
+                after='2026-10-17T00:00:00Z',until='2026-10-18T00:00:00Z')
+            paths=(j.path,chronology.path)
+            before=tuple(path.read_bytes() for path in paths)
+            result=review(j,chronology,
+                expected_request_head=j.recovery()['head_sha256'],
+                expected_activity_head=chronology.inspect()['head_sha256'])
+            unchanged=before==tuple(path.read_bytes() for path in paths)
+            rejected=(
+                'SNAPSHOT_CUMULATIVE_FILL_TIME_DISAGREEMENT' in
+                result['agreement_blockers'] and
+                result['local_request_activity_agreement'] is False)
+            return rejected,unchanged
+        successor_before_rejected,successor_before_unchanged=chronology_case(
+            'chronology-successor-before.sqlite3',
+            '2026-10-17T18:00:01.000000001Z',
+            '2026-10-17T18:00:01.000000002Z',
+            '2026-10-17T18:00:01.000000003Z',
+            '2026-10-17T18:00:01.000000004Z')
+        prefix_after_rejected,prefix_after_unchanged=chronology_case(
+            'chronology-prefix-after.sqlite3',
+            '2026-10-17T18:00:01.000000003Z',
+            '2026-10-17T18:00:01.000000004Z',
+            '2026-10-17T18:00:01.000000002Z',
+            '2026-10-17T18:00:01.000000005Z')
+        chronology_journals_unchanged=(successor_before_unchanged and
+            prefix_after_unchanged)
+        chronology_rejected=(successor_before_rejected and
+            prefix_after_rejected and chronology_journals_unchanged)
         timed=BrokerRequestJournal(root/'timed-requests.sqlite3',account)
         timed.prepare(plan)
         timed.begin_submission_checked('nx_link_fixture',
@@ -198,10 +243,14 @@ def fixture_report():
             {'FILL_BEFORE_SUBMISSION_ADMISSION',
              'ORDER_SNAPSHOT_BEFORE_SUBMISSION_ADMISSION'} <=
             set(timed_review['agreement_blockers']))
-        return dict(source='TEMPORARY_REQUEST_ACTIVITY_LINK_FIXTURE',passed=r['local_request_activity_agreement'] and unchanged and 'INDIVIDUAL_FILL_LIMIT_DISAGREEMENT' in rejected['agreement_blockers'] and pre_submission_rejected,
+        return dict(source='TEMPORARY_REQUEST_ACTIVITY_LINK_FIXTURE',passed=r['local_request_activity_agreement'] and unchanged and 'INDIVIDUAL_FILL_LIMIT_DISAGREEMENT' in rejected['agreement_blockers'] and intermediate_rejected and chronology_rejected and pre_submission_rejected,
             original_request_linked=r['local_request_activity_agreement'],explicit_fills_checked=r['request_reviews'][0]['explicit_fill_count']==2,
             offsetting_bad_price_detected='INDIVIDUAL_FILL_LIMIT_DISAGREEMENT' in rejected['agreement_blockers'],
             intermediate_snapshot_notional_rejected=intermediate_rejected,
+            intermediate_snapshot_fill_time_rejected=chronology_rejected,
+            intermediate_snapshot_prefix_after_time_rejected=prefix_after_rejected,
+            intermediate_snapshot_successor_before_time_rejected=successor_before_rejected,
+            chronology_journals_unchanged=chronology_journals_unchanged,
             pre_submission_activity_rejected=pre_submission_rejected,
             journals_unchanged=unchanged,
             **{flag:False for flag in FLAGS})

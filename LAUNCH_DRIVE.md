@@ -1,4 +1,22 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.463 — reference-only local advisory acceptance is release-bound
+
+- A disposable synthetic fixture composes the exact model-byte preflight and
+  five fixed specialist roles without loading or executing a model.
+- All 15 role/attempt combinations for attempts 1–3 bind the model manifest,
+  request digest, fixed current evidence-reference scope and clock.
+- Attempt 4, response replay across any role/model/request/scope/attempt/clock
+  pin, missing consent, a halt and a non-abstaining source hold fail closed at
+  request and response review. Exact directory identity remains unchanged.
+- The existing 16-profile denominator is preserved: `operations` now requires
+  an independently pinned exact schema, checks, counts, limitations and false
+  authority rather than trusting producer-owned constants.
+- No model, inference, network, provider, credentials, account, funds, runtime
+  permission, UI control or dependency was added. This remains synthetic
+  M6/M8/M9 integration evidence, not model, broker, Windows, market, cloud,
+  performance, profitability or release acceptance. Progress stays 38% exact
+  weighted (30–45%, low confidence), with 0/9 stages accepted.
+
 ## v0.340.462 — exact-prefix fill chronology is fail-closed
 
 - Every unambiguous intermediate snapshot now checks its exact zero-origin

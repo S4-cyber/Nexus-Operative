@@ -343,6 +343,59 @@ def test_multi_epoch_order_offload_metrics_are_mandatory():
             trials._validate('operations',changed)
 
 
+def test_operations_profile_requires_local_advisory_acceptance():
+    result=trials._execute('operations');trials._validate('operations',result)
+    advisory=result['local_advisory_acceptance']
+    required_checks=('model_manifest_pinned','model_receipt_zero_authority',
+        'all_specialist_roles_reviewed','attempts_one_through_three_reviewed',
+        'request_scope_digest_bound','response_replay_rejected',
+        'attempt_four_rejected','review_attempt_four_rejected','halt_denied',
+        'review_halt_denied','consent_denied','review_consent_denied',
+        'source_hold_requires_abstain','responses_zero_authority',
+        'disposable_directory_unchanged')
+    required_flags=('model_validated','independently_verified',
+        'execution_authority','paper_orders_enabled','live_orders_enabled',
+        'broker_connected','release_approved')
+    required=frozenset(('source','passed','specialist_roles',
+        'accepted_reviews','maximum_attempt','synthetic_weight_files',
+        'limitations',*required_checks,*required_flags))
+    assert type(advisory) is dict and frozenset(advisory)==required
+    assert all(advisory[key] is True for key in required_checks)
+    assert all(advisory[key] is False for key in required_flags)
+    assert advisory['specialist_roles']==5
+    assert advisory['accepted_reviews']==15
+    assert advisory['maximum_attempt']==3
+
+
+@pytest.mark.parametrize(('path','value','code'), [
+    (('extra',),True,'LOCAL_ADVISORY_ACCEPTANCE_SCHEMA'),
+    (('attempt_four_rejected',),False,'LOCAL_ADVISORY_ACCEPTANCE'),
+    (('execution_authority',),True,'LOCAL_ADVISORY_ACCEPTANCE_AUTHORITY'),
+    (('accepted_reviews',),14,'LOCAL_ADVISORY_ACCEPTANCE_COUNTS'),
+    (('maximum_attempt',),4,'LOCAL_ADVISORY_ACCEPTANCE_COUNTS'),
+    (('limitations',),'broader','LOCAL_ADVISORY_ACCEPTANCE_SCOPE'),
+])
+def test_operations_profile_rejects_local_advisory_acceptance_mutation(
+        path,value,code):
+    result=trials._execute('operations')
+    result['local_advisory_acceptance'][path[0]]=value
+    with pytest.raises(ValueError,match=code):
+        trials._validate('operations',result)
+
+
+def test_operations_profile_does_not_trust_producer_schema_constants(monkeypatch):
+    import nexus.local_advisory_acceptance as producer
+    result=trials._execute('operations')
+    result['local_advisory_acceptance'].pop('response_replay_rejected')
+    result['local_advisory_acceptance'].pop('release_approved')
+    monkeypatch.setattr(producer,'CHECKS',())
+    monkeypatch.setattr(producer,'FLAGS',())
+    monkeypatch.setattr(producer,'PUBLIC_KEYS',frozenset(
+        result['local_advisory_acceptance']))
+    with pytest.raises(ValueError,match='LOCAL_ADVISORY_ACCEPTANCE_SCHEMA'):
+        trials._validate('operations',result)
+
+
 def test_operations_trial_consumes_exact_durable_scope():
     result=trials._execute('operations');trials._validate('operations',result)
     class ReportMapping(dict):pass

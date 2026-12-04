@@ -1,4 +1,28 @@
 # Nexus Operative versioning and launch gates
+## v0.340.463
+
+- Compose the owner-pinned local-model byte preflight and five-role
+  reference-only advisory contract in one disposable synthetic fixture.
+- Require all roles across attempts one through three, exact model/request/
+  scope/clock binding, replay denial, attempt-four denial, response-stage
+  halt/consent denial, source-hold abstention and exact disposable-directory
+  preservation.
+- Make the fixture mandatory within the existing `operations` release profile
+  without changing the 16-profile denominator.
+- Require a release-consumer-owned exact public schema, fixed counts and
+  limitations, all checks true, and every model/advisory/execution/broker/
+  paper/live/release authority false; producer constants cannot relax it.
+- Add no actual model, model download, inference, dependency, subprocess,
+  network, provider I/O, credentials, accounts, funds, durable retry state,
+  encrypted memory, Portal control or modifiable parameter.
+- Preserve OFF-by-default engagement/AI, limits, account checks, reducing
+  exits, fail-closed paths and independent emergency stop. This is bounded
+  synthetic M6/M8/M9 integration evidence only; it is not model/license/
+  quality validation, broker acceptance, genuine-market realism, native
+  Windows/installer, cloud, performance, profitability, trading permission or
+  release approval. Progress remains 38% exact weighted (about 40%, 30–45%
+  low confidence), with 0/9 stages accepted.
+
 ## v0.340.462
 
 - Reject an exact-prefix intermediate order snapshot when a retained credited

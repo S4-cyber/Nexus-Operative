@@ -1197,9 +1197,11 @@ def _execute(profile):
         from nexus.forward_drill import run
         return run(20)
     if profile == 'operations':
+        from nexus.local_advisory_acceptance import fixture_report as advisory_fixture
         from nexus.operation_drill import drill
         from nexus.order_offload import fixture_report as offload_fixture
-        result=drill(24);result['order_physical_offload']=offload_fixture();return result
+        result=drill(24);result['order_physical_offload']=offload_fixture()
+        result['local_advisory_acceptance']=advisory_fixture();return result
     if profile == 'recovery':
         from nexus.recovery_drill import run
         return run()
@@ -3387,7 +3389,8 @@ def _validate(profile, result):
             if name in result: _require(result[name] is False, 'UNEXPECTED_AUTHORITY')
         from nexus.operation_drill import LIMITATIONS as OPERATION_LIMITATIONS, PUBLIC_KEYS as OPERATION_KEYS
         _require(type(result) is dict and frozenset(result)==
-            OPERATION_KEYS|frozenset(('order_physical_offload',)),
+            OPERATION_KEYS|frozenset(('order_physical_offload',
+                'local_advisory_acceptance')),
             'OPERATION_PROFILE_SCHEMA')
         _require(result['mode']=='SCRIPTED_OFFLINE_OPERATION_DRILL' and
             result['passed'] is True and result['limitations']==OPERATION_LIMITATIONS,
@@ -3419,6 +3422,38 @@ def _validate(profile, result):
         _require(all(type(offload[key]) is int and offload[key]==value
             for key,value in offload_counts.items()), 'ORDER_OFFLOAD_MULTI_EPOCH')
         _require(all(offload[key] is False for key in OFFLOAD_FLAGS),'ORDER_OFFLOAD_AUTHORITY')
+        advisory=result['local_advisory_acceptance']
+        advisory_checks=('model_manifest_pinned','model_receipt_zero_authority',
+            'all_specialist_roles_reviewed','attempts_one_through_three_reviewed',
+            'request_scope_digest_bound','response_replay_rejected',
+            'attempt_four_rejected','review_attempt_four_rejected','halt_denied',
+            'review_halt_denied','consent_denied','review_consent_denied',
+            'source_hold_requires_abstain','responses_zero_authority',
+            'disposable_directory_unchanged')
+        advisory_flags=('model_validated','independently_verified',
+            'execution_authority','paper_orders_enabled','live_orders_enabled',
+            'broker_connected','release_approved')
+        advisory_keys=frozenset(('source','passed','specialist_roles',
+            'accepted_reviews','maximum_attempt','synthetic_weight_files',
+            'limitations',*advisory_checks,*advisory_flags))
+        advisory_limitations=(
+            'Disposable synthetic bytes and fixed reference digests only; no actual '
+            'model format, publisher, license, weights, load, inference, supervision, '
+            'durable retry reservation, encrypted memory, provider, broker, account, '
+            'funds, performance, profitability, deployment, or release acceptance.')
+        _require(type(advisory) is dict and frozenset(advisory)==advisory_keys,
+            'LOCAL_ADVISORY_ACCEPTANCE_SCHEMA')
+        _require(advisory['source']=='DISPOSABLE_LOCAL_ADVISORY_ACCEPTANCE_FIXTURE' and
+            advisory['passed'] is True and advisory['limitations']==advisory_limitations,
+            'LOCAL_ADVISORY_ACCEPTANCE_SCOPE')
+        _require(all(advisory[key] is True for key in advisory_checks),
+            'LOCAL_ADVISORY_ACCEPTANCE')
+        _require(all(type(advisory[key]) is int and advisory[key]==value for key,value in
+            dict(specialist_roles=5,accepted_reviews=15,maximum_attempt=3,
+                synthetic_weight_files=1).items()),
+            'LOCAL_ADVISORY_ACCEPTANCE_COUNTS')
+        _require(all(advisory[key] is False for key in advisory_flags),
+            'LOCAL_ADVISORY_ACCEPTANCE_AUTHORITY')
     if profile == 'recovery':
         from nexus.paper_policy import POLICY, admit
         from nexus.recovery_drill import (COLD_HALT_CHECKS,COLD_HALT_FLAGS,

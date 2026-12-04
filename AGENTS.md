@@ -1,4 +1,30 @@
 # Nexus Operative continuity instructions
+## v0.340.463 — local advisory primitives become mandatory release evidence
+
+The owner-pinned local-model byte preflight from PR #149 and five-role
+reference-only advisory contract from PR #150 are now composed by a separate
+disposable acceptance fixture and required inside the existing `operations`
+release profile. The fixture uses one synthetic non-model byte file and fixed
+reference digests only. It binds the exact manifest, bytes, specialist role,
+request digest, evidence scope, clock and attempts one through three. Attempt
+four, response replay across any role/model/request/scope/attempt/clock pin,
+consent loss, a halt, or a non-abstaining response during source hold fails
+closed at both request and response review. Exact directory entries, file
+identity, stable metadata and synthetic bytes remain unchanged. The release
+consumer owns an independent literal schema so producer constant drift cannot
+weaken validation. All model, advisory,
+execution, broker, paper/live-order, release and independent-verification
+authority remains false.
+
+This adds no actual model, download, inference, subprocess, dependency,
+network, provider I/O, credentials, account access, funds, durable retry
+reservation, encrypted memory, Portal control or modifiable parameter.
+Engagement and optional AI remain OFF by default; limits, account checks,
+reducing exits, fail-closed behavior, the independent emergency stop, seven
+beginner-friendly tabs and black/bright-purple bottom-right hover help remain
+unchanged. Progress remains exact 38% weighted (about 40%, 30–45% low
+confidence), with 0/9 accepted stages and no release or trading permission.
+
 ## v0.340.462 — intermediate cumulative fill chronology cannot be hidden
 
 Every unambiguous intermediate order snapshot whose filled quantity has a

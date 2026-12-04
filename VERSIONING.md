@@ -1,4 +1,25 @@
 # Nexus Operative versioning and launch gates
+## v0.340.469
+
+- Require the existing reconciliation release result to match a consumer-owned
+  exact top-level schema: `source`, all 39 non-`passed` fixed checks, `passed`,
+  all 12 non-authority fields and the 20 existing component reports.
+- Reject missing keys, additional keys, dictionary subclasses and producer-
+  approved `PUBLIC_FIXTURE_KEYS` growth or shrinkage before any value promotion.
+- Keep the existing replay, journal-identity, stability and every provider,
+  vault, account, balance, fee, funds, routing, automation, live-order and
+  release non-authority check independently enforced.
+- Add no provider I/O, credentials, account access, retry, order, fee, balance,
+  funds, dependency, Portal control or modifiable parameter. Preserve OFF-by-
+  default engagement/AI, limits, account checks, exits, fail-closed paths and
+  the independent emergency stop.
+- This remains prerelease synthetic M4/M8/M9 evidence only, not provider
+  identity/source acceptance, actual broker/account acceptance, verified fee
+  associations, spendable-funds proof, genuine sustained market operation,
+  native Windows/cloud acceptance, performance, profitability or release
+  approval. Progress remains 38% exact weighted (about 40%, 30–45% low
+  confidence), with 0/9 stages accepted.
+
 ## v0.340.468
 
 - Require exact consumer-owned dictionaries for account evidence, exact

@@ -1687,6 +1687,45 @@ def activity_sse_release_result():
     return trials._execute('reconciliation_acceptance')
 
 
+@pytest.mark.parametrize('mutation',('extra','missing'))
+def test_reconciliation_top_level_schema_does_not_trust_producer_keys(
+        activity_sse_release_result,monkeypatch,mutation):
+    import nexus.paper_reconciliation_acceptance as producer
+    result=copy.deepcopy(activity_sse_release_result)
+    public_keys=set(producer.PUBLIC_FIXTURE_KEYS)
+    if mutation=='extra':
+        result['unreviewed_private_extension']=True
+        public_keys.add('unreviewed_private_extension')
+    else:
+        result.pop('legacy_baseline_absent')
+        public_keys.remove('legacy_baseline_absent')
+        monkeypatch.setattr(producer,'FIXTURE_CHECKS',tuple(
+            key for key in producer.FIXTURE_CHECKS
+            if key!='legacy_baseline_absent'))
+    monkeypatch.setattr(producer,'PUBLIC_FIXTURE_KEYS',frozenset(public_keys))
+
+    with pytest.raises(ValueError,match=(
+            '^RELEASE_TRIAL_RECONCILIATION_ACCEPTANCE_SCHEMA$')):
+        trials._validate('reconciliation_acceptance',result)
+
+
+def test_reconciliation_top_level_schema_does_not_trust_producer_authorities(
+        activity_sse_release_result,monkeypatch):
+    import nexus.paper_reconciliation_acceptance as producer
+    result=copy.deepcopy(activity_sse_release_result)
+    result.pop('actual_provider_access')
+    monkeypatch.setattr(producer,'FIXTURE_AUTHORITY_FLAGS',tuple(
+        key for key in producer.FIXTURE_AUTHORITY_FLAGS
+        if key!='actual_provider_access'))
+    monkeypatch.setattr(producer,'PUBLIC_FIXTURE_KEYS',frozenset(
+        key for key in producer.PUBLIC_FIXTURE_KEYS
+        if key!='actual_provider_access'))
+
+    with pytest.raises(ValueError,match=(
+            '^RELEASE_TRIAL_RECONCILIATION_ACCEPTANCE_SCHEMA$')):
+        trials._validate('reconciliation_acceptance',result)
+
+
 @pytest.mark.parametrize(('module_name','component','authority_constant',
         'authority_key','code'), (
     ('nexus.paper_account_evidence_review','account_evidence_bundle','FLAGS',

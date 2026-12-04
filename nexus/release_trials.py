@@ -126,6 +126,123 @@ BALANCE_REVIEW_LIMITATIONS = ('Supplied sequential consistency only. Compare '
     'orders, transfers, settlement, fees, corrections and source coverage '
     'require independent acceptance. Microsecond linked-history profile only; '
     'no REST fee links or posting instants are invented.')
+OBSERVATION_REVIEW_PROFILE_KEYS = frozenset(('boundary_review','broker_connected',
+    'decrypted_file_writes','encrypted_pair_review_matches','live_orders_enabled',
+    'passed','review','source','stale_head_rejected'))
+OBSERVATION_REVIEW_KEYS = frozenset(('account_sha256','admission_reserved',
+    'arithmetic_evaluated','atomic_snapshot','automatic_continuation',
+    'automatic_retry','balance_instants_verified','boundary_fill_events',
+    'boundary_fill_samples','boundary_fills_by_window','boundary_sample_limit',
+    'boundary_samples_truncated','broker_account_reconciled','broker_connected',
+    'change_scope','closing_manifest_sha256','fee_coverage_complete',
+    'fee_execution_links_verified','head_rechecked','head_sha256','holds_reconciled',
+    'input_sha256','ledger_applied','limitations','live_orders_enabled','mode',
+    'observation_windows','observation_windows_verified_quiet',
+    'opening_manifest_sha256','policy','read_only','ready_for_routing',
+    'retained_activity_review','retained_balance_review','review_reasons',
+    'sampled_balance_changes','source','source_attested','source_coverage_verified',
+    'spendable_funds_verified','status'))
+OBSERVATION_REVIEW_FLAGS = ('admission_reserved','source_attested',
+    'source_coverage_verified','balance_instants_verified',
+    'observation_windows_verified_quiet','atomic_snapshot','fee_coverage_complete',
+    'fee_execution_links_verified','holds_reconciled','broker_account_reconciled',
+    'spendable_funds_verified','ledger_applied','ready_for_routing',
+    'broker_connected','live_orders_enabled','automatic_retry',
+    'automatic_continuation')
+OBSERVATION_BALANCE_REVIEW_KEYS = frozenset(('account_sha256',
+    'admission_reserved','arithmetic_evaluated','atomic_snapshot',
+    'automatic_continuation','automatic_retry','broker_account_reconciled',
+    'broker_connected','fee_coverage_complete','fee_execution_links_verified',
+    'gross_fill_review','head_rechecked','head_sha256','holds_reconciled',
+    'input_sha256','ledger_applied','limitations','live_orders_enabled','mode',
+    'observed_at','observed_balances','opening_at','opening_balances','policy',
+    'read_only','ready_for_routing','retained_activity_review_location',
+    'review_reasons','source','source_coverage_verified',
+    'spendable_funds_verified','status'))
+OBSERVATION_BOUNDARY_COUNT_KEYS = frozenset(('closing','opening'))
+OBSERVATION_BOUNDARY_SAMPLE_KEYS = frozenset(('activity_id','occurred_at','windows'))
+OBSERVATION_WINDOW_KEYS = frozenset(('completed_at','started_at'))
+OBSERVATION_BOUNDARY_SAMPLE_LIMIT = 20
+OBSERVATION_REVIEW_POLICY = 'nexus.portable-observation-retained-review.v1'
+OBSERVATION_CHANGE_SCOPE = (
+    'CLOSING_MINUS_OPENING_REPORTED_FIELDS_NOT_REALIZED_PNL_OR_SPENDABLE_FUNDS')
+OBSERVATION_REVIEW_LIMITATIONS = ('Read-only supplied manifests plus one '
+    'replay-validated local history head. No retained fill in read windows does '
+    'not prove no actual activity. Boundary choices are diagnostic assumptions, '
+    'not exact balance measurement times. Gross fills omit fees; differences are '
+    'not profit, cash flows, verified holds or spending permission. No inferred '
+    'fee links/posting instants, source freshness/coverage, account mutation or '
+    'resume. Final head recheck is a sample only; hashes cannot attest source or '
+    'prevent valid history rewrites/tail deletion.')
+RETAINED_BALANCE_PROFILE_KEYS = frozenset(('broker_connected',
+    'date_only_fee_residual_not_promoted','exact_timestamped_fee_residual_compared',
+    'live_orders_enabled','passed','review','source','stale_head_rejected'))
+RETAINED_BALANCE_REVIEW_KEYS = frozenset(('account_sha256','admission_reserved',
+    'arithmetic_evaluated','atomic_snapshot','automatic_continuation',
+    'automatic_retry','broker_account_reconciled','broker_connected',
+    'fee_coverage_complete','fee_execution_links_verified','gross_fill_review',
+    'head_rechecked','head_sha256','holds_reconciled','input_sha256','ledger_applied',
+    'limitations','live_orders_enabled','mode','observed_at','observed_balances',
+    'opening_at','opening_balances','policy','read_only','ready_for_routing',
+    'retained_activity_review','review_reasons','source','source_coverage_verified',
+    'spendable_funds_verified','status'))
+RETAINED_BALANCE_REVIEW_FLAGS = ('admission_reserved','atomic_snapshot',
+    'source_coverage_verified','fee_coverage_complete','fee_execution_links_verified',
+    'holds_reconciled','broker_account_reconciled','spendable_funds_verified',
+    'ledger_applied','ready_for_routing','broker_connected','live_orders_enabled',
+    'automatic_retry','automatic_continuation')
+RETAINED_BALANCE_GROSS_KEYS = frozenset(('all_retained_unallocated_fee_debits',
+    'arithmetic_scope','date_only_fee_records_by_asset','equal_nanosecond_groups',
+    'exact_fee_records_outside_interval_by_asset','exact_interval_fee_debits',
+    'exact_interval_fee_records_by_asset','execution_groups','executions',
+    'fee_debits_allocated_to_interval','fee_execution_links_verified',
+    'fee_posting_interval_verified','fee_reserved_funding_verified','fee_scope',
+    'fee_temporal_scope_complete_by_asset','gross_execution_ending_balances',
+    'gross_minus_supplied_observed','gross_only_debits_covered',
+    'gross_only_minimum_group_end_balances','gross_only_shortfall_events',
+    'gross_only_shortfalls','residual_equals_all_retained_fee_debits',
+    'residual_equals_exact_interval_fee_debits','retained_fee_records_by_asset',
+    'shortfall_sample_limit','shortfall_samples_truncated','time_scope'))
+RETAINED_BALANCE_GROSS_FLAGS = ('fee_posting_interval_verified',
+    'fee_debits_allocated_to_interval','fee_execution_links_verified',
+    'fee_reserved_funding_verified')
+RETAINED_BALANCE_POLICY = 'nexus.retained-gross-fill-residual-review.v2'
+RETAINED_BALANCE_LIMITATIONS = ('Read-only diagnostic of one retained head plus '
+    'supplied TOTAL balances. Gross fills omit all fee obligations; a passing '
+    'gross path is not spendable funding. All-retained residual equality is '
+    'explicitly unallocated. Exact fee timestamps permit filtering only when '
+    'every retained fee for an asset is inside the selected interval; neither '
+    'form verifies provider posting, source completeness, associations or settled '
+    'balances. No guessed fee links, date-to-instant conversion, cancellation, '
+    'account write, reservation or resume permission. Final head recheck is a '
+    'sample only, not protection from later changes, rewritten hashes or '
+    'valid-tail deletion.')
+RETAINED_BALANCE_GROSS_ARITHMETIC_SCOPE = (
+    'EXPLICIT_GROSS_FILLS_ONLY_FEES_NEVER_SPENT_OR_ALLOCATED')
+RETAINED_BALANCE_GROSS_TIME_SCOPE = (
+    'CANONICAL_UTC_UP_TO_NANOSECONDS_EQUAL_INSTANT_DEBITS_REQUIRE_PRE_GROUP_FUNDS')
+RETAINED_BALANCE_GROSS_FEE_SCOPE = (
+    'EXACT_TIMESTAMP_FILTERED_OR_ALL_RETAINED_UNALLOCATED_DEBITS_NEITHER_VERIFIES_PROVIDER_POSTING')
+RETAINED_ACTIVITY_REVIEW_KEYS = frozenset(('account_sha256',
+    'activity_coverage_verified','activity_normalization','ambiguous_order_ids',
+    'automatic_continuation','broker_account_reconciled','broker_connected',
+    'collection_observation_review','distinct_order_snapshots','distinct_orders',
+    'fee_coverage_complete','head_sha256','ledger_applied','limitations',
+    'live_orders_enabled','mode','normalization_evaluated','read_only',
+    'ready_for_routing','requested_window_review','retained_activities',
+    'retained_batches','review_reasons','snapshot_revision_order_ids',
+    'snapshot_selection','source','spendable_funds_verified','status'))
+RETAINED_ACTIVITY_REVIEW_FLAGS = ('activity_coverage_verified',
+    'fee_coverage_complete','broker_account_reconciled','spendable_funds_verified',
+    'ledger_applied','broker_connected','ready_for_routing','live_orders_enabled',
+    'automatic_continuation')
+RETAINED_ACTIVITY_REVIEW_LIMITATIONS = ('Retained supplied observations only. '
+    'Latest reported order time is not an atomic broker snapshot or verified '
+    'event order. Equal-time conflicts and quantity/terminal revisions require '
+    'review. Requested-window unions/gaps describe collection intent, not '
+    'received-page completeness, boundary inclusion, execution/fee coverage or '
+    'source attestation. No guessed fee links, posting times, fills, holdings, '
+    'spending or resume permission.')
 SAFE_FAILURE_CODE = re.compile(r'RELEASE_TRIAL_[A-Z0-9_]+\Z')
 CHILD_FAILURE_LINE = re.compile(
     r'^nexus\.release_trials\.ReleaseTrialError: (RELEASE_TRIAL_[A-Z0-9_]+)$',
@@ -1644,22 +1761,11 @@ def _validate(profile, result):
             _require(claimed==sha(summary),'OPEN_TERMS_SUMMARY')
     if profile == 'observation_review':
         from nexus.alpaca_paper_contract import sha
-        from nexus.broker_activity_review import (REVIEW_FLAGS as ACTIVITY_FLAGS,
-            REVIEW_LIMITATIONS as ACTIVITY_LIMITATIONS,
-            REVIEW_PUBLIC_KEYS as ACTIVITY_PUBLIC_KEYS)
         from nexus.broker_fee_projection import balances
-        from nexus.paper_observation_review import (BOUNDARY_COUNTS_PUBLIC_KEYS,
-            BOUNDARY_SAMPLE_PUBLIC_KEYS, CHANGE_SCOPE, LIMITATIONS, MAX_SAMPLES,
-            OBSERVATION_BALANCE_REVIEW_PUBLIC_KEYS, POLICY,
-            PUBLIC_FIXTURE_KEYS, REVIEW_AUTHORITY_FLAGS, REVIEW_PUBLIC_KEYS,
-            WINDOW_PUBLIC_KEYS)
         from nexus.portable_paper_observation import AMOUNTS
-        from nexus.retained_balance_review import (GROSS_ARITHMETIC_SCOPE,
-            GROSS_AUTHORITY_FLAGS,GROSS_FEE_SCOPE,GROSS_PUBLIC_KEYS,
-            GROSS_TIME_SCOPE,LIMITATIONS as BALANCE_LIMITATIONS,
-            POLICY as BALANCE_POLICY,
-            REVIEW_AUTHORITY_FLAGS as BALANCE_AUTHORITY_FLAGS,_gross_review)
-        _require(type(result) is dict and frozenset(result)==PUBLIC_FIXTURE_KEYS,
+        from nexus.retained_balance_review import _gross_review
+        _require(type(result) is dict and
+            frozenset(result)==OBSERVATION_REVIEW_PROFILE_KEYS,
             'OBSERVATION_REVIEW_PROFILE_SCHEMA')
         _require(result['source']=='FIXED_SYNTHETIC_PORTABLE_RETAINED_FIXTURE' and
             result['passed'] is True,
@@ -1668,13 +1774,15 @@ def _validate(profile, result):
             'OBSERVATION_REVIEW_PROFILE_AUTHORITY')
         reviewed, boundary = result['review'], result['boundary_review']
         for item in (reviewed,boundary):
-            _require(type(item) is dict and frozenset(item)==REVIEW_PUBLIC_KEYS,
+            _require(type(item) is dict and frozenset(item)==OBSERVATION_REVIEW_KEYS,
                 'OBSERVATION_REVIEW_SCHEMA')
             _require(item['mode']=='PORTABLE_OBSERVATION_RETAINED_ACTIVITY_REVIEW' and
                 item['status']=='REVIEW_REQUIRED' and item['read_only'] is True and
-                item['policy']==POLICY and item['source']=='PORTABLE_SUPPLIED_UNATTESTED' and
-                item['change_scope']==CHANGE_SCOPE and item['limitations']==LIMITATIONS and
-                item['boundary_sample_limit']==MAX_SAMPLES,
+                item['policy']==OBSERVATION_REVIEW_POLICY and
+                item['source']=='PORTABLE_SUPPLIED_UNATTESTED' and
+                item['change_scope']==OBSERVATION_CHANGE_SCOPE and
+                item['limitations']==OBSERVATION_REVIEW_LIMITATIONS and
+                item['boundary_sample_limit']==OBSERVATION_BOUNDARY_SAMPLE_LIMIT,
                 'OBSERVATION_REVIEW_SCOPE')
             scope=dict(policy=item['policy'],account_sha256=item['account_sha256'],
                 head_sha256=item['head_sha256'],
@@ -1682,12 +1790,13 @@ def _validate(profile, result):
                 closing_manifest_sha256=item['closing_manifest_sha256'])
             _require(item['input_sha256']==sha(scope),
                 'OBSERVATION_REVIEW_BINDING')
-            _require(all(item[k] is False for k in REVIEW_AUTHORITY_FLAGS),
+            _require(all(item[k] is False for k in OBSERVATION_REVIEW_FLAGS),
                 'OBSERVATION_REVIEW_AUTHORITY')
             windows=item['observation_windows']
             _require(type(windows) is dict and frozenset(windows)==
-                BOUNDARY_COUNTS_PUBLIC_KEYS and all(type(window) is dict and
-                frozenset(window)==WINDOW_PUBLIC_KEYS for window in windows.values()),
+                OBSERVATION_BOUNDARY_COUNT_KEYS and all(type(window) is dict and
+                frozenset(window)==OBSERVATION_WINDOW_KEYS
+                for window in windows.values()),
                 'OBSERVATION_REVIEW_WINDOWS_SCHEMA')
             _require(type(item['sampled_balance_changes']) is dict and
                 frozenset(item['sampled_balance_changes'])==frozenset(AMOUNTS),
@@ -1695,18 +1804,19 @@ def _validate(profile, result):
             counts=item['boundary_fills_by_window']
             samples=item['boundary_fill_samples']
             _require(type(counts) is dict and frozenset(counts)==
-                BOUNDARY_COUNTS_PUBLIC_KEYS and type(samples) is list and
+                OBSERVATION_BOUNDARY_COUNT_KEYS and type(samples) is list and
                 all(type(sample) is dict and frozenset(sample)==
-                    BOUNDARY_SAMPLE_PUBLIC_KEYS and type(sample['windows']) is list
+                    OBSERVATION_BOUNDARY_SAMPLE_KEYS and
+                    type(sample['windows']) is list
                     for sample in samples), 'OBSERVATION_REVIEW_BOUNDARY_SCHEMA')
             activity=item['retained_activity_review']
             _require(type(activity) is dict and
-                frozenset(activity)==ACTIVITY_PUBLIC_KEYS,
+                frozenset(activity)==RETAINED_ACTIVITY_REVIEW_KEYS,
                 'OBSERVATION_REVIEW_ACTIVITY_SCHEMA')
             _require(activity['account_sha256']==item['account_sha256'] and
                 activity['head_sha256']==item['head_sha256'],
                 'OBSERVATION_REVIEW_ACTIVITY_BINDING')
-            _require(activity['limitations']==ACTIVITY_LIMITATIONS,
+            _require(activity['limitations']==RETAINED_ACTIVITY_REVIEW_LIMITATIONS,
                 'OBSERVATION_REVIEW_ACTIVITY_SCOPE')
             _require(activity['mode']=='UNATTESTED_RETAINED_ACTIVITY_REVIEW' and
                 activity['status']=='REVIEW_REQUIRED' and activity['read_only'] is True and
@@ -1714,7 +1824,7 @@ def _validate(profile, result):
                 activity['snapshot_selection']=='REPORTED_UPDATED_AT_DIAGNOSTIC_ONLY' and
                 activity['normalization_evaluated'] is True,
                 'OBSERVATION_REVIEW_ACTIVITY_SCOPE')
-            _require(all(activity[k] is False for k in ACTIVITY_FLAGS),
+            _require(all(activity[k] is False for k in RETAINED_ACTIVITY_REVIEW_FLAGS),
                 'OBSERVATION_REVIEW_ACTIVITY_AUTHORITY')
         _require(result['encrypted_pair_review_matches'] is True and result['decrypted_file_writes'] is False,
             'OBSERVATION_REVIEW_ENCRYPTED_INPUTS')
@@ -1726,33 +1836,34 @@ def _validate(profile, result):
             result['stale_head_rejected'] is True, 'OBSERVATION_REVIEW_HEAD')
         balance=reviewed['retained_balance_review']
         _require(type(balance) is dict and frozenset(balance)==
-            OBSERVATION_BALANCE_REVIEW_PUBLIC_KEYS,
+            OBSERVATION_BALANCE_REVIEW_KEYS,
             'OBSERVATION_REVIEW_BALANCE_SCHEMA')
         _require(balance['mode']=='HEAD_BOUND_RETAINED_GROSS_BALANCE_REVIEW' and
             balance['status']=='REVIEW_REQUIRED' and balance['read_only'] is True and
-            balance['policy']==BALANCE_POLICY and balance['source']=='SUPPLIED_UNATTESTED' and
+            balance['policy']==RETAINED_BALANCE_POLICY and
+            balance['source']=='SUPPLIED_UNATTESTED' and
             balance['arithmetic_evaluated'] is True and balance['head_rechecked'] is True and
             balance['account_sha256']==reviewed['account_sha256'] and
             balance['head_sha256']==reviewed['head_sha256'] and
             balance['retained_activity_review_location']==
                 'TOP_LEVEL_SHARED_REVIEW' and balance['limitations']==
-                BALANCE_LIMITATIONS,
+                RETAINED_BALANCE_LIMITATIONS,
             'OBSERVATION_REVIEW_BALANCE_BINDING')
         balance_scope={k:balance[k] for k in ('policy','account_sha256',
             'head_sha256','opening_balances','opening_at','observed_balances',
             'observed_at')}
         _require(balance['input_sha256']==sha(balance_scope),
             'OBSERVATION_REVIEW_BALANCE_BINDING')
-        _require(all(balance[k] is False for k in BALANCE_AUTHORITY_FLAGS),
+        _require(all(balance[k] is False for k in RETAINED_BALANCE_REVIEW_FLAGS),
             'OBSERVATION_REVIEW_BALANCE_AUTHORITY')
         gross=balance['gross_fill_review']
-        _require(type(gross) is dict and frozenset(gross)==GROSS_PUBLIC_KEYS,
+        _require(type(gross) is dict and frozenset(gross)==RETAINED_BALANCE_GROSS_KEYS,
             'OBSERVATION_REVIEW_GROSS_SCHEMA')
-        _require(gross['fee_scope']==GROSS_FEE_SCOPE and
-            gross['arithmetic_scope']==GROSS_ARITHMETIC_SCOPE and
-            gross['time_scope']==GROSS_TIME_SCOPE,
+        _require(gross['fee_scope']==RETAINED_BALANCE_GROSS_FEE_SCOPE and
+            gross['arithmetic_scope']==RETAINED_BALANCE_GROSS_ARITHMETIC_SCOPE and
+            gross['time_scope']==RETAINED_BALANCE_GROSS_TIME_SCOPE,
             'OBSERVATION_REVIEW_GROSS_SCOPE')
-        _require(all(gross[k] is False for k in GROSS_AUTHORITY_FLAGS),
+        _require(all(gross[k] is False for k in RETAINED_BALANCE_GROSS_FLAGS),
             'OBSERVATION_REVIEW_GROSS_AUTHORITY')
         try:
             expected_gross=_gross_review(
@@ -1926,11 +2037,9 @@ def _validate(profile, result):
             _require(validate(item['portable_observation'])==create(item),
                 'INVENTORY_EXPORT_BINDING')
     if profile == 'retained_balance':
-        from nexus.retained_balance_review import (GROSS_ARITHMETIC_SCOPE,
-            GROSS_AUTHORITY_FLAGS,GROSS_FEE_SCOPE,GROSS_PUBLIC_KEYS,
-            GROSS_TIME_SCOPE,LIMITATIONS,POLICY,PUBLIC_FIXTURE_KEYS,
-            REVIEW_AUTHORITY_FLAGS,REVIEW_PUBLIC_KEYS,_gross_review)
-        _require(type(result) is dict and frozenset(result)==PUBLIC_FIXTURE_KEYS,
+        from nexus.retained_balance_review import _gross_review
+        _require(type(result) is dict and
+            frozenset(result)==RETAINED_BALANCE_PROFILE_KEYS,
             'RETAINED_BALANCE_PROFILE_SCHEMA')
         _require(result['source']=='FIXED_SYNTHETIC_RETAINED_REST_FIXTURE' and
             result['passed'] is True,
@@ -1939,18 +2048,19 @@ def _validate(profile, result):
             'RETAINED_BALANCE_PROFILE_AUTHORITY')
         reviewed=result['review']
         _require(type(reviewed) is dict and
-            frozenset(reviewed)==REVIEW_PUBLIC_KEYS,
+            frozenset(reviewed)==RETAINED_BALANCE_REVIEW_KEYS,
             'RETAINED_BALANCE_REVIEW_SCHEMA')
         _require(reviewed['mode']=='HEAD_BOUND_RETAINED_GROSS_BALANCE_REVIEW' and
             reviewed['status']=='REVIEW_REQUIRED' and reviewed['read_only'] is True and
-            reviewed['policy']==POLICY and reviewed['source']=='SUPPLIED_UNATTESTED' and
-            reviewed['limitations']==LIMITATIONS,
+            reviewed['policy']==RETAINED_BALANCE_POLICY and
+            reviewed['source']=='SUPPLIED_UNATTESTED' and
+            reviewed['limitations']==RETAINED_BALANCE_LIMITATIONS,
             'RETAINED_BALANCE_REVIEW_SCOPE')
         _require(reviewed['arithmetic_evaluated'] is True and
             reviewed['head_rechecked'] is True and
             result['stale_head_rejected'] is True,
             'RETAINED_BALANCE_FENCES')
-        _require(all(reviewed[k] is False for k in REVIEW_AUTHORITY_FLAGS),
+        _require(all(reviewed[k] is False for k in RETAINED_BALANCE_REVIEW_FLAGS),
             'RETAINED_BALANCE_AUTHORITY')
         from nexus.alpaca_paper_contract import sha
         scope={k:reviewed[k] for k in ('policy','account_sha256','head_sha256',
@@ -1963,7 +2073,8 @@ def _validate(profile, result):
                 'OPENING_AND_OBSERVED_BALANCES_UNATTESTED'],
             'RETAINED_BALANCE_REVIEW_BINDING')
         gross=reviewed['gross_fill_review']
-        _require(type(gross) is dict and frozenset(gross)==GROSS_PUBLIC_KEYS,
+        _require(type(gross) is dict and
+            frozenset(gross)==RETAINED_BALANCE_GROSS_KEYS,
             'RETAINED_BALANCE_GROSS_SCHEMA')
         _require(gross['executions']==2 and gross['execution_groups']==2 and
             gross['gross_execution_ending_balances']==
@@ -1975,25 +2086,21 @@ def _validate(profile, result):
             result['date_only_fee_residual_not_promoted'] is True and
             result['exact_timestamped_fee_residual_compared'] is True,
             'RETAINED_BALANCE_ARITHMETIC')
-        _require(gross['fee_scope']==GROSS_FEE_SCOPE and
-            gross['arithmetic_scope']==GROSS_ARITHMETIC_SCOPE and
-            gross['time_scope']==GROSS_TIME_SCOPE,
+        _require(gross['fee_scope']==RETAINED_BALANCE_GROSS_FEE_SCOPE and
+            gross['arithmetic_scope']==RETAINED_BALANCE_GROSS_ARITHMETIC_SCOPE and
+            gross['time_scope']==RETAINED_BALANCE_GROSS_TIME_SCOPE,
             'RETAINED_BALANCE_GROSS_SCOPE')
-        _require(all(gross[k] is False for k in GROSS_AUTHORITY_FLAGS),
+        _require(all(gross[k] is False for k in RETAINED_BALANCE_GROSS_FLAGS),
             'RETAINED_BALANCE_AUTHORITY')
         retained=reviewed['retained_activity_review']
-        from nexus.broker_activity_review import (REVIEW_FLAGS as
-            ACTIVITY_REVIEW_FLAGS, REVIEW_LIMITATIONS as
-            ACTIVITY_REVIEW_LIMITATIONS, REVIEW_PUBLIC_KEYS as
-            ACTIVITY_REVIEW_PUBLIC_KEYS)
         _require(type(retained) is dict and
-            frozenset(retained)==ACTIVITY_REVIEW_PUBLIC_KEYS,
+            frozenset(retained)==RETAINED_ACTIVITY_REVIEW_KEYS,
             'RETAINED_BALANCE_ACTIVITY_SCHEMA')
         _require(retained['mode']=='UNATTESTED_RETAINED_ACTIVITY_REVIEW' and
             retained['status']=='REVIEW_REQUIRED' and retained['read_only'] is True and
             retained['source']=='SUPPLIED_UNATTESTED' and
             retained['snapshot_selection']=='REPORTED_UPDATED_AT_DIAGNOSTIC_ONLY' and
-            retained['limitations']==ACTIVITY_REVIEW_LIMITATIONS,
+            retained['limitations']==RETAINED_ACTIVITY_REVIEW_LIMITATIONS,
             'RETAINED_BALANCE_ACTIVITY_SCOPE')
         _require(retained['account_sha256']==reviewed['account_sha256'] and
             retained['head_sha256']==reviewed['head_sha256'] and
@@ -2005,7 +2112,7 @@ def _validate(profile, result):
             retained['review_reasons']==['ACTIVITY_COVERAGE_UNVERIFIED',
                 'FEE_LINK_AND_TIMING_UNVERIFIED'],
             'RETAINED_BALANCE_ACTIVITY_BINDING')
-        _require(all(retained[k] is False for k in ACTIVITY_REVIEW_FLAGS),
+        _require(all(retained[k] is False for k in RETAINED_ACTIVITY_REVIEW_FLAGS),
             'RETAINED_BALANCE_ACTIVITY_AUTHORITY')
         _require(retained['collection_observation_review']==dict(
                 retained_observations=0,retained_pages=0,

@@ -1,4 +1,29 @@
 # Nexus Operative continuity instructions
+## v0.340.472 — evidence contracts and cold-start identity are fail-closed
+
+The observation-review and retained-balance release consumers now own both
+profile envelopes; the observation, retained-balance, gross-fill and shared
+retained-activity schemas; observation windows, boundary counts and samples;
+all existing false-authority sets; and fixed policy, limitations and
+arithmetic/time/fee scope text. Producer-approved schema growth or shrinkage,
+authority-list shrinkage and scope promotion now fail closed while the existing
+head, hash, account, boundary, chronology, residual and replay checks remain
+mandatory.
+
+Cold-start emergency recovery now binds journal leases to stable stat metadata
+as well as device, inode and content. A recycled device/inode is rejected when
+its captured metadata differs between the two required observations. Matching
+sampled metadata and content are not claimed to prove physical continuity on
+every filesystem.
+
+This adds no provider request, retry, credential or account access, order,
+funds, dependency, button or modifiable parameter. Engagement and optional AI
+remain OFF by default; limits, account checks, reducing exits, fail-closed
+behavior, seven beginner-friendly tabs and black/bright-purple bottom-right
+hover help remain unchanged. Progress stays 38% exact weighted (about 40%,
+30–45% low confidence), with 0/9 accepted stages and no broker,
+fee/hold/funds, sustained-market, Windows, release or trading permission.
+
 ## v0.340.471 — balance release contracts are consumer-owned
 
 The balance release consumer now owns the exact 7-field envelope, 25-field

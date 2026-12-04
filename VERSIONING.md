@@ -1,4 +1,30 @@
 # Nexus Operative versioning and launch gates
+## v0.340.472
+
+- Require consumer-owned exact release contracts for both observation-review
+  and retained-balance envelopes; the observation, balance, gross-fill and
+  shared retained-activity reviews; and observation windows, boundary counts
+  and samples.
+- Pin every existing false-authority list plus policy, limitations, change,
+  gross arithmetic, canonical-time and fee scope independently of producers.
+- Reject producer-approved additional or missing fields, authority-list
+  shrinkage, authority promotion and scope promotion while preserving existing
+  head/hash/account, boundary, chronology, fee-residual and gross replay checks.
+- Bind the two cold-start emergency journal observations to stable stat
+  metadata as well as device, inode and content; reject a recycled device/inode
+  when captured metadata differs. Matching samples are not proof of physical
+  continuity on every filesystem.
+- Add no provider I/O, credentials, account access, retry, order, fee, hold,
+  balance, funds, dependency, Portal control or modifiable parameter. Preserve
+  OFF-by-default engagement/AI, limits, account checks, exits, fail-closed paths
+  and the independent emergency stop.
+- This remains prerelease synthetic M4/M8/M9 evidence only, not provider
+  identity/source acceptance, actual broker/account acceptance, verified fee
+  associations, authenticated holds, spendable-funds proof, sustained genuine-
+  market operation, native Windows/cloud acceptance, performance,
+  profitability or release approval. Progress remains 38% exact weighted
+  (about 40%, 30–45% low confidence), with 0/9 stages accepted.
+
 ## v0.340.471
 
 - Require consumer-owned exact release contracts for the 7-field balance

@@ -139,7 +139,18 @@ class _StartupRecoveryBinding:
     @staticmethod
     def _same_identity(left,right):
         if left is None or right is None:return left is right
-        return os.path.samestat(left,right)
+        # ``samestat`` binds only device and inode.  A filesystem may recycle
+        # an unlinked inode between the two cold-start observations, including
+        # for a byte-identical replacement journal.  Bind the stable stat
+        # samples as well so a recycled device/inode is rejected whenever its
+        # captured metadata differs. Matching samples are not proof of physical
+        # continuity on every filesystem.
+        return (os.path.samestat(left,right) and
+            left.st_mode==right.st_mode and
+            left.st_nlink==right.st_nlink and
+            left.st_size==right.st_size and
+            left.st_mtime_ns==right.st_mtime_ns and
+            left.st_ctime_ns==right.st_ctime_ns)
 
     def matches(self,other):
         return (type(other) is _StartupRecoveryBinding and

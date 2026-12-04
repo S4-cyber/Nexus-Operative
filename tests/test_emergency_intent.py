@@ -388,6 +388,19 @@ def test_startup_replay_is_bound_to_callers_initial_journal_identity(
     assert identity_bound==[False,True] and r.status()['cut_requested'] and original_path.is_file()
 
 
+def test_startup_binding_rejects_recycled_inode_with_changed_metadata():
+    current=Path(__file__).stat()
+    recycled=list(current)
+    recycled[9]=current.st_ctime+1
+    replacement=os.stat_result(recycled)
+    first=durable_orders._StartupRecoveryBinding(current,current,(1,b'x'),False)
+    second=durable_orders._StartupRecoveryBinding(
+        replacement,replacement,(1,b'x'),False)
+
+    assert os.path.samestat(current,replacement)
+    assert not first.matches(second)
+
+
 def test_startup_replay_cannot_be_retargeted_during_path_resolution(
         control,tmp_path,monkeypatch):
     _c,g,_r,*_=control

@@ -2725,6 +2725,296 @@ def test_portable_observation_review_trial_requires_exact_bound_schemas():
         trials._validate('observation_review',changed)
 
 
+@pytest.mark.parametrize(('profile','module_name','paths','keys_name','code'),(
+    ('observation_review','nexus.paper_observation_review',((),),
+        'PUBLIC_FIXTURE_KEYS','OBSERVATION_REVIEW_PROFILE_SCHEMA'),
+    ('observation_review','nexus.paper_observation_review',
+        (('review',),('boundary_review',)),
+        'REVIEW_PUBLIC_KEYS','OBSERVATION_REVIEW_SCHEMA'),
+    ('observation_review','nexus.paper_observation_review',
+        (('review','retained_balance_review'),),
+        'OBSERVATION_BALANCE_REVIEW_PUBLIC_KEYS','OBSERVATION_REVIEW_BALANCE_SCHEMA'),
+    ('observation_review','nexus.retained_balance_review',
+        (('review','retained_balance_review','gross_fill_review'),),
+        'GROSS_PUBLIC_KEYS','OBSERVATION_REVIEW_GROSS_SCHEMA'),
+    ('observation_review','nexus.broker_activity_review',
+        (('review','retained_activity_review'),
+            ('boundary_review','retained_activity_review')),
+        'REVIEW_PUBLIC_KEYS','OBSERVATION_REVIEW_ACTIVITY_SCHEMA'),
+    ('retained_balance','nexus.retained_balance_review',((),),
+        'PUBLIC_FIXTURE_KEYS','RETAINED_BALANCE_PROFILE_SCHEMA'),
+    ('retained_balance','nexus.retained_balance_review',(('review',),),
+        'REVIEW_PUBLIC_KEYS','RETAINED_BALANCE_REVIEW_SCHEMA'),
+    ('retained_balance','nexus.retained_balance_review',
+        (('review','gross_fill_review'),),
+        'GROSS_PUBLIC_KEYS','RETAINED_BALANCE_GROSS_SCHEMA'),
+    ('retained_balance','nexus.broker_activity_review',
+        (('review','retained_activity_review'),),
+        'REVIEW_PUBLIC_KEYS','RETAINED_BALANCE_ACTIVITY_SCHEMA'),
+))
+def test_observation_and_retained_balance_release_schemas_do_not_trust_producer_growth(
+        monkeypatch,profile,module_name,paths,keys_name,code):
+    producer=__import__(module_name,fromlist=[keys_name])
+    result=trials._execute(profile)
+    for path in paths:
+        target=result
+        for key in path: target=target[key]
+        target['unreviewed_private_extension']=True
+    monkeypatch.setattr(producer,keys_name,frozenset((
+        *getattr(producer,keys_name),'unreviewed_private_extension')))
+
+    with pytest.raises(ValueError,match='^RELEASE_TRIAL_'+code+'$'):
+        trials._validate(profile,result)
+
+
+@pytest.mark.parametrize(
+    ('profile','module_name','paths','field','keys_name','flags_name','code'),(
+    ('observation_review','nexus.paper_observation_review',((),),'source',
+        'PUBLIC_FIXTURE_KEYS',None,'OBSERVATION_REVIEW_PROFILE_SCHEMA'),
+    ('observation_review','nexus.paper_observation_review',
+        (('review',),('boundary_review',)),'automatic_retry',
+        'REVIEW_PUBLIC_KEYS','REVIEW_AUTHORITY_FLAGS','OBSERVATION_REVIEW_SCHEMA'),
+    ('observation_review','nexus.paper_observation_review',
+        (('review','retained_balance_review'),),'automatic_retry',
+        'OBSERVATION_BALANCE_REVIEW_PUBLIC_KEYS',None,
+        'OBSERVATION_REVIEW_BALANCE_SCHEMA'),
+    ('observation_review','nexus.retained_balance_review',
+        (('review','retained_balance_review','gross_fill_review'),),
+        'fee_reserved_funding_verified','GROSS_PUBLIC_KEYS','GROSS_AUTHORITY_FLAGS',
+        'OBSERVATION_REVIEW_GROSS_SCHEMA'),
+    ('observation_review','nexus.broker_activity_review',
+        (('review','retained_activity_review'),
+            ('boundary_review','retained_activity_review')),
+        'automatic_continuation','REVIEW_PUBLIC_KEYS','REVIEW_FLAGS',
+        'OBSERVATION_REVIEW_ACTIVITY_SCHEMA'),
+    ('retained_balance','nexus.retained_balance_review',((),),'source',
+        'PUBLIC_FIXTURE_KEYS',None,'RETAINED_BALANCE_PROFILE_SCHEMA'),
+    ('retained_balance','nexus.retained_balance_review',(('review',),),
+        'automatic_retry','REVIEW_PUBLIC_KEYS','REVIEW_AUTHORITY_FLAGS',
+        'RETAINED_BALANCE_REVIEW_SCHEMA'),
+    ('retained_balance','nexus.retained_balance_review',
+        (('review','gross_fill_review'),),'fee_reserved_funding_verified',
+        'GROSS_PUBLIC_KEYS','GROSS_AUTHORITY_FLAGS','RETAINED_BALANCE_GROSS_SCHEMA'),
+    ('retained_balance','nexus.broker_activity_review',
+        (('review','retained_activity_review'),),'automatic_continuation',
+        'REVIEW_PUBLIC_KEYS','REVIEW_FLAGS','RETAINED_BALANCE_ACTIVITY_SCHEMA'),
+))
+def test_observation_and_retained_balance_release_schemas_do_not_trust_producer_shrinkage(
+        monkeypatch,profile,module_name,paths,field,keys_name,flags_name,code):
+    producer=__import__(module_name,fromlist=[keys_name])
+    result=trials._execute(profile)
+    for path in paths:
+        target=result
+        for key in path: target=target[key]
+        target.pop(field)
+    monkeypatch.setattr(producer,keys_name,frozenset(
+        key for key in getattr(producer,keys_name) if key!=field))
+    if flags_name is not None and field in getattr(producer,flags_name):
+        monkeypatch.setattr(producer,flags_name,tuple(
+            key for key in getattr(producer,flags_name) if key!=field))
+
+    with pytest.raises(ValueError,match='^RELEASE_TRIAL_'+code+'$'):
+        trials._validate(profile,result)
+
+
+@pytest.mark.parametrize(('profile','module_name','path','field','flags_name','code'),(
+    ('observation_review','nexus.paper_observation_review',('review',),
+        'ready_for_routing','REVIEW_AUTHORITY_FLAGS','OBSERVATION_REVIEW_AUTHORITY'),
+    ('observation_review','nexus.retained_balance_review',
+        ('review','retained_balance_review'),'ready_for_routing',
+        'REVIEW_AUTHORITY_FLAGS','OBSERVATION_REVIEW_BALANCE_AUTHORITY'),
+    ('observation_review','nexus.retained_balance_review',
+        ('review','retained_balance_review','gross_fill_review'),
+        'fee_reserved_funding_verified','GROSS_AUTHORITY_FLAGS',
+        'OBSERVATION_REVIEW_GROSS_AUTHORITY'),
+    ('observation_review','nexus.broker_activity_review',
+        ('review','retained_activity_review'),'ready_for_routing',
+        'REVIEW_FLAGS','OBSERVATION_REVIEW_ACTIVITY_AUTHORITY'),
+    ('retained_balance','nexus.retained_balance_review',('review',),
+        'ready_for_routing','REVIEW_AUTHORITY_FLAGS','RETAINED_BALANCE_AUTHORITY'),
+    ('retained_balance','nexus.retained_balance_review',
+        ('review','gross_fill_review'),'fee_reserved_funding_verified',
+        'GROSS_AUTHORITY_FLAGS','RETAINED_BALANCE_AUTHORITY'),
+    ('retained_balance','nexus.broker_activity_review',
+        ('review','retained_activity_review'),'ready_for_routing',
+        'REVIEW_FLAGS','RETAINED_BALANCE_ACTIVITY_AUTHORITY'),
+))
+def test_observation_and_retained_balance_authority_does_not_trust_producer_flags(
+        monkeypatch,profile,module_name,path,field,flags_name,code):
+    producer=__import__(module_name,fromlist=[flags_name])
+    result=trials._execute(profile);target=result
+    for key in path: target=target[key]
+    target[field]=True
+    monkeypatch.setattr(producer,flags_name,tuple(
+        key for key in getattr(producer,flags_name) if key!=field))
+
+    with pytest.raises(ValueError,match='^RELEASE_TRIAL_'+code+'$'):
+        trials._validate(profile,result)
+
+
+def test_observation_release_nested_schemas_do_not_trust_producer_shrinkage(
+        monkeypatch):
+    from nexus import paper_observation_review as producer
+    result=trials._execute('observation_review')
+    for review in (result['review'],result['boundary_review']):
+        review['observation_windows']['opening'].pop('completed_at')
+        review['observation_windows']['closing'].pop('completed_at')
+    monkeypatch.setattr(producer,'WINDOW_PUBLIC_KEYS',frozenset(('started_at',)))
+
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_OBSERVATION_REVIEW_WINDOWS_SCHEMA$'):
+        trials._validate('observation_review',result)
+
+
+def test_observation_release_boundary_counts_do_not_trust_producer_shrinkage(
+        monkeypatch):
+    from nexus import paper_observation_review as producer
+    result=trials._execute('observation_review')
+    for review in (result['review'],result['boundary_review']):
+        review['observation_windows'].pop('closing')
+        review['boundary_fills_by_window'].pop('closing')
+    monkeypatch.setattr(producer,'BOUNDARY_COUNTS_PUBLIC_KEYS',
+        frozenset(('opening',)))
+
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_OBSERVATION_REVIEW_WINDOWS_SCHEMA$'):
+        trials._validate('observation_review',result)
+
+
+def test_observation_release_sample_schema_does_not_trust_producer_shrinkage(
+        monkeypatch):
+    from nexus import paper_observation_review as producer
+    result=trials._execute('observation_review')
+    assert result['boundary_review']['boundary_fill_samples']
+    result['boundary_review']['boundary_fill_samples'][0].pop('activity_id')
+    monkeypatch.setattr(producer,'BOUNDARY_SAMPLE_PUBLIC_KEYS',frozenset((
+        'occurred_at','windows')))
+
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_OBSERVATION_REVIEW_BOUNDARY_SCHEMA$'):
+        trials._validate('observation_review',result)
+
+
+@pytest.mark.parametrize(('profile','module_name','paths','constant_name','value','code'),(
+    ('observation_review','nexus.paper_observation_review',
+        (('review','limitations'),('boundary_review','limitations')),
+        'LIMITATIONS','Broader observation scope.','OBSERVATION_REVIEW_SCOPE'),
+    ('observation_review','nexus.paper_observation_review',
+        (('review','change_scope'),('boundary_review','change_scope')),
+        'CHANGE_SCOPE','UNBOUNDED_CHANGE_SCOPE','OBSERVATION_REVIEW_SCOPE'),
+    ('observation_review','nexus.retained_balance_review',
+        (('review','retained_balance_review','limitations'),),
+        'LIMITATIONS','Broader nested balance scope.',
+        'OBSERVATION_REVIEW_BALANCE_BINDING'),
+    ('observation_review','nexus.retained_balance_review',
+        (('review','retained_balance_review','gross_fill_review','arithmetic_scope'),),
+        'GROSS_ARITHMETIC_SCOPE','FEES_MAY_BE_INFERRED',
+        'OBSERVATION_REVIEW_GROSS_SCOPE'),
+    ('observation_review','nexus.retained_balance_review',
+        (('review','retained_balance_review','gross_fill_review','time_scope'),),
+        'GROSS_TIME_SCOPE','DATE_ONLY_FEES_ARE_EXACT',
+        'OBSERVATION_REVIEW_GROSS_SCOPE'),
+    ('observation_review','nexus.retained_balance_review',
+        (('review','retained_balance_review','gross_fill_review','fee_scope'),),
+        'GROSS_FEE_SCOPE','ALL_FEES_ARE_LINKED',
+        'OBSERVATION_REVIEW_GROSS_SCOPE'),
+    ('observation_review','nexus.broker_activity_review',
+        (('review','retained_activity_review','limitations'),
+            ('boundary_review','retained_activity_review','limitations')),
+        'REVIEW_LIMITATIONS','Broader retained activity scope.',
+        'OBSERVATION_REVIEW_ACTIVITY_SCOPE'),
+    ('retained_balance','nexus.retained_balance_review',
+        (('review','limitations'),),'LIMITATIONS','Broader balance scope.',
+        'RETAINED_BALANCE_REVIEW_SCOPE'),
+    ('retained_balance','nexus.retained_balance_review',
+        (('review','gross_fill_review','arithmetic_scope'),),
+        'GROSS_ARITHMETIC_SCOPE','FEES_MAY_BE_INFERRED',
+        'RETAINED_BALANCE_GROSS_SCOPE'),
+    ('retained_balance','nexus.retained_balance_review',
+        (('review','gross_fill_review','time_scope'),),
+        'GROSS_TIME_SCOPE','DATE_ONLY_FEES_ARE_EXACT',
+        'RETAINED_BALANCE_GROSS_SCOPE'),
+    ('retained_balance','nexus.retained_balance_review',
+        (('review','gross_fill_review','fee_scope'),),
+        'GROSS_FEE_SCOPE','ALL_FEES_ARE_LINKED',
+        'RETAINED_BALANCE_GROSS_SCOPE'),
+    ('retained_balance','nexus.broker_activity_review',
+        (('review','retained_activity_review','limitations'),),
+        'REVIEW_LIMITATIONS','Broader retained activity scope.',
+        'RETAINED_BALANCE_ACTIVITY_SCOPE'),
+))
+def test_observation_and_retained_balance_scopes_do_not_trust_producer_constants(
+        monkeypatch,profile,module_name,paths,constant_name,value,code):
+    producer=__import__(module_name,fromlist=[constant_name])
+    result=trials._execute(profile)
+    for path in paths:
+        target=result
+        for key in path[:-1]: target=target[key]
+        target[path[-1]]=value
+    monkeypatch.setattr(producer,constant_name,value)
+
+    with pytest.raises(ValueError,match='^RELEASE_TRIAL_'+code+'$'):
+        trials._validate(profile,result)
+
+
+@pytest.mark.parametrize(('profile','module_name','review_paths','code'),(
+    ('observation_review','nexus.paper_observation_review',
+        (('review',),('boundary_review',)),'OBSERVATION_REVIEW_SCOPE'),
+    ('retained_balance','nexus.retained_balance_review',
+        (('review',),),'RETAINED_BALANCE_REVIEW_SCOPE'),
+))
+def test_observation_and_retained_balance_policy_does_not_trust_producer_constant(
+        monkeypatch,profile,module_name,review_paths,code):
+    from nexus.alpaca_paper_contract import sha
+    producer=__import__(module_name,fromlist=['POLICY'])
+    result=trials._execute(profile)
+    for path in review_paths:
+        target=result
+        for key in path: target=target[key]
+        target['policy']='nexus.broader-producer-policy.v999'
+        scope={key:target[key] for key in ('policy','account_sha256','head_sha256')}
+        if profile=='observation_review':
+            scope.update(opening_manifest_sha256=target['opening_manifest_sha256'],
+                closing_manifest_sha256=target['closing_manifest_sha256'])
+        else:
+            scope.update(opening_balances=target['opening_balances'],
+                opening_at=target['opening_at'],observed_balances=target['observed_balances'],
+                observed_at=target['observed_at'])
+        target['input_sha256']=sha(scope)
+    monkeypatch.setattr(producer,'POLICY','nexus.broader-producer-policy.v999')
+
+    with pytest.raises(ValueError,match='^RELEASE_TRIAL_'+code+'$'):
+        trials._validate(profile,result)
+
+
+def test_observation_nested_balance_policy_does_not_trust_producer_constant(
+        monkeypatch):
+    from nexus import retained_balance_review as producer
+    from nexus.alpaca_paper_contract import sha
+    result=trials._execute('observation_review')
+    target=result['review']['retained_balance_review']
+    target['policy']='nexus.broader-producer-policy.v999'
+    target['input_sha256']=sha({key:target[key] for key in (
+        'policy','account_sha256','head_sha256','opening_balances','opening_at',
+        'observed_balances','observed_at')})
+    monkeypatch.setattr(producer,'POLICY','nexus.broader-producer-policy.v999')
+
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_OBSERVATION_REVIEW_BALANCE_BINDING$'):
+        trials._validate('observation_review',result)
+
+
+def test_observation_sample_limit_does_not_trust_producer_constant(monkeypatch):
+    from nexus import paper_observation_review as producer
+    result=trials._execute('observation_review')
+    result['review']['boundary_sample_limit']=21
+    result['boundary_review']['boundary_sample_limit']=21
+    monkeypatch.setattr(producer,'MAX_SAMPLES',21)
+
+    with pytest.raises(ValueError,match='^RELEASE_TRIAL_OBSERVATION_REVIEW_SCOPE$'):
+        trials._validate('observation_review',result)
+
+
 def test_open_terms_trial_rejects_partial_totals_or_promoted_hold_authority():
     from nexus.paper_open_order_terms import fixture_report, FLAGS
     result=fixture_report();trials._validate('open_order_terms',result)

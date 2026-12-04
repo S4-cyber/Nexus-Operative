@@ -2439,12 +2439,6 @@ def _validate(profile, result):
             MODE as TRANSPORT_MATRIX_MODE,
             PUBLIC_FIXTURE_KEYS as TRANSPORT_MATRIX_PUBLIC_KEYS,
             SOURCE as TRANSPORT_MATRIX_SOURCE)
-        from nexus.alpaca_activity_sse_review import FLAGS as ACTIVITY_SSE_FLAGS
-        from nexus.alpaca_activity_sse_reconnect_review import FLAGS as ACTIVITY_SSE_RECONNECT_FLAGS
-        from nexus.alpaca_activity_sse_cursor_store import FLAGS as ACTIVITY_SSE_CURSOR_FLAGS
-        from nexus.alpaca_activity_sse_wire_review import FLAGS as ACTIVITY_SSE_WIRE_FLAGS
-        from nexus.alpaca_activity_sse_checkpoint import FLAGS as ACTIVITY_SSE_CHECKPOINT_FLAGS
-        from nexus.alpaca_activity_sse_reconnect_budget import FLAGS as ACTIVITY_SSE_RECONNECT_BUDGET_FLAGS
         from nexus.paper_response_bundle_review import (
             FIXTURE_CHECKS as RESPONSE_FIXTURE_CHECKS,
             FLAGS as RESPONSE_FLAGS,
@@ -2572,100 +2566,165 @@ def _validate(profile, result):
         _require(all(transport_matrix[key] is False
             for key in TRANSPORT_MATRIX_AUTHORITY_FLAGS),
             'TRANSPORT_UNCERTAINTY_MATRIX_AUTHORITY')
+        activity_sse_base_authority_flags=(
+            'provider_source_attested','activity_stream_entitled',
+            'stream_delivery_verified','cursor_durability_verified',
+            'reconnect_coverage_verified','parallel_legacy_equivalence_verified',
+            'fee_coverage_complete','fee_posting_interval_verified',
+            'holds_verified','settled_funds_verified',
+            'spendable_funds_verified','broker_account_reconciled',
+            'ready_for_routing','live_orders_enabled','money_movement_enabled',
+            'release_approved')
+        activity_sse_checks=(
+            'strict_cursor_and_identity','exact_parent_link_bound',
+            'unsupported_corrections_and_bulk_fees_refused',
+            'unknown_parent_refused','cursor_regression_refused',
+            'output_never_authoritative')
+        activity_sse_authority_flags=(
+            *activity_sse_base_authority_flags,'actual_provider_access',
+            'actual_vault_access')
         activity_sse=result['supplied_activity_sse_links']
+        _require(type(activity_sse) is dict and set(activity_sse)==set((
+            'source','passed',*activity_sse_checks,
+            *activity_sse_authority_flags)),
+            'SUPPLIED_ACTIVITY_SSE_LINKS_SCHEMA')
         _require(activity_sse['source']==
             'SYNTHETIC_SUPPLIED_ACTIVITY_SSE_LINK_FIXTURE' and
-            all(activity_sse[k] is True for k in ('passed',
-                'strict_cursor_and_identity','exact_parent_link_bound',
-                'unsupported_corrections_and_bulk_fees_refused',
-                'unknown_parent_refused','cursor_regression_refused',
-                'output_never_authoritative')),
+            all(activity_sse[k] is True for k in
+                ('passed',*activity_sse_checks)),
             'SUPPLIED_ACTIVITY_SSE_LINKS')
         _require(all(activity_sse[k] is False for k in
-            (*ACTIVITY_SSE_FLAGS,'actual_provider_access',
-             'actual_vault_access')),
+            activity_sse_authority_flags),
             'SUPPLIED_ACTIVITY_SSE_LINKS_AUTHORITY')
+        reconnect_checks=(
+            'exact_since_id_reused','duplicate_redelivery_idempotent',
+            'forward_cursor_advanced','fee_links_rechecked',
+            'output_never_authoritative')
+        reconnect_authority_flags=(
+            *activity_sse_base_authority_flags,'cursor_persisted_durably',
+            'actual_reconnect_performed','automatic_backoff_verified',
+            'slow_consumer_recovery_verified','historical_replay_complete',
+            'actual_provider_access','actual_vault_access',
+            'actual_storage_access')
         reconnect=result['supplied_activity_sse_reconnect']
+        _require(type(reconnect) is dict and set(reconnect)==set((
+            'source','passed',*reconnect_checks,*reconnect_authority_flags)),
+            'SUPPLIED_ACTIVITY_SSE_RECONNECT_SCHEMA')
         _require(reconnect['source']==
             'SYNTHETIC_SUPPLIED_ACTIVITY_SSE_RECONNECT_FIXTURE' and
-            all(reconnect[k] is True for k in ('passed',
-                'exact_since_id_reused','duplicate_redelivery_idempotent',
-                'forward_cursor_advanced','fee_links_rechecked',
-                'output_never_authoritative')),
+            all(reconnect[k] is True for k in ('passed',*reconnect_checks)),
             'SUPPLIED_ACTIVITY_SSE_RECONNECT')
         _require(all(reconnect[k] is False for k in
-            (*ACTIVITY_SSE_RECONNECT_FLAGS,'actual_provider_access',
-             'actual_vault_access','actual_storage_access')),
+            reconnect_authority_flags),
             'SUPPLIED_ACTIVITY_SSE_RECONNECT_AUTHORITY')
+        cursor_checks=(
+            'review_fixture_passed','checkpoint_committed',
+            'cold_restart_recovers_cursor','exact_stale_head_replay_idempotent',
+            'commit_durability_failure_replays_exactly',
+            'commit_sync_preserves_process_control','output_never_authoritative')
+        cursor_authority_flags=(
+            'actual_provider_access','actual_vault_access',
+            'actual_stream_connection','provider_source_attested',
+            'stream_delivery_verified','historical_replay_complete',
+            'native_power_loss_durability_verified','fee_coverage_complete',
+            'broker_account_reconciled','ready_for_routing',
+            'live_orders_enabled','money_movement_enabled','release_approved')
         cursor=result['private_activity_sse_cursor_store']
+        _require(type(cursor) is dict and set(cursor)==set((
+            'source','passed','actual_storage_retained',*cursor_checks,
+            *cursor_authority_flags)),
+            'PRIVATE_ACTIVITY_SSE_CURSOR_STORE_SCHEMA')
         _require(cursor['source']==
             'TEMPORARY_PRIVATE_ACTIVITY_SSE_CURSOR_STORE_FIXTURE' and
-            all(cursor[k] is True for k in ('passed',
-                'review_fixture_passed','checkpoint_committed',
-                'cold_restart_recovers_cursor',
-                'exact_stale_head_replay_idempotent',
-                'commit_durability_failure_replays_exactly',
-                'commit_sync_preserves_process_control',
-                'output_never_authoritative')) and
+            all(cursor[k] is True for k in ('passed',*cursor_checks)) and
             cursor['actual_storage_retained'] is False,
             'PRIVATE_ACTIVITY_SSE_CURSOR_STORE')
-        _require(all(cursor[k] is False for k in ACTIVITY_SSE_CURSOR_FLAGS),
+        _require(all(cursor[k] is False for k in cursor_authority_flags),
             'PRIVATE_ACTIVITY_SSE_CURSOR_STORE_AUTHORITY')
+        wire_checks=(
+            'exact_since_id_target_bound',
+            'arbitrary_chunk_boundaries_reassembled',
+            'heartbeat_and_linked_events_reviewed',
+            'slow_consumer_requires_reconnect',
+            'internal_error_requires_reconnect','output_never_authoritative')
+        wire_authority_flags=(
+            *activity_sse_base_authority_flags,'actual_provider_access',
+            'actual_vault_access','actual_stream_connection',
+            'authenticated_session_verified','response_source_attested',
+            'cursor_checkpoint_eligible','automatic_reconnect_performed',
+            'automatic_backoff_verified','slow_consumer_recovery_verified',
+            'historical_replay_complete','actual_storage_access')
         wire=result['supplied_activity_sse_wire_session']
+        _require(type(wire) is dict and set(wire)==set((
+            'source','passed',*wire_checks,*wire_authority_flags)),
+            'SUPPLIED_ACTIVITY_SSE_WIRE_SESSION_SCHEMA')
         _require(wire['source']==
             'SYNTHETIC_SUPPLIED_ACTIVITY_SSE_WIRE_FIXTURE' and
-            all(wire[k] is True for k in ('passed',
-                'exact_since_id_target_bound',
-                'arbitrary_chunk_boundaries_reassembled',
-                'heartbeat_and_linked_events_reviewed',
-                'slow_consumer_requires_reconnect',
-                'internal_error_requires_reconnect',
-                'output_never_authoritative')) and
-            wire['actual_storage_access'] is False,
+            all(wire[k] is True for k in ('passed',*wire_checks)),
             'SUPPLIED_ACTIVITY_SSE_WIRE_SESSION')
-        _require(all(wire[k] is False for k in ACTIVITY_SSE_WIRE_FLAGS),
+        _require(all(wire[k] is False for k in wire_authority_flags),
             'SUPPLIED_ACTIVITY_SSE_WIRE_SESSION_AUTHORITY')
+        transport_checks=(
+            'exact_single_get','fixed_activity_target','fixed_stream_headers',
+            'bounded_segment_reviewed','injected_response_closed',
+            'failed_scope_cleanup_preserves_failure',
+            'failed_entry_response_closed',
+            'failed_http_cleanup_preserves_backoff',
+            'failed_redirect_cleanup_preserves_denial',
+            'late_pre_open_safety_vetoes_network_silent',
+            'late_pre_open_time_budget_network_silent',
+            'no_identifier_or_credential_echo','no_automatic_continuation',
+            'output_never_authoritative')
+        transport_authority_flags=(
+            'actual_provider_access','actual_stream_connection',
+            'actual_vault_access','ready_for_routing','live_orders_enabled',
+            'money_movement_enabled','release_approved')
         transport=result['explicit_activity_sse_transport']
+        _require(type(transport) is dict and set(transport)==set((
+            'source','passed','injected_get_requests',*transport_checks,
+            *transport_authority_flags)),
+            'EXPLICIT_ACTIVITY_SSE_TRANSPORT_SCHEMA')
         _require(transport['source']==
             'SYNTHETIC_INJECTED_ACTIVITY_SSE_TRANSPORT_FIXTURE' and
-            all(transport[k] is True for k in ('passed','exact_single_get',
-                'fixed_activity_target','fixed_stream_headers',
-                'bounded_segment_reviewed','injected_response_closed',
-                'failed_scope_cleanup_preserves_failure',
-                'failed_entry_response_closed',
-                'failed_http_cleanup_preserves_backoff',
-                'failed_redirect_cleanup_preserves_denial',
-                'late_pre_open_safety_vetoes_network_silent',
-                'late_pre_open_time_budget_network_silent',
-                'no_identifier_or_credential_echo','no_automatic_continuation',
-                'output_never_authoritative')) and
+            all(transport[k] is True for k in
+                ('passed',*transport_checks)) and
             transport['injected_get_requests']==1,
             'EXPLICIT_ACTIVITY_SSE_TRANSPORT')
         _require(all(transport[k] is False for k in
-            ('actual_provider_access','actual_vault_access','ready_for_routing',
-             'live_orders_enabled','money_movement_enabled','release_approved')),
+            transport_authority_flags),
             'EXPLICIT_ACTIVITY_SSE_TRANSPORT_AUTHORITY')
+        checkpoint_checks=(
+            'single_injected_get','duplicate_redelivery_and_advance',
+            'exact_head_checkpoint_committed','checkpoint_store_scope_pinned',
+            'checkpoint_exception_scope_pinned',
+            'semantic_review_exception_scope_pinned',
+            'malformed_checkpoint_acknowledgement_retained',
+            'cold_checkpoint_binding_disagreement_retained',
+            'cursor_file_replacement_rejected',
+            'cursor_directory_creation_rejected',
+            'transport_boundary_rejects_promoted_acknowledgement',
+            'no_private_identifier_or_credential_echo',
+            'no_automatic_or_financial_authority')
+        checkpoint_authority_flags=(
+            'provider_source_attested','stream_delivery_verified',
+            'historical_replay_complete','native_power_loss_durability_verified',
+            'fee_coverage_complete','broker_account_reconciled',
+            'ready_for_routing','live_orders_enabled','money_movement_enabled',
+            'release_approved','actual_provider_access',
+            'actual_stream_connection','actual_vault_access')
         checkpoint=result['explicit_activity_sse_checkpoint']
+        _require(type(checkpoint) is dict and set(checkpoint)==set((
+            'source','passed','actual_storage_retained',*checkpoint_checks,
+            *checkpoint_authority_flags)),
+            'EXPLICIT_ACTIVITY_SSE_CHECKPOINT_SCHEMA')
         _require(checkpoint['source']==
             'TEMPORARY_INJECTED_ACTIVITY_SSE_CHECKPOINT_FIXTURE' and
-            all(checkpoint[k] is True for k in ('passed',
-                'single_injected_get','duplicate_redelivery_and_advance',
-                'exact_head_checkpoint_committed',
-                'checkpoint_store_scope_pinned',
-                'checkpoint_exception_scope_pinned',
-                'semantic_review_exception_scope_pinned',
-                'malformed_checkpoint_acknowledgement_retained',
-                'cold_checkpoint_binding_disagreement_retained',
-                'cursor_file_replacement_rejected',
-                'cursor_directory_creation_rejected',
-                'transport_boundary_rejects_promoted_acknowledgement',
-                'no_private_identifier_or_credential_echo',
-                'no_automatic_or_financial_authority')) and
+            all(checkpoint[k] is True for k in
+                ('passed',*checkpoint_checks)) and
             checkpoint['actual_storage_retained'] is False,
             'EXPLICIT_ACTIVITY_SSE_CHECKPOINT')
         _require(all(checkpoint[k] is False for k in
-            (*ACTIVITY_SSE_CHECKPOINT_FLAGS,'actual_provider_access',
-             'actual_stream_connection','actual_vault_access')),
+            checkpoint_authority_flags),
             'EXPLICIT_ACTIVITY_SSE_CHECKPOINT_AUTHORITY')
         reconnect_budget=result['explicit_activity_sse_reconnect_budget']
         reconnect_budget_checks=(
@@ -2705,11 +2764,16 @@ def _validate(profile, result):
                 'uncertain_outcome_close_replay_is_byte_stable',
                 'no_sleep_loop_or_financial_authority',
                 'no_private_identifier_or_credential_echo')
+        reconnect_budget_authority_flags=(
+            'provider_source_attested','stream_delivery_verified',
+            'historical_replay_complete','native_power_loss_durability_verified',
+            'fee_coverage_complete','broker_account_reconciled',
+            'ready_for_routing','live_orders_enabled','money_movement_enabled',
+            'release_approved','actual_provider_access',
+            'actual_stream_connection','actual_vault_access')
         reconnect_budget_keys={
             'source','passed','actual_storage_retained',
-            'actual_provider_access','actual_stream_connection',
-            'actual_vault_access',*reconnect_budget_checks,
-            *ACTIVITY_SSE_RECONNECT_BUDGET_FLAGS}
+            *reconnect_budget_checks,*reconnect_budget_authority_flags}
         _require(type(reconnect_budget) is dict and
             set(reconnect_budget) == reconnect_budget_keys,
             'EXPLICIT_ACTIVITY_SSE_RECONNECT_BUDGET_SCHEMA')
@@ -2727,8 +2791,7 @@ def _validate(profile, result):
         _require(reconnect_budget.get('passed') is True,
             'EXPLICIT_ACTIVITY_SSE_RECONNECT_BUDGET_PASSED')
         _require(all(reconnect_budget[k] is False for k in
-            (*ACTIVITY_SSE_RECONNECT_BUDGET_FLAGS,'actual_provider_access',
-             'actual_stream_connection','actual_vault_access')),
+            reconnect_budget_authority_flags),
             'EXPLICIT_ACTIVITY_SSE_RECONNECT_BUDGET_AUTHORITY')
         installed_sse_authority_flags=(
             'provider_source_attested','activity_coverage_verified',

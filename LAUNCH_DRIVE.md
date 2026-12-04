@@ -1,4 +1,19 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.466 — upstream Activity SSE evidence rejects drift
+
+- The existing reconciliation profile now requires exact consumer-owned
+  schemas for supplied link review, reconnect review, private cursor storage,
+  supplied wire review, explicit transport, checkpoint and reconnect budget.
+- Missing fields, extra fields and dictionary subclasses fail closed. Producer
+  flag drift cannot remove any required false provider, vault, stream, storage,
+  account, routing, funds, live or release authority.
+- No runtime transport, retry, credential, account, UI, dependency or
+  permission changed. This is synthetic M8/M9 release-evidence integrity, not
+  stream entitlement/delivery, provider/account acceptance, genuine sustained
+  operation, native Windows acceptance, profitability or release approval.
+- Progress remains 38% exact weighted (30–45%, low confidence), with 0/9 stages
+  accepted.
+
 ## v0.340.465 — installed Activity SSE evidence rejects schema drift
 
 - The existing reconciliation profile now requires exact consumer-owned

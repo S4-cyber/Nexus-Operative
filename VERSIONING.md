@@ -1,4 +1,24 @@
 # Nexus Operative versioning and launch gates
+## v0.340.466
+
+- Require exact consumer-owned dictionaries for the upstream Activity SSE
+  link, reconnect, private cursor-store, wire, explicit transport, checkpoint
+  and reconnect-budget reports inside reconciliation release evidence.
+- Pin each fixed check set and every provider, vault, stream, storage, account,
+  routing, funds, live-order and release non-authority field independently of
+  producer-owned flag constants.
+- Reject missing keys, additional keys, dictionary subclasses, producer flag
+  drift and a promoted actual stream connection.
+- Add no provider I/O, credentials, account access, retry, transport behavior,
+  dependency, Portal control or modifiable parameter. Preserve OFF-by-default
+  engagement/AI, limits, account checks, exits, fail-closed paths and the
+  independent emergency stop.
+- This remains prerelease synthetic M8/M9 evidence only, not Activity SSE
+  entitlement/delivery, actual broker/account acceptance, genuine sustained
+  market operation, native Windows/cloud acceptance, performance,
+  profitability or release approval. Progress remains 38% exact weighted
+  (about 40%, 30–45% low confidence), with 0/9 stages accepted.
+
 ## v0.340.465
 
 - Require exact built-in dictionaries for the five installed Activity SSE

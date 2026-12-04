@@ -1,4 +1,21 @@
 # Nexus Operative continuity instructions
+## v0.340.466 — upstream Activity SSE release chain is exact
+
+The reconciliation release consumer now owns exact built-in schemas for the
+supplied link, reconnect, private cursor-store, supplied wire, explicit
+transport, checkpoint and reconnect-budget Activity SSE reports. Missing or
+additional keys, dictionary subclasses and producer-owned flag drift fail
+closed. Actual provider, vault, stream and storage access plus every account,
+routing, funds, live and release authority remain independently required false.
+
+This adds no provider request, retry, credential access, account access,
+dependency, button or modifiable parameter. Engagement and optional AI remain
+OFF by default; limits, account checks, reducing exits, fail-closed behavior,
+the independent emergency stop, seven beginner-friendly tabs and black/bright-
+purple bottom-right hover help remain unchanged. Progress stays 38% exact
+weighted (about 40%, 30–45% low confidence), with 0/9 accepted stages and no
+broker, sustained-market, release or trading permission.
+
 ## v0.340.465 — installed Activity SSE release reports are exact
 
 The five mandatory installed Activity SSE reports now cross a consumer-owned

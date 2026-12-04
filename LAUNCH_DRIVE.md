@@ -1,4 +1,24 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.475 — deterministic FastAPI telemetry boundary
+
+- Hosted v0.340.474 run `47420600006`, job `145347788628`, reached the
+  loopback application but returned HTTP 500 before routing. Exact local
+  reproduction identified FastAPI 0.165.1 native telemetry calling the
+  resolved OpenTelemetry 1.46.0 keyword-only logger API positionally.
+- Bound FastAPI to `>=0.110,<0.142`, before the unreviewed native-telemetry
+  surface. A clean resolver selected FastAPI 0.141.1 with Starlette 1.10.0,
+  Uvicorn 0.55.0 and HTTPX 0.29.0, and the formerly failing real-process HTTP
+  trial passed.
+- No telemetry, exporter, cloud service, retry, request, timeout or framework
+  monkeypatch was added. The release remains fail closed if the HTTP process
+  or evidence cannot complete.
+- No provider call, credential, account, order, fee, hold, balance, funds, UI,
+  new dependency or permission was added. This is synthetic M9 packaging and
+  release-evidence hardening, not broker/source, genuine-market, native Windows,
+  profitability or release acceptance.
+- Progress remains 38% exact weighted (about 40%, 30–45% low confidence), with
+  0/9 stages accepted.
+
 ## v0.340.474 — exact safe HTTP status diagnostics
 
 - Hosted v0.340.473 run `47411774630`, job `145316873077`, classified the

@@ -286,6 +286,26 @@ HTTP_FAILURE_PHASES = frozenset({
     'EMERGENCY_FINAL_CROSS_CHECK'})
 
 
+def _http_failure_category(error):
+    """Classify reviewed HTTP failures without retaining exception details."""
+    from urllib.error import HTTPError, URLError
+    if isinstance(error, HTTPError):return 'HTTP_ERROR'
+    if isinstance(error, json.JSONDecodeError):return 'INVALID_JSON'
+    categories=((TimeoutError,'TIMEOUT'),
+        (ConnectionAbortedError,'CONNECTION_ABORTED'),
+        (ConnectionResetError,'CONNECTION_RESET'),
+        (ConnectionRefusedError,'CONNECTION_REFUSED'))
+    for error_type,category in categories:
+        if isinstance(error,error_type):return category
+    if isinstance(error,URLError):
+        reason=error.reason
+        if reason is not error:
+            for error_type,category in categories:
+                if isinstance(reason,error_type):return category
+        return 'URL_ERROR'
+    return None
+
+
 def _http_phase(phase, operation, *args, **kwargs):
     """Convert one known HTTP-trial boundary to a fixed privacy-safe code.
 
@@ -299,8 +319,11 @@ def _http_phase(phase, operation, *args, **kwargs):
         return operation(*args, **kwargs)
     except ReleaseTrialError:
         raise
-    except Exception:
-        raise ReleaseTrialError('RELEASE_TRIAL_HTTP_' + phase + '_FAILED') from None
+    except Exception as error:
+        category=_http_failure_category(error)
+        suffix='' if category is None else '_'+category
+        raise ReleaseTrialError(
+            'RELEASE_TRIAL_HTTP_' + phase + suffix + '_FAILED') from None
 
 
 def _paper_tools_phase(operation, *args, **kwargs):

@@ -1,4 +1,24 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.473 — privacy-safe Windows HTTP failure classification
+
+- Hosted v0.340.472 run `47400863137`, job `145278599329`, failed at the
+  first loopback status request with `RELEASE_TRIAL_HTTP_ENDPOINT_STATUS_FAILED`.
+  The preceding v0.340.471 job passed on the same Windows, Python, FastAPI,
+  Starlette and Uvicorn versions, while the HTTP trial itself was unchanged.
+- The release boundary now assigns fixed categories to reviewed HTTP errors,
+  timeouts, aborted, reset and refused connections, URL transport failures and
+  invalid JSON. It still discards exception text, paths, response bodies and
+  environment data.
+- No retry, timeout, request count, endpoint validation or application behavior
+  changed. The v0.340.472 cold-start identity fence remains intact; the hosted
+  failure is not claimed repaired until a fresh exact-head run proves it.
+- No runtime provider call, credential, account, order, fee, hold, balance,
+  funds, UI, dependency or permission changed. This is synthetic M9 release
+  diagnostics, not broker/source, genuine-market, native Windows, profitability
+  or release acceptance.
+- Progress remains 38% exact weighted (about 40%, 30–45% low confidence), with
+  0/9 stages accepted.
+
 ## v0.340.472 — evidence drift and recycled startup identities fail closed
 
 - The release consumer now owns both profile envelopes; the observation,

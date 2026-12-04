@@ -1,4 +1,25 @@
 # Nexus Operative versioning and launch gates
+## v0.340.473
+
+- Split the privacy-safe hosted HTTP phase failure into fixed reviewed
+  categories for HTTP response errors, timeouts, aborted, reset and refused
+  connections, URL transport failures and invalid JSON.
+- Preserve existing typed release failures and the generic code for unknown
+  exceptions; retain no exception text, path, response body or environment
+  detail.
+- Change no retry, timeout, request count, endpoint acceptance or runtime
+  behavior. Preserve the v0.340.472 cold-start emergency identity fence.
+- Add no provider I/O, credentials, account access, order, fee, hold, balance,
+  funds, dependency, Portal control or modifiable parameter. Preserve OFF-by-
+  default engagement/AI, limits, account checks, exits, fail-closed paths and
+  the independent emergency stop.
+- This is prerelease synthetic M9 diagnostic evidence only, not a claim that
+  the still-unclassified hosted failure is repaired, actual broker/account
+  acceptance, sustained genuine-market operation, native Windows/cloud
+  acceptance, performance, profitability or release approval. Progress remains
+  38% exact weighted (about 40%, 30–45% low confidence), with 0/9 stages
+  accepted.
+
 ## v0.340.472
 
 - Require consumer-owned exact release contracts for both observation-review

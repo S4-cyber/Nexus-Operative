@@ -7,7 +7,7 @@ import subprocess
 import sys
 import json
 import stat
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 
 import pytest
 from nexus import release_trials as trials
@@ -78,6 +78,35 @@ def test_http_phase_emits_only_allowlisted_code_and_preserves_typed_failure():
     def typed():raise trials.ReleaseTrialError('RELEASE_TRIAL_HTTP_STATUS')
     with pytest.raises(trials.ReleaseTrialError,match='^RELEASE_TRIAL_HTTP_STATUS$'):
         trials._http_phase('PACING',typed)
+
+
+@pytest.mark.parametrize(('error','category'),(
+    (HTTPError('http://127.0.0.1/private',503,'private response',{},None),
+        'HTTP_ERROR'),
+    (TimeoutError('private timeout'),'TIMEOUT'),
+    (ConnectionAbortedError('private abort'),'CONNECTION_ABORTED'),
+    (ConnectionResetError('private reset'),'CONNECTION_RESET'),
+    (ConnectionRefusedError('private refusal'),'CONNECTION_REFUSED'),
+    (URLError(TimeoutError('private wrapped timeout')),'TIMEOUT'),
+    (URLError(ConnectionAbortedError('private wrapped abort')),
+        'CONNECTION_ABORTED'),
+    (URLError(ConnectionResetError('private wrapped reset')),
+        'CONNECTION_RESET'),
+    (URLError(ConnectionRefusedError('private wrapped refusal')),
+        'CONNECTION_REFUSED'),
+    (URLError('private URL transport'),'URL_ERROR'),
+    (json.JSONDecodeError('private JSON detail','private body',0),'INVALID_JSON'),
+))
+def test_http_phase_classifies_reviewed_failures_without_exposing_details(
+        error,category):
+    private='private'
+    def failed():raise error
+
+    with pytest.raises(trials.ReleaseTrialError,match=(
+            '^RELEASE_TRIAL_HTTP_ENDPOINT_STATUS_'+category+'_FAILED$')) as caught:
+        trials._http_phase('ENDPOINT_STATUS',failed)
+
+    assert private not in str(caught.value).lower()
 
 
 def test_http_phase_rejects_unreviewed_diagnostic_label_before_operation():

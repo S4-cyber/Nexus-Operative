@@ -1,4 +1,22 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.461 — semantic verification receipt is durable and independently bound
+
+- The strict offline release-evidence verifier output is retained as an exact
+  eighth Windows distribution artifact instead of disappearing from workflow
+  memory.
+- Distribution and ordinary-owner reviewers independently validate the fixed
+  receipt schema and false authority, bind its exact byte tuple to the inner
+  manifest, and require its report digest and source fingerprint to equal the
+  separately read saved evidence.
+- Missing, malformed, duplicate-key, linked, rebound, oversized, substituted,
+  authority-promoting or digest-mismatched receipts fail closed.
+- The engine-controller Node smoke keeps a bounded 60-second subprocess limit
+  after its predecessor Windows shard exhausted the prior 20-second allowance
+  under 67 minutes of runner load; the controller assertions are unchanged.
+- No dependency, UI control, permission, account access or external side effect
+  changed. Weighted implementation remains 38% (30–45%, low confidence), M1/M9
+  remain partial and 0/9 stages are accepted.
+
 ## v0.340.460 — impossible pre-admission observations stay visible
 
 - Durable request replay latches any broker order observation strictly earlier

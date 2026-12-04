@@ -22,16 +22,32 @@ SHA256 = re.compile(r"[0-9a-f]{64}")
 INSTALLER_RESULT_REVIEW_NAME = "installer-result-review.json"
 PHASE_REVIEW_NAME = "installer-phase-review.json"
 RELEASE_TRIAL_EVIDENCE_NAME = "release-trial-evidence.json"
+RELEASE_EVIDENCE_VERIFICATION_NAME = "release-evidence-verification.json"
 PROBE_TOOL_NAME = "windows-owner-profile-probe.ps1"
 REVIEW_TOOL_NAME = "windows-owner-profile-review.py"
 EXPECTED_STATIC_ARTIFACT_NAMES = frozenset({
     "NexusOperative.exe",
     RELEASE_TRIAL_EVIDENCE_NAME,
+    RELEASE_EVIDENCE_VERIFICATION_NAME,
     PHASE_REVIEW_NAME,
     INSTALLER_RESULT_REVIEW_NAME,
     PROBE_TOOL_NAME,
     REVIEW_TOOL_NAME,
 })
+RELEASE_EVIDENCE_VERIFICATION_FLAGS = {
+    "production_release_ready", "release_approved", "real_market_realism_authenticated",
+    "actual_broker_acceptance", "sustained_forward_acceptance", "native_windows_acceptance",
+    "live_orders_enabled", "money_movement_enabled",
+}
+RELEASE_EVIDENCE_VERIFICATION_KEYS = {
+    "mode", "version", "passed", "source_fingerprint", "profiles_verified",
+    "report_sha256", "limitations",
+} | RELEASE_EVIDENCE_VERIFICATION_FLAGS
+RELEASE_EVIDENCE_VERIFICATION_LIMITATIONS = (
+    "Supplied report consistency and current-source match only. Hashes do not attest execution, "
+    "CI identity or authenticity. No tests rerun, provider/Windows/market acceptance, funds, "
+    "deployment or release approval. Independent evidence and owner approval remain required."
+)
 RESULT_LIMITATIONS = (
     "Successful CI installer semantic checks with bounded redirected-output drainage only; descendant "
     "containment is not verified; not clean-machine, native-window, ordinary-user, power-loss, broker, "
@@ -166,6 +182,7 @@ def _release_evidence(path):
     flags = (os.O_RDONLY | getattr(os, "O_BINARY", 0)
              | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
     digest = hashlib.sha256()
+    raw = bytearray()
     total = 0
     descriptor_validated = False
     try:
@@ -184,6 +201,7 @@ def _release_evidence(path):
                 if total > MAX_RELEASE_EVIDENCE_BYTES:
                     raise DistributionBindingError("release evidence size")
                 digest.update(chunk)
+                raw.extend(chunk)
             after = os.fstat(stream.fileno())
             final = path.lstat()
     except DistributionBindingError:
@@ -199,12 +217,100 @@ def _release_evidence(path):
             or any(getattr(observed, field) != getattr(final, field) for field in fields)
             or (final.st_dev, final.st_ino) != (after.st_dev, after.st_ino)):
         raise DistributionBindingError("release evidence changed")
-    return total, digest.hexdigest()
+    try:
+        report = json.loads(
+            bytes(raw).decode("utf-8"), object_pairs_hook=_pairs,
+            parse_constant=lambda _: (_ for _ in ()).throw(DistributionBindingError("number")),
+        )
+    except (UnicodeError, json.JSONDecodeError, DistributionBindingError, RecursionError):
+        raise DistributionBindingError("release evidence json") from None
+    if type(report) is not dict:
+        raise DistributionBindingError("release evidence fingerprint")
+    fingerprint = report.get("source_fingerprint")
+    if (type(fingerprint) is not dict or set(fingerprint) != {"files", "sha256"}
+            or type(fingerprint["files"]) is not int or fingerprint["files"] <= 0
+            or type(fingerprint["sha256"]) is not str
+            or SHA256.fullmatch(fingerprint["sha256"]) is None):
+        raise DistributionBindingError("release evidence fingerprint")
+    return total, digest.hexdigest(), fingerprint
+
+
+def _release_evidence_verification(path):
+    path = Path(path)
+    if path.name != RELEASE_EVIDENCE_VERIFICATION_NAME:
+        raise DistributionBindingError("verification receipt file")
+    try:
+        observed = path.lstat()
+    except OSError:
+        raise DistributionBindingError("verification receipt file") from None
+    reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+    if (stat.S_ISLNK(observed.st_mode)
+            or bool(getattr(observed, "st_file_attributes", 0) & reparse_flag)
+            or not stat.S_ISREG(observed.st_mode) or observed.st_nlink != 1
+            or not 1 <= observed.st_size <= MAX_JSON_BYTES):
+        raise DistributionBindingError("verification receipt file")
+    flags = (os.O_RDONLY | getattr(os, "O_BINARY", 0)
+             | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+    descriptor_validated = False
+    try:
+        with os.fdopen(os.open(path, flags), "rb") as stream:
+            before = os.fstat(stream.fileno())
+            if (not stat.S_ISREG(before.st_mode) or before.st_nlink != 1
+                    or (observed.st_dev, observed.st_ino) != (before.st_dev, before.st_ino)
+                    or not 1 <= before.st_size <= MAX_JSON_BYTES):
+                raise DistributionBindingError("verification receipt file")
+            descriptor_validated = True
+            raw = stream.read(MAX_JSON_BYTES + 1)
+            after = os.fstat(stream.fileno())
+            final = path.lstat()
+    except DistributionBindingError:
+        raise
+    except (OSError, TypeError, ValueError):
+        message = "verification receipt changed" if descriptor_validated else "verification receipt file"
+        raise DistributionBindingError(message) from None
+    fields = ("st_dev", "st_ino", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
+    if (len(raw) != before.st_size
+            or not stat.S_ISREG(final.st_mode) or final.st_nlink != 1
+            or bool(getattr(final, "st_file_attributes", 0) & reparse_flag)
+            or any(getattr(before, field) != getattr(after, field) for field in fields)
+            or any(getattr(observed, field) != getattr(final, field) for field in fields)
+            or (final.st_dev, final.st_ino) != (after.st_dev, after.st_ino)):
+        raise DistributionBindingError("verification receipt changed")
+    try:
+        value = json.loads(raw.decode("utf-8"), object_pairs_hook=_pairs,
+            parse_constant=lambda _: (_ for _ in ()).throw(DistributionBindingError("number")))
+    except (UnicodeError, json.JSONDecodeError, DistributionBindingError, RecursionError):
+        raise DistributionBindingError("verification receipt json") from None
+    return value, raw, len(raw), hashlib.sha256(raw).hexdigest()
+
+
+def _validate_release_evidence_verification(receipt, *, expected_version, report_sha256,
+                                            report_source_fingerprint):
+    if (type(receipt) is not dict or set(receipt) != RELEASE_EVIDENCE_VERIFICATION_KEYS
+            or receipt["mode"] != "VERIFIED_OFFLINE_EVIDENCE_ONLY"
+            or receipt["version"] != expected_version or receipt["passed"] is not True
+            or type(receipt["profiles_verified"]) is not int
+            or receipt["profiles_verified"] != 16
+            or receipt["report_sha256"] != report_sha256
+            or receipt["source_fingerprint"] != report_source_fingerprint
+            or receipt["limitations"] != RELEASE_EVIDENCE_VERIFICATION_LIMITATIONS
+            or any(receipt[key] is not False for key in RELEASE_EVIDENCE_VERIFICATION_FLAGS)):
+        raise DistributionBindingError("verification receipt binding")
+    fingerprint = receipt["source_fingerprint"]
+    if (type(fingerprint) is not dict or set(fingerprint) != {"files", "sha256"}
+            or type(fingerprint["files"]) is not int or fingerprint["files"] <= 0
+            or type(fingerprint["sha256"]) is not str
+            or SHA256.fullmatch(fingerprint["sha256"]) is None):
+        raise DistributionBindingError("verification receipt binding")
 
 
 def verify(phase, installer_result, manifest, *, phase_review_bytes, phase_review_sha256,
            installer_result_bytes, installer_result_sha256,
            release_trial_evidence_bytes, release_trial_evidence_sha256,
+           release_trial_evidence_source_fingerprint,
+           release_evidence_verification, release_evidence_verification_raw,
+           release_evidence_verification_bytes,
+           release_evidence_verification_sha256,
            expected_version, expected_source_commit, installer_name, installer_bytes, installer_sha256):
     if type(expected_version) is not str or VERSION.fullmatch(expected_version) is None:
         raise DistributionBindingError("expected version")
@@ -230,6 +336,34 @@ def verify(phase, installer_result, manifest, *, phase_review_bytes, phase_revie
     if (type(release_trial_evidence_sha256) is not str
             or SHA256.fullmatch(release_trial_evidence_sha256) is None):
         raise DistributionBindingError("release evidence digest")
+    if (type(release_trial_evidence_source_fingerprint) is not dict
+            or set(release_trial_evidence_source_fingerprint) != {"files", "sha256"}
+            or type(release_trial_evidence_source_fingerprint["files"]) is not int
+            or release_trial_evidence_source_fingerprint["files"] <= 0
+            or type(release_trial_evidence_source_fingerprint["sha256"]) is not str
+            or SHA256.fullmatch(release_trial_evidence_source_fingerprint["sha256"]) is None):
+        raise DistributionBindingError("release evidence fingerprint")
+    if (type(release_evidence_verification_bytes) is not int
+            or not 1 <= release_evidence_verification_bytes <= MAX_JSON_BYTES
+            or type(release_evidence_verification_sha256) is not str
+            or SHA256.fullmatch(release_evidence_verification_sha256) is None):
+        raise DistributionBindingError("verification receipt tuple")
+    if (type(release_evidence_verification_raw) is not bytes
+            or len(release_evidence_verification_raw) != release_evidence_verification_bytes
+            or hashlib.sha256(release_evidence_verification_raw).hexdigest()
+                != release_evidence_verification_sha256):
+        raise DistributionBindingError("verification receipt bytes")
+    try:
+        retained_receipt = json.loads(
+            release_evidence_verification_raw.decode("utf-8"), object_pairs_hook=_pairs,
+            parse_constant=lambda _: (_ for _ in ()).throw(DistributionBindingError("number")))
+    except (UnicodeError, json.JSONDecodeError, DistributionBindingError, RecursionError):
+        raise DistributionBindingError("verification receipt bytes") from None
+    if retained_receipt != release_evidence_verification:
+        raise DistributionBindingError("verification receipt bytes")
+    _validate_release_evidence_verification(release_evidence_verification,
+        expected_version=expected_version, report_sha256=release_trial_evidence_sha256,
+        report_source_fingerprint=release_trial_evidence_source_fingerprint)
     if type(phase) is not dict or set(phase) != PHASE_KEYS:
         raise DistributionBindingError("phase shape")
     if type(installer_result) is not dict or set(installer_result) != RESULT_KEYS:
@@ -341,6 +475,11 @@ def verify(phase, installer_result, manifest, *, phase_review_bytes, phase_revie
             "bytes": release_trial_evidence_bytes,
             "sha256": release_trial_evidence_sha256}:
         raise DistributionBindingError("release evidence manifest binding")
+    if entries[RELEASE_EVIDENCE_VERIFICATION_NAME] != {
+            "name": RELEASE_EVIDENCE_VERIFICATION_NAME,
+            "bytes": release_evidence_verification_bytes,
+            "sha256": release_evidence_verification_sha256}:
+        raise DistributionBindingError("verification receipt manifest binding")
     return {
         "mode": "VERIFIED_INSTALLER_DISTRIBUTION_BINDING",
         "passed": True,
@@ -372,6 +511,11 @@ def verify(phase, installer_result, manifest, *, phase_review_bytes, phase_revie
         "release_trial_evidence_bytes": release_trial_evidence_bytes,
         "release_trial_evidence_sha256": release_trial_evidence_sha256,
         "release_trial_evidence_file_bound": True,
+        "release_evidence_verification_bytes": release_evidence_verification_bytes,
+        "release_evidence_verification_sha256": release_evidence_verification_sha256,
+        "release_evidence_verification_semantics_bound": True,
+        "release_evidence_verification_manifest_bound": True,
+        "release_evidence_verification_file_bound": True,
         "probe_tool_manifest_bound": True,
         "review_tool_manifest_bound": True,
         "final_installer_rehashed": True,
@@ -425,6 +569,7 @@ def main():
     parser.add_argument("--installer-result-review", required=True)
     parser.add_argument("--artifact-manifest", required=True)
     parser.add_argument("--release-trial-evidence", required=True)
+    parser.add_argument("--release-evidence-verification", required=True)
     parser.add_argument("--installer", required=True)
     parser.add_argument("--expected-version", required=True)
     parser.add_argument("--expected-source-commit", required=True)
@@ -433,8 +578,10 @@ def main():
     try:
         installer = Path(args.installer)
         size, digest = _installer(installer)
-        release_evidence_size, release_evidence_digest = _release_evidence(
-            args.release_trial_evidence)
+        release_evidence_size, release_evidence_digest, release_evidence_fingerprint = (
+            _release_evidence(args.release_trial_evidence))
+        release_evidence_verification, verification_raw, verification_size, verification_digest = (
+            _release_evidence_verification(args.release_evidence_verification))
         phase, phase_raw = _read_json_raw(args.phase_review)
         installer_result, installer_result_raw = _read_json_raw(args.installer_result_review)
         result = verify(
@@ -445,6 +592,11 @@ def main():
             installer_result_sha256=hashlib.sha256(installer_result_raw).hexdigest(),
             release_trial_evidence_bytes=release_evidence_size,
             release_trial_evidence_sha256=release_evidence_digest,
+            release_trial_evidence_source_fingerprint=release_evidence_fingerprint,
+            release_evidence_verification=release_evidence_verification,
+            release_evidence_verification_raw=verification_raw,
+            release_evidence_verification_bytes=verification_size,
+            release_evidence_verification_sha256=verification_digest,
             expected_version=args.expected_version, expected_source_commit=args.expected_source_commit,
             installer_name=installer.name, installer_bytes=size, installer_sha256=digest,
         )

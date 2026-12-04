@@ -1,4 +1,21 @@
 # Nexus Operative versioning and launch gates
+## v0.340.461
+
+- Retain the strict offline release-evidence verifier receipt as the exact
+  `release-evidence-verification.json` Windows distribution artifact.
+- Require both standalone distribution review boundaries to validate its full
+  fixed schema, false authority, version, profile count and limitations.
+- Bind the receipt bytes to the inner manifest and require its report digest to
+  match the independently rehashed saved evidence and its source fingerprint
+  to match the independently parsed report at both boundaries.
+- Retain the engine-controller smoke's fail-closed subprocess bound while
+  increasing its Windows runner headroom from 20 to 60 seconds after an exact
+  predecessor shard timeout.
+- Preserve OFF-by-default engagement, limits, account checks, reducing exits,
+  fail-closed behavior and the independent emergency stop. Progress remains
+  38% weighted with 0/9 accepted stages; this is not signing, attestation,
+  native-Windows acceptance or release approval.
+
 ## v0.340.460
 
 - Latch every retained order observation that is strictly earlier than its

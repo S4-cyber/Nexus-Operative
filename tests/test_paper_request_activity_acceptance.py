@@ -210,6 +210,7 @@ def test_complete_accepted_history_rejects_activity_before_submission_admission(
     assert result['request_activity_review']['agreement_blockers']==[
         'FILL_BEFORE_SUBMISSION_ADMISSION',
         'ORDER_SNAPSHOT_BEFORE_SUBMISSION_ADMISSION',
+        'REQUEST_OBSERVATION_BEFORE_SUBMISSION_ADMISSION',
     ]
 
 

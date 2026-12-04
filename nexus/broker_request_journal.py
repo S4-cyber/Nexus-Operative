@@ -17,6 +17,7 @@ from uuid import UUID
 from nexus import alpaca_paper_contract as contract
 from nexus import forward_broker_intent_review
 from nexus import broker_lookup_policy as lookup
+from nexus.submission_activity_order import snapshot_precedes_submission
 from nexus.sqlite_journal_guard import (
     capture_file_fingerprints, capture_file_identities, check_existing,
     require_file_fingerprints, require_file_identities)
@@ -523,7 +524,9 @@ class BrokerRequestJournal:
             identity=plan['payload']['client_order_id']
             if identity in requests:raise ValueError('BROKER_JOURNAL_DUPLICATE_PREPARE')
             if len(requests)>=MAX_REQUESTS:raise ValueError('BROKER_JOURNAL_REQUEST_CAP')
-            requests[identity]=dict(plan=plan,tracker=contract.SnapshotTracker(plan),uncertain=False,submission_admission=None,lookup=dict(attempts=0,pending=None,last_at=0,next_at=0,blocked=False,last_result=None,last_outcome=None,interruptions=0,last_interruption=None))
+            requests[identity]=dict(plan=plan,tracker=contract.SnapshotTracker(plan),uncertain=False,
+                submission_admission=None,pre_submission_observation_detected=False,
+                lookup=dict(attempts=0,pending=None,last_at=0,next_at=0,blocked=False,last_result=None,last_outcome=None,interruptions=0,last_interruption=None))
             return
         if kind in ('LOOKUP_BEGIN','LOOKUP_RESULT','LOOKUP_INTERRUPTED'):
             self._apply_lookup(requests,broker_ids,kind,body)
@@ -553,6 +556,11 @@ class BrokerRequestJournal:
         if _observation(raw,request['plan']['payload'])!=raw:raise ValueError('BROKER_JOURNAL_PAYLOAD_INVALID')
         result=request['tracker'].observe(raw)
         if result['duplicate']:raise ValueError('BROKER_JOURNAL_DUPLICATE_OBSERVATION')
+        request['pre_submission_observation_detected'] = (
+            request['pre_submission_observation_detected'] or
+            snapshot_precedes_submission(dict(
+                submission_admission=request['submission_admission'],
+                snapshot=result['snapshot'])))
         assigned=result['snapshot']['broker_order_id']
         if assigned in broker_ids and broker_ids[assigned]!=identity:raise ValueError('BROKER_JOURNAL_BROKER_ID_REUSED')
         broker_ids[assigned]=identity
@@ -611,7 +619,9 @@ class BrokerRequestJournal:
                     forward_intent_bound=binding is not None,
                     forward_intent_sha256=binding['intent_sha256'] if binding else None,
                     recovery_state=state,snapshot=latest,lookup_by_original_client_id_required=request['uncertain'] and not latest,
-                    submission_attempt_marked=request['uncertain'],submission_admission=None if request['submission_admission'] is None else dict(request['submission_admission']),lookup=dict(attempts=request['lookup']['attempts'],attempt_limit=lookup.MAX_LOOKUPS_PER_REQUEST,pending=request['lookup']['pending'] is not None,next_allowed_at=request['lookup']['next_at'],review_blocked=request['lookup']['blocked'],interruptions=request['lookup']['interruptions'],last_outcome=request['lookup']['last_outcome']),automatic_retry=False,sendable=False,
+                    submission_attempt_marked=request['uncertain'],submission_admission=None if request['submission_admission'] is None else dict(request['submission_admission']),
+                    pre_submission_observation_detected=request['pre_submission_observation_detected'],
+                    lookup=dict(attempts=request['lookup']['attempts'],attempt_limit=lookup.MAX_LOOKUPS_PER_REQUEST,pending=request['lookup']['pending'] is not None,next_allowed_at=request['lookup']['next_at'],review_blocked=request['lookup']['blocked'],interruptions=request['lookup']['interruptions'],last_outcome=request['lookup']['last_outcome']),automatic_retry=False,sendable=False,
                     broker_connected=False,ledger_applied=False,broker_account_reconciled=False)
 
     @staticmethod

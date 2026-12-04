@@ -211,6 +211,7 @@ def _review_exact(post_budget, *, expected_post_head, request_bindings):
             request['recovery_state'] == 'OBSERVED_TERMINAL_RECONCILIATION_REQUIRED' and
             request['lookup_by_original_client_id_required'] is False and
             type(snapshot) is dict and snapshot.get('terminal') is True and
+            request.get('pre_submission_observation_detected') is False and
             not terminal_snapshot_precedes_submission(request))
         if valid:
             exact_recoveries += 1

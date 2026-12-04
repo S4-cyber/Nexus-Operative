@@ -75,6 +75,22 @@ def test_partial_pending_cancel_cancelled_survives_reopen_without_ledger_credit(
     assert not before['requests'][0]['broker_account_reconciled']
 
 
+def test_nonterminal_observation_before_admission_remains_latched_after_later_terminal(
+        store):
+    prepared=plan();store.prepare(prepared)
+    store.begin_submission_checked('nx_fixture',
+        expected_head=store.recovery()['head_sha256'],
+        expected_payload_sha256=prepared['payload_sha256'],admission=lambda:1000)
+    store.observe('nx_fixture',response(1,status='new',filled_qty='0',
+        filled_avg_price=None,updated_at='1970-01-01T00:16:39.999999999Z'))
+    store.observe('nx_fixture',response(2,status='filled',filled_qty='2',
+        filled_avg_price='99',updated_at='1970-01-01T00:16:40.000000001Z'))
+    retained=store.recovery()['requests'][0]
+    assert retained['snapshot']['terminal'] is True
+    assert retained['pre_submission_observation_detected'] is True
+    assert journal.BrokerRequestJournal(store.path,ACCOUNT).recovery()==store.recovery()
+
+
 def test_observation_requires_durable_attempt_and_conflicting_transition_rolls_back(store):
     store.prepare(plan());before=store.recovery()
     with pytest.raises(ValueError,match='NO_ATTEMPT_BOUNDARY'):store.observe('nx_fixture',response())

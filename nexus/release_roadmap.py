@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.459'
+REVISION = '0.340.460'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1801,7 +1801,7 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.remaining) for item in MILESTONES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.459 makes both standalone Windows distribution review boundaries independently hash the exact shipped release-trial-evidence file. The CI binding record carries its bounded byte count and SHA-256 after matching the inner manifest, while the later ordinary-owner reviewer rehashes the local file and requires equality with both records. Both readers retain the open descriptor while proving that the final public path still names the same regular single-link file, and the workflow requires the semantic verifier receipt to match the distribution digest. Missing, linked, oversized, rebound, changed or substituted evidence fails closed without copying its contents into public review output. This changes no dependency, Portal control, modifiable parameter or authority and is local M1/M9 evidence-integrity hardening only, not GitHub attestation, native Windows/installer, broker/source/account/funds, realistic-market, sustained-trial, cloud or independent release acceptance. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
+CURRENT_HARDENING = "v0.340.460 durably latches any retained broker order observation that predates the checked local submission-admission marker. A later valid terminal update cannot hide that impossible ordering: ambiguous provider-POST recovery, retained recovery-history review and request/activity agreement all fail closed, including recovery evidence created by an older build. Equality remains admissible, legacy untimed journals remain readable without invented timing credit, and public output exposes only an aggregate boolean. This changes no dependency, Portal control, modifiable parameter or authority and is local synthetic M8 reconciliation hardening only, not broker/source/account/funds acceptance, a genuine-feed sustained trial, native Windows/installer, cloud, profitability or independent release acceptance. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; offline CI inventory now requires the Windows release job exact-source binding, standalone private paper-tools smoke and final exact installer upload-set validation exactly once, green and in workflow order, so omission, skip, duplication or late validation cannot masquerade as complete release evidence' if item.id in ('M1','M9') else ''),
@@ -1813,6 +1813,10 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; both standalone Windows review boundaries now independently hash the exact bounded release-trial-evidence file and require its byte tuple to match the strict inner manifest and distribution-binding record' if item.id in ('M1','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; retained broker order replay now latches any observation strictly before its checked submission admission, so later terminal evidence cannot hide impossible ordering from provider-POST recovery, retained recovery-history review or request/activity agreement; legacy untimed history remains readable without timing credit' if item.id=='M8' else ''),
     item.remaining) for item in MILESTONES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'

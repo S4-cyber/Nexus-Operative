@@ -2,6 +2,7 @@
 from decimal import localcontext
 
 from nexus.submission_activity_order import (
+    snapshot_precedes_submission,
     terminal_snapshot_precedes_submission)
 
 
@@ -32,3 +33,19 @@ def test_legacy_untimed_or_nonterminal_evidence_receives_no_timing_claim():
     assert terminal_snapshot_precedes_submission(dict(
         submission_admission=dict(evaluated_at=1000),
         snapshot=dict(terminal=False,updated_at='1970-01-01T00:00:00Z'))) is False
+
+
+def test_nonterminal_snapshot_one_nanosecond_before_submission_is_detected():
+    row = dict(submission_admission=dict(evaluated_at=1000),
+        snapshot=dict(terminal=False,
+            updated_at='1970-01-01T00:16:39.999999999Z'))
+    assert snapshot_precedes_submission(row) is True
+    assert terminal_snapshot_precedes_submission(row) is False
+
+
+def test_nonterminal_snapshot_at_or_after_submission_is_admissible():
+    for updated_at in ('1970-01-01T00:16:40Z',
+            '1970-01-01T00:16:40.000000001Z'):
+        assert snapshot_precedes_submission(dict(
+            submission_admission=dict(evaluated_at=1000),
+            snapshot=dict(terminal=False,updated_at=updated_at))) is False

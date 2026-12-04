@@ -115,6 +115,7 @@ POST_TRANSPORT_FALSE = GET_FALSE
 POST_RECOVERY_KEYS = frozenset((
     'source', 'passed', 'exact_terminal_resolution_bound',
     'pre_submission_terminal_rejected',
+    'pre_submission_observation_rejected',
     'recovery_acknowledgement_cold_replayed',
     'request_path_identity_rechecked', 'request_file_fingerprint_rechecked',
     'request_replay_fingerprint_rechecked_after_load',

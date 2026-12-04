@@ -1,4 +1,19 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.460 — impossible pre-admission observations stay visible
+
+- Durable request replay latches any broker order observation strictly earlier
+  than its checked local submission admission, even after a later terminal
+  update and cold reopen.
+- Provider-POST recovery, retained recovery-history review and request/activity
+  agreement all reject that aggregate condition before granting evidence credit
+  or mutating the provider budget. This includes unsafe recovery evidence
+  created by an older build.
+- Equality remains admissible and legacy untimed history stays readable without
+  invented timing credit. Public output retains no private observation time.
+- No dependency, UI control, permission, account access or external side effect
+  changed. Weighted implementation remains 38% (30–45%, low confidence), M8
+  remains partial and 0/9 stages are accepted.
+
 ## v0.340.459 — shipped release-evidence bytes are bound twice
 
 - The CI distribution reviewer independently hashes the exact bounded

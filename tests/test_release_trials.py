@@ -906,6 +906,7 @@ def test_pacing_profile_requires_resolved_unknown_post_recovery_fences():
     result=trials._pacing_trial();trials._validate('pacing',result)
     for field in ('unresolved_request_denied','exact_terminal_resolution_bound',
                   'pre_submission_terminal_rejected',
+                  'pre_submission_observation_rejected',
                   'request_writer_excluded_through_commit',
                   'request_path_identity_rechecked',
                   'request_file_fingerprint_rechecked',

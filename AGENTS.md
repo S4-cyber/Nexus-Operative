@@ -1,4 +1,23 @@
 # Nexus Operative continuity instructions
+## v0.340.465 — installed Activity SSE release reports are exact
+
+The five mandatory installed Activity SSE reports now cross a consumer-owned
+exact-schema boundary inside the existing reconciliation release profile.
+Successful completion, failed restart, explicit retry, revoked-credential retry
+and in-flight credential rotation each require an exact built-in dictionary,
+their complete fixed check set and every fixed provider/account/routing/funds/
+live/release authority false. Missing or additional keys and dictionary
+subclasses fail before value inspection. Producer-owned authority constants can
+no longer relax the release consumer.
+
+This adds no provider request, retry, credential access, account access,
+dependency, button or modifiable parameter. Engagement and optional AI remain
+OFF by default; limits, account checks, reducing exits, fail-closed behavior,
+the independent emergency stop, seven beginner-friendly tabs and black/bright-
+purple bottom-right hover help remain unchanged. Progress stays 38% exact
+weighted (about 40%, 30–45% low confidence), with 0/9 accepted stages and no
+broker, sustained-market, release or trading permission.
+
 ## v0.340.464 — sustained-trial capacity and exchange chronology fail closed
 
 Paper Trial Readiness now reports the exact retained durable exchange-admission

@@ -1,4 +1,23 @@
 # Nexus Operative versioning and launch gates
+## v0.340.465
+
+- Require exact built-in dictionaries for the five installed Activity SSE
+  completion/recovery reports inside the existing reconciliation release
+  profile.
+- Pin each complete check set and every provider, account, routing, funds,
+  live-order and release non-authority field in the release consumer itself.
+- Reject missing keys, additional keys and dictionary subclasses; producer
+  constants cannot expand the schema or remove a required false authority.
+- Add no provider I/O, credential/account access, retry, transport behavior,
+  dependency, Portal control or modifiable parameter. Preserve OFF-by-default
+  engagement/AI, limits, account checks, exits, fail-closed paths and the
+  independent emergency stop.
+- This remains prerelease synthetic M8/M9 evidence only, not Activity SSE
+  entitlement/delivery, actual broker/account acceptance, genuine sustained
+  market operation, native Windows/cloud acceptance, performance,
+  profitability or release approval. Progress remains 38% exact weighted
+  (about 40%, 30–45% low confidence), with 0/9 stages accepted.
+
 ## v0.340.464
 
 - Add durable exchange-admission capacity to Trial Readiness using the retained

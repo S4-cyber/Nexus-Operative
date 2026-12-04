@@ -1,4 +1,20 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.465 — installed Activity SSE evidence rejects schema drift
+
+- The existing reconciliation profile now requires exact consumer-owned
+  schemas for all five installed Activity SSE acceptance reports: completion,
+  failed restart, explicit retry, revoked-credential retry and in-flight
+  credential rotation.
+- Missing fields, extra fields and dictionary subclasses fail closed. Every
+  provider, account, routing, funds, live and release authority is independently
+  pinned false rather than imported from the producer fixture.
+- No runtime transport, retry, credential, account, UI, dependency or
+  permission changed. This is synthetic M8/M9 release-evidence integrity, not
+  stream entitlement/delivery, provider/account acceptance, genuine sustained
+  operation, native Windows acceptance, profitability or release approval.
+- Progress remains 38% exact weighted (30–45%, low confidence), with 0/9 stages
+  accepted.
+
 ## v0.340.464 — Trial Readiness includes exchange-admission capacity
 
 - The read-only readiness result now carries retained, limit, remaining and

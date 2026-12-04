@@ -1,4 +1,21 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.470 — activity evidence rejects producer drift
+
+- The release consumer now owns exact contracts for the collection envelope
+  and request-derived report, process-death activity acceptance, and the
+  activity envelope, retained review, request/activity link and accepted link.
+- Missing or additional fields, producer check/authority shrinkage and mutable
+  limitations or mode/source scope fail closed across this paper-first chain.
+- Existing cursor/page retention, SQLite recovery, journal continuity,
+  request/fill linkage and every provider, account, fee, funds, routing, live
+  and release denial remain required.
+- No runtime provider call, credential, account, order, funds, UI, dependency
+  or permission changed. This is synthetic M4/M8/M9 evidence integrity, not
+  provider/source, actual account, genuine market, native Windows,
+  profitability or release acceptance.
+- Progress remains 38% exact weighted (about 40%, 30–45% low confidence), with
+  0/9 stages accepted.
+
 ## v0.340.469 — top-level reconciliation schema rejects producer drift
 
 - The existing reconciliation profile now requires one exact consumer-owned

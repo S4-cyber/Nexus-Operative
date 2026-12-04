@@ -1,4 +1,22 @@
 # Nexus Operative continuity instructions
+## v0.340.470 — activity evidence release contracts are consumer-owned
+
+The collection, process-death activity-acceptance and composed activity
+release profiles now own their complete exact schemas, check lists, authority
+denials and fixed scope text independently of their producers. This pins the
+collection and request-derived reports, the activity-acceptance recovery
+report, and the activity envelope, retained review, request/activity link and
+accepted link. Producer-approved key growth or shrinkage, check or authority
+shrinkage and scope promotion fail closed.
+
+This adds no provider request, retry, credential or account access, order,
+funds, dependency, button or modifiable parameter. Engagement and optional AI
+remain OFF by default; limits, account checks, reducing exits, fail-closed
+behavior, the independent emergency stop, seven beginner-friendly tabs and
+black/bright-purple bottom-right hover help remain unchanged. Progress stays
+38% exact weighted (about 40%, 30–45% low confidence), with 0/9 accepted stages
+and no broker, market-realism, Windows, release or trading permission.
+
 ## v0.340.469 — top-level reconciliation release schema is consumer-owned
 
 The reconciliation release consumer now owns the exact 53-key built-in source,

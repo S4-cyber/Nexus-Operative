@@ -2414,26 +2414,155 @@ def _validate(profile, result):
     if profile == 'reconciliation_acceptance':
         from nexus.paper_reconciliation_acceptance import (
             PUBLIC_FIXTURE_KEYS as RECONCILIATION_PUBLIC_KEYS)
-        from nexus.paper_account_evidence_review import (
-            FLAGS as BUNDLE_FLAGS,
-            PUBLIC_FIXTURE_KEYS as BUNDLE_PUBLIC_KEYS)
-        from nexus.paper_account_response_review import (
-            CHECKS as ACCOUNT_RESPONSE_CHECKS,FLAGS as ACCOUNT_RESPONSE_FLAGS,
-            PUBLIC_FIXTURE_KEYS as ACCOUNT_RESPONSE_PUBLIC_KEYS)
-        from nexus.paper_activity_response_review import (
-            CHECKS as ACTIVITY_RESPONSE_CHECKS,FLAGS as ACTIVITY_RESPONSE_FLAGS,
-            PUBLIC_FIXTURE_KEYS as ACTIVITY_RESPONSE_PUBLIC_KEYS)
-        from nexus.paper_transport_uncertainty_matrix import (
-            AUTHORITY_FLAGS as TRANSPORT_MATRIX_AUTHORITY_FLAGS,
-            CHECKS as TRANSPORT_MATRIX_CHECKS,
-            LIMITATIONS as TRANSPORT_MATRIX_LIMITATIONS,
-            MODE as TRANSPORT_MATRIX_MODE,
-            PUBLIC_FIXTURE_KEYS as TRANSPORT_MATRIX_PUBLIC_KEYS,
-            SOURCE as TRANSPORT_MATRIX_SOURCE)
-        from nexus.paper_response_bundle_review import (
-            FIXTURE_CHECKS as RESPONSE_FIXTURE_CHECKS,
-            FLAGS as RESPONSE_FLAGS,
-            PUBLIC_FIXTURE_KEYS as RESPONSE_PUBLIC_KEYS)
+        response_review_checks=(
+            'review_checked','private_file_set_rechecked',
+            'semantic_reader_failures_rechecked','source_files_preserved')
+        response_review_authority_flags=(
+            'source_attested','source_coverage_verified',
+            'activity_coverage_verified','fee_coverage_complete',
+            'fee_execution_links_verified','holds_reconciled',
+            'broker_account_reconciled','spendable_funds_verified',
+            'ready_for_routing','broker_connected','ledger_applied',
+            'live_orders_enabled','money_movement_enabled','automatic_retry',
+            'automatic_continuation','release_approved')
+        account_evidence_checks=(
+            'component_heads_bound','original_terms_and_two_fills_checked',
+            'observation_arithmetic_evaluated',
+            'gross_only_zero_difference_observed',
+            'changed_balance_difference_preserved',
+            'zero_fee_records_not_promoted','repeat_review_matches',
+            'current_head_review_matches','public_summary_checked',
+            'stability_guard_bound','guarded_repeat_review_matches',
+            'guarded_current_head_review_matches',
+            'guarded_public_summary_checked',
+            'guarded_declared_source_summary_checked',
+            'guarded_collection_timing_summary_checked',
+            'journal_file_fingerprints_rechecked',
+            'semantic_reader_failures_rechecked','journals_unchanged')
+        account_evidence_authority_flags=(
+            *response_review_authority_flags,'admission_reserved',
+            'requested_window_boundaries_verified','balance_instants_verified',
+            'observation_windows_verified_quiet','atomic_snapshot',
+            'automatic_submission','fee_posting_interval_verified',
+            'fee_debits_allocated_to_interval',
+            'fee_reserved_funding_verified','actual_provider_access',
+            'actual_vault_access')
+        response_bundle_checks=(
+            'exact_adjacent_sessions_bound','full_private_file_set_rechecked',
+            'semantic_reader_failures_rechecked',
+            'semantic_reader_mutation_rejected',
+            'exact_account_response_replayed','exact_activity_response_replayed',
+            'bounded_adjacent_session_start_gap',
+            'component_session_timing_envelopes_match',
+            'adjacent_account_fields_match','overlapping_order_identities_match',
+            'shared_order_identity_bound','overlapping_order_progress_monotonic',
+            'shared_order_progress_bound','overlapping_order_fill_deltas_bound',
+            'retained_fill_limit_prices_checked',
+            'activity_only_order_average_limit_prices_checked',
+            'complete_activity_only_fill_averages_checked',
+            'unobserved_activity_fill_average_limits_checked',
+            'activity_only_fill_order_update_bounds_checked',
+            'retained_fill_type_remainders_checked',
+            'retained_activity_fill_deltas_checked',
+            'retained_activity_order_fill_semantics_bound',
+            'shared_order_fill_delta_bound',
+            'overlapping_order_fill_activities_partitioned',
+            'shared_order_fill_partition_bound',
+            'repeated_cumulative_fill_state_rejected',
+            'cumulative_fill_time_regression_rejected',
+            'cumulative_fill_remaining_conflict_rejected',
+            'fill_requested_quantity_disagreement_rejected',
+            'activity_requested_quantity_changed_rejected',
+            'activity_limit_price_changed_rejected',
+            'fill_limit_price_disagreement_rejected',
+            'partial_fill_without_remainder_rejected',
+            'terminal_fill_with_remainder_rejected',
+            'activity_only_order_fill_semantic_disagreement_rejected',
+            'activity_only_fill_chain_gap_rejected',
+            'activity_only_fill_after_order_update_rejected',
+            'activity_only_average_limit_disagreement_rejected',
+            'activity_only_complete_fill_average_disagreement_rejected',
+            'activity_only_unobserved_average_limit_disagreement_rejected',
+            'activity_only_unobserved_average_invalid_rejected',
+            'filled_status_quantity_disagreement_rejected',
+            'completion_status_disagreement_rejected',
+            'reported_fee_references_consistent','reported_fee_reference_bound',
+            'reported_fee_exact_timestamp_chronology_checked',
+            'reported_fee_exact_timestamp_capture_upper_bound_checked',
+            'retained_fee_exact_timestamp_capture_upper_bound_checked',
+            'retained_order_update_capture_upper_bound_checked',
+            'reported_account_order_update_capture_upper_bound_checked',
+            'retained_order_update_collection_start_upper_bound_checked',
+            'retained_fill_timestamp_capture_upper_bound_checked',
+            'retained_exact_activity_capture_upper_bound_checked',
+            'retained_fill_timestamp_page_receipt_upper_bound_checked',
+            'retained_fee_exact_timestamp_page_receipt_upper_bound_checked',
+            'retained_exact_activity_page_receipt_upper_bound_checked',
+            'page_receipt_exact_activity_scope_bound',
+            'unreferenced_fee_capture_scope_bound',
+            'reported_fee_date_only_scope_preserved','repeat_review_matches',
+            'changed_activity_response_rejected',
+            'adjacent_account_discontinuity_rejected',
+            'cross_response_order_identity_conflict_rejected',
+            'cross_response_order_time_regression_rejected',
+            'cross_response_order_fill_regression_rejected',
+            'cross_response_order_status_regression_rejected',
+            'cross_response_order_fill_activity_missing_rejected',
+            'cross_response_order_fill_activity_gap_rejected',
+            'cross_response_order_fill_activity_time_rejected',
+            'cross_response_order_fill_average_disagreement_rejected',
+            'late_historical_fill_activity_rejected',
+            'fee_execution_reference_unknown_rejected',
+            'fee_reference_disagreement_rejected','fee_reference_partial_rejected',
+            'fee_timestamp_before_fill_rejected','fee_timestamp_after_capture_rejected',
+            'order_update_after_capture_rejected',
+            'account_order_update_after_capture_rejected',
+            'order_update_after_collection_start_rejected',
+            'fill_timestamp_after_capture_rejected',
+            'fill_timestamp_after_page_receipt_rejected',
+            'fee_timestamp_after_page_receipt_rejected',
+            'unreferenced_fee_timestamp_after_capture_rejected',
+            'delayed_adjacent_session_rejected','outside_session_timing_rejected',
+            'session_tail_required','journals_unchanged')
+        response_bundle_authority_flags=(
+            *response_review_authority_flags,'actual_provider_access',
+            'actual_vault_access')
+        transport_matrix_checks=(
+            'get_auth_denial_review_bound','get_lost_acknowledgement_replayed',
+            'get_commit_durability_uncertainty_not_replayed',
+            'get_cooldown_and_capacity_preserved',
+            'post_single_attempt_and_safety_windows_bound',
+            'post_unknown_outcome_retained_for_original_id',
+            'post_terminal_recovery_lost_acknowledgement_replayed',
+            'post_original_request_never_rearmed',
+            'post_replaced_owner_interruption_review_bound',
+            'post_interrupted_terminal_recovery_bound',
+            'sse_failure_retained_without_automatic_retry',
+            'sse_due_retry_explicit_and_single',
+            'sse_emergency_stop_independent',
+            'sse_lost_acknowledgements_replayed_without_extra_get',
+            'sse_reconciliation_replay_byte_stable',
+            'all_component_schemas_exact','all_external_authority_denied')
+        transport_matrix_authority_flags=(
+            'actual_provider_access','actual_vault_access',
+            'actual_stream_connection','actual_storage_retained',
+            'provider_source_attested','stream_delivery_verified',
+            'broker_wide_quota_verified','distributed_ownership_verified',
+            'native_power_loss_durability_verified',
+            'broker_account_reconciled','spendable_funds_verified',
+            'fee_coverage_complete','historical_replay_complete',
+            'ready_for_routing','live_orders_enabled','money_movement_enabled',
+            'release_approved')
+        transport_matrix_limitations=(
+            'Exact-schema composition of disposable injected POST, GET and '
+            'Activity SSE fixtures only. It proves that the reviewed local '
+            'treatments cover single-attempt admission, unknown outcomes, '
+            'lost acknowledgements, explicit recovery, bounded pacing, '
+            'emergency-stop revocation and cold replay together. It does not '
+            'attest provider identity, an authorized paper account, '
+            'credentials, source delivery, broker-wide quotas, native '
+            'durability, fees, funds, holdings, routing, sustained operation, '
+            'performance, profitability or release acceptance.')
         reconciliation_component_keys=frozenset((
             'account_evidence_bundle', 'exact_account_response',
             'exact_activity_response', 'exact_response_bundle',
@@ -2455,29 +2584,51 @@ def _validate(profile, result):
             RECONCILIATION_PUBLIC_KEYS | reconciliation_component_keys,
             'RECONCILIATION_ACCEPTANCE_SCHEMA')
         bundle=result['account_evidence_bundle']
-        _require(type(bundle) is dict and set(bundle)==BUNDLE_PUBLIC_KEYS and
-            bundle['source']=='SYNTHETIC_LOCAL_ACCOUNT_EVIDENCE_BUNDLE_FIXTURE' and all(bundle[k] is True for k in ('passed','component_heads_bound','original_terms_and_two_fills_checked','observation_arithmetic_evaluated','gross_only_zero_difference_observed','changed_balance_difference_preserved','zero_fee_records_not_promoted','repeat_review_matches','current_head_review_matches','public_summary_checked','stability_guard_bound','guarded_repeat_review_matches','guarded_current_head_review_matches','guarded_public_summary_checked','guarded_declared_source_summary_checked','guarded_collection_timing_summary_checked','journal_file_fingerprints_rechecked','semantic_reader_failures_rechecked','journals_unchanged')),'ACCOUNT_EVIDENCE_BUNDLE')
-        _require(all(bundle[k] is False for k in (*BUNDLE_FLAGS,'actual_provider_access','actual_vault_access')),'ACCOUNT_EVIDENCE_BUNDLE_AUTHORITY')
+        _require(type(bundle) is dict and set(bundle)==set((
+            'source','passed',*account_evidence_checks,
+            *account_evidence_authority_flags)),
+            'ACCOUNT_EVIDENCE_BUNDLE_SCHEMA')
+        _require(
+            bundle['source']==
+                'SYNTHETIC_LOCAL_ACCOUNT_EVIDENCE_BUNDLE_FIXTURE' and
+            all(bundle[k] is True for k in
+                ('passed',*account_evidence_checks)),
+            'ACCOUNT_EVIDENCE_BUNDLE')
+        _require(all(bundle[k] is False for k in
+            account_evidence_authority_flags),
+            'ACCOUNT_EVIDENCE_BUNDLE_AUTHORITY')
         account_response=result['exact_account_response']
         _require(type(account_response) is dict and
-            set(account_response)==ACCOUNT_RESPONSE_PUBLIC_KEYS and
+            set(account_response)==set((
+                'source','passed',*response_review_checks,
+                *response_review_authority_flags)),
+            'EXACT_ACCOUNT_RESPONSE_SCHEMA')
+        _require(
             account_response['source']==
             'TEMPORARY_INJECTED_ACCOUNT_RESPONSE_REVIEW' and
             account_response['passed'] is True and
-            all(account_response[key] is True for key in ACCOUNT_RESPONSE_CHECKS),
+            all(account_response[key] is True
+                for key in response_review_checks),
             'EXACT_ACCOUNT_RESPONSE')
         _require(all(account_response[key] is False
-            for key in ACCOUNT_RESPONSE_FLAGS),'EXACT_ACCOUNT_RESPONSE_AUTHORITY')
+            for key in response_review_authority_flags),
+            'EXACT_ACCOUNT_RESPONSE_AUTHORITY')
         activity_response=result['exact_activity_response']
         _require(type(activity_response) is dict and
-            set(activity_response)==ACTIVITY_RESPONSE_PUBLIC_KEYS and
+            set(activity_response)==set((
+                'source','passed',*response_review_checks,
+                *response_review_authority_flags)),
+            'EXACT_ACTIVITY_RESPONSE_SCHEMA')
+        _require(
             activity_response['source']==
             'TEMPORARY_INJECTED_ACTIVITY_RESPONSE_REVIEW' and
             activity_response['passed'] is True and
-            all(activity_response[key] is True for key in ACTIVITY_RESPONSE_CHECKS),
+            all(activity_response[key] is True
+                for key in response_review_checks),
             'EXACT_ACTIVITY_RESPONSE')
         _require(all(activity_response[key] is False
-            for key in ACTIVITY_RESPONSE_FLAGS),'EXACT_ACTIVITY_RESPONSE_AUTHORITY')
+            for key in response_review_authority_flags),
+            'EXACT_ACTIVITY_RESPONSE_AUTHORITY')
         provider_post_authority_flags=(
             'actual_provider_access','actual_vault_access','source_attested',
             'broker_wide_quota_verified','distributed_ownership_verified',
@@ -2576,18 +2727,25 @@ def _validate(profile, result):
             'PROVIDER_POST_KNOWN_FEE_RESERVE_AUTHORITY')
         transport_matrix=result['transport_uncertainty_matrix']
         _require(type(transport_matrix) is dict and
-            frozenset(transport_matrix)==TRANSPORT_MATRIX_PUBLIC_KEYS and
-            transport_matrix['mode']==TRANSPORT_MATRIX_MODE and
-            transport_matrix['source']==TRANSPORT_MATRIX_SOURCE and
+            set(transport_matrix)==set((
+                'mode','source','passed','surfaces_verified',
+                *transport_matrix_checks,*transport_matrix_authority_flags,
+                'limitations')),
+            'TRANSPORT_UNCERTAINTY_MATRIX_SCHEMA')
+        _require(
+            transport_matrix['mode']==
+                'OFFLINE_PAPER_TRANSPORT_UNCERTAINTY_MATRIX' and
+            transport_matrix['source']==
+                'SYNTHETIC_LOCAL_POST_GET_SSE_UNCERTAINTY_MATRIX' and
             transport_matrix['passed'] is True and
             type(transport_matrix['surfaces_verified']) is int and
             transport_matrix['surfaces_verified']==3 and
             all(transport_matrix[key] is True
-                for key in TRANSPORT_MATRIX_CHECKS) and
-            transport_matrix['limitations']==TRANSPORT_MATRIX_LIMITATIONS,
+                for key in transport_matrix_checks) and
+            transport_matrix['limitations']==transport_matrix_limitations,
             'TRANSPORT_UNCERTAINTY_MATRIX')
         _require(all(transport_matrix[key] is False
-            for key in TRANSPORT_MATRIX_AUTHORITY_FLAGS),
+            for key in transport_matrix_authority_flags),
             'TRANSPORT_UNCERTAINTY_MATRIX_AUTHORITY')
         activity_sse_base_authority_flags=(
             'provider_source_attested','activity_stream_entitled',
@@ -2968,9 +3126,14 @@ def _validate(profile, result):
             'INSTALLED_ACTIVITY_SSE_ROTATED_INFLIGHT_AUTHORITY')
         response=result['exact_response_bundle']
         _require(type(response) is dict and
-            set(response)==RESPONSE_PUBLIC_KEYS and
+            set(response)==set((
+                'source','passed',*response_bundle_checks,
+                *response_bundle_authority_flags)),
+            'EXACT_RESPONSE_BUNDLE_SCHEMA')
+        _require(
             response['source']=='SYNTHETIC_EXACT_RESPONSE_BUNDLE_FIXTURE' and
-            all(response[k] is True for k in ('passed',*RESPONSE_FIXTURE_CHECKS)) and
+            all(response[k] is True for k in
+                ('passed',*response_bundle_checks)) and
             all(response[k] is True for k in ('passed','exact_adjacent_sessions_bound',
                 'full_private_file_set_rechecked','semantic_reader_failures_rechecked',
                 'semantic_reader_mutation_rejected',
@@ -3039,8 +3202,9 @@ def _validate(profile, result):
                 'fee_timestamp_after_page_receipt_rejected',
                 'repeat_review_matches','changed_activity_response_rejected',
                 'session_tail_required','journals_unchanged')),'EXACT_RESPONSE_BUNDLE')
-        _require(all(response[k] is False for k in (*RESPONSE_FLAGS,
-            'actual_provider_access','actual_vault_access')),'EXACT_RESPONSE_BUNDLE_AUTHORITY')
+        _require(all(response[k] is False for k in
+            response_bundle_authority_flags),
+            'EXACT_RESPONSE_BUNDLE_AUTHORITY')
         _require(result['source']=='SYNTHETIC_LOCAL_ACCEPTED_RECONCILIATION_FIXTURE' and
             result['repeat_review_matches'] is True and result['journals_unchanged'] is True and
             result['unbound_history_rejected'] is True and

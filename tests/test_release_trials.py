@@ -1687,6 +1687,113 @@ def activity_sse_release_result():
     return trials._execute('reconciliation_acceptance')
 
 
+@pytest.mark.parametrize(('module_name','component','authority_constant',
+        'authority_key','code'), (
+    ('nexus.paper_account_evidence_review','account_evidence_bundle','FLAGS',
+        'source_attested','RELEASE_TRIAL_ACCOUNT_EVIDENCE_BUNDLE_SCHEMA'),
+    ('nexus.paper_account_response_review','exact_account_response','FLAGS',
+        'source_attested','RELEASE_TRIAL_EXACT_ACCOUNT_RESPONSE_SCHEMA'),
+    ('nexus.paper_activity_response_review','exact_activity_response','FLAGS',
+        'source_attested','RELEASE_TRIAL_EXACT_ACTIVITY_RESPONSE_SCHEMA'),
+    ('nexus.paper_response_bundle_review','exact_response_bundle','FLAGS',
+        'source_attested','RELEASE_TRIAL_EXACT_RESPONSE_BUNDLE_SCHEMA'),
+    ('nexus.paper_transport_uncertainty_matrix','transport_uncertainty_matrix',
+        'AUTHORITY_FLAGS','provider_source_attested',
+        'RELEASE_TRIAL_TRANSPORT_UNCERTAINTY_MATRIX_SCHEMA'),
+))
+@pytest.mark.parametrize('mutation',('extra','missing'))
+def test_reconciliation_release_schemas_do_not_trust_producer_keys(
+        activity_sse_release_result,monkeypatch,module_name,component,
+        authority_constant,authority_key,code,mutation):
+    producer=__import__(module_name,fromlist=['PUBLIC_FIXTURE_KEYS'])
+    result=copy.deepcopy(activity_sse_release_result)
+    public_keys=set(producer.PUBLIC_FIXTURE_KEYS)
+    if mutation=='extra':
+        result[component]['unreviewed_private_extension']=True
+        public_keys.add('unreviewed_private_extension')
+    else:
+        result[component].pop(authority_key)
+        public_keys.remove(authority_key)
+        monkeypatch.setattr(producer,authority_constant,tuple(
+            key for key in getattr(producer,authority_constant)
+            if key!=authority_key))
+    monkeypatch.setattr(producer,'PUBLIC_FIXTURE_KEYS',frozenset(public_keys))
+
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('reconciliation_acceptance',result)
+
+
+@pytest.mark.parametrize(('module_name','component','authority_constant',
+        'authority_key','code'), (
+    ('nexus.paper_account_evidence_review','account_evidence_bundle','FLAGS',
+        'source_attested','RELEASE_TRIAL_ACCOUNT_EVIDENCE_BUNDLE_AUTHORITY'),
+    ('nexus.paper_account_response_review','exact_account_response','FLAGS',
+        'source_attested','RELEASE_TRIAL_EXACT_ACCOUNT_RESPONSE_AUTHORITY'),
+    ('nexus.paper_activity_response_review','exact_activity_response','FLAGS',
+        'source_attested','RELEASE_TRIAL_EXACT_ACTIVITY_RESPONSE_AUTHORITY'),
+    ('nexus.paper_response_bundle_review','exact_response_bundle','FLAGS',
+        'source_attested','RELEASE_TRIAL_EXACT_RESPONSE_BUNDLE_AUTHORITY'),
+    ('nexus.paper_transport_uncertainty_matrix','transport_uncertainty_matrix',
+        'AUTHORITY_FLAGS','provider_source_attested',
+        'RELEASE_TRIAL_TRANSPORT_UNCERTAINTY_MATRIX_AUTHORITY'),
+))
+def test_reconciliation_release_authority_does_not_trust_producer_flags(
+        activity_sse_release_result,monkeypatch,module_name,component,
+        authority_constant,authority_key,code):
+    producer=__import__(module_name,fromlist=[authority_constant])
+    result=copy.deepcopy(activity_sse_release_result)
+    result[component][authority_key]=True
+    monkeypatch.setattr(producer,authority_constant,tuple(
+        key for key in getattr(producer,authority_constant)
+        if key!=authority_key))
+
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('reconciliation_acceptance',result)
+
+
+@pytest.mark.parametrize(('module_name','component','check_constant','check_key',
+        'code'), (
+    ('nexus.paper_account_response_review','exact_account_response','CHECKS',
+        'review_checked','RELEASE_TRIAL_EXACT_ACCOUNT_RESPONSE'),
+    ('nexus.paper_activity_response_review','exact_activity_response','CHECKS',
+        'review_checked','RELEASE_TRIAL_EXACT_ACTIVITY_RESPONSE'),
+    ('nexus.paper_response_bundle_review','exact_response_bundle',
+        'FIXTURE_CHECKS','retained_order_update_capture_upper_bound_checked',
+        'RELEASE_TRIAL_EXACT_RESPONSE_BUNDLE'),
+    ('nexus.paper_transport_uncertainty_matrix','transport_uncertainty_matrix',
+        'CHECKS','get_auth_denial_review_bound',
+        'RELEASE_TRIAL_TRANSPORT_UNCERTAINTY_MATRIX'),
+))
+def test_reconciliation_release_checks_do_not_trust_producer_lists(
+        activity_sse_release_result,monkeypatch,module_name,component,
+        check_constant,check_key,code):
+    producer=__import__(module_name,fromlist=[check_constant])
+    result=copy.deepcopy(activity_sse_release_result)
+    result[component][check_key]=False
+    monkeypatch.setattr(producer,check_constant,tuple(
+        key for key in getattr(producer,check_constant) if key!=check_key))
+
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('reconciliation_acceptance',result)
+
+
+def test_transport_release_scope_does_not_trust_producer_constants(
+        activity_sse_release_result,monkeypatch):
+    import nexus.paper_transport_uncertainty_matrix as producer
+    result=copy.deepcopy(activity_sse_release_result)
+    matrix=result['transport_uncertainty_matrix']
+    matrix['mode']='UNREVIEWED_MODE'
+    matrix['source']='UNREVIEWED_SOURCE'
+    matrix['limitations']='synthetic evidence promoted to acceptance'
+    monkeypatch.setattr(producer,'MODE',matrix['mode'])
+    monkeypatch.setattr(producer,'SOURCE',matrix['source'])
+    monkeypatch.setattr(producer,'LIMITATIONS',matrix['limitations'])
+
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_TRANSPORT_UNCERTAINTY_MATRIX$'):
+        trials._validate('reconciliation_acceptance',result)
+
+
 @pytest.mark.parametrize(('module_name','component','code'), (
     ('nexus.paper_provider_post_reconciliation_review',
         'provider_post_reconciliation',

@@ -1,4 +1,23 @@
 # Nexus Operative continuity instructions
+## v0.340.468 — reconciliation release contracts are consumer-owned
+
+The reconciliation release consumer now owns exact built-in schemas, complete
+check lists, authority lists and fixed scope text for account evidence, exact
+account and activity responses, the combined exact response bundle and the
+POST/GET/SSE transport-uncertainty matrix. Missing or additional keys,
+dictionary subclasses, producer-owned key/check/flag drift and mutable matrix
+mode/source/limitations fail closed. Every provider, vault, stream, storage,
+account, balance, fee, hold, funds, routing, automation, live and release
+authority remains independently required false.
+
+This adds no provider request, retry, credential access, account access,
+dependency, button or modifiable parameter. Engagement and optional AI remain
+OFF by default; limits, account checks, reducing exits, fail-closed behavior,
+the independent emergency stop, seven beginner-friendly tabs and black/bright-
+purple bottom-right hover help remain unchanged. Progress stays 38% exact
+weighted (about 40%, 30–45% low confidence), with 0/9 accepted stages and no
+broker, fee/funds, sustained-market, release or trading permission.
+
 ## v0.340.467 — retained provider-POST release chain is exact
 
 The reconciliation release consumer now owns exact built-in schemas for the

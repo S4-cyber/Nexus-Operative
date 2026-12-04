@@ -1,4 +1,21 @@
 # Nexus Operative continuity instructions
+## v0.340.467 — retained provider-POST release chain is exact
+
+The reconciliation release consumer now owns exact built-in schemas for the
+retained provider-POST reconciliation, explicit fee-reference and known-fee-
+reserve reports. Missing or additional keys, dictionary subclasses and
+producer-owned public-key or authority-flag drift fail closed. Every provider,
+account, balance, fee, hold, funds, routing, automation, live and release
+authority remains independently required false.
+
+This adds no provider request, retry, credential access, account access,
+dependency, button or modifiable parameter. Engagement and optional AI remain
+OFF by default; limits, account checks, reducing exits, fail-closed behavior,
+the independent emergency stop, seven beginner-friendly tabs and black/bright-
+purple bottom-right hover help remain unchanged. Progress stays 38% exact
+weighted (about 40%, 30–45% low confidence), with 0/9 accepted stages and no
+broker, fee/funds, sustained-market, release or trading permission.
+
 ## v0.340.466 — upstream Activity SSE release chain is exact
 
 The reconciliation release consumer now owns exact built-in schemas for the

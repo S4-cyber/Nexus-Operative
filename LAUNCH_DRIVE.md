@@ -1,4 +1,19 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.467 — retained provider-POST evidence rejects drift
+
+- The existing reconciliation profile now requires exact consumer-owned
+  schemas for retained provider-POST reconciliation, explicit fee-reference
+  review and known-fee-reserve review.
+- Missing fields, extra fields and dictionary subclasses fail closed. Producer
+  public-key or flag drift cannot remove any required false provider, account,
+  balance, fee, hold, funds, routing, automation, live or release authority.
+- No runtime provider call, credential, account, order, fee, balance, funds,
+  UI, dependency or permission changed. This is synthetic M4/M8/M9 release-
+  evidence integrity, not provider/source, account, fee/funds, genuine-market,
+  native Windows, profitability or release acceptance.
+- Progress remains 38% exact weighted (30–45%, low confidence), with 0/9 stages
+  accepted.
+
 ## v0.340.466 — upstream Activity SSE evidence rejects drift
 
 - The existing reconciliation profile now requires exact consumer-owned

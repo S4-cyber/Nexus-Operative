@@ -2423,15 +2423,6 @@ def _validate(profile, result):
         from nexus.paper_activity_response_review import (
             CHECKS as ACTIVITY_RESPONSE_CHECKS,FLAGS as ACTIVITY_RESPONSE_FLAGS,
             PUBLIC_FIXTURE_KEYS as ACTIVITY_RESPONSE_PUBLIC_KEYS)
-        from nexus.paper_provider_post_reconciliation_review import (
-            FLAGS as POST_RECONCILIATION_FLAGS,
-            PUBLIC_FIXTURE_KEYS as POST_RECONCILIATION_PUBLIC_KEYS)
-        from nexus.paper_provider_post_fee_reference_review import (
-            FLAGS as POST_FEE_FLAGS,
-            PUBLIC_FIXTURE_KEYS as POST_FEE_PUBLIC_KEYS)
-        from nexus.paper_provider_post_known_fee_reserve_review import (
-            FLAGS as POST_FEE_RESERVE_FLAGS,
-            PUBLIC_FIXTURE_KEYS as POST_FEE_RESERVE_PUBLIC_KEYS)
         from nexus.paper_transport_uncertainty_matrix import (
             AUTHORITY_FLAGS as TRANSPORT_MATRIX_AUTHORITY_FLAGS,
             CHECKS as TRANSPORT_MATRIX_CHECKS,
@@ -2487,69 +2478,101 @@ def _validate(profile, result):
             'EXACT_ACTIVITY_RESPONSE')
         _require(all(activity_response[key] is False
             for key in ACTIVITY_RESPONSE_FLAGS),'EXACT_ACTIVITY_RESPONSE_AUTHORITY')
+        provider_post_authority_flags=(
+            'actual_provider_access','actual_vault_access','source_attested',
+            'broker_wide_quota_verified','distributed_ownership_verified',
+            'broker_account_reconciled','spendable_funds_verified',
+            'ready_for_routing','live_orders_enabled','money_movement_enabled',
+            'release_approved','activity_coverage_verified',
+            'fee_coverage_complete','fee_execution_links_verified',
+            'holds_reconciled','ledger_applied','broker_connected',
+            'automatic_retry','admission_reserved','automatic_continuation',
+            'requested_window_boundaries_verified','automatic_recovery',
+            'source_coverage_verified','balance_instants_verified',
+            'observation_windows_verified_quiet','atomic_snapshot',
+            'automatic_submission','fee_posting_interval_verified',
+            'fee_debits_allocated_to_interval',
+            'fee_reserved_funding_verified','provider_account_accepted',
+            'balance_reconciled')
+        post_reconciliation_checks=(
+            'exact_post_activity_bound','guarded_account_evidence_bound',
+            'accepted_history_replayed','gross_only_residual_checked',
+            'journal_file_fingerprints_rechecked',
+            'semantic_reader_failures_rechecked',
+            'unresolved_unknown_rejected','repeat_review_matches',
+            'journals_unchanged','output_never_authoritative')
         post_reconciliation=result['provider_post_reconciliation']
         _require(type(post_reconciliation) is dict and
-            set(post_reconciliation)==POST_RECONCILIATION_PUBLIC_KEYS and
+            set(post_reconciliation)==set((
+                'source','passed',*post_reconciliation_checks,
+                *provider_post_authority_flags)),
+            'PROVIDER_POST_RECONCILIATION_SCHEMA')
+        _require(
             post_reconciliation['source']==
             'SYNTHETIC_LOCAL_PROVIDER_POST_RECONCILIATION_FIXTURE' and
-            all(post_reconciliation[k] is True for k in ('passed',
-                'exact_post_activity_bound','guarded_account_evidence_bound',
-                'accepted_history_replayed','gross_only_residual_checked',
-                'journal_file_fingerprints_rechecked',
-                'semantic_reader_failures_rechecked',
-                'unresolved_unknown_rejected','repeat_review_matches',
-                'journals_unchanged','output_never_authoritative')),
+            all(post_reconciliation[k] is True for k in
+                ('passed',*post_reconciliation_checks)),
             'PROVIDER_POST_RECONCILIATION')
         _require(all(post_reconciliation[k] is False for k in
-            (*POST_RECONCILIATION_FLAGS,'actual_provider_access',
-             'actual_vault_access')),
+            provider_post_authority_flags),
             'PROVIDER_POST_RECONCILIATION_AUTHORITY')
+        post_fee_checks=(
+            'post_reconciliation_bound','complete_accepted_history_replayed',
+            'accepted_receipt_partition_complete',
+            'all_retained_fees_explicitly_referenced',
+            'references_resolve_to_accepted_original_fills',
+            'journal_file_fingerprints_rechecked',
+            'semantic_reader_failures_rechecked','date_only_scope_preserved',
+            'missing_fee_history_rejected','unreferenced_fee_rejected',
+            'unknown_execution_reference_rejected','repeat_review_matches',
+            'journals_unchanged','output_never_authoritative')
+        post_fee_authority_flags=(
+            *provider_post_authority_flags,'retained_fee_references_verified')
         post_fees=result['provider_post_fee_references']
         _require(type(post_fees) is dict and
-            set(post_fees)==POST_FEE_PUBLIC_KEYS and
+            set(post_fees)==set((
+                'source','passed',*post_fee_checks,
+                *post_fee_authority_flags)),
+            'PROVIDER_POST_FEE_REFERENCES_SCHEMA')
+        _require(
             post_fees['source']==
             'SYNTHETIC_LOCAL_PROVIDER_POST_FEE_REFERENCE_FIXTURE' and
-            all(post_fees[k] is True for k in ('passed',
-                'post_reconciliation_bound',
-                'complete_accepted_history_replayed',
-                'accepted_receipt_partition_complete',
-                'all_retained_fees_explicitly_referenced',
-                'references_resolve_to_accepted_original_fills',
-                'journal_file_fingerprints_rechecked',
-                'semantic_reader_failures_rechecked',
-                'date_only_scope_preserved',
-                'missing_fee_history_rejected',
-                'unreferenced_fee_rejected',
-                'unknown_execution_reference_rejected',
-                'repeat_review_matches','journals_unchanged',
-                'output_never_authoritative')),
+            all(post_fees[k] is True for k in
+                ('passed',*post_fee_checks)),
             'PROVIDER_POST_FEE_REFERENCES')
         _require(all(post_fees[k] is False for k in
-            (*POST_FEE_FLAGS,'actual_provider_access','actual_vault_access')),
+            post_fee_authority_flags),
             'PROVIDER_POST_FEE_REFERENCES_AUTHORITY')
+        post_fee_reserve_checks=(
+            'fee_reference_component_bound',
+            'retained_known_fee_reservations_applied',
+            'retained_known_fee_debits_covered',
+            'known_fee_adjusted_closing_balances_match',
+            'journal_file_fingerprints_rechecked',
+            'semantic_reader_failures_rechecked',
+            'balance_disagreement_rejected',
+            'insufficient_known_fee_funding_rejected',
+            'missing_fee_history_rejected',
+            'partial_fill_fee_history_rejected','primary_replay_matches',
+            'repeat_review_matches','journals_unchanged',
+            'output_never_authoritative')
+        post_fee_reserve_authority_flags=(
+            *post_fee_authority_flags,'known_fee_coverage_complete',
+            'known_fee_posting_verified','retained_fee_reserve_path_verified')
         post_fee_reserve=result['provider_post_known_fee_reserve']
         _require(type(post_fee_reserve) is dict and
-            set(post_fee_reserve)==POST_FEE_RESERVE_PUBLIC_KEYS and
+            set(post_fee_reserve)==set((
+                'source','passed',*post_fee_reserve_checks,
+                *post_fee_reserve_authority_flags)),
+            'PROVIDER_POST_KNOWN_FEE_RESERVE_SCHEMA')
+        _require(
             post_fee_reserve['source']==
             'SYNTHETIC_LOCAL_PROVIDER_POST_KNOWN_FEE_RESERVE_FIXTURE' and
-            all(post_fee_reserve[k] is True for k in ('passed',
-                'fee_reference_component_bound',
-                'retained_known_fee_reservations_applied',
-                'retained_known_fee_debits_covered',
-                'known_fee_adjusted_closing_balances_match',
-                'journal_file_fingerprints_rechecked',
-                'semantic_reader_failures_rechecked',
-                'balance_disagreement_rejected',
-                'insufficient_known_fee_funding_rejected',
-                'missing_fee_history_rejected',
-                'partial_fill_fee_history_rejected',
-                'primary_replay_matches',
-                'repeat_review_matches','journals_unchanged',
-                'output_never_authoritative')),
+            all(post_fee_reserve[k] is True for k in
+                ('passed',*post_fee_reserve_checks)),
             'PROVIDER_POST_KNOWN_FEE_RESERVE')
         _require(all(post_fee_reserve[k] is False for k in
-            (*POST_FEE_RESERVE_FLAGS,'actual_provider_access',
-             'actual_vault_access')),
+            post_fee_reserve_authority_flags),
             'PROVIDER_POST_KNOWN_FEE_RESERVE_AUTHORITY')
         transport_matrix=result['transport_uncertainty_matrix']
         _require(type(transport_matrix) is dict and

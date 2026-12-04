@@ -1,4 +1,24 @@
 # Nexus Operative continuity instructions
+## v0.340.473 — Windows HTTP evidence failures remain private and actionable
+
+The hosted v0.340.472 Windows release-evidence job stopped at its first
+loopback status request with the generic fixed endpoint code. The release
+boundary now classifies reviewed HTTP responses, timeouts, aborted, reset and
+refused connections, URL transport failures and invalid JSON with distinct
+fixed codes. Exception text, paths, response bodies and environment data remain
+discarded. Typed release failures and unknown exceptions retain their prior
+behavior.
+
+This changes no request count, timeout, retry, endpoint validation or runtime
+behavior and does not weaken the cold-start emergency identity fence. It adds no
+provider request, credential or account access, order, funds, dependency,
+button or modifiable parameter. Engagement and optional AI remain OFF by
+default; limits, account checks, reducing exits, fail-closed behavior, seven
+beginner-friendly tabs and black/bright-purple bottom-right hover help remain
+unchanged. Progress stays 38% exact weighted (about 40%, 30–45% low confidence),
+with 0/9 accepted stages and no broker, sustained-market, Windows, release or
+trading permission.
+
 ## v0.340.472 — evidence contracts and cold-start identity are fail-closed
 
 The observation-review and retained-balance release consumers now own both

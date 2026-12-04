@@ -1687,6 +1687,60 @@ def activity_sse_release_result():
     return trials._execute('reconciliation_acceptance')
 
 
+@pytest.mark.parametrize(('module_name','component','code'), (
+    ('nexus.paper_provider_post_reconciliation_review',
+        'provider_post_reconciliation',
+        'RELEASE_TRIAL_PROVIDER_POST_RECONCILIATION_SCHEMA'),
+    ('nexus.paper_provider_post_fee_reference_review',
+        'provider_post_fee_references',
+        'RELEASE_TRIAL_PROVIDER_POST_FEE_REFERENCES_SCHEMA'),
+    ('nexus.paper_provider_post_known_fee_reserve_review',
+        'provider_post_known_fee_reserve',
+        'RELEASE_TRIAL_PROVIDER_POST_KNOWN_FEE_RESERVE_SCHEMA'),
+))
+@pytest.mark.parametrize('mutation',('extra','missing'))
+def test_provider_post_release_schemas_do_not_trust_producer_keys(
+        activity_sse_release_result,monkeypatch,module_name,component,code,
+        mutation):
+    producer=__import__(module_name,fromlist=['PUBLIC_FIXTURE_KEYS'])
+    result=copy.deepcopy(activity_sse_release_result)
+    public_keys=set(producer.PUBLIC_FIXTURE_KEYS)
+    if mutation=='extra':
+        result[component]['unreviewed_private_extension']=True
+        public_keys.add('unreviewed_private_extension')
+    else:
+        result[component].pop('source_attested')
+        public_keys.remove('source_attested')
+        monkeypatch.setattr(producer,'FLAGS',tuple(
+            key for key in producer.FLAGS if key!='source_attested'))
+    monkeypatch.setattr(producer,'PUBLIC_FIXTURE_KEYS',frozenset(public_keys))
+
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('reconciliation_acceptance',result)
+
+
+@pytest.mark.parametrize(('module_name','component','code'), (
+    ('nexus.paper_provider_post_reconciliation_review',
+        'provider_post_reconciliation',
+        'RELEASE_TRIAL_PROVIDER_POST_RECONCILIATION_AUTHORITY'),
+    ('nexus.paper_provider_post_fee_reference_review',
+        'provider_post_fee_references',
+        'RELEASE_TRIAL_PROVIDER_POST_FEE_REFERENCES_AUTHORITY'),
+    ('nexus.paper_provider_post_known_fee_reserve_review',
+        'provider_post_known_fee_reserve',
+        'RELEASE_TRIAL_PROVIDER_POST_KNOWN_FEE_RESERVE_AUTHORITY'),
+))
+def test_provider_post_release_authority_does_not_trust_producer_flags(
+        activity_sse_release_result,monkeypatch,module_name,component,code):
+    producer=__import__(module_name,fromlist=['FLAGS'])
+    result=copy.deepcopy(activity_sse_release_result)
+    result[component]['source_attested']=True
+    monkeypatch.setattr(producer,'FLAGS',())
+
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('reconciliation_acceptance',result)
+
+
 @pytest.mark.parametrize(('component','code'), (
     ('installed_activity_sse_acceptance',
         'RELEASE_TRIAL_INSTALLED_ACTIVITY_SSE_ACCEPTANCE_SCHEMA'),
@@ -1909,7 +1963,7 @@ def test_reconciliation_trial_requires_partial_fill_fee_history_rejection():
     changed=copy.deepcopy(result)
     del changed['provider_post_known_fee_reserve'][key]
     with pytest.raises(ValueError,
-            match='^RELEASE_TRIAL_PROVIDER_POST_KNOWN_FEE_RESERVE$'):
+            match='^RELEASE_TRIAL_PROVIDER_POST_KNOWN_FEE_RESERVE_SCHEMA$'):
         trials._validate('reconciliation_acceptance',changed)
 
 

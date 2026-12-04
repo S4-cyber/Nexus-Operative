@@ -1,4 +1,25 @@
 # Nexus Operative versioning and launch gates
+## v0.340.467
+
+- Require exact consumer-owned dictionaries for retained provider-POST
+  reconciliation, fee-reference and known-fee-reserve reports inside the
+  existing reconciliation release evidence.
+- Pin each fixed check set and every provider, account, balance, fee, hold,
+  funds, routing, automation, live-order and release non-authority field
+  independently of producer-owned public-key and flag constants.
+- Reject missing keys, additional keys, dictionary subclasses, producer key
+  drift and producer flag drift.
+- Add no provider I/O, credentials, account access, retry, order, fee, balance,
+  funds, dependency, Portal control or modifiable parameter. Preserve OFF-by-
+  default engagement/AI, limits, account checks, exits, fail-closed paths and
+  the independent emergency stop.
+- This remains prerelease synthetic M4/M8/M9 evidence only, not provider
+  identity/source acceptance, actual broker/account acceptance, verified fee
+  associations, spendable-funds proof, genuine sustained market operation,
+  native Windows/cloud acceptance, performance, profitability or release
+  approval. Progress remains 38% exact weighted (about 40%, 30–45% low
+  confidence), with 0/9 stages accepted.
+
 ## v0.340.466
 
 - Require exact consumer-owned dictionaries for the upstream Activity SSE

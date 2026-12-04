@@ -1248,6 +1248,163 @@ def test_pacing_profile_requires_provider_post_activity_review_fences():
             trials._validate('pacing',changed)
 
 
+@pytest.fixture(scope='module')
+def activity_acceptance_release_result():
+    from nexus.paper_activity_acceptance_evidence import fixture_report
+    return fixture_report()
+
+
+@pytest.fixture(scope='module')
+def activity_release_result():
+    return trials._execute('activity')
+
+
+@pytest.mark.parametrize('mutation',(
+    'extra','missing_check','missing_authority','scope'))
+def test_activity_acceptance_release_contract_does_not_trust_producer(
+        activity_acceptance_release_result,monkeypatch,mutation):
+    import nexus.paper_activity_acceptance_evidence as producer
+    result=copy.deepcopy(activity_acceptance_release_result)
+    public_keys=set(producer.PUBLIC_FIXTURE_KEYS)
+    code='RELEASE_TRIAL_ACTIVITY_ACCEPTANCE_SCHEMA'
+    if mutation=='extra':
+        result['unreviewed_private_extension']=True
+        public_keys.add('unreviewed_private_extension')
+    elif mutation=='missing_check':
+        result.pop('legacy_normalized_history_preserved')
+        public_keys.remove('legacy_normalized_history_preserved')
+        monkeypatch.setattr(producer,'FIXTURE_CHECKS',tuple(
+            key for key in producer.FIXTURE_CHECKS
+            if key!='legacy_normalized_history_preserved'))
+    elif mutation=='missing_authority':
+        result.pop('source_attested')
+        public_keys.remove('source_attested')
+        monkeypatch.setattr(producer,'FIXTURE_AUTHORITY_FLAGS',tuple(
+            key for key in producer.FIXTURE_AUTHORITY_FLAGS
+            if key!='source_attested'))
+    else:
+        result['mode']='UNREVIEWED_MODE'
+        result['source']='UNREVIEWED_SOURCE'
+        result['limitations']='synthetic evidence promoted to acceptance'
+        monkeypatch.setattr(producer,'MODE',result['mode'])
+        monkeypatch.setattr(producer,'SOURCE',result['source'])
+        monkeypatch.setattr(producer,'LIMITATIONS',result['limitations'])
+        code='RELEASE_TRIAL_ACTIVITY_ACCEPTANCE_SCOPE'
+    monkeypatch.setattr(producer,'PUBLIC_FIXTURE_KEYS',frozenset(public_keys))
+
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('activity_acceptance',result)
+
+
+@pytest.mark.parametrize(('module_name','component','public_keys_name','code'),(
+    ('nexus.broker_activity_review',None,'PUBLIC_FIXTURE_KEYS',
+        'RELEASE_TRIAL_ACTIVITY_PROFILE_SCHEMA'),
+    ('nexus.broker_activity_review','review','REVIEW_PUBLIC_KEYS',
+        'RELEASE_TRIAL_ACTIVITY_REVIEW_SCHEMA'),
+    ('nexus.broker_request_activity_review','request_activity_link',
+        'PUBLIC_FIXTURE_KEYS','RELEASE_TRIAL_REQUEST_ACTIVITY_LINK_SCHEMA'),
+    ('nexus.paper_request_activity_acceptance','request_activity_acceptance',
+        'PUBLIC_FIXTURE_KEYS','RELEASE_TRIAL_REQUEST_ACTIVITY_ACCEPTANCE_SCHEMA'),
+))
+def test_activity_release_schemas_do_not_trust_producer_extra_keys(
+        activity_release_result,monkeypatch,module_name,component,
+        public_keys_name,code):
+    producer=__import__(module_name,fromlist=[public_keys_name])
+    result=copy.deepcopy(activity_release_result)
+    target=result if component is None else result[component]
+    target['unreviewed_private_extension']=True
+    monkeypatch.setattr(producer,public_keys_name,frozenset((
+        *getattr(producer,public_keys_name),'unreviewed_private_extension')))
+
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('activity',result)
+
+
+@pytest.mark.parametrize(('module_name','component','checks_name','key','code'),(
+    ('nexus.broker_activity_review',None,'FIXTURE_CHECKS',
+        'chronology_journals_unchanged','RELEASE_TRIAL_ACTIVITY_PROFILE_SCHEMA'),
+    ('nexus.broker_request_activity_review','request_activity_link','CHECKS',
+        'journals_unchanged','RELEASE_TRIAL_REQUEST_ACTIVITY_LINK_SCHEMA'),
+    ('nexus.paper_request_activity_acceptance','request_activity_acceptance',
+        'CHECKS','semantic_reader_failures_rechecked',
+        'RELEASE_TRIAL_REQUEST_ACTIVITY_ACCEPTANCE_SCHEMA'),
+))
+def test_activity_release_schemas_do_not_trust_producer_checks(
+        activity_release_result,monkeypatch,module_name,component,
+        checks_name,key,code):
+    producer=__import__(module_name,fromlist=[checks_name])
+    result=copy.deepcopy(activity_release_result)
+    target=result if component is None else result[component]
+    target.pop(key)
+    public_keys_name=('PUBLIC_FIXTURE_KEYS')
+    monkeypatch.setattr(producer,checks_name,tuple(
+        value for value in getattr(producer,checks_name) if value!=key))
+    monkeypatch.setattr(producer,public_keys_name,frozenset(
+        value for value in getattr(producer,public_keys_name) if value!=key))
+
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('activity',result)
+
+
+@pytest.mark.parametrize(('module_name','component','flags_name',
+        'public_keys_name','key','code'),(
+    ('nexus.broker_activity_review',None,'FIXTURE_FLAGS','PUBLIC_FIXTURE_KEYS',
+        'application_accounts_changed','RELEASE_TRIAL_ACTIVITY_PROFILE_SCHEMA'),
+    ('nexus.broker_activity_review','review','REVIEW_FLAGS','REVIEW_PUBLIC_KEYS',
+        'activity_coverage_verified','RELEASE_TRIAL_ACTIVITY_REVIEW_SCHEMA'),
+    ('nexus.broker_request_activity_review','request_activity_link','FLAGS',
+        'PUBLIC_FIXTURE_KEYS','source_attested',
+        'RELEASE_TRIAL_REQUEST_ACTIVITY_LINK_SCHEMA'),
+    ('nexus.paper_request_activity_acceptance','request_activity_acceptance',
+        'FLAGS','PUBLIC_FIXTURE_KEYS','source_attested',
+        'RELEASE_TRIAL_REQUEST_ACTIVITY_ACCEPTANCE_SCHEMA'),
+))
+def test_activity_release_schemas_do_not_trust_producer_authorities(
+        activity_release_result,monkeypatch,module_name,component,flags_name,
+        public_keys_name,key,code):
+    producer=__import__(module_name,fromlist=[flags_name])
+    result=copy.deepcopy(activity_release_result)
+    target=result if component is None else result[component]
+    target.pop(key)
+    monkeypatch.setattr(producer,flags_name,tuple(
+        value for value in getattr(producer,flags_name) if value!=key))
+    monkeypatch.setattr(producer,public_keys_name,frozenset(
+        value for value in getattr(producer,public_keys_name) if value!=key))
+
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('activity',result)
+
+
+@pytest.mark.parametrize(('component','key','code'),(
+    (None,'application_accounts_changed',
+        'RELEASE_TRIAL_ACTIVITY_PROFILE_AUTHORITY'),
+    ('review','ready_for_routing','RELEASE_TRIAL_ACTIVITY_AUTHORITY'),
+    ('request_activity_link','release_approved',
+        'RELEASE_TRIAL_REQUEST_ACTIVITY_AUTHORITY'),
+))
+def test_activity_release_rejects_promoted_authority(
+        activity_release_result,component,key,code):
+    result=copy.deepcopy(activity_release_result)
+    target=result if component is None else result[component]
+    target[key]=True
+
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('activity',result)
+
+
+def test_activity_review_scope_does_not_trust_producer_limitations(
+        activity_release_result,monkeypatch):
+    import nexus.broker_activity_review as producer
+    result=copy.deepcopy(activity_release_result)
+    result['review']['limitations']='synthetic evidence promoted to acceptance'
+    monkeypatch.setattr(producer,'REVIEW_LIMITATIONS',
+        result['review']['limitations'])
+
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_ACTIVITY_REVIEW_SCOPE$'):
+        trials._validate('activity',result)
+
+
 def test_activity_acceptance_process_death_profile_is_mandatory_and_cannot_claim_authority():
     from nexus.paper_activity_acceptance_evidence import (
         PUBLIC_FIXTURE_KEYS, fixture_report)
@@ -2142,6 +2299,49 @@ def test_pacing_trial_requires_exact_root_and_typed_operation_schemas():
         result['typed_operations'])
     with pytest.raises(ValueError,match='TYPED_READ_OPERATIONS_SCHEMA'):
         trials._validate('pacing',changed)
+
+
+@pytest.fixture(scope='module')
+def collection_release_result():
+    return trials._execute('collection')
+
+
+def test_collection_release_schema_does_not_trust_producer_extra_keys(
+        collection_release_result,monkeypatch):
+    import nexus.activity_collection_evidence as producer
+    result=copy.deepcopy(collection_release_result)
+    result['unreviewed_private_extension']=True
+    monkeypatch.setattr(producer,'PUBLIC_FIXTURE_KEYS',frozenset((
+        *producer.PUBLIC_FIXTURE_KEYS,'unreviewed_private_extension')))
+
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_COLLECTION_PROFILE_SCOPE$'):
+        trials._validate('collection',result)
+
+
+def test_collection_release_scope_does_not_trust_producer_limitations(
+        collection_release_result,monkeypatch):
+    import nexus.activity_collection_evidence as producer
+    result=copy.deepcopy(collection_release_result)
+    result['limitations']='synthetic evidence promoted to acceptance'
+    monkeypatch.setattr(producer,'LIMITATIONS',result['limitations'])
+
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_COLLECTION_PROFILE_SCOPE$'):
+        trials._validate('collection',result)
+
+
+def test_collection_release_authority_does_not_trust_producer_flags(
+        collection_release_result,monkeypatch):
+    import nexus.paper_activity_acceptance_probe as producer
+    result=copy.deepcopy(collection_release_result)
+    result['request_derived_collection']['release_approved']=True
+    monkeypatch.setattr(producer,'FLAGS',tuple(
+        key for key in producer.FLAGS if key!='release_approved'))
+
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_REQUEST_DERIVED_COLLECTION_AUTHORITY$'):
+        trials._validate('collection',result)
 
 
 def test_collection_trial_keeps_page_cap_and_cursor_evidence_without_coverage_authority():

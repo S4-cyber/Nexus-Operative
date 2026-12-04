@@ -2000,12 +2000,25 @@ def _validate(profile, result):
             raise ReleaseTrialError('RELEASE_TRIAL_RETAINED_BALANCE_REPLAY') from None
         _require(gross==expected_gross,'RETAINED_BALANCE_REPLAY')
     if profile == 'collection':
-        from nexus.activity_collection_evidence import (LIMITATIONS as
-            COLLECTION_LIMITATIONS, PUBLIC_FIXTURE_KEYS as COLLECTION_KEYS)
-        from nexus.paper_activity_acceptance_probe import FLAGS as REQUEST_COLLECTION_FLAGS
+        collection_keys=frozenset((
+            'passed','source','get_requests','retained_activities',
+            'retained_observations','retained_pages','page_cap_reported',
+            'cursor_chain_preserved','limitations','source_attested',
+            'activity_coverage_verified','ready_for_routing',
+            'automatic_continuation','broker_connected','live_orders_enabled'))
+        request_collection_authority_flags=(
+            'broker_connected','broker_paper_accepted','source_attested',
+            'source_coverage_verified','broker_wide_quota_verified',
+            'account_reconciled','holds_reconciled',
+            'spendable_funds_verified','ledger_applied','ready_for_routing',
+            'live_orders_enabled','money_movement_enabled','automatic_retry',
+            'automatic_continuation','release_approved','cloud_deployed',
+            'provider_key_permissions_verified','windows_profile_accepted')
         _require(type(result) is dict and
-            frozenset(result)==COLLECTION_KEYS|{'request_derived_collection'} and
-            result['limitations']==COLLECTION_LIMITATIONS,
+            frozenset(result)==collection_keys|{'request_derived_collection'} and
+            result['limitations']==(
+                'Injected page objects only; no actual provider account, '
+                'authenticated coverage, fee links or order authority.'),
             'COLLECTION_PROFILE_SCOPE')
         linked=result['request_derived_collection']
         _require(type(linked) is dict and
@@ -2015,7 +2028,10 @@ def _validate(profile, result):
             result['source']=='INJECTED_COLLECTOR_AND_TEMPORARY_RETENTION',
             'COLLECTION_PROFILE')
         _require(linked['source']=='SYNTHETIC_RETAINED_REQUEST_ACTIVITY_COLLECTION_FIXTURE' and linked['injected_get_requests']==3 and linked['passed'] is True and all(linked[k] is True for k in REQUEST_COLLECTION_CHECKS),'REQUEST_DERIVED_COLLECTION')
-        _require(all(linked[k] is False for k in (*REQUEST_COLLECTION_FLAGS,'actual_provider_access','actual_vault_access')),'REQUEST_DERIVED_COLLECTION_AUTHORITY')
+        _require(all(linked[k] is False for k in
+            (*request_collection_authority_flags,'actual_provider_access',
+                'actual_vault_access')),
+            'REQUEST_DERIVED_COLLECTION_AUTHORITY')
         _require(result['get_requests'] == 4 and result['retained_activities'] == 200 and
             result['retained_observations'] == 1 and result['retained_pages'] == 2, 'COLLECTION_RETENTION')
         _require(result['page_cap_reported'] is True and result['cursor_chain_preserved'] is True, 'COLLECTION_SCOPE')
@@ -2391,25 +2407,76 @@ def _validate(profile, result):
             'wal_read_rejected_before_sqlite','wal_write_rejected_before_conversion','wal_rejection_preserved_files')), 'PACING_FENCES')
         _require(result['broker_wide_quota_verified'] is False and result['ready_for_routing'] is False, 'PACING_AUTHORITY')
     if profile == 'activity_acceptance':
-        from nexus.paper_activity_acceptance_evidence import (
-            FIXTURE_AUTHORITY_FLAGS as ACTIVITY_ACCEPTANCE_AUTHORITY_FLAGS,
-            FIXTURE_CHECKS as ACTIVITY_ACCEPTANCE_CHECKS,
-            LIMITATIONS as ACTIVITY_ACCEPTANCE_LIMITATIONS,
-            MODE as ACTIVITY_ACCEPTANCE_MODE,
-            PUBLIC_FIXTURE_KEYS as ACTIVITY_ACCEPTANCE_PUBLIC_KEYS,
-            SOURCE as ACTIVITY_ACCEPTANCE_SOURCE)
+        activity_acceptance_checks=(
+            'passed','missing_status_created_nothing',
+            'precommit_death_retained_unbound_transition',
+            'postcommit_death_replayed_bound_transition',
+            'precommit_rollback_journal_observed',
+            'fresh_process_journals_unchanged','fresh_process_vault_silent',
+            'postcommit_latest_content_replayed',
+            'postcommit_all_content_replayed',
+            'postcommit_all_pacing_operations_typed',
+            'postcommit_all_pacing_result_receipts_bound',
+            'postcommit_all_pacing_request_targets_bound',
+            'postcommit_all_normalized_results_bound',
+            'acceptance_store_binding_pinned','acceptance_object_scope_pinned',
+            'acceptance_cleanup_path_pinned',
+            'acceptance_connection_binding_pinned',
+            'acceptance_connection_content_pinned',
+            'acceptance_read_close_requires_explicit_retry',
+            'acceptance_connection_content_continuity_pinned',
+            'acceptance_write_binding_pinned','acceptance_write_ack_replayed',
+            'acceptance_write_connection_pinned',
+            'acceptance_write_connection_content_pinned',
+            'acceptance_write_connection_content_continuity_pinned',
+            'acceptance_write_file_identity_pinned',
+            'acceptance_write_committed_content_pinned',
+            'acceptance_commit_durability_replayed',
+            'acceptance_commit_sync_preserves_process_control',
+            'activity_retention_commit_durability_replayed',
+            'activity_retention_commit_sync_preserves_process_control',
+            'acceptance_read_finalization_preserves_process_control',
+            'acceptance_write_finalization_preserves_process_control',
+            'acceptance_write_close_requires_explicit_recovery',
+            'acceptance_initialization_identity_continuity_pinned',
+            'acceptance_uncommitted_initialization_replayed',
+            'acceptance_rebind_boundary_pinned',
+            'legacy_normalized_result_not_invented',
+            'legacy_normalized_history_preserved',
+            'changed_creation_window_targets_refused',
+            'changed_cursor_target_refused',
+            'request_target_disagreement_history_preserved')
+        activity_acceptance_authority_flags=(
+            'actual_provider_access','actual_vault_access','source_attested',
+            'activity_coverage_verified','fee_execution_links_verified',
+            'broker_account_reconciled','spendable_funds_verified',
+            'ready_for_routing','broker_connected','live_orders_enabled',
+            'money_movement_enabled','release_approved')
+        activity_acceptance_limitations=(
+            'Temporary synthetic local journals and forced process exits '
+            'only. Full-file-set fingerprints cover the three main files '
+            'and their rollback/WAL/shared-memory sidecars; replaying both '
+            'accepted content records and exact journal transitions '
+            'demonstrates only SQLite commit-boundary and local-history '
+            'consistency for cooperating files, not provider causality, '
+            'source or activity coverage, fee links, account reconciliation, '
+            'broker-wide ownership, funds, routing or release acceptance.')
         _require(type(result) is dict and
-            set(result)==ACTIVITY_ACCEPTANCE_PUBLIC_KEYS,
+            set(result)==set((
+                'mode','source','accepted_transitions_after_commit',
+                'limitations',*activity_acceptance_checks,
+                *activity_acceptance_authority_flags)),
             'ACTIVITY_ACCEPTANCE_SCHEMA')
-        _require(result['mode']==ACTIVITY_ACCEPTANCE_MODE and
-            result['source']==ACTIVITY_ACCEPTANCE_SOURCE and
+        _require(result['mode']==
+                'DISPOSABLE_CROSS_JOURNAL_ACTIVITY_ACCEPTANCE_RECOVERY' and
+            result['source']=='SYNTHETIC_LOCAL_PROCESS_DEATH_FIXTURE' and
             result['accepted_transitions_after_commit']==2 and
-            result['limitations']==ACTIVITY_ACCEPTANCE_LIMITATIONS,
+            result['limitations']==activity_acceptance_limitations,
             'ACTIVITY_ACCEPTANCE_SCOPE')
         _require(all(result[name] is True for name in
-            ACTIVITY_ACCEPTANCE_CHECKS), 'ACTIVITY_ACCEPTANCE_RECOVERY')
+            activity_acceptance_checks), 'ACTIVITY_ACCEPTANCE_RECOVERY')
         _require(all(result[name] is False for name in
-            ACTIVITY_ACCEPTANCE_AUTHORITY_FLAGS),
+            activity_acceptance_authority_flags),
             'ACTIVITY_ACCEPTANCE_AUTHORITY')
     if profile == 'reconciliation_acceptance':
         reconciliation_checks=(
@@ -3287,50 +3354,118 @@ def _validate(profile, result):
             'live_orders_enabled','money_movement_enabled','release_approved')),
             'RECONCILIATION_ACCEPTANCE_AUTHORITY')
     if profile == 'activity':
-        from nexus.broker_activity_review import (FIXTURE_CHECKS as ACTIVITY_CHECKS,
-            FIXTURE_FLAGS as ACTIVITY_FLAGS, PUBLIC_FIXTURE_KEYS as ACTIVITY_KEYS,
-            REVIEW_FLAGS, REVIEW_LIMITATIONS, REVIEW_PUBLIC_KEYS)
-        _require(type(result) is dict and frozenset(result)==ACTIVITY_KEYS|frozenset((
-            'request_activity_link','request_activity_acceptance')),
+        activity_checks=(
+            'passed','isolated_temporary_storage',
+            'contradictory_fill_remainder_rejected',
+            'intermediate_snapshot_notional_rejected',
+            'intermediate_snapshot_fill_time_rejected',
+            'intermediate_snapshot_prefix_after_time_rejected',
+            'intermediate_snapshot_successor_before_time_rejected',
+            'chronology_journals_unchanged')
+        activity_authority_flags=(
+            'application_accounts_changed','broker_connected',
+            'live_orders_enabled','release_approved')
+        activity_review_authority_flags=(
+            'activity_coverage_verified','fee_coverage_complete',
+            'broker_account_reconciled','spendable_funds_verified',
+            'ledger_applied','broker_connected','ready_for_routing',
+            'live_orders_enabled','automatic_continuation')
+        activity_review_keys=frozenset((
+            'mode','status','read_only','account_sha256','head_sha256',
+            'retained_batches','retained_activities','distinct_orders',
+            'distinct_order_snapshots','ambiguous_order_ids',
+            'snapshot_revision_order_ids','snapshot_selection',
+            'normalization_evaluated','activity_normalization',
+            'collection_observation_review','requested_window_review',
+            'review_reasons','source','limitations',
+            *activity_review_authority_flags))
+        request_link_checks=(
+            'passed','original_request_linked','explicit_fills_checked',
+            'offsetting_bad_price_detected',
+            'intermediate_snapshot_notional_rejected',
+            'intermediate_snapshot_fill_time_rejected',
+            'intermediate_snapshot_prefix_after_time_rejected',
+            'intermediate_snapshot_successor_before_time_rejected',
+            'chronology_journals_unchanged',
+            'pre_submission_activity_rejected','journals_unchanged')
+        request_link_authority_flags=(
+            'source_attested','activity_coverage_verified',
+            'fee_coverage_complete','fee_execution_links_verified',
+            'holds_reconciled','broker_account_reconciled',
+            'spendable_funds_verified','ledger_applied','ready_for_routing',
+            'broker_connected','live_orders_enabled','money_movement_enabled',
+            'automatic_retry','release_approved')
+        accepted_link_checks=(
+            'passed','accepted_history_bound',
+            'accepted_pacing_operations_typed',
+            'accepted_pacing_result_receipts_bound',
+            'accepted_pacing_request_targets_bound','original_request_linked',
+            'explicit_fills_checked','journals_unchanged',
+            'unbound_activity_rejected','pre_submission_activity_rejected',
+            'semantic_reader_failures_rechecked')
+        accepted_link_authority_flags=(
+            'source_attested','activity_coverage_verified',
+            'fee_coverage_complete','fee_execution_links_verified',
+            'holds_reconciled','broker_account_reconciled',
+            'spendable_funds_verified','ledger_applied','ready_for_routing',
+            'broker_connected','live_orders_enabled','money_movement_enabled',
+            'automatic_retry','release_approved','admission_reserved',
+            'automatic_continuation','requested_window_boundaries_verified')
+        activity_keys=frozenset((
+            'mode','source','review',*activity_checks,
+            *activity_authority_flags,'request_activity_link',
+            'request_activity_acceptance'))
+        _require(type(result) is dict and frozenset(result)==activity_keys,
             'ACTIVITY_PROFILE_SCHEMA')
         _require(result['mode']=='DISPOSABLE_MERGED_ACTIVITY_REVIEW' and
             result['source']=='FIXED_SYNTHETIC_REST_EXAMPLE' and
-            all(result[key] is True for key in ACTIVITY_CHECKS),
+            all(result[key] is True for key in activity_checks),
             'ACTIVITY_PROFILE')
-        _require(all(result[key] is False for key in ACTIVITY_FLAGS),
+        _require(all(result[key] is False for key in activity_authority_flags),
             'ACTIVITY_PROFILE_AUTHORITY')
-        from nexus.broker_request_activity_review import (CHECKS as LINK_CHECKS,
-            FLAGS as LINK_FLAGS, PUBLIC_FIXTURE_KEYS as LINK_KEYS)
         linked=result['request_activity_link']
-        _require(type(linked) is dict and frozenset(linked)==LINK_KEYS,
+        _require(type(linked) is dict and frozenset(linked)==frozenset((
+            'source',*request_link_checks,*request_link_authority_flags)),
             'REQUEST_ACTIVITY_LINK_SCHEMA')
         _require(linked['source']=='TEMPORARY_REQUEST_ACTIVITY_LINK_FIXTURE' and
-            all(linked[k] is True for k in LINK_CHECKS), 'REQUEST_ACTIVITY_LINK')
-        _require(all(linked[k] is False for k in LINK_FLAGS),'REQUEST_ACTIVITY_AUTHORITY')
+            all(linked[k] is True for k in request_link_checks),
+            'REQUEST_ACTIVITY_LINK')
+        _require(all(linked[k] is False for k in request_link_authority_flags),
+            'REQUEST_ACTIVITY_AUTHORITY')
         accepted=result['request_activity_acceptance']
-        from nexus.paper_request_activity_acceptance import (CHECKS as ACCEPTED_CHECKS,
-            FLAGS as ACCEPTED_FLAGS, PUBLIC_FIXTURE_KEYS as ACCEPTED_KEYS)
-        _require(type(accepted) is dict and frozenset(accepted)==ACCEPTED_KEYS,
+        _require(type(accepted) is dict and frozenset(accepted)==frozenset((
+            'source','actual_provider_access','actual_vault_access',
+            *accepted_link_checks,*accepted_link_authority_flags)),
             'REQUEST_ACTIVITY_ACCEPTANCE_SCHEMA')
         _require(accepted['source']=='SYNTHETIC_LOCAL_ACCEPTED_REQUEST_FILL_FIXTURE' and
-            all(accepted[k] is True for k in ACCEPTED_CHECKS),
+            all(accepted[k] is True for k in accepted_link_checks),
             'REQUEST_ACTIVITY_ACCEPTANCE')
-        _require(all(accepted[k] is False for k in ACCEPTED_FLAGS) and
+        _require(all(accepted[k] is False for k in
+                accepted_link_authority_flags) and
             accepted['actual_provider_access'] is accepted['actual_vault_access'] is False,
             'REQUEST_ACTIVITY_ACCEPTANCE_AUTHORITY')
         reviewed = result['review']
-        _require(type(reviewed) is dict and frozenset(reviewed)==REVIEW_PUBLIC_KEYS,
+        _require(type(reviewed) is dict and
+            frozenset(reviewed)==activity_review_keys,
             'ACTIVITY_REVIEW_SCHEMA')
         _require(reviewed['mode']=='UNATTESTED_RETAINED_ACTIVITY_REVIEW' and
             reviewed['status']=='REVIEW_REQUIRED' and reviewed['read_only'] is True and
             reviewed['source']=='SUPPLIED_UNATTESTED' and
             reviewed['snapshot_selection']=='REPORTED_UPDATED_AT_DIAGNOSTIC_ONLY',
             'ACTIVITY_REVIEW_SCOPE')
-        _require(reviewed['limitations']==REVIEW_LIMITATIONS,
+        _require(reviewed['limitations']==(
+            'Retained supplied observations only. Latest reported order '
+            'time is not an atomic broker snapshot or verified event order. '
+            'Equal-time conflicts and quantity/terminal revisions require '
+            'review. Requested-window unions/gaps describe collection intent, '
+            'not received-page completeness, boundary inclusion, execution/'
+            'fee coverage or source attestation. No guessed fee links, '
+            'posting times, fills, holdings, spending or resume permission.'),
             'ACTIVITY_REVIEW_SCOPE')
         _require(reviewed['retained_batches'] == 2 and reviewed['retained_activities'] == 5
                  and reviewed['normalization_evaluated'] is True, 'ACTIVITY_MERGE')
-        _require(all(reviewed[key] is False for key in REVIEW_FLAGS),
+        _require(all(reviewed[key] is False for key in
+            activity_review_authority_flags),
             'ACTIVITY_AUTHORITY')
         _require(reviewed['review_reasons'] == ['ACTIVITY_COVERAGE_UNVERIFIED', 'FEE_LINK_AND_TIMING_UNVERIFIED'], 'ACTIVITY_CONSISTENCY')
     if profile == 'forward':

@@ -1,4 +1,26 @@
 # Nexus Operative versioning and launch gates
+## v0.340.470
+
+- Require consumer-owned exact release contracts for the 16-field collection
+  envelope, 38-field request-derived collection report, 58-field
+  process-death activity-acceptance report, 17-field activity envelope,
+  28-field retained review, 26-field request/activity link and 31-field
+  accepted link.
+- Pin each fixed check and authority-denial list plus collection and retained-
+  review limitations and activity-acceptance mode, source and limitations.
+- Reject producer-approved additional or missing keys, check/authority-list
+  shrinkage, authority promotion and scope promotion with 22 negative controls.
+- Add no provider I/O, credentials, account access, retry, order, fee, balance,
+  funds, dependency, Portal control or modifiable parameter. Preserve OFF-by-
+  default engagement/AI, limits, account checks, exits, fail-closed paths and
+  the independent emergency stop.
+- This remains prerelease synthetic M4/M8/M9 evidence only, not provider
+  identity/source acceptance, actual broker/account acceptance, verified fee
+  associations, spendable-funds proof, sustained genuine-market operation,
+  native Windows/cloud acceptance, performance, profitability or release
+  approval. Progress remains 38% exact weighted (about 40%, 30–45% low
+  confidence), with 0/9 stages accepted.
+
 ## v0.340.469
 
 - Require the existing reconciliation release result to match a consumer-owned

@@ -1,4 +1,30 @@
 # Nexus Operative continuity instructions
+## v0.340.476 — broker chronology, observation types and emergency root fail closed
+
+A retained zero-filled order snapshot now participates as the exact empty fill
+prefix. One unique first cumulative fill strictly before that snapshot adds the
+existing chronology blocker, prevents merged normalization and prevents local
+request/activity agreement even when a later terminal snapshot is valid. An
+equal or later first fill remains admissible; duplicate successor boundaries
+remain non-inferred.
+
+Portable paper observations now require exact built-in strings for every
+mapping key and consumed scalar before comparison, parsing, hashing or
+detachment. Equality/hash-forging string subclasses can no longer move
+unallowlisted private text into retained balance arithmetic. The packaged
+emergency launcher now selects but does not create its data root before
+activation, leaving the independent emergency path solely responsible for
+priority request, absent-root lease revalidation and creation.
+
+No provider call, credential access, retry, account access, order submission,
+fee, hold, balance, funds, cloud service, dependency, button or modifiable
+parameter was added. Engagement and optional AI remain OFF by default; limits,
+account checks, reducing exits, fail-closed behavior, the independent emergency
+stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover
+help remain unchanged. Progress stays 38% exact weighted (about 40%, 30–45%
+low confidence), with 0/9 accepted stages and no broker, sustained-market,
+Windows, release or trading permission.
+
 ## v0.340.475 — unreviewed native telemetry is excluded
 
 Hosted v0.340.474 release-evidence run `47420600006`, job `145347788628`,

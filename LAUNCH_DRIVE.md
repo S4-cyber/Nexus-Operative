@@ -1,4 +1,29 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.476 — fail-closed broker and emergency boundaries
+
+- A zero-filled retained order snapshot now enters exact-prefix fill chronology.
+  A unique first fill strictly before the snapshot cannot be hidden by a later
+  valid terminal snapshot; normalization and request/activity agreement stop.
+- Portable observations require exact built-in key and scalar strings before
+  any comparison, parsing, hash check or detached public copy, preventing
+  equality/hash-forging objects from contaminating retained balance review.
+- The packaged emergency command no longer creates an absent data root through
+  ordinary desktop setup. The independent emergency path requests priority,
+  rechecks the leased ancestor and exclusively creates the selected root.
+- No provider call, credential, retry, account access, order submission, fee,
+  hold, balance, funds, UI, dependency or permission was added. This is
+  synthetic M4/M7/M8/M9 hardening, not broker/source, genuine-market, native
+  Windows, profitability or release acceptance.
+- Progress remains 38% exact weighted (about 40%, 30–45% low confidence), with
+  0/9 stages accepted.
+- Exact local verification: 7,858 passed / 4 platform-skipped; all 16 offline
+  profiles and saved-evidence verification matched 451 source files with report
+  SHA-256 `c409e24e9b161e5bfd5683c6bccfe89f2c629ed457687daed9f35ce7e919bd2a`.
+  Compilation, dependency integrity, generated-roadmap equality, CI inventory,
+  fourteen Portal controllers and a 177-member wheel passed. Native Windows,
+  installer, hosted security/browser and authorized broker-paper evidence stay
+  open.
+
 ## v0.340.475 — deterministic FastAPI telemetry boundary
 
 - Hosted v0.340.474 run `47420600006`, job `145347788628`, reached the

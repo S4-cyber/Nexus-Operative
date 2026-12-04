@@ -82,7 +82,8 @@ def test_installed_emergency_launcher_process_control_is_fixed_failure(
         monkeypatch,capsys,signal_type,code):
     from portable import desktop
     raised=signal_type() if code is None else signal_type(code)
-    monkeypatch.setattr(desktop,'configure',lambda:(_ for _ in ()).throw(raised))
+    monkeypatch.setattr(desktop,'_select_emergency_data_root',
+        lambda:(_ for _ in ()).throw(raised))
     assert desktop.main(['--emergency-stop'])==2
     captured=capsys.readouterr()
     assert captured.out=='NEXUS_EMERGENCY_STOP_FAILED\n'
@@ -97,7 +98,8 @@ def test_installed_emergency_launcher_nested_process_control_group_is_fixed(
     raised=builtins.BaseExceptionGroup('PRIVATE GROUP',[
         RuntimeError('PRIVATE MEMBER'),
         builtins.BaseExceptionGroup('PRIVATE NESTED',[KeyboardInterrupt()])])
-    monkeypatch.setattr(desktop,'configure',lambda:(_ for _ in ()).throw(raised))
+    monkeypatch.setattr(desktop,'_select_emergency_data_root',
+        lambda:(_ for _ in ()).throw(raised))
     assert desktop.main(['--emergency-stop'])==2
     captured=capsys.readouterr()
     assert captured.out=='NEXUS_EMERGENCY_STOP_FAILED\n'
@@ -108,7 +110,8 @@ def test_installed_emergency_launcher_reraises_unrelated_base_exception(
         monkeypatch,capsys):
     from portable import desktop
     raised=GeneratorExit('PRIVATE GENERATOR EXIT')
-    monkeypatch.setattr(desktop,'configure',lambda:(_ for _ in ()).throw(raised))
+    monkeypatch.setattr(desktop,'_select_emergency_data_root',
+        lambda:(_ for _ in ()).throw(raised))
     with pytest.raises(GeneratorExit) as observed:
         desktop.main(['--emergency-stop'])
     assert observed.value is raised
@@ -155,6 +158,28 @@ def test_standalone_command_durably_cuts_without_starting_desktop_or_network(tmp
     assert gateway.recovery_report()['halted']
     with pytest.raises(ValueError,match='EMERGENCY_CUT_REQUESTED'):
         gateway.submit('after-cut','BTC-USD','BUY',1,tier='terrestrial')
+
+
+def test_installed_emergency_launcher_leaves_absent_root_for_activation(
+        tmp_path, monkeypatch, capsys):
+    from portable import desktop
+    root = tmp_path/'absent-root'
+    observed = []
+    monkeypatch.setenv('NEXUS_PORTABLE_DATA', str(root))
+    def priority():
+        observed.append(root.exists())
+        return dict(
+            attempted=False, confirmed=False, priority_class='STANDARD')
+    monkeypatch.setattr(emergency_priority, 'request', priority)
+
+    assert desktop.main(['--emergency-stop']) == 0
+
+    report = json.loads(capsys.readouterr().out)
+    assert observed == [False]
+    assert report['passed'] and report['data_root_path_pinned']
+    assert emergency_intent.requested(root/'order_lifecycle.sqlite3')
+    assert DurableOrderGateway(
+        root/'order_lifecycle.sqlite3').recovery_report()['halted']
 
 
 def test_external_cut_vetoes_inflight_quote_before_submit(tmp_path,monkeypatch):

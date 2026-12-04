@@ -11,9 +11,25 @@ from pathlib import Path
 def installation_root():
     return Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[1]
 
+def _selected_data_root(root):
+    """Select the configured data pathname without resolving or creating it."""
+    return Path(os.environ.get("NEXUS_PORTABLE_DATA", str(
+        (Path(os.environ.get("LOCALAPPDATA", str(root))) /
+         "NexusOperative" / "storage")
+        if getattr(sys, "frozen", False) and os.name == "nt"
+        else (root / "storage")))).expanduser()
+
+
+def _select_emergency_data_root():
+    """Leave root identity resolution and creation to emergency activation."""
+    data = _selected_data_root(installation_root())
+    os.environ.setdefault('NEXUS_PORTABLE_DATA', str(data))
+    return data
+
+
 def configure(root=None):
     root = Path(root or installation_root()).resolve()
-    data = Path(os.environ.get("NEXUS_PORTABLE_DATA", str((Path(os.environ.get("LOCALAPPDATA", str(root))) / "NexusOperative" / "storage") if getattr(sys, "frozen", False) and os.name == "nt" else (root / "storage")))).expanduser().resolve()
+    data = _selected_data_root(root).resolve()
     data.mkdir(parents=True, exist_ok=True)
     os.environ.setdefault('NEXUS_PORTABLE_DATA', str(data))
     for key, filename in [("NEXUS_AUDIT_PATH", "audit.sqlite3"), ("NEXUS_RESERVE_PATH", "reserve.sqlite3"), ("NEXUS_STRATEGY_MEMORY_PATH", "strategy_memory.sqlite3")]:
@@ -126,7 +142,7 @@ def main(argv=None):
             root=installation_root()
             if str(root) not in sys.path:sys.path.insert(0,str(root))
         if args==['--emergency-stop']:
-            return _run_emergency_stop(configure)
+            return _run_emergency_stop(_select_emergency_data_root)
         return _paper_tool(args)
     root, data = configure()
     if str(root) not in sys.path:

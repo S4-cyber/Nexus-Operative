@@ -1,4 +1,42 @@
 # Nexus Operative versioning and launch gates
+## v0.340.476
+
+- Treat an exact zero-filled retained order snapshot as the empty cumulative-
+  fill prefix for chronology review. A unique first fill strictly before that
+  snapshot blocks merged normalization and composed request/activity agreement;
+  equal/later fills remain admissible and duplicate successor boundaries remain
+  non-inferred.
+- Require exact built-in strings for portable observation mapping keys and all
+  consumed string scalars before equality, parsing, hashing or detachment.
+  Polymorphic strings cannot carry unallowlisted private text into retained
+  balance arithmetic.
+- Keep an absent packaged emergency data root absent until the emergency
+  activation path requests priority, rechecks its leased ancestor and creates
+  the root. Ordinary desktop configuration remains unchanged.
+- Add no provider I/O, credentials, retry, account access, order submission,
+  fee, hold, balance, funds, dependency, Portal control or modifiable parameter.
+  Preserve OFF-by-default engagement/AI, limits, account checks, exits, fail-
+  closed paths and the independent emergency stop.
+- This is prerelease synthetic M4/M7/M8/M9 hardening only, not provider/source,
+  actual broker/account, fee/hold/funds, sustained genuine-market, native
+  Windows/cloud, performance, profitability or release acceptance. Progress
+  remains 38% exact weighted (about 40%, 30–45% low confidence), with 0/9
+  stages accepted.
+
+Final local verification passed 7,858 tests with four expected platform skips
+across two complete shards. All sixteen bounded offline profiles and independent
+saved-evidence verification match 451 source files / source SHA-256
+`f9dbb0a0b8dab195c6240b36bc517f5166994e8e5bfcbf28f377254c01e77c68`;
+`validation/release_trials_0_340_476.json` has SHA-256
+`c409e24e9b161e5bfd5683c6bccfe89f2c629ed457687daed9f35ce7e919bd2a`.
+Compilation, dependency integrity, generated-roadmap equality, the 40-case CI
+inventory and all fourteen Portal controllers passed. The 177-member wheel is
+945,429 bytes with SHA-256
+`29c4cdc0976c25c61b1b0e8ee063365ca6945319ff37a03bec9307636e0d0288`.
+Independent review found no blocking issue. Native Windows, installer, hosted
+Gitleaks/browser evidence and authorized broker-paper acceptance remain
+separate gates and are not implied by these local results.
+
 ## v0.340.475
 
 - Bound FastAPI to `>=0.110,<0.142` after hosted Windows evidence proved that

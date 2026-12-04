@@ -38,7 +38,8 @@ REVIEW_LIMITATIONS='Retained supplied observations only. Latest reported order t
 def _snapshot_fill_boundary(order, fills):
     """Return one exact zero-origin prefix and a unique next cumulative fill."""
     quantity = number(order['filled_quantity'], zero=True)
-    if not quantity or order['average_fill_price'] is None:
+    if ((not quantity and order['average_fill_price'] is not None) or
+            (quantity and order['average_fill_price'] is None)):
         return None
     with localcontext() as context:
         context.prec = 80
@@ -71,11 +72,13 @@ def _snapshot_fill_boundary(order, fills):
 
 def _snapshot_average_disagrees(order, fills):
     """Compare notional only at an exact explicit-fill prefix boundary."""
+    quantity = number(order['filled_quantity'], zero=True)
+    if not quantity:
+        return False
     boundary = _snapshot_fill_boundary(order, fills)
     if boundary is None:
         return False
     prefix, _ = boundary
-    quantity = number(order['filled_quantity'])
     notional = number('0', zero=True)
     with localcontext() as context:
         context.prec = 80

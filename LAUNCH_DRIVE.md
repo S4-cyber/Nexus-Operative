@@ -1,4 +1,19 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.468 — reconciliation evidence rejects producer drift
+
+- The existing reconciliation profile now requires exact consumer-owned
+  contracts for account evidence, exact account/activity responses, the exact
+  response bundle and the POST/GET/SSE uncertainty matrix.
+- Missing fields, extra fields, dictionary subclasses and producer-owned key,
+  check or authority drift fail closed. The uncertainty matrix also pins its
+  mode, synthetic source and limitations independently of its producer.
+- No runtime provider call, credential, account, order, fee, balance, funds,
+  stream, UI, dependency or permission changed. This is synthetic M4/M8/M9
+  release-evidence integrity, not provider/source, account, fee/funds,
+  genuine-market, native Windows, profitability or release acceptance.
+- Progress remains 38% exact weighted (30–45%, low confidence), with 0/9 stages
+  accepted.
+
 ## v0.340.467 — retained provider-POST evidence rejects drift
 
 - The existing reconciliation profile now requires exact consumer-owned

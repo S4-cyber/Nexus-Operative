@@ -1683,7 +1683,7 @@ def test_reconciliation_acceptance_profile_requires_exact_binding_and_no_authori
 
 
 @pytest.fixture(scope='module')
-def installed_activity_sse_release_result():
+def activity_sse_release_result():
     return trials._execute('reconciliation_acceptance')
 
 
@@ -1701,8 +1701,8 @@ def installed_activity_sse_release_result():
 ))
 @pytest.mark.parametrize('mutation',('extra','missing','mapping'))
 def test_installed_activity_sse_release_reports_require_exact_builtin_schema(
-        installed_activity_sse_release_result,component,code,mutation):
-    result=copy.deepcopy(installed_activity_sse_release_result)
+        activity_sse_release_result,component,code,mutation):
+    result=copy.deepcopy(activity_sse_release_result)
     report=result[component]
     if mutation=='extra':
         report['unreviewed_private_extension']=True
@@ -1717,14 +1717,85 @@ def test_installed_activity_sse_release_reports_require_exact_builtin_schema(
 
 
 def test_installed_activity_sse_release_authority_does_not_trust_producer_flags(
-        installed_activity_sse_release_result,monkeypatch):
+        activity_sse_release_result,monkeypatch):
     import nexus.paper_activity_sse_acceptance_evidence as producer
-    result=copy.deepcopy(installed_activity_sse_release_result)
+    result=copy.deepcopy(activity_sse_release_result)
     result['installed_activity_sse_acceptance']['provider_source_attested']=True
     monkeypatch.setattr(producer,'AUTHORITY_FLAGS',())
 
     with pytest.raises(ValueError,match=(
             '^RELEASE_TRIAL_INSTALLED_ACTIVITY_SSE_ACCEPTANCE_AUTHORITY$')):
+        trials._validate('reconciliation_acceptance',result)
+
+
+@pytest.mark.parametrize(('component','code'), (
+    ('supplied_activity_sse_links',
+        'RELEASE_TRIAL_SUPPLIED_ACTIVITY_SSE_LINKS_SCHEMA'),
+    ('supplied_activity_sse_reconnect',
+        'RELEASE_TRIAL_SUPPLIED_ACTIVITY_SSE_RECONNECT_SCHEMA'),
+    ('private_activity_sse_cursor_store',
+        'RELEASE_TRIAL_PRIVATE_ACTIVITY_SSE_CURSOR_STORE_SCHEMA'),
+    ('supplied_activity_sse_wire_session',
+        'RELEASE_TRIAL_SUPPLIED_ACTIVITY_SSE_WIRE_SESSION_SCHEMA'),
+    ('explicit_activity_sse_transport',
+        'RELEASE_TRIAL_EXPLICIT_ACTIVITY_SSE_TRANSPORT_SCHEMA'),
+    ('explicit_activity_sse_checkpoint',
+        'RELEASE_TRIAL_EXPLICIT_ACTIVITY_SSE_CHECKPOINT_SCHEMA'),
+))
+@pytest.mark.parametrize('mutation',('extra','missing','mapping'))
+def test_upstream_activity_sse_release_reports_require_exact_builtin_schema(
+        activity_sse_release_result,component,code,mutation):
+    result=copy.deepcopy(activity_sse_release_result)
+    report=result[component]
+    if mutation=='extra':
+        report['unreviewed_private_extension']=True
+    elif mutation=='missing':
+        report.pop('source')
+    else:
+        class ReportMapping(dict):
+            pass
+        result[component]=ReportMapping(report)
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('reconciliation_acceptance',result)
+
+
+def test_explicit_activity_sse_transport_requires_no_actual_stream_connection(
+        activity_sse_release_result):
+    result=copy.deepcopy(activity_sse_release_result)
+    result['explicit_activity_sse_transport']['actual_stream_connection']=True
+
+    with pytest.raises(ValueError,match=(
+            '^RELEASE_TRIAL_EXPLICIT_ACTIVITY_SSE_TRANSPORT_AUTHORITY$')):
+        trials._validate('reconciliation_acceptance',result)
+
+
+@pytest.mark.parametrize(('module_name','component','code'), (
+    ('nexus.alpaca_activity_sse_review','supplied_activity_sse_links',
+        'RELEASE_TRIAL_SUPPLIED_ACTIVITY_SSE_LINKS_AUTHORITY'),
+    ('nexus.alpaca_activity_sse_reconnect_review',
+        'supplied_activity_sse_reconnect',
+        'RELEASE_TRIAL_SUPPLIED_ACTIVITY_SSE_RECONNECT_AUTHORITY'),
+    ('nexus.alpaca_activity_sse_cursor_store',
+        'private_activity_sse_cursor_store',
+        'RELEASE_TRIAL_PRIVATE_ACTIVITY_SSE_CURSOR_STORE_AUTHORITY'),
+    ('nexus.alpaca_activity_sse_wire_review',
+        'supplied_activity_sse_wire_session',
+        'RELEASE_TRIAL_SUPPLIED_ACTIVITY_SSE_WIRE_SESSION_AUTHORITY'),
+    ('nexus.alpaca_activity_sse_checkpoint',
+        'explicit_activity_sse_checkpoint',
+        'RELEASE_TRIAL_EXPLICIT_ACTIVITY_SSE_CHECKPOINT_AUTHORITY'),
+    ('nexus.alpaca_activity_sse_reconnect_budget',
+        'explicit_activity_sse_reconnect_budget',
+        'RELEASE_TRIAL_EXPLICIT_ACTIVITY_SSE_RECONNECT_BUDGET_AUTHORITY'),
+))
+def test_upstream_activity_sse_release_authority_does_not_trust_producer_flags(
+        activity_sse_release_result,monkeypatch,module_name,component,code):
+    producer=__import__(module_name,fromlist=['FLAGS'])
+    result=copy.deepcopy(activity_sse_release_result)
+    result[component]['provider_source_attested']=True
+    monkeypatch.setattr(producer,'FLAGS',())
+
+    with pytest.raises(ValueError,match='^'+code+'$'):
         trials._validate('reconciliation_acceptance',result)
 
 

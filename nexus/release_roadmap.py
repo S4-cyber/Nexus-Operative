@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.461'
+REVISION = '0.340.462'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1801,7 +1801,7 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.remaining) for item in MILESTONES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.461 retains the exact strict offline release-evidence verification receipt as an eighth inner Windows distribution artifact. Both standalone distribution review boundaries independently validate its fixed schema, false authority, version, profile count and limitations, bind its exact byte tuple to the manifest and require its report digest and source fingerprint to match the independently read saved evidence. Missing, malformed, duplicated, linked, rebound, oversized, substituted, authority-promoting or digest-mismatched receipts fail closed. The engine-controller Node smoke also retains a finite 60-second subprocess bound after the exact predecessor Windows shard exhausted its prior 20-second allowance under 67 minutes of runner load; its assertions are unchanged. This changes no dependency, Portal control, modifiable parameter or authority and is local synthetic M1/M9 evidence-integrity and CI-harness hardening only, not CI attestation, signing, workflow-execution proof, broker/source/account/funds acceptance, a genuine-feed sustained trial, native Windows/installer, cloud, profitability or independent release acceptance. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
+CURRENT_HARDENING = "v0.340.462 rejects an exact-prefix intermediate broker order snapshot when its cumulative filled quantity contradicts retained explicit fill chronology. A prefix fill strictly after the snapshot or the first greater cumulative fill strictly before it adds one fixed aggregate blocker, withholds merged normalization and blocks downstream original-request agreement under policy nexus.request-activity-review.v4. Equal instants remain admissible, while missing or duplicate cumulative boundaries remain unevaluated rather than becoming invented coverage. Disposable mandatory fixtures prove both strict contradictions and preserve retained journals byte-for-byte. This changes no dependency, provider I/O, Portal control, modifiable parameter or authority and is local synthetic M4/M8 reconciliation hardening only, not broker/source/account/funds acceptance, a genuine-feed sustained trial, native Windows/installer, cloud, profitability or independent release acceptance. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; offline CI inventory now requires the Windows release job exact-source binding, standalone private paper-tools smoke and final exact installer upload-set validation exactly once, green and in workflow order, so omission, skip, duplication or late validation cannot masquerade as complete release evidence' if item.id in ('M1','M9') else ''),
@@ -1821,6 +1821,11 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; the strict release-evidence semantic-verification receipt is now retained as an exact eighth inner Windows artifact, independently schema-validated by both distribution review boundaries and bound to the separately rehashed saved report digest while every authority remains false' if item.id in ('M1','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; exact-prefix intermediate order snapshots now reject retained fill chronology that places a credited prefix fill strictly later or the next greater cumulative fill strictly earlier, while equality, missing prefixes and duplicate boundaries remain non-inferred' if item.id=='M4' else
+        '; request/activity reconciliation now propagates the fixed intermediate cumulative-fill chronology blocker under policy nexus.request-activity-review.v4, withholding original-request agreement without exposing private timestamps or identifiers' if item.id=='M8' else ''),
     item.remaining) for item in MILESTONES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'

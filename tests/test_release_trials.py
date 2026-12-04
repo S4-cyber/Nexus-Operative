@@ -1323,10 +1323,22 @@ def test_activity_profile_requires_fill_type_remainder_negative_fence():
 
 @pytest.mark.parametrize(('path','reason'), [
     (('intermediate_snapshot_notional_rejected',), 'ACTIVITY_PROFILE'),
+    (('intermediate_snapshot_fill_time_rejected',), 'ACTIVITY_PROFILE'),
+    (('intermediate_snapshot_prefix_after_time_rejected',), 'ACTIVITY_PROFILE'),
+    (('intermediate_snapshot_successor_before_time_rejected',), 'ACTIVITY_PROFILE'),
+    (('chronology_journals_unchanged',), 'ACTIVITY_PROFILE'),
     (('request_activity_link','intermediate_snapshot_notional_rejected'),
         'REQUEST_ACTIVITY_LINK'),
+    (('request_activity_link','intermediate_snapshot_fill_time_rejected'),
+        'REQUEST_ACTIVITY_LINK'),
+    (('request_activity_link','intermediate_snapshot_prefix_after_time_rejected'),
+        'REQUEST_ACTIVITY_LINK'),
+    (('request_activity_link','intermediate_snapshot_successor_before_time_rejected'),
+        'REQUEST_ACTIVITY_LINK'),
+    (('request_activity_link','chronology_journals_unchanged'),
+        'REQUEST_ACTIVITY_LINK'),
 ])
-def test_activity_profile_requires_intermediate_snapshot_notional_fences(
+def test_activity_profile_requires_intermediate_snapshot_fences(
         path, reason):
     result=trials._execute('activity')
     trials._validate('activity',result)

@@ -75,6 +75,34 @@ def test_intermediate_snapshot_notional_conflict_blocks_request_agreement(tmp_pa
     assert before == {path.name: path.read_bytes() for path in tmp_path.iterdir()}
 
 
+def test_intermediate_snapshot_fill_time_conflict_blocks_request_agreement(
+        tmp_path):
+    j, _, rows, order = stores(tmp_path/'source')
+    rows[0]['transaction_time'] = '2026-10-17T18:00:01.000000001Z'
+    rows[1]['transaction_time'] = '2026-10-17T18:00:01.000000002Z'
+    intermediate = dict(
+        order, status='partially_filled', filled_quantity='1',
+        average_fill_price='98',
+        updated_at='2026-10-17T18:00:01.000000003Z')
+    activity = BrokerActivityStore(tmp_path/'activities.sqlite3', ACCOUNT)
+    activity.retain([rows[0]], [intermediate], after=START, until=END)
+    activity.retain([rows[1]], [order], after=START, until=END)
+    paths = tuple(sorted(tmp_path.rglob('*.sqlite3')))
+    before = {
+        path.relative_to(tmp_path): path.read_bytes() for path in paths}
+    assert len(before) == 3
+
+    result = review(j, activity)
+
+    assert not result['local_request_activity_agreement']
+    assert result['agreement_blockers'] == [
+        'MERGED_ACTIVITY_NORMALIZATION_UNAVAILABLE',
+        'SNAPSHOT_CUMULATIVE_FILL_TIME_DISAGREEMENT']
+    assert result['broker_account_reconciled'] is False
+    assert before == {
+        path.relative_to(tmp_path): path.read_bytes() for path in paths}
+
+
 def test_consistent_activity_leaves_must_still_match_original_quantity(tmp_path):
     j,s,_,_=stores(tmp_path,leaves=('2','1'))
     assert 'REMAINING_QUANTITY_DISAGREEMENT' not in s.review()['review_reasons']
@@ -161,7 +189,7 @@ def test_canonically_equivalent_terms_agree_across_all_activity_snapshots(tmp_pa
 def test_request_activity_policy_identifies_all_snapshot_term_review(tmp_path):
     j,s,_,_=stores(tmp_path)
     result=review(j,s)
-    assert result['policy']=='nexus.request-activity-review.v3'
+    assert result['policy']=='nexus.request-activity-review.v4'
 
 
 def test_fill_and_snapshot_before_submission_admission_are_rejected(tmp_path):
@@ -244,6 +272,10 @@ def test_distinct_replay_matches_complete_primary_review(tmp_path):
 def test_disposable_release_fixture():
     r=module.fixture_report();assert r['passed'] and r['offsetting_bad_price_detected']
     assert r['intermediate_snapshot_notional_rejected'] and r['pre_submission_activity_rejected']
+    assert r['intermediate_snapshot_fill_time_rejected']
+    assert r['intermediate_snapshot_prefix_after_time_rejected']
+    assert r['intermediate_snapshot_successor_before_time_rejected']
+    assert r['chronology_journals_unchanged']
     assert r['journals_unchanged']
     assert all(r[k] is False for k in module.FLAGS)
 

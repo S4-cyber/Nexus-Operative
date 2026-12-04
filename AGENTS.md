@@ -1,4 +1,27 @@
 # Nexus Operative continuity instructions
+## v0.340.462 — intermediate cumulative fill chronology cannot be hidden
+
+Every unambiguous intermediate order snapshot whose filled quantity has a
+unique contiguous zero-origin explicit fill prefix is now checked against the
+retained fill times. A credited prefix fill strictly later than that snapshot,
+or the first greater cumulative fill strictly earlier, adds the fixed
+`SNAPSHOT_CUMULATIVE_FILL_TIME_DISAGREEMENT` blocker. Merged normalization and
+downstream original-request agreement are withheld under policy
+`nexus.request-activity-review.v4`; a later correct terminal snapshot cannot
+erase the contradiction. Equal instants remain admissible, while missing or
+duplicate cumulative boundaries remain unevaluated rather than inventing
+coverage. Mandatory disposable fixtures preserve both journals byte-for-byte.
+
+This adds no dependency, provider I/O, Portal control or modifiable parameter.
+Engagement and optional AI remain OFF by default; limits, account checks,
+reducing exits, fail-closed behavior, the independent emergency stop, seven
+beginner-friendly tabs and black/bright-purple bottom-right hover help remain
+intact. Progress remains exact 38% weighted (about 40%, 30–45% low confidence),
+with 0/9 accepted stages and no release or trading permission. This is local
+synthetic M4/M8 reconciliation hardening, not broker/source/account/funds
+acceptance, genuine-feed sustained trials, native Windows/installer, cloud,
+profitability or independent release acceptance.
+
 ## v0.340.461 — semantic verification receipt survives every review boundary
 
 The exact successful strict offline release-evidence verifier receipt is now

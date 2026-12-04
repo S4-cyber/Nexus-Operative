@@ -119,6 +119,116 @@ def test_correct_terminal_average_cannot_hide_contradictory_intermediate_snapsho
     assert result['broker_account_reconciled'] is False
 
 
+@pytest.mark.parametrize(('prefix_time', 'next_time', 'snapshot_time'), [
+    ('2026-10-17T18:00:00Z',
+     '2026-10-17T18:00:00.000000001Z',
+     '2026-10-17T18:00:00.000000002Z'),
+    ('2026-10-17T18:00:00.000000002Z',
+     '2026-10-17T18:00:00.000000003Z',
+     '2026-10-17T18:00:00.000000001Z'),
+])
+def test_correct_terminal_snapshot_cannot_hide_intermediate_fill_time_disagreement(
+        tmp_path, prefix_time, next_time, snapshot_time):
+    rows, orders = split_fills()
+    rows[0]['transaction_time'] = prefix_time
+    rows[-1]['transaction_time'] = next_time
+    intermediate = copy.deepcopy(orders[:1])
+    intermediate[0].update(
+        status='partially_filled', filled_quantity='.4',
+        average_fill_price='85', updated_at=snapshot_time)
+    store = target(tmp_path)
+    retain(store, [rows[0]], intermediate)
+    retain(store, rows[1:], orders)
+    before = store.path.read_bytes()
+
+    result = store.review()
+
+    assert store.path.read_bytes() == before
+    assert result['review_reasons'] == [
+        'ACTIVITY_COVERAGE_UNVERIFIED',
+        'FEE_LINK_AND_TIMING_UNVERIFIED',
+        'SNAPSHOT_CUMULATIVE_FILL_TIME_DISAGREEMENT',
+    ]
+    assert result['snapshot_revision_order_ids'] == [
+        intermediate[0]['broker_order_id']]
+    assert not result['normalization_evaluated']
+    assert result['activity_normalization'] is None
+    assert result['broker_account_reconciled'] is False
+
+
+def test_high_significance_exact_prefix_is_not_rounded_out_of_review():
+    quantity = '10000000000.000000000000000001'
+    order = {
+        'filled_quantity': quantity,
+        'average_fill_price': '2',
+        'updated_at': '2026-10-17T18:00:00+00:00',
+    }
+    fill = {
+        'cumulative_quantity': quantity,
+        'quantity': quantity,
+        'price': '1',
+        'occurred_at': '2026-10-17T18:00:00.000000001+00:00',
+    }
+
+    assert review._snapshot_fill_time_disagrees(order, [fill])
+    assert review._snapshot_average_disagrees(order, [fill])
+
+
+@pytest.mark.parametrize('reverse_successors', [False, True])
+def test_duplicate_successor_boundary_does_not_guess_chronology(
+        reverse_successors):
+    order = {
+        'filled_quantity': '1',
+        'average_fill_price': '1',
+        'updated_at': '2026-10-17T18:00:00.000000002+00:00',
+    }
+    prefix = {
+        'cumulative_quantity': '1', 'quantity': '1', 'price': '1',
+        'occurred_at': '2026-10-17T18:00:00+00:00',
+    }
+    successors = [{
+        'cumulative_quantity': '2', 'quantity': '1', 'price': '1',
+        'occurred_at': '2026-10-17T18:00:00.000000001+00:00',
+    }, {
+        'cumulative_quantity': '2', 'quantity': '1', 'price': '1',
+        'occurred_at': '2026-10-17T18:00:00.000000003+00:00',
+    }]
+    if reverse_successors:
+        successors.reverse()
+
+    assert not review._snapshot_fill_time_disagrees(
+        order, [prefix, *successors])
+
+
+@pytest.mark.parametrize(('prefix_time', 'next_time'), [
+    ('2026-10-17T18:00:00.000000001Z',
+     '2026-10-17T18:00:00.000000002Z'),
+    ('2026-10-17T18:00:00Z',
+     '2026-10-17T18:00:00.000000001Z'),
+])
+def test_equal_fill_snapshot_instant_does_not_invent_event_order(
+        tmp_path, prefix_time, next_time):
+    rows, orders = split_fills()
+    rows[0]['transaction_time'] = prefix_time
+    rows[-1]['transaction_time'] = next_time
+    snapshot_time = (prefix_time if prefix_time.endswith('001Z') else
+        next_time)
+    intermediate = copy.deepcopy(orders[:1])
+    intermediate[0].update(
+        status='partially_filled', filled_quantity='.4',
+        average_fill_price='85', updated_at=snapshot_time)
+    store = target(tmp_path)
+    retain(store, [rows[0]], intermediate)
+    retain(store, rows[1:], orders)
+
+    result = store.review()
+
+    assert ('SNAPSHOT_CUMULATIVE_FILL_TIME_DISAGREEMENT' not in
+        result['review_reasons'])
+    assert result['snapshot_revision_order_ids'] == []
+    assert result['normalization_evaluated']
+
+
 def test_snapshot_without_exact_explicit_fill_boundary_is_not_inferred(tmp_path):
     store = target(tmp_path)
     rows, orders = split_fills()
@@ -268,6 +378,10 @@ def test_fixed_disposable_fixture_runs_actual_retention_and_review():
     assert result['passed'] and result['source']=='FIXED_SYNTHETIC_REST_EXAMPLE'
     assert result['review']['retained_batches']==2 and result['review']['retained_activities']==5
     assert result['intermediate_snapshot_notional_rejected']
+    assert result['intermediate_snapshot_fill_time_rejected']
+    assert result['intermediate_snapshot_prefix_after_time_rejected']
+    assert result['intermediate_snapshot_successor_before_time_rejected']
+    assert result['chronology_journals_unchanged']
     assert not result['application_accounts_changed'] and not result['broker_connected']
 
 

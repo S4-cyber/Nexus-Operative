@@ -501,6 +501,37 @@ def test_rejected_cross_session_tick_cannot_be_repriced_and_reused(
     assert result['operational_incidents_present'] is True
 
 
+def test_late_quote_arithmetic_failure_preserves_structurally_valid_exchange_marker():
+    policy=admit('btc_momentum_experiment_v1')
+    point=dict(evaluated_at=START+5,quote_eligible=True,error_type=None,
+        quote=dict(provider='coinbase_exchange_public',product='BTC-USD',
+            bid='1e999999999',ask='100.1',last='100',received_at=START+5,
+            exchange_time=until(5),read_only=True,orders_allowed=False))
+
+    checked,previous_exchange,exchange_at=trial._quote_recheck(
+        point,policy,trial.FeedGuard(),None)
+
+    assert checked is False
+    assert previous_exchange==exchange_at==trial.Decimal(str(START+5))
+
+
+def test_failed_extreme_price_tick_cannot_free_exchange_time_for_later_session(
+        tmp_path,monkeypatch):
+    path=database(tmp_path,monkeypatch,[
+        ([(5,True)],trial.PUBLIC,'STOPPED'),
+        ([(5,True),(10,True)],trial.PUBLIC,'STOPPED')])
+    reprice_sessions(path,{'0000000000000001':'1e999999999'})
+
+    result=run(path,10)
+
+    assert result['revalidated_eligible_observations_in_window']==1
+    assert result['recorded_eligibility_disagreements_in_window']==2
+    assert result['declared_public_covered_seconds']=='0'
+    assert result['coverage_fraction']=='0.000000'
+    assert result['operational_incidents_present'] is True
+    assert all(result[key] is False for key in trial.FLAGS)
+
+
 def test_cross_session_exchange_regression_does_not_advance_reference(
         tmp_path,monkeypatch):
     path=database(tmp_path,monkeypatch,[

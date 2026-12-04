@@ -1,4 +1,20 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.464 — Trial Readiness includes exchange-admission capacity
+
+- The read-only readiness result now carries retained, limit, remaining and
+  estimated required durable exchange-admission markers. One marker is counted
+  for every conservative policy-cadence observation in the requested window.
+- The existing Portal result validates and explains this independent capacity;
+  a clear quote/event/session/order view cannot mask an exhausted admission
+  journal. No reservation, pruning, automatic repair or new control is added.
+- A structurally valid fresh exchange timestamp remains consumed even if later
+  price arithmetic rejects the quote, so another session cannot reuse the tick
+  to inflate declared coverage.
+- This is local M2/M5/M7/M9 diagnostic hardening, not source attestation,
+  genuine-feed sustained-trial acceptance, broker/account acceptance, native
+  Windows acceptance, performance, profitability or release approval. Progress
+  remains 38% exact weighted (30–45%, low confidence), 0/9 stages accepted.
+
 ## v0.340.463 — reference-only local advisory acceptance is release-bound
 
 - A disposable synthetic fixture composes the exact model-byte preflight and

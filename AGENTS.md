@@ -1,4 +1,26 @@
 # Nexus Operative continuity instructions
+## v0.340.464 — sustained-trial capacity and exchange chronology fail closed
+
+Paper Trial Readiness now reports the exact retained durable exchange-admission
+count, fixed limit, remaining markers and conservative one-marker-per-policy-
+cadence window estimate alongside quote, event, session and order capacity.
+The existing read-only Portal panel independently validates those integers and
+will no longer describe a requested window as operationally roomy when the
+exchange-admission journal must stop first. The bounded HTTP release profile and
+real-browser fixtures require the same diagnostic. No capacity is reserved,
+history is never pruned and the result grants no start or execution permission.
+
+Retained quote replay also keeps an already validated fresh exchange timestamp
+consumed when later finite-price arithmetic fails. A different session cannot
+reuse that tick to manufacture a coverage interval; the rejected observation
+and cross-session disagreement remain visible. This adds no provider I/O,
+credential, account, dependency, button or modifiable parameter. Engagement
+and optional AI remain OFF by default; limits, account checks, reducing exits,
+fail-closed behavior, the independent emergency stop, seven beginner-friendly
+tabs and black/bright-purple bottom-right hover help remain unchanged. Progress
+stays 38% exact weighted (about 40%, 30–45% low confidence), with 0/9 accepted
+stages and no broker, sustained-market, release or trading permission.
+
 ## v0.340.463 — local advisory primitives become mandatory release evidence
 
 The owner-pinned local-model byte preflight from PR #149 and five-role

@@ -37,6 +37,11 @@ def test_absent_history_forecasts_quote_room_without_creating_anything(tmp_path)
     assert report['status']=='NO_RETAINED_HISTORY' and report['review'] is None and not path.parent.exists()
     cap=report['quote_capacity'];assert cap['estimated_additional_observations']==51841 and cap['room_for_additional_requested_window']
     event_cap=report['event_capacity'];assert event_cap['estimated_additional_events']==103685 and event_cap['room_for_additional_requested_window']
+    admission_cap=report['exchange_admission_capacity']
+    assert admission_cap['retained']==0
+    assert admission_cap['remaining']==admission_cap['limit']
+    assert admission_cap['estimated_additional_admissions']==51841
+    assert admission_cap['room_for_additional_requested_window']
     sessions=report['session_capacity'];assert sessions['retained']==0 and sessions['remaining']==sessions['limit'] and sessions['room_for_additional_session']
     orders=report['order_capacity']
     assert not orders['journal_present'] and orders['next_cycle_reserve_clear']
@@ -77,9 +82,34 @@ def test_retained_injected_history_remains_review_and_file_bytes_unchanged(tmp_p
     assert report['review']['injected_observations']==3 and not report['review']['declared_coverage_target_met']
     assert report['review']['retained_sessions']==1 and report['session_capacity']['retained']==1
     assert report['quote_capacity']['retained']==3 and report['quote_capacity']['remaining']==99997
+    admission_cap=report['exchange_admission_capacity']
+    assert admission_cap['retained']==0
+    assert admission_cap['remaining']==admission_cap['limit']
     assert snapshot(tmp_path)==before
     assert report['local_owner_quiescence']['state']=='LOCAL_OWNER_LEASE_HELD_DURING_REVIEW'
     assert all(report[k] is False and report['review'][k] is False for k in trial.FLAGS)
+
+
+def test_exchange_admission_capacity_tracks_retained_markers_and_blocks_false_room(
+        tmp_path,monkeypatch):
+    monkeypatch.setattr(ready.forward_evidence,'ADMISSION_LIMIT',2)
+    path=database(tmp_path,monkeypatch,[([(0,True)],trial.PUBLIC,'STOPPED')],
+        admissions=True)
+    from nexus.forward_ownership import ForwardOwnership
+    owner=ForwardOwnership(tmp_path);owner.acquire();owner.release()
+    before=snapshot(tmp_path)
+
+    report=ready.build(path,hours=1,now=START+3600)
+
+    capacity=report['exchange_admission_capacity']
+    assert capacity==dict(retained=1,limit=2,remaining=1,
+        estimated_additional_admissions=721,
+        room_for_additional_requested_window=False,
+        scope=('One durable exchange-admission marker per estimated policy-cadence '
+            'observation; no reservation, source attestation, uptime, execution or '
+            'automatic pruning.'))
+    assert report['quote_capacity']['room_for_additional_requested_window']
+    assert snapshot(tmp_path)==before
 
 
 def test_readiness_preserves_unreconciled_modeled_execution_blocker_without_order_journal(

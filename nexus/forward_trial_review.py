@@ -144,6 +144,7 @@ def _quote_recheck(point, policy, guard, previous_exchange):
     This is another check on the same supplied source, not independent market
     verification. Use the recorded evaluation time, not the reviewer's clock.
     """
+    exchange_at=None
     try:
         quote=point['quote'];now=point['evaluated_at']
         if not isinstance(quote,dict):return False,previous_exchange,None
@@ -158,20 +159,21 @@ def _quote_recheck(point, policy, guard, previous_exchange):
         if not (0<=at-received<=policy['receive_age_seconds'] and
             0<=at-exchanged<=policy['exchange_age_seconds']):
             return False,previous_exchange,None
+        exchange_at=exchanged
         # Every structurally valid fresh tick consumes the marker. Rejected
         # prices never become a guard baseline, but their exchange timestamp
         # cannot be replayed later with altered prices.
         if previous_exchange is not None and exchanged<=previous_exchange:
-            return False,previous_exchange,exchanged
+            return False,previous_exchange,exchange_at
         previous_exchange=exchanged
         if (point['quote_eligible'] is not True or
                 point.get('error_type') is not None):
-            return False,previous_exchange,exchanged
+            return False,previous_exchange,exchange_at
         feed=guard.evaluate(quote,now)
-        if feed['decision']=='VETO':return False,previous_exchange,exchanged
-        return True,previous_exchange,exchanged
+        if feed['decision']=='VETO':return False,previous_exchange,exchange_at
+        return True,previous_exchange,exchange_at
     except (ValueError,TypeError,KeyError,ArithmeticError,OverflowError,OSError):
-        return False,previous_exchange,None
+        return False,previous_exchange,exchange_at
 
 
 def review(path, *, after, until, reconciliation_bundle=None):

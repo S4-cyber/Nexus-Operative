@@ -1,4 +1,20 @@
 # Nexus Operative versioning and launch gates
+## v0.340.464
+
+- Add durable exchange-admission capacity to Trial Readiness using the retained
+  review count, fixed journal limit and the same conservative cadence estimate
+  used for quote observations.
+- Require the existing Portal diagnostic, controller smoke, browser fixture and
+  bounded HTTP release evidence to validate and preserve that capacity result.
+- Retain every structurally valid fresh exchange timestamp through later caught
+  quote-arithmetic failures so cross-session replay cannot recycle a rejected
+  tick into additional coverage.
+- Add no provider I/O, credential, account, funds, dependency, button,
+  modifiable parameter or authority. Preserve OFF-by-default engagement and AI,
+  limits, account checks, exits, fail-closed paths and emergency-stop
+  independence. This remains prerelease synthetic evidence; weighted progress
+  stays 38% (30–45%, low confidence) and 0/9 stages are accepted.
+
 ## v0.340.463
 
 - Compose the owner-pinned local-model byte preflight and five-role

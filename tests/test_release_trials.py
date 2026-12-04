@@ -256,6 +256,14 @@ def test_http_trial_readiness_requires_local_owner_quiescence_check():
         trials._validate('http',result)
 
 
+def test_http_trial_readiness_binds_exchange_admission_capacity_review():
+    result=http_report()
+    assert result['trial_readiness_exchange_admission_capacity_checked'] is True
+    result['trial_readiness_exchange_admission_capacity_checked']=False
+    with pytest.raises(ValueError,match='HTTP_TRIAL_READINESS_READ'):
+        trials._validate('http',result)
+
+
 def test_http_authority_inventory_rejects_unknown_mutation_and_authority_claim():
     result=http_report()
     result['authority_inventory']['mutating_routes'].append(dict(

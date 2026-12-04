@@ -1,4 +1,25 @@
 # Nexus Operative versioning and launch gates
+## v0.340.475
+
+- Bound FastAPI to `>=0.110,<0.142` after hosted Windows evidence proved that
+  the previously admitted FastAPI 0.165.1 native-telemetry wrapper failed
+  before routing against the resolved OpenTelemetry 1.46.0 keyword-only API.
+- Verify a clean resolver selects FastAPI 0.141.1 with Starlette 1.10.0,
+  Uvicorn 0.55.0 and HTTPX 0.29.0, excludes native telemetry and passes the
+  formerly failing real-process loopback trial.
+- Add no telemetry, exporter, cloud service, retry, request, timeout, framework
+  monkeypatch or new dependency. Preserve the existing privacy-safe release
+  diagnostic and fail-closed evidence boundary.
+- Add no provider I/O, credentials, account access, order, fee, hold, balance,
+  funds, Portal control or modifiable parameter. Preserve OFF-by-default
+  engagement/AI, limits, account checks, exits, fail-closed paths and the
+  independent emergency stop.
+- This is prerelease synthetic M9 packaging and release evidence only, not
+  actual broker/account acceptance, sustained genuine-market operation, native
+  Windows/cloud acceptance, performance, profitability or release approval.
+  Progress remains 38% exact weighted (about 40%, 30–45% low confidence), with
+  0/9 stages accepted.
+
 ## v0.340.474
 
 - Refine the privacy-safe HTTP response category with the exact standard

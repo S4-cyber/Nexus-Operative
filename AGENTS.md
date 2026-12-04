@@ -1,4 +1,25 @@
 # Nexus Operative continuity instructions
+## v0.340.475 — unreviewed native telemetry is excluded
+
+Hosted v0.340.474 release-evidence run `47420600006`, job `145347788628`,
+reached the loopback application but received HTTP 500 before routing. The
+admitted FastAPI 0.165.1 native-telemetry wrapper called the resolved
+OpenTelemetry 1.46.0 keyword-only logger API positionally and raised TypeError
+before every route. Nexus has not reviewed or approved that default telemetry
+surface, so the package now admits FastAPI `>=0.110,<0.142`. A clean resolver
+selected 0.141.1 with the same Starlette 1.10.0, Uvicorn 0.55.0 and HTTPX
+0.29.0 compatibility stack, excluded native telemetry and passed the formerly
+failing real-process loopback trial.
+
+No telemetry, exporter, cloud service, retry, request, timeout or framework
+monkeypatch was added. This changes no provider call, credential, account,
+order, funds, button or modifiable parameter. Engagement and optional AI remain
+OFF by default; limits, account checks, reducing exits, fail-closed behavior,
+the independent emergency stop, seven beginner-friendly tabs and black/bright-
+purple bottom-right hover help remain unchanged. Progress stays 38% exact
+weighted (about 40%, 30–45% low confidence), with 0/9 accepted stages and no
+broker, sustained-market, Windows, release or trading permission.
+
 ## v0.340.474 — Windows HTTP response status remains private but exact
 
 Hosted v0.340.473 narrowed the first loopback status failure to a non-success

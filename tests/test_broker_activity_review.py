@@ -156,6 +156,71 @@ def test_correct_terminal_snapshot_cannot_hide_intermediate_fill_time_disagreeme
     assert result['broker_account_reconciled'] is False
 
 
+def test_correct_terminal_snapshot_cannot_hide_late_zero_fill_snapshot(tmp_path):
+    rows, orders = split_fills()
+    rows[0]['transaction_time'] = '2026-10-17T18:00:01.000000001Z'
+    rows[-1]['transaction_time'] = '2026-10-17T18:00:01.000000003Z'
+    zero = copy.deepcopy(orders[:1])
+    zero[0].update(
+        status='new', filled_quantity='0', average_fill_price=None,
+        updated_at='2026-10-17T18:00:01.000000002Z')
+    orders[0]['updated_at'] = '2026-10-17T18:00:01.000000004Z'
+    store = target(tmp_path)
+    retain(store, [], zero)
+    retain(store, rows, orders)
+    before = store.path.read_bytes()
+
+    result = store.review()
+
+    assert store.path.read_bytes() == before
+    assert result['review_reasons'] == [
+        'ACTIVITY_COVERAGE_UNVERIFIED',
+        'FEE_LINK_AND_TIMING_UNVERIFIED',
+        'SNAPSHOT_CUMULATIVE_FILL_TIME_DISAGREEMENT',
+    ]
+    assert result['snapshot_revision_order_ids'] == [
+        zero[0]['broker_order_id']]
+    assert not result['normalization_evaluated']
+    assert result['activity_normalization'] is None
+    assert result['broker_account_reconciled'] is False
+
+
+@pytest.mark.parametrize('snapshot_time', [
+    '2026-10-17T18:00:01+00:00',
+    '2026-10-17T18:00:00.999999999+00:00',
+])
+def test_zero_fill_snapshot_at_or_before_first_fill_is_admissible(snapshot_time):
+    order = {
+        'filled_quantity': '0',
+        'average_fill_price': None,
+        'updated_at': snapshot_time,
+    }
+    first_fill = {
+        'cumulative_quantity': '1', 'quantity': '1', 'price': '1',
+        'occurred_at': '2026-10-17T18:00:01+00:00',
+    }
+
+    assert not review._snapshot_fill_time_disagrees(order, [first_fill])
+    assert not review._snapshot_average_disagrees(order, [first_fill])
+
+
+def test_zero_fill_snapshot_does_not_guess_duplicate_first_boundary():
+    order = {
+        'filled_quantity': '0',
+        'average_fill_price': None,
+        'updated_at': '2026-10-17T18:00:01.000000002+00:00',
+    }
+    duplicate_first = [{
+        'cumulative_quantity': '1', 'quantity': '1', 'price': '1',
+        'occurred_at': '2026-10-17T18:00:01.000000001+00:00',
+    }, {
+        'cumulative_quantity': '1', 'quantity': '1', 'price': '1',
+        'occurred_at': '2026-10-17T18:00:01.000000003+00:00',
+    }]
+
+    assert not review._snapshot_fill_time_disagrees(order, duplicate_first)
+
+
 def test_high_significance_exact_prefix_is_not_rounded_out_of_review():
     quantity = '10000000000.000000000000000001'
     order = {

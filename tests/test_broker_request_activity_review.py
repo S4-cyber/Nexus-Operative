@@ -103,6 +103,31 @@ def test_intermediate_snapshot_fill_time_conflict_blocks_request_agreement(
         path.relative_to(tmp_path): path.read_bytes() for path in paths}
 
 
+def test_late_zero_fill_snapshot_blocks_request_agreement(tmp_path):
+    journal, _, rows, order = stores(tmp_path/'source')
+    rows[0]['transaction_time'] = '2026-10-17T18:00:01.000000001Z'
+    rows[1]['transaction_time'] = '2026-10-17T18:00:01.000000003Z'
+    zero = dict(
+        order, status='new', filled_quantity='0', average_fill_price=None,
+        updated_at='2026-10-17T18:00:01.000000002Z')
+    activity = BrokerActivityStore(tmp_path/'activities.sqlite3', ACCOUNT)
+    activity.retain([], [zero], after=START, until=END)
+    activity.retain(rows, [order], after=START, until=END)
+    paths = tuple(sorted(tmp_path.rglob('*.sqlite3')))
+    before = {
+        path.relative_to(tmp_path): path.read_bytes() for path in paths}
+
+    result = review(journal, activity)
+
+    assert not result['local_request_activity_agreement']
+    assert result['agreement_blockers'] == [
+        'MERGED_ACTIVITY_NORMALIZATION_UNAVAILABLE',
+        'SNAPSHOT_CUMULATIVE_FILL_TIME_DISAGREEMENT']
+    assert result['broker_account_reconciled'] is False
+    assert before == {
+        path.relative_to(tmp_path): path.read_bytes() for path in paths}
+
+
 def test_consistent_activity_leaves_must_still_match_original_quantity(tmp_path):
     j,s,_,_=stores(tmp_path,leaves=('2','1'))
     assert 'REMAINING_QUANTITY_DISAGREEMENT' not in s.review()['review_reasons']

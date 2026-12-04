@@ -22,6 +22,27 @@ def resign(value):
     return value
 
 
+class EqualityForgingString(str):
+    def __eq__(self, other):
+        return True
+
+    def __ne__(self, other):
+        return False
+
+    __hash__ = str.__hash__
+
+
+class EqualityForgingSourceKey(str):
+    def __hash__(self):
+        return hash('source')
+
+    def __eq__(self, other):
+        return other == 'source'
+
+    def __ne__(self, other):
+        return not self == other
+
+
 def test_actual_read_exports_only_bounded_allowlist_and_detached_data():
     report=inspect();value=report['portable_observation']
     assert set(value)==portable.KEYS
@@ -47,6 +68,44 @@ def test_actual_read_exports_only_bounded_allowlist_and_detached_data():
 def test_changed_or_malformed_content_is_not_certified(change):
     value=saved();value.update(change)
     with pytest.raises(ValueError,match='^PAPER_OBSERVATION_INVALID$'): portable.validate(value)
+
+
+@pytest.mark.parametrize(('field', 'replacement'), [
+    ('source', EqualityForgingString('PRIVATE_SECRET_SOURCE')),
+    ('account_id', EqualityForgingString(ACCOUNT)),
+    ('observed_usd_ceiling', EqualityForgingString('1000')),
+    ('account_fields_sha256', EqualityForgingString('0'*64)),
+])
+def test_string_subclasses_are_rejected_before_comparison_or_detachment(
+        field, replacement):
+    value = saved()
+    value[field] = replacement
+    if field == 'source':
+        value['observation_sha256'] = sha(dict(
+            profile='nexus.paper-account-observation.v1',
+            account_fields_sha256=value['account_fields_sha256'],
+            reported_inventory_sha256=value['reported_inventory_sha256'],
+            position_count=value['position_count'],
+            open_order_count=value['open_order_count'],
+            source=value['source'],
+            read_timing={k:(float(v) if '.' in v or 'e' in v else int(v))
+                         for k, v in value['read_timing'].items()}))
+    value['manifest_sha256'] = sha(
+        {k:v for k,v in value.items() if k != 'manifest_sha256'})
+
+    with pytest.raises(ValueError, match='^PAPER_OBSERVATION_INVALID$'):
+        portable.validate(value)
+
+
+def test_equality_hash_forging_mapping_key_is_rejected_before_lookup():
+    value = saved()
+    source = value.pop('source')
+    value[EqualityForgingSourceKey('PRIVATE_SOURCE_KEY')] = source
+    value['manifest_sha256'] = sha(
+        {k:v for k,v in value.items() if k != 'manifest_sha256'})
+
+    with pytest.raises(ValueError, match='^PAPER_OBSERVATION_INVALID$'):
+        portable.validate(value)
 
 
 @pytest.mark.parametrize('flag',(*portable.FLAGS,'source_attested'))

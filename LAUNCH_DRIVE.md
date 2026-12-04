@@ -1,4 +1,19 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.469 — top-level reconciliation schema rejects producer drift
+
+- The existing reconciliation profile now requires one exact consumer-owned
+  top-level dictionary: 53 built-in source, check and non-authority keys plus
+  the existing 20 component keys.
+- Producer-owned public-key growth or shrinkage cannot approve an extra or
+  missing field. The existing replay, journal, stability and authority checks
+  still validate each value independently.
+- No runtime provider call, credential, account, order, fee, balance, funds,
+  stream, UI, dependency or permission changed. This is synthetic M4/M8/M9
+  release-evidence integrity, not provider/source, account, fee/funds,
+  genuine-market, native Windows, profitability or release acceptance.
+- Progress remains 38% exact weighted (30–45%, low confidence), with 0/9 stages
+  accepted.
+
 ## v0.340.468 — reconciliation evidence rejects producer drift
 
 - The existing reconciliation profile now requires exact consumer-owned

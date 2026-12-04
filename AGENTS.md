@@ -1,4 +1,20 @@
 # Nexus Operative continuity instructions
+## v0.340.469 — top-level reconciliation release schema is consumer-owned
+
+The reconciliation release consumer now owns the exact 53-key built-in source,
+check and non-authority schema plus all 20 existing component keys. Producer-
+owned `PUBLIC_FIXTURE_KEYS` growth or shrinkage cannot authorize an extra or
+missing top-level field. The existing replay, journal identity, stability and
+account/funds/routing/live/release value checks remain independently enforced.
+
+This adds no provider request, retry, credential access, account access,
+dependency, button or modifiable parameter. Engagement and optional AI remain
+OFF by default; limits, account checks, reducing exits, fail-closed behavior,
+the independent emergency stop, seven beginner-friendly tabs and black/bright-
+purple bottom-right hover help remain unchanged. Progress stays 38% exact
+weighted (about 40%, 30–45% low confidence), with 0/9 accepted stages and no
+broker, fee/funds, sustained-market, release or trading permission.
+
 ## v0.340.468 — reconciliation release contracts are consumer-owned
 
 The reconciliation release consumer now owns exact built-in schemas, complete

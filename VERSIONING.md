@@ -1,4 +1,23 @@
 # Nexus Operative versioning and launch gates
+## v0.340.474
+
+- Refine the privacy-safe HTTP response category with the exact standard
+  400–599 status code in a fixed `HTTP_<code>` token; keep nonstandard values
+  on the existing generic HTTP error category.
+- Retain no response body, header, URL, reason, path, exception or environment
+  detail and preserve the other typed transport/JSON categories.
+- Change no retry, timeout, request count, endpoint acceptance or runtime
+  behavior. Preserve the v0.340.472 cold-start emergency identity fence.
+- Add no provider I/O, credentials, account access, order, fee, hold, balance,
+  funds, dependency, Portal control or modifiable parameter. Preserve OFF-by-
+  default engagement/AI, limits, account checks, exits, fail-closed paths and
+  the independent emergency stop.
+- This is prerelease synthetic M9 diagnostic evidence only, not a repair claim,
+  actual broker/account acceptance, sustained genuine-market operation, native
+  Windows/cloud acceptance, performance, profitability or release approval.
+  Progress remains 38% exact weighted (about 40%, 30–45% low confidence), with
+  0/9 stages accepted.
+
 ## v0.340.473
 
 - Split the privacy-safe hosted HTTP phase failure into fixed reviewed

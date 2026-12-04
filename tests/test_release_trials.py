@@ -81,7 +81,13 @@ def test_http_phase_emits_only_allowlisted_code_and_preserves_typed_failure():
 
 
 @pytest.mark.parametrize(('error','category'),(
+    (HTTPError('http://127.0.0.1/private',403,'private response',{},None),
+        'HTTP_403'),
     (HTTPError('http://127.0.0.1/private',503,'private response',{},None),
+        'HTTP_503'),
+    (HTTPError('http://127.0.0.1/private',399,'private response',{},None),
+        'HTTP_ERROR'),
+    (HTTPError('http://127.0.0.1/private',600,'private response',{},None),
         'HTTP_ERROR'),
     (TimeoutError('private timeout'),'TIMEOUT'),
     (ConnectionAbortedError('private abort'),'CONNECTION_ABORTED'),

@@ -289,7 +289,10 @@ HTTP_FAILURE_PHASES = frozenset({
 def _http_failure_category(error):
     """Classify reviewed HTTP failures without retaining exception details."""
     from urllib.error import HTTPError, URLError
-    if isinstance(error, HTTPError):return 'HTTP_ERROR'
+    if isinstance(error, HTTPError):
+        code=error.code
+        return ('HTTP_'+str(code) if type(code) is int and 400<=code<=599
+                else 'HTTP_ERROR')
     if isinstance(error, json.JSONDecodeError):return 'INVALID_JSON'
     categories=((TimeoutError,'TIMEOUT'),
         (ConnectionAbortedError,'CONNECTION_ABORTED'),

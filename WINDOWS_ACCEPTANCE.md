@@ -19,7 +19,7 @@ all shipped evidence inputs:
 $manifest = Get-Content -Raw .\artifact-manifest.json | ConvertFrom-Json
 $expectedVersion = [string]$manifest.version
 $expectedSourceCommit = [string]$manifest.source_commit
-python .\windows-owner-profile-review.py --probe .\owner-profile-probe.json --distribution-binding .\distribution-binding-review.json --installer-result-review .\installer-result-review.json --phase-review .\installer-phase-review.json --artifact-manifest .\artifact-manifest.json --distribution-envelope .\distribution-envelope.json --release-trial-evidence .\release-trial-evidence.json --probe-tool .\windows-owner-profile-probe.ps1 --review-tool .\windows-owner-profile-review.py --expected-version $expectedVersion --expected-source-commit $expectedSourceCommit --output .\owner-profile-review.json
+python .\windows-owner-profile-review.py --probe .\owner-profile-probe.json --distribution-binding .\distribution-binding-review.json --installer-result-review .\installer-result-review.json --phase-review .\installer-phase-review.json --artifact-manifest .\artifact-manifest.json --distribution-envelope .\distribution-envelope.json --release-trial-evidence .\release-trial-evidence.json --release-evidence-verification .\release-evidence-verification.json --probe-tool .\windows-owner-profile-probe.ps1 --review-tool .\windows-owner-profile-review.py --expected-version $expectedVersion --expected-source-commit $expectedSourceCommit --output .\owner-profile-review.json
 ```
 
 This command validates a self-reported owner probe against the exact shipped

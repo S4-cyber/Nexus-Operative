@@ -167,8 +167,8 @@ def test_windows_workflow_retains_bounded_release_tail_and_always_uploads_diagno
     assert 'name: Create distribution checksum manifest\n        timeout-minutes: 20' in workflow
     assert 'python -m nexus.release_trials --expected-version $version --output release/release-trial-evidence.json' in workflow
     assert 'python -m nexus.release_evidence release/release-trial-evidence.json --expected-version $version' in workflow
-    assert '$releaseEvidenceVerificationJson = python -m nexus.release_evidence release/release-trial-evidence.json --expected-version $version' in workflow
-    assert '$releaseEvidenceVerification = $releaseEvidenceVerificationJson | ConvertFrom-Json' in workflow
+    assert 'cmd.exe /d /s /c "python -m nexus.release_evidence release/release-trial-evidence.json --expected-version $version > release\\release-evidence-verification.json"' in workflow
+    assert '$releaseEvidenceVerification = Get-Content release/release-evidence-verification.json -Raw | ConvertFrom-Json' in workflow
     assert 'old 120m deadline cancelled' in workflow
     assert "source_commit:\n        description: 'Optional exact 40-character commit descended from the current development head'" in workflow
     assert "required: false\n        default: ''" in workflow
@@ -213,7 +213,7 @@ def test_windows_workflow_retains_bounded_release_tail_and_always_uploads_diagno
     assert 'Copy-Item tools/windows_owner_profile_probe.ps1 release/windows-owner-profile-probe.ps1' in workflow
     assert 'Copy-Item tools/windows_owner_profile_review.py release/windows-owner-profile-review.py' in workflow
     assert 'release/windows-owner-profile-probe.ps1 release/windows-owner-profile-review.py' in workflow
-    assert 'release/release-trial-evidence.json release/installer-phase-review.json release/installer-result-review.json release/windows-owner-profile-probe.ps1' in workflow
+    assert 'release/release-trial-evidence.json release/release-evidence-verification.json release/installer-phase-review.json release/installer-result-review.json release/windows-owner-profile-probe.ps1' in workflow
     assert 'release/installer-phase-review.json' in workflow
     assert 'Copy-Item "$env:RUNNER_TEMP/nexus-installer-evidence/installer-result-review.json" release/installer-result-review.json' in workflow
     assert 'Copy-Item "$env:RUNNER_TEMP/nexus-installer-evidence/distribution-binding-review.json" release/distribution-binding-review.json' in workflow
@@ -267,6 +267,29 @@ def test_windows_workflow_retains_bounded_release_tail_and_always_uploads_diagno
     assert workflow.count(PRIOR_RECOVERY_FIXTURE_COMMIT)==2
     assert '09bb7280cd2e654018d491db52e19660b2b8e180' not in workflow
     assert 'trusted terminal-clock' in workflow
+
+
+def test_windows_workflow_persists_and_binds_release_evidence_verification_receipt():
+    workflow = (ROOT / '.github/workflows/windows-release.yml').read_text(encoding='utf-8')
+    receipt = 'release/release-evidence-verification.json'
+    verifier = 'cmd.exe /d /s /c "python -m nexus.release_evidence release/release-trial-evidence.json --expected-version $version > release\\release-evidence-verification.json"'
+    parse = '$releaseEvidenceVerification = Get-Content release/release-evidence-verification.json -Raw | ConvertFrom-Json -ErrorAction Stop'
+    assert verifier in workflow
+    assert parse in workflow
+    assert 'Set-Content -LiteralPath release/release-evidence-verification.json' not in workflow
+    assert workflow.index(verifier) < workflow.index(parse)
+    manifest_line = next(line for line in workflow.splitlines()
+        if 'artifact_manifest create' in line and '--output release/artifact-manifest.json' in line)
+    assert receipt in manifest_line
+    distribution_line = next(line for line in workflow.splitlines()
+        if 'windows_distribution_binding_review.py' in line)
+    assert f'--release-evidence-verification {receipt}' in distribution_line
+    assert workflow.count(receipt) >= 4
+    upload = workflow[workflow.index('name: Upload distribution with source and checksum manifest'):]
+    assert receipt in upload
+
+    owner_command = (ROOT / 'WINDOWS_ACCEPTANCE.md').read_text(encoding='utf-8')
+    assert '--release-evidence-verification .\\release-evidence-verification.json' in owner_command
 
 
 def test_owner_instructions_require_the_manifest_bound_installer_result_review():

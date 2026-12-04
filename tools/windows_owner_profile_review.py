@@ -36,6 +36,21 @@ DISTRIBUTION_BINDING_NAME = "distribution-binding-review.json"
 INSTALLER_RESULT_REVIEW_NAME = "installer-result-review.json"
 PHASE_REVIEW_NAME = "installer-phase-review.json"
 RELEASE_TRIAL_EVIDENCE_NAME = "release-trial-evidence.json"
+RELEASE_EVIDENCE_VERIFICATION_NAME = "release-evidence-verification.json"
+RELEASE_EVIDENCE_VERIFICATION_FLAGS = {
+    "production_release_ready", "release_approved", "real_market_realism_authenticated",
+    "actual_broker_acceptance", "sustained_forward_acceptance", "native_windows_acceptance",
+    "live_orders_enabled", "money_movement_enabled",
+}
+RELEASE_EVIDENCE_VERIFICATION_KEYS = {
+    "mode", "version", "passed", "source_fingerprint", "profiles_verified",
+    "report_sha256", "limitations",
+} | RELEASE_EVIDENCE_VERIFICATION_FLAGS
+RELEASE_EVIDENCE_VERIFICATION_LIMITATIONS = (
+    "Supplied report consistency and current-source match only. Hashes do not attest execution, "
+    "CI identity or authenticity. No tests rerun, provider/Windows/market acceptance, funds, "
+    "deployment or release approval. Independent evidence and owner approval remain required."
+)
 INSTALLER_RESULT_LIMITATIONS = (
     "Successful CI installer semantic checks with bounded redirected-output drainage only; descendant "
     "containment is not verified; not clean-machine, native-window, ordinary-user, power-loss, broker, "
@@ -103,6 +118,10 @@ BINDING_KEYS = {
     "complete_artifact_manifest_bound", "release_trial_evidence_manifest_bound",
     "release_trial_evidence_bytes", "release_trial_evidence_sha256",
     "release_trial_evidence_file_bound",
+    "release_evidence_verification_bytes", "release_evidence_verification_sha256",
+    "release_evidence_verification_semantics_bound",
+    "release_evidence_verification_manifest_bound",
+    "release_evidence_verification_file_bound",
     "probe_tool_manifest_bound", "review_tool_manifest_bound",
     "native_windows_acceptance", "actual_broker_acceptance", "live_orders_enabled",
     "money_movement_enabled", "release_approved", "limitations",
@@ -214,7 +233,61 @@ def _release_evidence(path):
     if path.name != RELEASE_TRIAL_EVIDENCE_NAME:
         raise OwnerProfileReviewError("release evidence name")
     raw = _read_bytes(path, MAX_RELEASE_EVIDENCE_BYTES)
-    return len(raw), hashlib.sha256(raw).hexdigest()
+    try:
+        report = json.loads(
+            raw.decode("utf-8"), object_pairs_hook=_pairs, parse_float=_finite_float,
+            parse_constant=lambda _: (_ for _ in ()).throw(OwnerProfileReviewError("number")),
+        )
+    except (UnicodeError, json.JSONDecodeError, OwnerProfileReviewError, RecursionError):
+        raise OwnerProfileReviewError("release evidence json") from None
+    if type(report) is not dict:
+        raise OwnerProfileReviewError("release evidence fingerprint")
+    fingerprint = report.get("source_fingerprint")
+    if (type(fingerprint) is not dict or set(fingerprint) != {"files", "sha256"}
+            or type(fingerprint["files"]) is not int or fingerprint["files"] <= 0
+            or type(fingerprint["sha256"]) is not str
+            or SHA256.fullmatch(fingerprint["sha256"]) is None):
+        raise OwnerProfileReviewError("release evidence fingerprint")
+    return (len(raw), hashlib.sha256(raw).hexdigest()), fingerprint
+
+
+def _release_evidence_verification(path):
+    path = Path(path)
+    if path.name != RELEASE_EVIDENCE_VERIFICATION_NAME:
+        raise OwnerProfileReviewError("verification receipt file")
+    try:
+        raw = _read_bytes(path, MAX_JSON_BYTES)
+    except OwnerProfileReviewError:
+        raise OwnerProfileReviewError("verification receipt file") from None
+    try:
+        value = json.loads(
+            raw.decode("utf-8"), object_pairs_hook=_pairs,
+            parse_float=_finite_float,
+            parse_constant=lambda _: (_ for _ in ()).throw(OwnerProfileReviewError("number")),
+        )
+    except (UnicodeError, json.JSONDecodeError, OwnerProfileReviewError, RecursionError):
+        raise OwnerProfileReviewError("verification receipt json") from None
+    return value, raw, (len(raw), hashlib.sha256(raw).hexdigest())
+
+
+def _validate_release_evidence_verification(receipt, *, expected_version, report_sha256,
+                                            report_source_fingerprint):
+    if (type(receipt) is not dict or set(receipt) != RELEASE_EVIDENCE_VERIFICATION_KEYS
+            or receipt["mode"] != "VERIFIED_OFFLINE_EVIDENCE_ONLY"
+            or receipt["version"] != expected_version or receipt["passed"] is not True
+            or type(receipt["profiles_verified"]) is not int
+            or receipt["profiles_verified"] != 16
+            or receipt["report_sha256"] != report_sha256
+            or receipt["source_fingerprint"] != report_source_fingerprint
+            or receipt["limitations"] != RELEASE_EVIDENCE_VERIFICATION_LIMITATIONS
+            or any(receipt[key] is not False for key in RELEASE_EVIDENCE_VERIFICATION_FLAGS)):
+        raise OwnerProfileReviewError("verification receipt binding")
+    fingerprint = receipt["source_fingerprint"]
+    if (type(fingerprint) is not dict or set(fingerprint) != {"files", "sha256"}
+            or type(fingerprint["files"]) is not int or fingerprint["files"] <= 0
+            or type(fingerprint["sha256"]) is not str
+            or SHA256.fullmatch(fingerprint["sha256"]) is None):
+        raise OwnerProfileReviewError("verification receipt binding")
 
 
 def _utc(value):
@@ -276,7 +349,10 @@ def verify(probe, binding, installer_result, phase_review, manifest, envelope, *
            distribution_binding_raw, installer_result_raw, phase_review_raw,
            expected_version, expected_source_commit,
            probe_tool, reviewer_tool, executing_reviewer_tool,
-           release_trial_evidence):
+           release_trial_evidence, release_trial_evidence_source_fingerprint,
+           release_evidence_verification,
+           release_evidence_verification_raw,
+           release_evidence_verification_info):
     if type(expected_version) is not str or VERSION.fullmatch(expected_version) is None:
         raise OwnerProfileReviewError("expected version")
     if type(expected_source_commit) is not str or SOURCE.fullmatch(expected_source_commit) is None:
@@ -291,6 +367,37 @@ def verify(probe, binding, installer_result, phase_review, manifest, envelope, *
             or type(release_trial_evidence[1]) is not str
             or SHA256.fullmatch(release_trial_evidence[1]) is None):
         raise OwnerProfileReviewError("release evidence binding")
+    if (type(release_trial_evidence_source_fingerprint) is not dict
+            or set(release_trial_evidence_source_fingerprint) != {"files", "sha256"}
+            or type(release_trial_evidence_source_fingerprint["files"]) is not int
+            or release_trial_evidence_source_fingerprint["files"] <= 0
+            or type(release_trial_evidence_source_fingerprint["sha256"]) is not str
+            or SHA256.fullmatch(release_trial_evidence_source_fingerprint["sha256"]) is None):
+        raise OwnerProfileReviewError("release evidence fingerprint")
+    if (type(release_evidence_verification_info) is not tuple
+            or len(release_evidence_verification_info) != 2
+            or type(release_evidence_verification_info[0]) is not int
+            or not 1 <= release_evidence_verification_info[0] <= MAX_JSON_BYTES
+            or type(release_evidence_verification_info[1]) is not str
+            or SHA256.fullmatch(release_evidence_verification_info[1]) is None):
+        raise OwnerProfileReviewError("verification receipt tuple")
+    if (type(release_evidence_verification_raw) is not bytes
+            or len(release_evidence_verification_raw) != release_evidence_verification_info[0]
+            or hashlib.sha256(release_evidence_verification_raw).hexdigest()
+                != release_evidence_verification_info[1]):
+        raise OwnerProfileReviewError("verification receipt bytes")
+    try:
+        retained_receipt = json.loads(
+            release_evidence_verification_raw.decode("utf-8"), object_pairs_hook=_pairs,
+            parse_float=_finite_float,
+            parse_constant=lambda _: (_ for _ in ()).throw(OwnerProfileReviewError("number")))
+    except (UnicodeError, json.JSONDecodeError, OwnerProfileReviewError, RecursionError):
+        raise OwnerProfileReviewError("verification receipt bytes") from None
+    if retained_receipt != release_evidence_verification:
+        raise OwnerProfileReviewError("verification receipt bytes")
+    _validate_release_evidence_verification(release_evidence_verification,
+        expected_version=expected_version, report_sha256=release_trial_evidence[1],
+        report_source_fingerprint=release_trial_evidence_source_fingerprint)
     if executing_reviewer_tool != reviewer_tool:
         raise OwnerProfileReviewError("executing reviewer binding")
     if type(probe) is not dict or set(probe) != PROBE_KEYS:
@@ -326,6 +433,8 @@ def verify(probe, binding, installer_result, phase_review, manifest, envelope, *
             or not 1 <= binding["release_trial_evidence_bytes"] <= MAX_RELEASE_EVIDENCE_BYTES
             or type(binding["release_trial_evidence_sha256"]) is not str
             or SHA256.fullmatch(binding["release_trial_evidence_sha256"]) is None
+            or binding["release_evidence_verification_bytes"] != release_evidence_verification_info[0]
+            or binding["release_evidence_verification_sha256"] != release_evidence_verification_info[1]
             or any(binding[key] is not True for key in (
                 "phase_evidence_bound", "installer_result_review_bound",
                 "phase_review_bound", "phase_review_manifest_bound",
@@ -335,6 +444,9 @@ def verify(probe, binding, installer_result, phase_review, manifest, envelope, *
                 "installed_executable_manifest_bound", "reinstalled_executable_manifest_bound",
                 "complete_artifact_manifest_bound", "release_trial_evidence_manifest_bound",
                 "release_trial_evidence_file_bound",
+                "release_evidence_verification_semantics_bound",
+                "release_evidence_verification_manifest_bound",
+                "release_evidence_verification_file_bound",
                 "probe_tool_manifest_bound", "review_tool_manifest_bound"))
             or any(binding[key] is not False for key in (
                 "native_windows_acceptance", "actual_broker_acceptance", "live_orders_enabled",
@@ -417,13 +529,16 @@ def verify(probe, binding, installer_result, phase_review, manifest, envelope, *
     for name, expected in required_entries.items():
         if name not in entries or (expected is not None and entries[name] != expected):
             raise OwnerProfileReviewError("manifest tool binding")
-    if set(entries) != set(required_entries) | {RELEASE_TRIAL_EVIDENCE_NAME}:
+    if set(entries) != set(required_entries) | {
+            RELEASE_TRIAL_EVIDENCE_NAME, RELEASE_EVIDENCE_VERIFICATION_NAME}:
         raise OwnerProfileReviewError("manifest membership")
     if (entries[RELEASE_TRIAL_EVIDENCE_NAME] != release_trial_evidence
             or release_trial_evidence != (
                 binding["release_trial_evidence_bytes"],
                 binding["release_trial_evidence_sha256"])):
         raise OwnerProfileReviewError("release evidence binding")
+    if entries[RELEASE_EVIDENCE_VERIFICATION_NAME] != release_evidence_verification_info:
+        raise OwnerProfileReviewError("verification receipt binding")
     executable_bytes, executable_sha256 = entries["NexusOperative.exe"]
     if executable_bytes < 1 or executable_sha256 != binding["standalone_executable_sha256"]:
         raise OwnerProfileReviewError("executable")
@@ -465,6 +580,9 @@ def verify(probe, binding, installer_result, phase_review, manifest, envelope, *
         "complete_artifact_manifest_bound": True,
         "release_trial_evidence_manifest_bound": True,
         "release_trial_evidence_file_bound": True,
+        "release_evidence_verification_semantics_bound": True,
+        "release_evidence_verification_manifest_bound": True,
+        "release_evidence_verification_file_bound": True,
         "probe_tool_manifest_bound": True,
         "review_tool_manifest_bound": True,
         "executing_reviewer_bound": True,
@@ -521,6 +639,7 @@ def main():
     parser.add_argument("--artifact-manifest", required=True)
     parser.add_argument("--distribution-envelope", required=True)
     parser.add_argument("--release-trial-evidence", required=True)
+    parser.add_argument("--release-evidence-verification", required=True)
     parser.add_argument("--probe-tool", required=True)
     parser.add_argument("--review-tool", required=True)
     parser.add_argument("--expected-version", required=True)
@@ -534,7 +653,10 @@ def main():
         # public hyphenated artifact name. Bind executing bytes independently
         # of that packaging rename; --review-tool still enforces artifact name.
         executing_reviewer_tool = _tool(Path(__file__).resolve())
-        release_trial_evidence = _release_evidence(args.release_trial_evidence)
+        release_trial_evidence, release_trial_evidence_source_fingerprint = (
+            _release_evidence(args.release_trial_evidence))
+        release_evidence_verification, release_evidence_verification_raw, release_evidence_verification_info = (
+            _release_evidence_verification(args.release_evidence_verification))
         binding, binding_raw = _load_json_raw(args.distribution_binding)
         installer_result, installer_result_raw = _load_json_raw(args.installer_result_review)
         phase_review, phase_review_raw = _load_json_raw(args.phase_review)
@@ -549,6 +671,10 @@ def main():
             expected_source_commit=args.expected_source_commit, probe_tool=probe_tool,
             reviewer_tool=reviewer_tool, executing_reviewer_tool=executing_reviewer_tool,
             release_trial_evidence=release_trial_evidence,
+            release_trial_evidence_source_fingerprint=release_trial_evidence_source_fingerprint,
+            release_evidence_verification=release_evidence_verification,
+            release_evidence_verification_raw=release_evidence_verification_raw,
+            release_evidence_verification_info=release_evidence_verification_info,
         )
         _write(args.output, result)
     except (OSError, OwnerProfileReviewError, MemoryError, RecursionError):

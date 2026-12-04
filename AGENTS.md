@@ -1,4 +1,30 @@
 # Nexus Operative continuity instructions
+## v0.340.461 — semantic verification receipt survives every review boundary
+
+The exact successful strict offline release-evidence verifier receipt is now
+retained as `release-evidence-verification.json`, included in the exact inner
+Windows artifact manifest and passed to both standalone review boundaries.
+Each reviewer independently enforces the fixed receipt schema, version,
+16-profile count, limitations and every false authority field, then requires
+its report digest and source fingerprint to equal the independently read
+`release-trial-evidence.json`. The ordinary-owner boundary also requires the
+receipt byte tuple to agree with both the inner manifest and strict distribution
+binding. Missing, malformed, duplicate-key, linked, rebound, oversized,
+substituted, authority-promoting or digest-mismatched receipts fail closed.
+The exact Windows regression failure observed on the predecessor stack was a
+20-second engine-controller Node subprocess timeout after 67 minutes of shard
+load; that smoke remains fail-closed but now has a finite 60-second bound.
+
+This adds no dependency, Portal control or modifiable parameter. Engagement and
+optional AI remain OFF by default; limits, account checks, reducing exits,
+fail-closed behavior, the independent emergency stop, seven beginner-friendly
+tabs and black/bright-purple bottom-right hover help remain intact. Progress
+remains exact 38% weighted (about 40%, 30–45% low confidence), with 0/9 accepted
+stages and no release or trading permission. This is local synthetic M1/M9
+evidence-integrity hardening, not CI attestation, signing, broker/source/account/
+funds acceptance, genuine-feed sustained trials, native Windows/installer,
+cloud, profitability or independent release acceptance.
+
 ## v0.340.460 — pre-admission observations remain latched
 
 Every retained broker order observation is now compared with the checked local

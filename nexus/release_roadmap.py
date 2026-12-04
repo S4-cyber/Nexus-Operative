@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.464'
+REVISION = '0.340.465'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1801,7 +1801,7 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.remaining) for item in MILESTONES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.464 makes sustained-trial readiness fail closed on two previously omitted local boundaries. The read-only diagnostic now reports retained, fixed-limit, remaining and conservatively estimated durable exchange-admission markers alongside quote, event, session and order capacity; its Portal, controller, browser and bounded HTTP release consumers validate the arithmetic and cannot describe a requested window as roomy when the admission journal would stop first. Separately, a retained quote whose product, clocks and freshness are structurally valid keeps its exchange timestamp consumed even when later finite-price arithmetic fails, so another session cannot reuse the rejected tick to manufacture a coverage interval. No capacity is reserved or pruned and no provider I/O, credential, account, funds, dependency, button, modifiable parameter, runtime permission or authority is added. This is local synthetic M2/M5/M7/M9 diagnostic integrity only, not source attestation, genuine-feed sustained-trial acceptance, broker/account acceptance, native Windows/installer, cloud, performance, profitability or independent release acceptance. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
+CURRENT_HARDENING = "v0.340.465 makes the five installed Activity SSE acceptance reports exact-schema release evidence. The release consumer now independently pins every built-in check, fixed non-authority field and top-level key for successful completion, failed restart, explicit retry, revoked credential retry and in-flight credential rotation. Missing or additional keys and dict subclasses fail before value inspection, while producer-owned authority constants cannot weaken validation. This changes no transport, retry, credential, provider, account, order, UI or runtime behavior and adds no dependency, button or modifiable parameter. It is local synthetic M8/M9 evidence-integrity hardening only, not Activity SSE entitlement, delivery or provider-source attestation, actual-account acceptance, genuine-feed sustained operation, native Windows/installer, cloud, performance, profitability or independent release acceptance. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; offline CI inventory now requires the Windows release job exact-source binding, standalone private paper-tools smoke and final exact installer upload-set validation exactly once, green and in workflow order, so omission, skip, duplication or late validation cannot masquerade as complete release evidence' if item.id in ('M1','M9') else ''),
@@ -1840,8 +1840,17 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
         '; the bounded HTTP release profile and Portal/browser consumers now require the same exchange-admission capacity arithmetic while every start, market, broker, funds, live and release authority remains false' if item.id=='M9' else ''),
     item.remaining) for item in MILESTONES)
 
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; the five installed Activity SSE completion, failure, explicit-retry, revoked-retry and in-flight-rotation fixtures now cross an independent exact-schema release boundary that pins every check and non-authority field without trusting producer-owned constants' if item.id=='M8' else
+        '; the existing sixteen-profile release evidence rejects missing, additional or polymorphic installed Activity SSE reports and independently requires every provider, account, routing, funds, live and release authority false' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
 DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + ' Trial Readiness now includes the durable exchange-admission journal in its conservative requested-window capacity result, and retained replay cannot recycle a structurally valid rejected exchange timestamp across sessions. This remains local diagnostic integrity, not source attestation, sustained genuine-feed acceptance, provider/account acceptance or trading permission.')
+    if stage['id']=='D3' else stage) for stage in DELIVERY_STAGES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Installed Activity SSE completion and recovery fixtures now require exact consumer-owned release schemas with all authority false. This remains injected offline evidence, not stream entitlement, genuine delivery, provider/account acceptance or sustained operation.')
     if stage['id']=='D3' else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'

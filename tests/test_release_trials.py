@@ -1682,6 +1682,52 @@ def test_reconciliation_acceptance_profile_requires_exact_binding_and_no_authori
         trials._validate('reconciliation_acceptance',changed)
 
 
+@pytest.fixture(scope='module')
+def installed_activity_sse_release_result():
+    return trials._execute('reconciliation_acceptance')
+
+
+@pytest.mark.parametrize(('component','code'), (
+    ('installed_activity_sse_acceptance',
+        'RELEASE_TRIAL_INSTALLED_ACTIVITY_SSE_ACCEPTANCE_SCHEMA'),
+    ('installed_activity_sse_failure_recovery',
+        'RELEASE_TRIAL_INSTALLED_ACTIVITY_SSE_FAILURE_RECOVERY_SCHEMA'),
+    ('installed_activity_sse_explicit_retry',
+        'RELEASE_TRIAL_INSTALLED_ACTIVITY_SSE_EXPLICIT_RETRY_SCHEMA'),
+    ('installed_activity_sse_revoked_retry',
+        'RELEASE_TRIAL_INSTALLED_ACTIVITY_SSE_REVOKED_RETRY_SCHEMA'),
+    ('installed_activity_sse_rotated_inflight',
+        'RELEASE_TRIAL_INSTALLED_ACTIVITY_SSE_ROTATED_INFLIGHT_SCHEMA'),
+))
+@pytest.mark.parametrize('mutation',('extra','missing','mapping'))
+def test_installed_activity_sse_release_reports_require_exact_builtin_schema(
+        installed_activity_sse_release_result,component,code,mutation):
+    result=copy.deepcopy(installed_activity_sse_release_result)
+    report=result[component]
+    if mutation=='extra':
+        report['unreviewed_private_extension']=True
+    elif mutation=='missing':
+        report.pop('historical_or_synthetic_performance_predicts_profit')
+    else:
+        class ReportMapping(dict):
+            pass
+        result[component]=ReportMapping(report)
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('reconciliation_acceptance',result)
+
+
+def test_installed_activity_sse_release_authority_does_not_trust_producer_flags(
+        installed_activity_sse_release_result,monkeypatch):
+    import nexus.paper_activity_sse_acceptance_evidence as producer
+    result=copy.deepcopy(installed_activity_sse_release_result)
+    result['installed_activity_sse_acceptance']['provider_source_attested']=True
+    monkeypatch.setattr(producer,'AUTHORITY_FLAGS',())
+
+    with pytest.raises(ValueError,match=(
+            '^RELEASE_TRIAL_INSTALLED_ACTIVITY_SSE_ACCEPTANCE_AUTHORITY$')):
+        trials._validate('reconciliation_acceptance',result)
+
+
 def test_activity_acceptance_snapshot_covers_main_rollback_wal_and_shm_files(tmp_path):
     from nexus.paper_activity_acceptance_evidence import _sqlite_files_snapshot
     expected=[]

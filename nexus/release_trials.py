@@ -2445,7 +2445,6 @@ def _validate(profile, result):
         from nexus.alpaca_activity_sse_wire_review import FLAGS as ACTIVITY_SSE_WIRE_FLAGS
         from nexus.alpaca_activity_sse_checkpoint import FLAGS as ACTIVITY_SSE_CHECKPOINT_FLAGS
         from nexus.alpaca_activity_sse_reconnect_budget import FLAGS as ACTIVITY_SSE_RECONNECT_BUDGET_FLAGS
-        from nexus.paper_activity_sse_acceptance_evidence import AUTHORITY_FLAGS as ACTIVITY_SSE_ACCEPTANCE_AUTHORITY_FLAGS
         from nexus.paper_response_bundle_review import (
             FIXTURE_CHECKS as RESPONSE_FIXTURE_CHECKS,
             FLAGS as RESPONSE_FLAGS,
@@ -2731,132 +2730,155 @@ def _validate(profile, result):
             (*ACTIVITY_SSE_RECONNECT_BUDGET_FLAGS,'actual_provider_access',
              'actual_stream_connection','actual_vault_access')),
             'EXPLICIT_ACTIVITY_SSE_RECONNECT_BUDGET_AUTHORITY')
+        installed_sse_authority_flags=(
+            'provider_source_attested','activity_coverage_verified',
+            'fee_execution_links_verified','broker_account_reconciled',
+            'spendable_funds_verified','ready_for_routing','broker_connected',
+            'live_orders_enabled','money_movement_enabled','release_approved',
+            'actual_provider_access','actual_stream_connection')
+        installed_sse_common_keys=frozenset((
+            'source','passed','retained_private_evidence_published',
+            'historical_or_synthetic_performance_predicts_profit',
+            *installed_sse_authority_flags))
+        installed_sse_checks=(
+            'one_injected_get_completed','installed_result_review_required',
+            'injected_source_remains_unattested',
+            'exact_replay_counts_retained',
+            'checkpoint_and_restart_claims_retained',
+            'cold_restart_replays_completed_state',
+            'completed_state_denies_second_attempt',
+            'fresh_process_journals_unchanged','fresh_process_vault_silent',
+            'fresh_process_network_silent','private_input_unchanged',
+            'no_order_journal_created','no_automatic_retry')
         installed_sse=result['installed_activity_sse_acceptance']
+        _require(type(installed_sse) is dict and set(installed_sse)==
+            installed_sse_common_keys|frozenset(installed_sse_checks),
+            'INSTALLED_ACTIVITY_SSE_ACCEPTANCE_SCHEMA')
         _require(installed_sse['source']==
             'SYNTHETIC_INSTALLED_ACTIVITY_SSE_ACCEPTANCE_FIXTURE' and
-            all(installed_sse[k] is True for k in ('passed',
-                'one_injected_get_completed',
-                'installed_result_review_required',
-                'injected_source_remains_unattested',
-                'exact_replay_counts_retained',
-                'checkpoint_and_restart_claims_retained',
-                'cold_restart_replays_completed_state',
-                'completed_state_denies_second_attempt',
-                'fresh_process_journals_unchanged',
-                'fresh_process_vault_silent',
-                'fresh_process_network_silent',
-                'private_input_unchanged','no_order_journal_created',
-                'no_automatic_retry')) and
+            all(installed_sse[k] is True for k in
+                ('passed',*installed_sse_checks)) and
             installed_sse['retained_private_evidence_published'] is False and
             installed_sse[
                 'historical_or_synthetic_performance_predicts_profit'] is False,
             'INSTALLED_ACTIVITY_SSE_ACCEPTANCE')
         _require(all(installed_sse[k] is False for k in
-            (*ACTIVITY_SSE_ACCEPTANCE_AUTHORITY_FLAGS,
-             'actual_provider_access','actual_stream_connection')),
+            installed_sse_authority_flags),
             'INSTALLED_ACTIVITY_SSE_ACCEPTANCE_AUTHORITY')
+        installed_sse_failure_checks=(
+            'one_injected_failed_get','installed_failure_is_fixed_diagnostic',
+            'failed_attempt_retained_for_restart',
+            'before_due_restart_denies_attempt',
+            'due_restart_requires_explicit_attempt',
+            'independent_stop_process_is_local_only',
+            'stopped_restart_denies_due_attempt',
+            'cold_statuses_are_vault_silent',
+            'cold_statuses_are_network_silent',
+            'failed_journals_remain_unchanged','private_input_unchanged',
+            'no_order_journal_created_before_explicit_stop',
+            'no_automatic_retry_or_continuation')
         installed_sse_failure=result['installed_activity_sse_failure_recovery']
+        _require(type(installed_sse_failure) is dict and
+            set(installed_sse_failure)==installed_sse_common_keys|
+                frozenset(installed_sse_failure_checks),
+            'INSTALLED_ACTIVITY_SSE_FAILURE_RECOVERY_SCHEMA')
         _require(installed_sse_failure['source']==
             'SYNTHETIC_INSTALLED_ACTIVITY_SSE_FAILURE_FIXTURE' and
-            all(installed_sse_failure[k] is True for k in ('passed',
-                'one_injected_failed_get',
-                'installed_failure_is_fixed_diagnostic',
-                'failed_attempt_retained_for_restart',
-                'before_due_restart_denies_attempt',
-                'due_restart_requires_explicit_attempt',
-                'independent_stop_process_is_local_only',
-                'stopped_restart_denies_due_attempt',
-                'cold_statuses_are_vault_silent',
-                'cold_statuses_are_network_silent',
-                'failed_journals_remain_unchanged',
-                'private_input_unchanged',
-                'no_order_journal_created_before_explicit_stop',
-                'no_automatic_retry_or_continuation')) and
+            all(installed_sse_failure[k] is True for k in
+                ('passed',*installed_sse_failure_checks)) and
             installed_sse_failure[
                 'retained_private_evidence_published'] is False and
             installed_sse_failure[
                 'historical_or_synthetic_performance_predicts_profit'] is False,
             'INSTALLED_ACTIVITY_SSE_FAILURE_RECOVERY')
         _require(all(installed_sse_failure[k] is False for k in
-            (*ACTIVITY_SSE_ACCEPTANCE_AUTHORITY_FLAGS,
-             'actual_provider_access','actual_stream_connection')),
+            installed_sse_authority_flags),
             'INSTALLED_ACTIVITY_SSE_FAILURE_RECOVERY_AUTHORITY')
+        installed_sse_retry_checks=(
+            'first_failed_get_retained_once','pre_deadline_restart_denies_retry',
+            'due_restart_only_reports_eligibility','explicit_retry_makes_one_get',
+            'retry_replay_counts_retained',
+            'retry_checkpoint_completed_exactly_once',
+            'completed_restart_denies_third_attempt',
+            'cold_statuses_are_vault_silent','cold_statuses_are_network_silent',
+            'completed_journals_are_cold_read_stable','private_input_unchanged',
+            'no_order_journal_created','no_automatic_retry_or_continuation')
         installed_sse_retry=result['installed_activity_sse_explicit_retry']
+        _require(type(installed_sse_retry) is dict and set(installed_sse_retry)==
+            installed_sse_common_keys|frozenset(installed_sse_retry_checks),
+            'INSTALLED_ACTIVITY_SSE_EXPLICIT_RETRY_SCHEMA')
         _require(installed_sse_retry['source']==
             'SYNTHETIC_INSTALLED_ACTIVITY_SSE_RETRY_FIXTURE' and
-            all(installed_sse_retry[k] is True for k in ('passed',
-                'first_failed_get_retained_once',
-                'pre_deadline_restart_denies_retry',
-                'due_restart_only_reports_eligibility',
-                'explicit_retry_makes_one_get',
-                'retry_replay_counts_retained',
-                'retry_checkpoint_completed_exactly_once',
-                'completed_restart_denies_third_attempt',
-                'cold_statuses_are_vault_silent',
-                'cold_statuses_are_network_silent',
-                'completed_journals_are_cold_read_stable',
-                'private_input_unchanged','no_order_journal_created',
-                'no_automatic_retry_or_continuation')) and
+            all(installed_sse_retry[k] is True for k in
+                ('passed',*installed_sse_retry_checks)) and
             installed_sse_retry[
                 'retained_private_evidence_published'] is False and
             installed_sse_retry[
                 'historical_or_synthetic_performance_predicts_profit'] is False,
             'INSTALLED_ACTIVITY_SSE_EXPLICIT_RETRY')
         _require(all(installed_sse_retry[k] is False for k in
-            (*ACTIVITY_SSE_ACCEPTANCE_AUTHORITY_FLAGS,
-             'actual_provider_access','actual_stream_connection')),
+            installed_sse_authority_flags),
             'INSTALLED_ACTIVITY_SSE_EXPLICIT_RETRY_AUTHORITY')
+        installed_sse_revoked_checks=(
+            'failed_attempt_reaches_due_state',
+            'credential_removal_is_explicit_and_non_authoritative',
+            'revoked_retry_fails_before_get',
+            'revoked_retry_preserves_exact_durable_state',
+            'revoked_cold_status_is_vault_and_network_silent',
+            'credential_restore_is_explicit_and_non_authoritative',
+            'restored_retry_makes_one_get','restored_retry_checkpoint_completed',
+            'completed_restart_denies_third_attempt',
+            'completed_cold_status_is_vault_and_network_silent',
+            'private_input_unchanged','no_order_journal_created',
+            'no_automatic_retry_or_continuation')
         installed_sse_revoked=result['installed_activity_sse_revoked_retry']
+        _require(type(installed_sse_revoked) is dict and
+            set(installed_sse_revoked)==installed_sse_common_keys|
+                frozenset(installed_sse_revoked_checks),
+            'INSTALLED_ACTIVITY_SSE_REVOKED_RETRY_SCHEMA')
         _require(installed_sse_revoked['source']==
             'SYNTHETIC_INSTALLED_ACTIVITY_SSE_REVOKED_RETRY_FIXTURE' and
-            all(installed_sse_revoked[k] is True for k in ('passed',
-                'failed_attempt_reaches_due_state',
-                'credential_removal_is_explicit_and_non_authoritative',
-                'revoked_retry_fails_before_get',
-                'revoked_retry_preserves_exact_durable_state',
-                'revoked_cold_status_is_vault_and_network_silent',
-                'credential_restore_is_explicit_and_non_authoritative',
-                'restored_retry_makes_one_get',
-                'restored_retry_checkpoint_completed',
-                'completed_restart_denies_third_attempt',
-                'completed_cold_status_is_vault_and_network_silent',
-                'private_input_unchanged','no_order_journal_created',
-                'no_automatic_retry_or_continuation')) and
+            all(installed_sse_revoked[k] is True for k in
+                ('passed',*installed_sse_revoked_checks)) and
             installed_sse_revoked[
                 'retained_private_evidence_published'] is False and
             installed_sse_revoked[
                 'historical_or_synthetic_performance_predicts_profit'] is False,
             'INSTALLED_ACTIVITY_SSE_REVOKED_RETRY')
         _require(all(installed_sse_revoked[k] is False for k in
-            (*ACTIVITY_SSE_ACCEPTANCE_AUTHORITY_FLAGS,
-             'actual_provider_access','actual_stream_connection')),
+            installed_sse_authority_flags),
             'INSTALLED_ACTIVITY_SSE_REVOKED_RETRY_AUTHORITY')
+        installed_sse_rotated_checks=(
+            'rotation_is_explicit_and_non_authoritative',
+            'rotated_pair_replaces_original_record',
+            'inflight_rotation_fails_after_one_get',
+            'inflight_rotation_withholds_checkpoint',
+            'inflight_rotation_requires_durable_review',
+            'independent_stop_process_is_local_only',
+            'independent_stop_preserves_rotation_review',
+            'rotated_retry_denied_before_get',
+            'denied_retry_preserves_exact_durable_state',
+            'cold_status_is_vault_network_and_write_silent',
+            'private_input_unchanged',
+            'no_order_journal_created_before_explicit_stop',
+            'no_automatic_retry_or_continuation')
         installed_sse_rotated=result[
             'installed_activity_sse_rotated_inflight']
+        _require(type(installed_sse_rotated) is dict and
+            set(installed_sse_rotated)==installed_sse_common_keys|
+                frozenset(installed_sse_rotated_checks),
+            'INSTALLED_ACTIVITY_SSE_ROTATED_INFLIGHT_SCHEMA')
         _require(installed_sse_rotated['source']==
             'SYNTHETIC_INSTALLED_ACTIVITY_SSE_ROTATED_INFLIGHT_FIXTURE' and
-            all(installed_sse_rotated[k] is True for k in ('passed',
-                'rotation_is_explicit_and_non_authoritative',
-                'rotated_pair_replaces_original_record',
-                'inflight_rotation_fails_after_one_get',
-                'inflight_rotation_withholds_checkpoint',
-                'inflight_rotation_requires_durable_review',
-                'independent_stop_process_is_local_only',
-                'independent_stop_preserves_rotation_review',
-                'rotated_retry_denied_before_get',
-                'denied_retry_preserves_exact_durable_state',
-                'cold_status_is_vault_network_and_write_silent',
-                'private_input_unchanged',
-                'no_order_journal_created_before_explicit_stop',
-                'no_automatic_retry_or_continuation')) and
+            all(installed_sse_rotated[k] is True for k in
+                ('passed',*installed_sse_rotated_checks)) and
             installed_sse_rotated[
                 'retained_private_evidence_published'] is False and
             installed_sse_rotated[
                 'historical_or_synthetic_performance_predicts_profit'] is False,
             'INSTALLED_ACTIVITY_SSE_ROTATED_INFLIGHT')
         _require(all(installed_sse_rotated[k] is False for k in
-            (*ACTIVITY_SSE_ACCEPTANCE_AUTHORITY_FLAGS,
-             'actual_provider_access','actual_stream_connection')),
+            installed_sse_authority_flags),
             'INSTALLED_ACTIVITY_SSE_ROTATED_INFLIGHT_AUTHORITY')
         response=result['exact_response_bundle']
         _require(type(response) is dict and

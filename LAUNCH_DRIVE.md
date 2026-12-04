@@ -1,4 +1,25 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.472 — evidence drift and recycled startup identities fail closed
+
+- The release consumer now owns both profile envelopes; the observation,
+  retained-balance, gross-fill and shared retained-activity schemas; observation
+  windows, boundary counts and samples; every existing authority denial; and
+  fixed policy, limitations and arithmetic/time/fee scope text.
+- Producer schema growth or shrinkage, authority-list shrinkage and scope
+  promotion fail closed. Existing head, hash, account, boundary, chronology,
+  residual and replay checks still validate values independently.
+- Cold-start emergency recovery now binds both journal observations to stable
+  stat metadata as well as device, inode and content. A recycled device/inode
+  with different captured metadata remains halted and unconfirmed; matching
+  samples are not claimed to prove physical continuity on every filesystem.
+- No runtime provider call, credential, account, order, fee, hold, balance,
+  funds, UI, dependency or permission changed. This is synthetic M4/M8/M9
+  evidence integrity, not provider/source, actual account, authenticated hold,
+  spendable-funds, genuine-market, native Windows, profitability or release
+  acceptance.
+- Progress remains 38% exact weighted (about 40%, 30–45% low confidence), with
+  0/9 stages accepted.
+
 ## v0.340.471 — balance evidence rejects producer drift
 
 - The release consumer now owns the exact 7-field balance envelope, 25-field

@@ -1,4 +1,22 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.474 — exact safe HTTP status diagnostics
+
+- Hosted v0.340.473 run `47411774630`, job `145316873077`, classified the
+  first loopback `/api/status` failure as a non-success HTTP response with
+  `RELEASE_TRIAL_HTTP_ENDPOINT_STATUS_HTTP_ERROR_FAILED`.
+- Standard HTTP error codes 400–599 now receive fixed `HTTP_<code>` tokens.
+  Nonstandard values remain `HTTP_ERROR`; bodies, headers, URLs, reasons,
+  paths, exception text and environment data stay discarded.
+- No retry, timeout, request count, endpoint validation or application
+  behavior changed. This does not claim the hosted gate is repaired and does
+  not weaken the v0.340.472 cold-start identity fence.
+- No runtime provider call, credential, account, order, fee, hold, balance,
+  funds, UI, dependency or permission changed. This is synthetic M9 release
+  diagnostics, not broker/source, genuine-market, native Windows, profitability
+  or release acceptance.
+- Progress remains 38% exact weighted (about 40%, 30–45% low confidence), with
+  0/9 stages accepted.
+
 ## v0.340.473 — privacy-safe Windows HTTP failure classification
 
 - Hosted v0.340.472 run `47400863137`, job `145278599329`, failed at the

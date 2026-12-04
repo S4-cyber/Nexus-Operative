@@ -1,4 +1,27 @@
 # Nexus Operative continuity instructions
+## v0.340.460 — pre-admission observations remain latched
+
+Every retained broker order observation is now compared with the checked local
+submission-admission marker during durable replay. If any observation is
+strictly earlier, one aggregate boolean remains latched through later snapshots
+and cold reopen. A later valid terminal update cannot hide the earlier
+impossible ordering: ambiguous provider-POST recovery refuses it before budget
+mutation, retained recovery-history review denies evidence created by older
+builds, and request/activity agreement publishes a fixed blocker. Equality is
+admissible, legacy untimed journals remain readable without invented timing
+credit, and no private timestamp is exposed.
+
+Mandatory disposable evidence proves both new-write and retained-legacy denial
+while preserving journals byte-for-byte. No dependency, Portal control or
+modifiable parameter changed. Engagement and optional AI remain OFF by default;
+limits, account checks, reducing exits, fail-closed behavior, the independent
+emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-
+right hover help remain intact. Progress remains exact 38% weighted (about 40%,
+30–45% low confidence), with 0/9 accepted stages and no release or trading
+permission. This is local synthetic M8 reconciliation hardening, not broker/
+source/account/funds acceptance, a genuine-feed sustained trial, native
+Windows/installer, cloud, profitability or independent release acceptance.
+
 ## v0.340.459 — Windows release-evidence bytes are independently bound
 
 The CI distribution reviewer now reads the exact shipped

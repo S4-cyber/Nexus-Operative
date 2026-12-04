@@ -1,4 +1,18 @@
 # Nexus Operative versioning and launch gates
+## v0.340.460
+
+- Latch every retained order observation that is strictly earlier than its
+  durable checked submission-admission marker through later snapshots and cold
+  replay.
+- Reject the aggregate condition in ambiguous provider-POST recovery, retained
+  recovery-history review and request/activity agreement, including recovery
+  records created by earlier versions.
+- Keep equality admissible and legacy untimed journals readable without timing
+  credit. Expose only an aggregate boolean, never private timestamps.
+- Preserve OFF-by-default engagement, false authority fields, limits, account
+  checks, reducing exits, fail-closed behavior and the independent emergency
+  stop. Progress remains 38% weighted with 0/9 accepted stages.
+
 ## v0.340.459
 
 - Independently hash the exact bounded `release-trial-evidence.json` at both

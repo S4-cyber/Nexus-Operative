@@ -189,6 +189,45 @@ def test_pre_submission_terminal_recovery_history_requires_review(tmp_path):
     assert result['reasons']==['POST_RECOVERY_REQUEST_HISTORY_DISAGREEMENT']
 
 
+def test_legacy_masked_pre_submission_observation_recovery_requires_review(
+        tmp_path):
+    journal,budget,_=retained(tmp_path,outcome='OUTCOME_UNKNOWN')
+    journal.observe('nx_fixture',response(1,status='new',filled_qty='0',
+        filled_avg_price=None,
+        updated_at='1970-01-01T00:16:39.999999999Z'))
+    journal.observe('nx_fixture',response(2,status='filled',filled_qty='2',
+        filled_avg_price='99',
+        updated_at='1970-01-01T00:16:40.000000001Z'))
+    request_head=journal.recovery()['head_sha256']
+    prepared=plan()
+    proof=dict(account_sha256=hashlib.sha256(ACCOUNT.encode()).hexdigest(),
+        payload_sha256=prepared['payload_sha256'],
+        client_order_sha256=hashlib.sha256(b'nx_fixture').hexdigest(),
+        request_resolution_head_sha256=request_head,
+        recovery_state='OBSERVED_TERMINAL_RECONCILIATION_REQUIRED',
+        lookup_by_original_client_id_required=False,
+        submission_attempt_marked=True)
+    with budget.ownership() as owner:
+        recovered=budget.recover_resolved_unknown(
+            expected_head=budget.inspect()['head_sha256'],
+            expected_account_id=ACCOUNT,
+            expected_payload_sha256=prepared['payload_sha256'],
+            expected_client_order_id='nx_fixture',
+            expected_request_resolution_head=request_head,
+            resolution_check=lambda:dict(proof),
+            confirm_original_id_resolved=True,confirm_no_resubmission=True,
+            admission=lambda:1002,ownership=owner)
+    before=(budget.path.read_bytes(),journal.path.read_bytes())
+    result=subject.review(budget,
+        expected_post_head=recovered['head_sha256'],
+        request_bindings=[binding(journal)])
+    assert result['complete_local_history_consistent'] is False
+    assert result['exact_recovery_bindings']==0
+    assert result['recovery_request_history_disagreements']==1
+    assert result['reasons']==['POST_RECOVERY_REQUEST_HISTORY_DISAGREEMENT']
+    assert before==(budget.path.read_bytes(),journal.path.read_bytes())
+
+
 def test_legacy_untimed_terminal_recovery_history_remains_readable(tmp_path):
     journal,budget,_=retained(tmp_path,outcome='OUTCOME_UNKNOWN',timed=False)
     journal.observe('nx_fixture',response(status='filled',filled_qty='2',

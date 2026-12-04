@@ -30,6 +30,7 @@ def _requests(journal):
         with closing(journal._connect()) as db:requests,_,_,head=journal._load(db)
     return dict(head_sha256=head,requests={key:dict(plan=r['plan'],
         marked=r['uncertain'],snapshot=r['tracker'].status()['latest'],
+        pre_submission_observation_detected=r['pre_submission_observation_detected'],
         submission_admission=(None if r['submission_admission'] is None else
             dict(r['submission_admission']))) for key,r in requests.items()})
 
@@ -75,6 +76,8 @@ def _review_exact(journal,store,*,expected_request_head,expected_activity_head):
         reasons=set();snapshot=request['snapshot'];payload=request['plan']['payload']
         submission_admission=(None if request['submission_admission'] is None else
             request['submission_admission']['evaluated_at'])
+        if request['pre_submission_observation_detected']:
+            reasons.add('REQUEST_OBSERVATION_BEFORE_SUBMISSION_ADMISSION')
         if not request['marked']:reasons.add('REQUEST_ATTEMPT_NOT_MARKED')
         if snapshot is None:reasons.add('REQUEST_OBSERVATION_MISSING')
         else:
@@ -114,6 +117,8 @@ def _review_exact(journal,store,*,expected_request_head,expected_activity_head):
             broker_order_id=None if snapshot is None else snapshot['broker_order_id'],
             explicit_fill_count=len(fills),explicit_fill_quantity=text(total),
             submission_admission_bound=submission_admission is not None,
+            pre_submission_observation_detected=
+                request['pre_submission_observation_detected'],
             local_terms_agree=not reasons,reasons=sorted(reasons)))
     untracked=sorted(set(orders)-set(bound))
     if untracked:blockers.add('UNTRACKED_ACTIVITY_ORDERS_REQUIRE_REVIEW')

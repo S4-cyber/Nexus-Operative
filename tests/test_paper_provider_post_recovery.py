@@ -119,6 +119,24 @@ def test_terminal_before_checked_submission_admission_cannot_clear_review(tmp_pa
     assert budget.inspect()['recoveries']==0
 
 
+def test_earlier_nonterminal_before_admission_cannot_be_hidden_by_later_terminal_snapshot(
+        tmp_path):
+    journal,budget=ambiguous(tmp_path)
+    journal.observe('nx_fixture',response(1,status='new',filled_qty='0',
+        filled_avg_price=None,updated_at='1970-01-01T00:16:39.999999999Z'))
+    request_head=resolve(journal,
+        updated_at='1970-01-01T00:16:40.000000001Z')
+    before=(journal.path.read_bytes(),budget.path.read_bytes(),
+        journal.recovery(),budget.inspect(),budget.history())
+    with pytest.raises(ValueError,match=(
+            '^PAPER_PROVIDER_POST_RECOVERY_OBSERVATION_BEFORE_SUBMISSION_ADMISSION$')):
+        recover(journal,budget,request_head)
+    assert before==(journal.path.read_bytes(),budget.path.read_bytes(),
+        journal.recovery(),budget.inspect(),budget.history())
+    assert budget.inspect()['review_required'] is True
+    assert budget.inspect()['recoveries']==0
+
+
 @pytest.mark.parametrize('updated_at',(
     '1970-01-01T00:16:40Z',
     '1970-01-01T01:16:40+01:00',

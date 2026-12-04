@@ -185,6 +185,7 @@ def test_pure_reconciliation_rejects_cross_source_and_summary_mutations(
     changed=copy.deepcopy(snapshot);changed['request']['recovery_state']='SUBMISSION_UNKNOWN_LOOKUP_REQUIRED';mutations.append(changed)
     changed=copy.deepcopy(snapshot);changed['request']['lookup']['attempts']=True;mutations.append(changed)
     changed=copy.deepcopy(snapshot);changed['request']['forward_intent_bound']=False;mutations.append(changed)
+    changed=copy.deepcopy(snapshot);changed['request']['pre_submission_observation_detected']=True;mutations.append(changed)
     changed=copy.deepcopy(snapshot);changed['plan']['forward_intent_binding']['session']='other';mutations.append(changed)
     for changed in mutations:
         with pytest.raises(ValueError,match='RECONCILIATION_INVALID'):

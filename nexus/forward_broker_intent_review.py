@@ -59,7 +59,8 @@ RECONCILIATION_LIMITATIONS=('One exact stopped local forward review is compared 
 REQUEST_SUMMARY_FIELDS=frozenset(('client_order_id','payload_sha256',
     'forward_intent_bound','forward_intent_sha256','recovery_state','snapshot',
     'lookup_by_original_client_id_required','submission_attempt_marked',
-    'submission_admission','lookup','automatic_retry','sendable',
+    'submission_admission','pre_submission_observation_detected','lookup',
+    'automatic_retry','sendable',
     'broker_connected','ledger_applied','broker_account_reconciled'))
 LOOKUP_SUMMARY_FIELDS=frozenset(('attempts','attempt_limit','pending',
     'next_allowed_at','review_blocked','interruptions','last_outcome'))
@@ -314,6 +315,7 @@ def reconcile_current(review,request_snapshot,*,expected_account_sha256,
             request.get('lookup_by_original_client_id_required') is not False or
             request.get('submission_attempt_marked') is not False or
             request.get('submission_admission') is not None or
+            request.get('pre_submission_observation_detected') is not False or
             request.get('automatic_retry') is not False or
             request.get('sendable') is not False or
             request.get('broker_connected') is not False or

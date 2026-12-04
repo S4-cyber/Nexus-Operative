@@ -1,4 +1,24 @@
 # Nexus Operative versioning and launch gates
+## v0.340.471
+
+- Require consumer-owned exact release contracts for the 7-field balance
+  envelope, 25-field supplied review and 15-field timestamp profile.
+- Pin all three negative controls, both complete authority-denial lists and the
+  supplied sequential-evidence limitations independently of their producers.
+- Reject producer-approved additional or missing keys, check/authority-list
+  shrinkage, authority promotion and limitations promotion with 11 negative
+  controls while preserving all existing accounting checks.
+- Add no provider I/O, credentials, account access, retry, order, fee, hold,
+  balance, funds, dependency, Portal control or modifiable parameter. Preserve
+  OFF-by-default engagement/AI, limits, account checks, exits, fail-closed paths
+  and the independent emergency stop.
+- This remains prerelease synthetic M4/M8/M9 evidence only, not provider
+  identity/source acceptance, actual broker/account acceptance, verified fee
+  associations, authenticated holds, spendable-funds proof, sustained genuine-
+  market operation, native Windows/cloud acceptance, performance,
+  profitability or release approval. Progress remains 38% exact weighted
+  (about 40%, 30–45% low confidence), with 0/9 stages accepted.
+
 ## v0.340.470
 
 - Require consumer-owned exact release contracts for the 16-field collection

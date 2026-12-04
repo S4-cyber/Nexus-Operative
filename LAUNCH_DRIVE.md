@@ -1,4 +1,20 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.471 — balance evidence rejects producer drift
+
+- The release consumer now owns the exact 7-field balance envelope, 25-field
+  supplied review, 15-field timestamp report, three negative controls,
+  complete review/timestamp authority denials and fixed limitations.
+- Producer schema growth or shrinkage, check/authority shrinkage and
+  limitations promotion fail closed. Existing linked-history and declared-
+  balance consistency checks still validate values independently.
+- No runtime provider call, credential, account, order, fee, hold, balance,
+  funds, UI, dependency or permission changed. This is synthetic M4/M8/M9
+  evidence integrity, not provider/source, actual account, authenticated hold,
+  spendable-funds, genuine-market, native Windows, profitability or release
+  acceptance.
+- Progress remains 38% exact weighted (about 40%, 30–45% low confidence), with
+  0/9 stages accepted.
+
 ## v0.340.470 — activity evidence rejects producer drift
 
 - The release consumer now owns exact contracts for the collection envelope

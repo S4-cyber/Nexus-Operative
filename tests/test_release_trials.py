@@ -2171,6 +2171,116 @@ def test_activity_acceptance_snapshot_covers_main_rollback_wal_and_shm_files(tmp
     assert _sqlite_files_snapshot(tmp_path)!=before
 
 
+@pytest.fixture(scope='module')
+def balance_release_result():
+    return trials._execute('balance')
+
+
+@pytest.mark.parametrize(('module_name','component','keys_name','code'),(
+    ('nexus.broker_balance_review',None,'PUBLIC_FIXTURE_KEYS',
+        'RELEASE_TRIAL_BALANCE_PROFILE_SCHEMA'),
+    ('nexus.broker_balance_review','review','REVIEW_PUBLIC_KEYS',
+        'RELEASE_TRIAL_BALANCE_REVIEW_SCHEMA'),
+    ('nexus.broker_fee_projection','timestamp_profile','TIMESTAMP_PUBLIC_KEYS',
+        'RELEASE_TRIAL_BALANCE_TIMESTAMP_SCHEMA'),
+))
+def test_balance_release_schemas_do_not_trust_producer_extra_keys(
+        balance_release_result,monkeypatch,module_name,component,keys_name,code):
+    producer=__import__(module_name,fromlist=[keys_name])
+    result=copy.deepcopy(balance_release_result)
+    target=result if component is None else result[component]
+    target['unreviewed_private_extension']=True
+    monkeypatch.setattr(producer,keys_name,frozenset((
+        *getattr(producer,keys_name),'unreviewed_private_extension')))
+
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('balance',result)
+
+
+@pytest.mark.parametrize(('module_name','component','keys_name','key','code'),(
+    ('nexus.broker_balance_review',None,'PUBLIC_FIXTURE_KEYS','source',
+        'RELEASE_TRIAL_BALANCE_PROFILE_SCHEMA'),
+    ('nexus.broker_balance_review','review','REVIEW_PUBLIC_KEYS',
+        'account_fields_double_checked','RELEASE_TRIAL_BALANCE_REVIEW_SCHEMA'),
+    ('nexus.broker_fee_projection','timestamp_profile','TIMESTAMP_PUBLIC_KEYS',
+        'timezone_canonical_digest_stable','RELEASE_TRIAL_BALANCE_TIMESTAMP_SCHEMA'),
+))
+def test_balance_release_schemas_do_not_trust_producer_missing_keys(
+        balance_release_result,monkeypatch,module_name,component,keys_name,key,
+        code):
+    producer=__import__(module_name,fromlist=[keys_name])
+    result=copy.deepcopy(balance_release_result)
+    target=result if component is None else result[component]
+    target.pop(key)
+    monkeypatch.setattr(producer,keys_name,frozenset(
+        field for field in getattr(producer,keys_name) if field!=key))
+
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('balance',result)
+
+
+def test_balance_release_negative_fences_do_not_trust_producer_checks(
+        balance_release_result,monkeypatch):
+    import nexus.broker_balance_review as producer
+    result=copy.deepcopy(balance_release_result)
+    result['negative_checks'].pop('strict_projection_order_terms_enforced')
+    monkeypatch.setattr(producer,'NEGATIVE_CHECKS',tuple(
+        key for key in producer.NEGATIVE_CHECKS
+        if key!='strict_projection_order_terms_enforced'))
+
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_BALANCE_NEGATIVE_SCHEMA$'):
+        trials._validate('balance',result)
+
+
+def test_balance_release_timestamp_fences_do_not_trust_producer_checks(
+        balance_release_result,monkeypatch):
+    import nexus.broker_fee_projection as producer
+    result=copy.deepcopy(balance_release_result)
+    result['timestamp_profile'].pop('rest_nanoseconds_preserved')
+    monkeypatch.setattr(producer,'TIMESTAMP_CHECKS',tuple(
+        key for key in producer.TIMESTAMP_CHECKS
+        if key!='rest_nanoseconds_preserved'))
+    monkeypatch.setattr(producer,'TIMESTAMP_PUBLIC_KEYS',frozenset(
+        key for key in producer.TIMESTAMP_PUBLIC_KEYS
+        if key!='rest_nanoseconds_preserved'))
+
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_BALANCE_TIMESTAMP_SCHEMA$'):
+        trials._validate('balance',result)
+
+
+@pytest.mark.parametrize(('module_name','component','flags_name','key','code'),(
+    ('nexus.broker_balance_review','review','REVIEW_FLAGS','holds_reconciled',
+        'RELEASE_TRIAL_BALANCE_AUTHORITY'),
+    ('nexus.broker_fee_projection','timestamp_profile','TIMESTAMP_FLAGS',
+        'release_approved','RELEASE_TRIAL_BALANCE_TIMESTAMP_AUTHORITY'),
+))
+def test_balance_release_authority_does_not_trust_producer_flags(
+        balance_release_result,monkeypatch,module_name,component,flags_name,key,
+        code):
+    producer=__import__(module_name,fromlist=[flags_name])
+    result=copy.deepcopy(balance_release_result)
+    result[component][key]=True
+    monkeypatch.setattr(producer,flags_name,tuple(
+        field for field in getattr(producer,flags_name) if field!=key))
+
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('balance',result)
+
+
+def test_balance_release_scope_does_not_trust_producer_limitations(
+        balance_release_result,monkeypatch):
+    import nexus.broker_balance_review as producer
+    result=copy.deepcopy(balance_release_result)
+    result['review']['limitations']='supplied evidence promoted to spendable funds'
+    monkeypatch.setattr(producer,'REVIEW_LIMITATIONS',
+        result['review']['limitations'])
+
+    with pytest.raises(ValueError,match='^RELEASE_TRIAL_BALANCE_REVIEW_SCOPE$'):
+        trials._validate('balance',result)
+
+
 def test_balance_trial_requires_both_accounting_and_negative_fences_without_spending_authority():
     from nexus.broker_balance_review import fixture_report
     result=fixture_report();trials._validate('balance',result)

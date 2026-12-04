@@ -95,6 +95,37 @@ REQUEST_COLLECTION_PUBLIC_KEYS = frozenset(('source','passed',
     'ready_for_routing','release_approved','source_attested',
     'source_coverage_verified','spendable_funds_verified',
     'windows_profile_accepted'))
+BALANCE_PROFILE_KEYS = frozenset(('passed','review','negative_checks',
+    'timestamp_profile','source','broker_connected','live_orders_enabled'))
+BALANCE_REVIEW_FLAGS = ('atomic_snapshot','source_coverage_verified',
+    'fee_coverage_complete','holds_reconciled','broker_account_reconciled',
+    'spendable_funds_verified','ready_for_routing','broker_connected',
+    'ledger_applied','live_orders_enabled','automatic_retry')
+BALANCE_REVIEW_KEYS = frozenset(('mode','status','read_only','source',
+    'account_sha256','input_sha256','observed_inventory','open_order_terms',
+    'balance_projection_evaluated','linked_history_review',
+    'duplicate_records_ignored','review_reasons',
+    'account_fields_double_checked','limitations',*BALANCE_REVIEW_FLAGS))
+BALANCE_NEGATIVE_CHECKS = ('missing_available_btc_is_unknown',
+    'cash_disagreement_detected','strict_projection_order_terms_enforced')
+BALANCE_TIMESTAMP_CHECKS = ('unsupported_precision_rejected',
+    'timezone_equivalents_deduplicated','timezone_canonical_digest_stable',
+    'rest_nanoseconds_preserved')
+BALANCE_TIMESTAMP_FLAGS = ('actual_provider_access','broker_connected',
+    'broker_account_reconciled','spendable_funds_verified','ledger_applied',
+    'ready_for_routing','live_orders_enabled','money_movement_enabled',
+    'release_approved')
+BALANCE_TIMESTAMP_KEYS = frozenset(('source','passed',
+    *BALANCE_TIMESTAMP_CHECKS,*BALANCE_TIMESTAMP_FLAGS))
+BALANCE_REVIEW_LIMITATIONS = ('Supplied sequential consistency only. Compare '
+    'explicit fills/linked fees with total inventory, never availability. '
+    'Quantity-minus-availability is an observed difference, not an '
+    'authenticated hold ledger. Buy limit principal caps are not broker '
+    'holds, required execution prices or fee-inclusive spendable funds; '
+    'incoming buys/sell proceeds are not credited as available. Missing '
+    'orders, transfers, settlement, fees, corrections and source coverage '
+    'require independent acceptance. Microsecond linked-history profile only; '
+    'no REST fee links or posting instants are invented.')
 SAFE_FAILURE_CODE = re.compile(r'RELEASE_TRIAL_[A-Z0-9_]+\Z')
 CHILD_FAILURE_LINE = re.compile(
     r'^nexus\.release_trials\.ReleaseTrialError: (RELEASE_TRIAL_[A-Z0-9_]+)$',
@@ -2040,31 +2071,26 @@ def _validate(profile, result):
             'automatic_continuation','broker_connected',
             'live_orders_enabled')), 'COLLECTION_AUTHORITY')
     if profile == 'balance':
-        from nexus.broker_balance_review import (NEGATIVE_CHECKS,
-            PUBLIC_FIXTURE_KEYS as BALANCE_KEYS, REVIEW_FLAGS,
-            REVIEW_LIMITATIONS, REVIEW_PUBLIC_KEYS)
-        _require(type(result) is dict and frozenset(result)==BALANCE_KEYS,
+        _require(type(result) is dict and frozenset(result)==BALANCE_PROFILE_KEYS,
             'BALANCE_PROFILE_SCHEMA')
         _require(result['source']=='FIXED_SUPPLIED_LINKED_FEE_FIXTURE' and
             result['passed'] is True, 'BALANCE_PROFILE')
         _require(result['broker_connected'] is False and
             result['live_orders_enabled'] is False, 'BALANCE_PROFILE_AUTHORITY')
-        from nexus.broker_fee_projection import (TIMESTAMP_CHECKS,
-            TIMESTAMP_FLAGS,TIMESTAMP_PUBLIC_KEYS)
         timing=result['timestamp_profile']
         _require(type(timing) is dict and
-            frozenset(timing)==TIMESTAMP_PUBLIC_KEYS,
+            frozenset(timing)==BALANCE_TIMESTAMP_KEYS,
             'BALANCE_TIMESTAMP_SCHEMA')
-        _require(timing['source']=='SUPPLIED_TIMESTAMP_PROFILE_FIXTURE' and timing['passed'] is True and all(timing[k] is True for k in TIMESTAMP_CHECKS),'BALANCE_TIMESTAMP_PROFILE')
-        _require(all(timing[k] is False for k in TIMESTAMP_FLAGS),'BALANCE_TIMESTAMP_AUTHORITY')
+        _require(timing['source']=='SUPPLIED_TIMESTAMP_PROFILE_FIXTURE' and timing['passed'] is True and all(timing[k] is True for k in BALANCE_TIMESTAMP_CHECKS),'BALANCE_TIMESTAMP_PROFILE')
+        _require(all(timing[k] is False for k in BALANCE_TIMESTAMP_FLAGS),'BALANCE_TIMESTAMP_AUTHORITY')
         reviewed = result['review']
         _require(type(reviewed) is dict and
-            frozenset(reviewed)==REVIEW_PUBLIC_KEYS,
+            frozenset(reviewed)==BALANCE_REVIEW_KEYS,
             'BALANCE_REVIEW_SCHEMA')
         _require(reviewed['mode']=='SUPPLIED_BTC_USD_BALANCE_REVIEW' and
             reviewed['status']=='REVIEW_REQUIRED' and reviewed['read_only'] is True and
             reviewed['source']=='SUPPLIED_UNATTESTED' and
-            reviewed['limitations']==REVIEW_LIMITATIONS,
+            reviewed['limitations']==BALANCE_REVIEW_LIMITATIONS,
             'BALANCE_REVIEW_SCOPE')
         _require(reviewed['balance_projection_evaluated'] is True and
             reviewed['account_fields_double_checked'] is True and
@@ -2072,11 +2098,11 @@ def _validate(profile, result):
             reviewed['linked_history_review']['cash_path']['declared_path_consistency_ok'] is True, 'BALANCE_ACCOUNTING')
         negative=result['negative_checks']
         _require(type(negative) is dict and
-            frozenset(negative)==frozenset(NEGATIVE_CHECKS),
+            frozenset(negative)==frozenset(BALANCE_NEGATIVE_CHECKS),
             'BALANCE_NEGATIVE_SCHEMA')
-        _require(all(negative[k] is True for k in NEGATIVE_CHECKS),
+        _require(all(negative[k] is True for k in BALANCE_NEGATIVE_CHECKS),
             'BALANCE_NEGATIVE_FENCES')
-        _require(all(reviewed[k] is False for k in REVIEW_FLAGS),
+        _require(all(reviewed[k] is False for k in BALANCE_REVIEW_FLAGS),
             'BALANCE_AUTHORITY')
     if profile == 'pacing':
         _require(type(result) is dict and frozenset(result)==PACING_PUBLIC_KEYS,

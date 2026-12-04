@@ -1,4 +1,21 @@
 # Nexus Operative continuity instructions
+## v0.340.471 — balance release contracts are consumer-owned
+
+The balance release consumer now owns the exact 7-field envelope, 25-field
+supplied review, 15-field timestamp profile, three negative controls, complete
+review/timestamp authority denials and fixed sequential-evidence limitations.
+Producer-approved schema drift, check or authority shrinkage and limitations
+promotion now fail closed while existing accounting checks remain required.
+
+This adds no provider request, retry, credential or account access, order,
+funds, dependency, button or modifiable parameter. Engagement and optional AI
+remain OFF by default; limits, account checks, reducing exits, fail-closed
+behavior, the independent emergency stop, seven beginner-friendly tabs and
+black/bright-purple bottom-right hover help remain unchanged. Progress stays
+38% exact weighted (about 40%, 30–45% low confidence), with 0/9 accepted stages
+and no broker, fee/hold/funds, sustained-market, Windows, release or trading
+permission.
+
 ## v0.340.470 — activity evidence release contracts are consumer-owned
 
 The collection, process-death activity-acceptance and composed activity

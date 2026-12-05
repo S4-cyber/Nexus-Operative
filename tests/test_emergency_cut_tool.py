@@ -240,6 +240,23 @@ def test_priority_failure_never_prevents_latch_or_durable_halt(tmp_path,monkeypa
     assert emergency_intent.requested(tmp_path/'order_lifecycle.sqlite3')
 
 
+@pytest.mark.skipif(os.name=='nt',reason='POSIX owner/mode policy is separate from Windows ACL acceptance')
+def test_group_or_world_writable_root_during_priority_cannot_claim_verified_cut(
+        tmp_path,monkeypatch):
+    root=tmp_path/'state';root.mkdir(mode=0o700);root.chmod(0o700)
+    def expose_root():
+        root.chmod(0o777)
+        return dict(attempted=False,confirmed=False,priority_class='STANDARD')
+    monkeypatch.setattr(emergency_priority,'request',expose_root)
+    from nexus.emergency_cut_tool import activate
+
+    report=activate(root)
+
+    assert not report['passed']
+    assert report['emergency_cut_state']=='UNCONFIRMED'
+    assert not report['data_root_path_pinned']
+
+
 def test_standalone_cut_does_not_mutate_hardlinked_external_journal(tmp_path):
     external=tmp_path.parent/(tmp_path.name+'-external.sqlite3')
     external_gateway=DurableOrderGateway(external)

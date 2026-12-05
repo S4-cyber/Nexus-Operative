@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.476'
+REVISION = '0.340.477'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1801,7 +1801,7 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.remaining) for item in MILESTONES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.476 closes three independently reproduced fail-open evidence and emergency-launch boundaries. A retained zero-filled order snapshot now participates as the exact empty cumulative-fill prefix, so one unique earlier first fill blocks normalization and local request/activity agreement even when a later terminal snapshot is valid; equal-or-later first fills remain admissible and duplicated successor boundaries remain non-inferred. Portable paper observations now require exact built-in string keys and scalars before comparison, parsing, hashing or detachment, so equality/hash-forging subclasses cannot move unallowlisted private text into retained balance arithmetic. The packaged emergency command now selects but does not create its data root before activation, leaving the established emergency path solely responsible for resolving, leasing and creating an absent root after priority is requested. No provider call, credential access, retry, account access, order submission, fee, hold, balance, funds, cloud service, dependency, UI button or modifiable parameter was added. This is local synthetic M4/M7/M8/M9 hardening only, not provider identity or source attestation, actual-account acceptance, verified fee associations, authenticated holds, spendable-funds proof, genuine-feed sustained operation, native Windows/installer acceptance, cloud, performance, profitability or independent release acceptance. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
+CURRENT_HARDENING = "v0.340.477 closes three independently reproduced fail-open acceptance boundaries. A portable observation whose bounded checks token still requires review now blocks retained balance arithmetic instead of promoting opaque account warnings through supplied totals. Sustained-window readiness credits current position or a reusable reducing-exit mandate only to the immediate cycle, then applies the existing conservative flat-state command and intent bound to every later observation. On POSIX, every emergency data-root sample now requires the effective user's ownership and rejects group/other write permission before the cut can claim VERIFIED; Windows ACL acceptance remains separate. No provider call, credential access, retry, account access, order submission, fee, hold, balance, funds, cloud service, dependency, UI button or modifiable parameter was added. This is local synthetic M3/M4/M7/M8/M9 hardening only, not provider identity or source attestation, actual-account acceptance, verified fee associations, authenticated holds, spendable-funds proof, genuine-feed sustained operation, native Windows/installer acceptance, cloud, performance, profitability or independent release acceptance. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; zero-origin retained order snapshots now enter exact-prefix fill chronology, so one unique first fill strictly before a claimed zero snapshot blocks merged normalization and local request/activity agreement while equal boundaries and duplicate successors remain non-inferred' if item.id in ('M4','M8') else
@@ -1879,6 +1879,19 @@ DELIVERY_STAGES = tuple((dict(stage,
 
 DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + ' Retained provider-POST reconciliation, fee-reference and known-fee-reserve reports now cross exact consumer-owned release schemas and independently deny provider/account/balance/fee/funds/routing authority. This remains synthetic local evidence, not authenticated provider source, verified fee associations, reconciled spendable funds or connected-paper acceptance.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + (
+        '; Trial Readiness credits current state only to the immediate cycle, then applies the conservative flat-state command and intent bound to every later sustained-window observation so one reducing-exit mandate cannot manufacture future capacity' if item.id in ('M3','M7') else
+        '; opaque portable observation review warnings now block retained balance arithmetic, and POSIX emergency verification binds effective-user ownership plus non-writable group/other root mode at every sample' if item.id in ('M4','M8') else
+        '; release evidence retains every external authority false while the reconciliation, sustained-capacity and POSIX emergency-root acceptance boundaries fail closed' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Sustained-window diagnostics now credit current state only to the immediate cycle and budget conservative flat-state command and identifier demand for every later observation rather than extrapolating one reducing-exit mandate. This remains local capacity arithmetic, not a reservation, genuine-feed trial or acceptance.')
+    if stage['id']=='D3' else dict(stage,
+    progress=stage['progress'] + ' Opaque account warnings cannot enter retained balance arithmetic, and POSIX emergency verification now binds same-user non-writable-peer root scope. This remains local synthetic evidence, not broker/account or native Windows acceptance.')
     if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'

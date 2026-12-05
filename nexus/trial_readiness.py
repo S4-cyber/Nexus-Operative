@@ -285,15 +285,22 @@ def build(path,*,hours=72,now=None,order_gateway=None,
         emergency_reserve_clear=(control_reserved==CONTROL_RESERVE)
         account=orders['execution_account']['account'] or {}
         retained_position=bool(account.get('positions'))
-        exit_mandate=resumable_exit_mandate(orders.get('orders',[]),account.get('positions',{}))
-        # Mirror the runner's per-cycle admission reserve. This deliberately assumes
-        # every cycle could need the larger entry/exit budget; it is a bound, not a
-        # strategy forecast or a reason to delete retained history.
-        writes_per_cycle=4 if retained_position else 12
-        intents_per_cycle=0 if retained_position and exit_mandate is not None else (1 if retained_position else 2)
-        forecast_commands=needed*writes_per_cycle
-        forecast_intents=needed*intents_per_cycle
-        next_intent_reserve_clear=((exit_intents_remaining>=1 or exit_mandate is not None) if retained_position else
+        exit_mandate=resumable_exit_mandate(
+            orders.get('orders',[]),account.get('positions',{}))
+        # Credit current state only to the immediate cycle. Every later cycle gets
+        # the larger flat-state entry/exit bound because the present position or
+        # reducing mandate cannot reserve capacity after that exit completes.
+        next_writes=4 if retained_position else 12
+        next_intents=(0 if retained_position and exit_mandate is not None else
+            1 if retained_position else 2)
+        writes_per_cycle=12
+        intents_per_cycle=2
+        later_cycles=max(0,needed-1)
+        forecast_commands=next_writes+later_cycles*writes_per_cycle
+        forecast_intents=next_intents+later_cycles*intents_per_cycle
+        next_intent_reserve_clear=(True if next_intents==0 else
+            exit_intents_remaining>=1 if retained_position and exit_reserve_active else
+            intents_remaining>=1 if retained_position else
             ordinary_intents_remaining>=1 and exit_intents_remaining>=1
             if exit_reserve_active else intents_remaining>=2)
         return dict(mode='READ_ONLY_PAPER_TRIAL_READINESS',read_only=True,
@@ -328,9 +335,11 @@ def build(path,*,hours=72,now=None,order_gateway=None,
             required_control_command_reserve=CONTROL_RESERVE,
             emergency_control_reserve_clear=emergency_reserve_clear,
             commands_per_cycle_upper_bound=writes_per_cycle,intents_per_cycle_upper_bound=intents_per_cycle,
+            next_cycle_commands_required=next_writes,
+            next_cycle_intents_required=next_intents,
             estimated_cycle_observations=needed,estimated_upper_bound_commands=forecast_commands,
             estimated_upper_bound_intents=forecast_intents,
-            next_cycle_reserve_clear=(ordinary_remaining>=writes_per_cycle and
+            next_cycle_reserve_clear=(ordinary_remaining>=next_writes and
                 next_intent_reserve_clear and lifecycle_allowed and
                 emergency_reserve_clear),
             room_for_conservative_requested_window=(ordinary_remaining>=forecast_commands and

@@ -1944,6 +1944,14 @@ DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + ' Independent emergency requests now carry distinct bounded local generations. A Portal reset removes only the exact generation set observed before durable reset work; a standalone request published during reset survives, conflicts the reset and restores the local veto and durable halt. This is local cross-process stop hardening, not distributed, native-Windows, broker-paper or sustained-trial acceptance.')
     if stage['id']=='D3' else stage) for stage in DELIVERY_STAGES)
 
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; exact-head hosted run 47495236258 exposed a Windows-only test-harness error before the same-name generation-replacement assertion: the test held an unnecessary non-delete-shared marker handle; the portable regression now closes every marker handle before real pathname replacement and still requires the stale generation snapshot to preserve the cut' if item.id in ('M1','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Exact-head hosted run 47495236258 found a Windows test-harness portability failure before the emergency-generation replacement guard executed. The regression now performs the same real pathname replacement with no unnecessary open marker handle and still requires the stale snapshot to fail closed. Fresh exact-head hosted completion remains required; this is test portability, not native Windows application, installer or release acceptance.')
+    if stage['id']=='D9' else stage) for stage in DELIVERY_STAGES)
+
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 
 def markdown():

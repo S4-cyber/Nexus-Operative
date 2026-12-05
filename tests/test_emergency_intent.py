@@ -616,16 +616,16 @@ def test_generation_slots_are_bounded_before_an_excess_file_is_created(
 def test_same_name_generation_replacement_cannot_be_cleared(tmp_path):
     order=tmp_path/'orders.sqlite3';intent.persist(order)
     observed=intent.generation_snapshot(order);name=observed[0][0]
-    marker=tmp_path/name;held=os.open(marker,os.O_RDONLY)
-    try:
-        replacement=tmp_path/'replacement'
-        replacement.write_bytes(intent.RECORD)
-        os.replace(replacement,marker)
-        current=intent.generation_snapshot(order)
-        assert current!=observed and current[0][0]==name
-        assert not intent.clear_if_generation(order,observed)
-        assert intent.requested(order) and intent.generation_snapshot(order)==current
-    finally:os.close(held)
+    marker=tmp_path/name
+    # Keep no marker handle open: Windows denies replacing a file opened
+    # without delete sharing, while the captured identity is all this test uses.
+    replacement=tmp_path/'replacement'
+    replacement.write_bytes(intent.RECORD)
+    os.replace(replacement,marker)
+    current=intent.generation_snapshot(order)
+    assert current!=observed and current[0][0]==name
+    assert not intent.clear_if_generation(order,observed)
+    assert intent.requested(order) and intent.generation_snapshot(order)==current
 
 
 def test_replacement_at_generation_retirement_boundary_remains_a_cut(

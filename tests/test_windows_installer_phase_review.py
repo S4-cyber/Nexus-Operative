@@ -138,3 +138,84 @@ def test_installer_digest_rejects_hardlinked_alias(tmp_path):
     os.link(installer,tmp_path/'retained-alias.exe')
     with pytest.raises(review.PhaseEvidenceError,match='installer file'):
         review._installer_digest(installer)
+
+
+@pytest.mark.parametrize(('reader','name','expected'),[
+    (review._read,'phase.jsonl','file changed'),
+    (review._installer_digest,'installer.exe','installer changed'),
+])
+@pytest.mark.skipif(os.name == "nt", reason="Windows denies renaming the open parent")
+def test_phase_input_parent_replacement_during_read_is_rejected(
+        tmp_path,monkeypatch,reader,name,expected):
+    root=tmp_path/'public';root.mkdir();path=root/name
+    path.write_bytes(b'reviewed evidence')
+    retired=tmp_path/'retired';real_fstat=review.os.fstat;swapped=False
+    def replace_parent(descriptor):
+        nonlocal swapped
+        observed=real_fstat(descriptor)
+        if not swapped:
+            swapped=True;root.rename(retired);root.mkdir()
+            path.write_bytes(b'unreviewed replacement')
+        return observed
+    monkeypatch.setattr(review.os,'fstat',replace_parent)
+    with pytest.raises(review.PhaseEvidenceError,match=expected):reader(path)
+    assert path.read_bytes()==b'unreviewed replacement'
+
+
+@pytest.mark.parametrize(("reader", "name", "expected"), [
+    (review._read, "phase.jsonl", "file changed"),
+    (review._installer_digest, "installer.exe", "installer changed"),
+])
+def test_phase_input_final_public_identity_change_is_rejected(
+        tmp_path, monkeypatch, reader, name, expected):
+    path = tmp_path / name
+    path.write_bytes(b"reviewed evidence")
+    real_lstat = type(path).lstat
+    calls = 0
+
+    class ChangedStat:
+        def __init__(self, original):
+            self.original = original
+
+        def __getattr__(self, field):
+            if field == "st_ino":
+                return self.original.st_ino + 1
+            return getattr(self.original, field)
+
+    def changed_final_identity(self):
+        nonlocal calls
+        observed = real_lstat(self)
+        calls += 1
+        return ChangedStat(observed) if calls == 2 else observed
+
+    monkeypatch.setattr(type(path), "lstat", changed_final_identity)
+    with pytest.raises(review.PhaseEvidenceError, match=expected):
+        reader(path)
+
+
+@pytest.mark.parametrize(("reader", "name", "expected"), [
+    (review._read, "phase.jsonl", "^file$"),
+    (review._installer_digest, "installer.exe", "^installer file$"),
+])
+def test_phase_input_open_uses_host_safe_flags(
+        tmp_path, monkeypatch, reader, name, expected):
+    path = tmp_path / name
+    path.write_bytes(b"reviewed evidence")
+    captured = []
+
+    def fail_open(_path, flags):
+        captured.append(flags)
+        raise OSError("simulated open failure")
+
+    monkeypatch.setattr(review.os, "open", fail_open)
+    with pytest.raises(review.PhaseEvidenceError, match=expected):
+        reader(path)
+    assert captured == [review._read_flags()]
+
+
+def test_phase_input_open_flags_are_windows_compatible_and_posix_bounded():
+    portable = os.O_RDONLY | getattr(os, "O_BINARY", 0)
+    assert review._read_flags("nt") == portable
+    posix = review._read_flags("posix")
+    assert posix == (portable | getattr(os, "O_NOFOLLOW", 0)
+                     | getattr(os, "O_NONBLOCK", 0))

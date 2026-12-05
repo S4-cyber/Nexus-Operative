@@ -167,3 +167,70 @@ def test_input_hardlinks_are_rejected(tmp_path, name):
     os.link(path, tmp_path / ("alias-" + name))
     with pytest.raises(review.InstallerResultReviewError, match="file"):
         review._load_json_raw(path)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows denies renaming the open parent")
+def test_input_parent_replacement_during_read_is_rejected(tmp_path,monkeypatch):
+    root=tmp_path/'public';root.mkdir();path=root/'installer-result.json'
+    path.write_bytes(b'{}')
+    retired=tmp_path/'retired';real_fstat=review.os.fstat;swapped=False
+    def replace_parent(descriptor):
+        nonlocal swapped
+        observed=real_fstat(descriptor)
+        if not swapped:
+            swapped=True;root.rename(retired);root.mkdir()
+            path.write_bytes(b'{"replacement":true}')
+        return observed
+    monkeypatch.setattr(review.os,'fstat',replace_parent)
+    with pytest.raises(review.InstallerResultReviewError,match='file changed'):
+        review._read_bytes(path)
+    assert path.read_bytes()==b'{"replacement":true}'
+
+
+def test_input_final_public_identity_change_is_rejected(tmp_path, monkeypatch):
+    path = tmp_path / "installer-result.json"
+    path.write_bytes(b"{}")
+    real_lstat = type(path).lstat
+    calls = 0
+
+    class ChangedStat:
+        def __init__(self, original):
+            self.original = original
+
+        def __getattr__(self, name):
+            if name == "st_ino":
+                return self.original.st_ino + 1
+            return getattr(self.original, name)
+
+    def changed_final_identity(self):
+        nonlocal calls
+        observed = real_lstat(self)
+        calls += 1
+        return ChangedStat(observed) if calls == 2 else observed
+
+    monkeypatch.setattr(type(path), "lstat", changed_final_identity)
+    with pytest.raises(review.InstallerResultReviewError, match="file changed"):
+        review._read_bytes(path)
+
+
+def test_input_open_uses_host_safe_flags(tmp_path, monkeypatch):
+    path = tmp_path / "installer-result.json"
+    path.write_bytes(b"{}")
+    captured = []
+
+    def fail_open(_path, flags):
+        captured.append(flags)
+        raise OSError("simulated open failure")
+
+    monkeypatch.setattr(review.os, "open", fail_open)
+    with pytest.raises(review.InstallerResultReviewError, match="^file$"):
+        review._read_bytes(path)
+    assert captured == [review._read_flags()]
+
+
+def test_input_open_flags_are_windows_compatible_and_posix_bounded():
+    portable = os.O_RDONLY | getattr(os, "O_BINARY", 0)
+    assert review._read_flags("nt") == portable
+    posix = review._read_flags("posix")
+    assert posix == (portable | getattr(os, "O_NOFOLLOW", 0)
+                     | getattr(os, "O_NONBLOCK", 0))

@@ -1,4 +1,22 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.479 — readiness scope and release readers fail closed
+
+- Trial Readiness refuses foreign-only and mixed-product retained positions
+  before capacity, mandate or exit arithmetic, matching the BTC-only preflight
+  and runner invariant.
+- Saved release evidence, artifact manifests and the Windows installer result,
+  phase and distribution readers bind the initial public path, opened
+  descriptor and final public path and reject hard links/reparse points.
+- No provider call, credential, retry, account access, order, fee, hold,
+  balance, funds, UI, dependency or permission was added. This is synthetic
+  M3/M5/M7/M8/M9 hardening, not broker/source, genuine-market, native Windows,
+  profitability or release acceptance.
+- Progress remains 38% exact weighted (about 40%, 30–45% low confidence), with
+  0/9 stages accepted.
+- Exact verification evidence is recorded in `VERSIONING.md`; native Windows,
+  installer, hosted security/browser and authorized broker-paper acceptance
+  remain open.
+
 ## v0.340.478 — acceptance inputs, capacity and root scope fail closed
 
 - Supplied Alpaca activity/order evidence rejects polymorphic containers and

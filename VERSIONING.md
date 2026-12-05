@@ -1,4 +1,43 @@
 # Nexus Operative versioning and launch gates
+## v0.340.479
+
+- Refuse foreign-only and mixed-product retained positions in Trial Readiness
+  before capacity, mandate or exit arithmetic, matching the existing BTC-only
+  preflight and runner invariant.
+- Bind saved release evidence, artifact manifests and Windows installer result,
+  phase and distribution inputs across the initial public pathname, opened
+  descriptor and final public pathname. Reject hard links and reparse points
+  before those readers can certify old descriptor bytes after public-path
+  replacement, and request nonblocking opens so a raced FIFO cannot stall the
+  standalone installer reviewers on POSIX.
+- Add no provider I/O, credentials, retry, account access, order submission,
+  fee, hold, balance, funds, dependency, Portal control or modifiable
+  parameter. Preserve OFF-by-default engagement/AI, limits, account checks,
+  exits, fail-closed paths and the independent emergency stop.
+- This is prerelease synthetic M3/M5/M7/M8/M9 hardening only, not provider,
+  actual broker/account, fee/hold/funds, sustained genuine-market, native
+  Windows/cloud, performance, profitability or release acceptance. Progress
+  remains 38% exact weighted (about 40%, 30–45% low confidence), with 0/9
+  stages accepted.
+
+Final isolated local verification passed 7,886 tests with four expected
+platform skips across six non-overlapping complete-suite file shards. All
+sixteen bounded offline profiles and
+independent saved-evidence verification match 451 source files / source
+SHA-256
+`1fd6bea8a9119cb62b5850ba816d9ea19a8f2204f68ab78cc197d51cc20a3447`;
+`validation/release_trials_0_340_479.json` has SHA-256
+`9d653758afdf9191a73daa8b654c1d7db5f60dee59fa73056c6ab04ded33aa2a`.
+Compilation, deterministic roadmap equality, the 40-case CI inventory and all
+fourteen Portal controllers passed. The 177-member wheel is 946,928 bytes with
+SHA-256
+`47e3551c5299258baea9c355e02eb9593b8c4f0f8054c29d096e26ef9a77c46a`
+and imports as version 0.340.479 from an isolated target. The current-tree
+public-artifact audit covered 1,370 paths / blobs and 146,041,879 bytes with
+zero findings. Native Windows, installer, hosted security/browser evidence and
+authorized broker-paper acceptance remain separate gates and are not implied
+by these local results.
+
 ## v0.340.478
 
 - Require exact built-in list containers, row dictionaries and row-key strings

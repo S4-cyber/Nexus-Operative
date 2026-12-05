@@ -726,6 +726,52 @@ def test_cli_rejects_hardlinked_manifest(tmp_path):
     assert result.stdout == b"ARTIFACT_MANIFEST_CHECK_FAILED\n"
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows denies renaming the open parent")
+def test_manifest_parent_replacement_during_read_is_rejected(tmp_path,monkeypatch):
+    root=tmp_path/'public';root.mkdir();path=root/'manifest.json'
+    path.write_bytes(b'{}')
+    retired=tmp_path/'retired';real_fstat=subject.os.fstat;swapped=False
+    def replace_parent(descriptor):
+        nonlocal swapped
+        observed=real_fstat(descriptor)
+        if not swapped:
+            swapped=True;root.rename(retired);root.mkdir()
+            path.write_bytes(b'{"replacement":true}')
+        return observed
+    monkeypatch.setattr(subject.os,'fstat',replace_parent)
+    with pytest.raises(subject.ArtifactManifestError,
+            match='MANIFEST_CHANGED_DURING_READ'):
+        subject._read_manifest(path)
+    assert path.read_bytes()==b'{"replacement":true}'
+
+
+def test_manifest_final_public_identity_change_is_rejected(tmp_path, monkeypatch):
+    path = tmp_path / "manifest.json"
+    path.write_bytes(b"{}")
+    real_lstat = type(path).lstat
+    calls = 0
+
+    class ChangedStat:
+        def __init__(self, original):
+            self.original = original
+
+        def __getattr__(self, name):
+            if name == "st_ino":
+                return self.original.st_ino + 1
+            return getattr(self.original, name)
+
+    def changed_final_identity(self):
+        nonlocal calls
+        observed = real_lstat(self)
+        calls += 1
+        return ChangedStat(observed) if calls == 2 else observed
+
+    monkeypatch.setattr(type(path), "lstat", changed_final_identity)
+    with pytest.raises(subject.ArtifactManifestError,
+                       match="MANIFEST_CHANGED_DURING_READ"):
+        subject._read_manifest(path)
+
+
 def test_cli_usage_error_is_private_and_lf_only():
     result = subprocess.run(_command(), capture_output=True)
     assert result.returncode == 2

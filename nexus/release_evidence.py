@@ -82,14 +82,34 @@ def verify(raw, *, expected_version=None):
 
 def _read(path):
     path=Path(path)
-    if path.is_symlink():_fail('FILE')
+    try:observed=path.lstat()
+    except OSError:_fail('FILE')
+    reparse=getattr(stat,'FILE_ATTRIBUTE_REPARSE_POINT',0)
+    if (stat.S_ISLNK(observed.st_mode) or
+            bool(getattr(observed,'st_file_attributes',0)&reparse) or
+            not stat.S_ISREG(observed.st_mode) or observed.st_nlink!=1 or
+            observed.st_size>MAX_BYTES):_fail('FILE')
     flags=os.O_RDONLY|getattr(os,'O_BINARY',0)|getattr(os,'O_NOFOLLOW',0)|getattr(os,'O_NONBLOCK',0)
-    with os.fdopen(os.open(path,flags),'rb') as stream:
-        before=os.fstat(stream.fileno())
-        if not stat.S_ISREG(before.st_mode) or before.st_size>MAX_BYTES:_fail('FILE')
-        raw=stream.read(MAX_BYTES+1);after=os.fstat(stream.fileno())
-        fields=('st_dev','st_ino','st_size','st_mtime_ns','st_ctime_ns')
-        if any(getattr(before,k)!=getattr(after,k) for k in fields):_fail('FILE_CHANGED')
+    descriptor_validated=False
+    try:
+        with os.fdopen(os.open(path,flags),'rb') as stream:
+            before=os.fstat(stream.fileno())
+            if (not stat.S_ISREG(before.st_mode) or before.st_nlink!=1 or
+                    (observed.st_dev,observed.st_ino)!=(before.st_dev,before.st_ino) or
+                    before.st_size>MAX_BYTES):_fail('FILE')
+            descriptor_validated=True
+            raw=stream.read(MAX_BYTES+1);after=os.fstat(stream.fileno())
+            final=path.lstat()
+    except ValueError:raise
+    except (OSError,TypeError):_fail('FILE_CHANGED' if descriptor_validated else 'FILE')
+    fields=('st_dev','st_ino','st_nlink','st_size','st_mtime_ns','st_ctime_ns')
+    if (len(raw)!=before.st_size or
+            not stat.S_ISREG(final.st_mode) or final.st_nlink!=1 or
+            bool(getattr(final,'st_file_attributes',0)&reparse) or
+            any(getattr(before,k)!=getattr(after,k) for k in fields) or
+            any(getattr(observed,k)!=getattr(final,k) for k in fields) or
+            (final.st_dev,final.st_ino)!=(after.st_dev,after.st_ino)):
+        _fail('FILE_CHANGED')
     return raw
 
 

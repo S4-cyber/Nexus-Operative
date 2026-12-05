@@ -105,20 +105,51 @@ def _pairs(items):
     return result
 
 
+def _read_flags(host=None):
+    host = os.name if host is None else host
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0)
+    if host != "nt":
+        flags |= getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    return flags
+
+
 def _read_json_raw(path):
     path = Path(path)
-    if path.is_symlink():
+    try:
+        observed = path.lstat()
+    except OSError:
+        raise DistributionBindingError("json file") from None
+    reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+    if (stat.S_ISLNK(observed.st_mode)
+            or bool(getattr(observed, "st_file_attributes", 0) & reparse_flag)
+            or not stat.S_ISREG(observed.st_mode) or observed.st_nlink != 1
+            or not 1 <= observed.st_size <= MAX_JSON_BYTES):
         raise DistributionBindingError("json file")
-    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
-    with os.fdopen(os.open(path, flags), "rb") as stream:
-        before = os.fstat(stream.fileno())
-        if (not stat.S_ISREG(before.st_mode) or before.st_nlink != 1
-                or not 1 <= before.st_size <= MAX_JSON_BYTES):
-            raise DistributionBindingError("json file")
-        raw = stream.read(MAX_JSON_BYTES + 1)
-        after = os.fstat(stream.fileno())
+    flags = _read_flags()
+    descriptor_validated = False
+    try:
+        with os.fdopen(os.open(path, flags), "rb") as stream:
+            before = os.fstat(stream.fileno())
+            if (not stat.S_ISREG(before.st_mode) or before.st_nlink != 1
+                    or (observed.st_dev, observed.st_ino) != (before.st_dev, before.st_ino)
+                    or not 1 <= before.st_size <= MAX_JSON_BYTES):
+                raise DistributionBindingError("json file")
+            descriptor_validated = True
+            raw = stream.read(MAX_JSON_BYTES + 1)
+            after = os.fstat(stream.fileno())
+            final = path.lstat()
+    except DistributionBindingError:
+        raise
+    except (OSError, TypeError, ValueError):
+        message = "json changed" if descriptor_validated else "json file"
+        raise DistributionBindingError(message) from None
     fields = ("st_dev", "st_ino", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
-    if len(raw) != before.st_size or any(getattr(before, field) != getattr(after, field) for field in fields):
+    if (len(raw) != before.st_size
+            or not stat.S_ISREG(final.st_mode) or final.st_nlink != 1
+            or bool(getattr(final, "st_file_attributes", 0) & reparse_flag)
+            or any(getattr(before, field) != getattr(after, field) for field in fields)
+            or any(getattr(observed, field) != getattr(final, field) for field in fields)
+            or (final.st_dev, final.st_ino) != (after.st_dev, after.st_ino)):
         raise DistributionBindingError("json changed")
     try:
         value = json.loads(
@@ -136,31 +167,50 @@ def _read_json(path):
 
 def _installer(path):
     path = Path(path)
-    if path.is_symlink():
+    try:
+        observed = path.lstat()
+    except OSError:
+        raise DistributionBindingError("installer file") from None
+    reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+    if (stat.S_ISLNK(observed.st_mode)
+            or bool(getattr(observed, "st_file_attributes", 0) & reparse_flag)
+            or not stat.S_ISREG(observed.st_mode) or observed.st_nlink != 1
+            or not 1 <= observed.st_size <= MAX_INSTALLER_BYTES):
         raise DistributionBindingError("installer file")
-    observed = path.lstat()
-    if not stat.S_ISREG(observed.st_mode) or observed.st_nlink != 1 or not 1 <= observed.st_size <= MAX_INSTALLER_BYTES:
-        raise DistributionBindingError("installer file")
-    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    flags = _read_flags()
     digest = hashlib.sha256()
     total = 0
-    with os.fdopen(os.open(path, flags), "rb") as stream:
-        before = os.fstat(stream.fileno())
-        if (not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or
-                (observed.st_dev,observed.st_ino)!=(before.st_dev,before.st_ino) or
-                not 1 <= before.st_size <= MAX_INSTALLER_BYTES):
-            raise DistributionBindingError("installer file")
-        while True:
-            chunk = stream.read(1024 * 1024)
-            if not chunk:
-                break
-            total += len(chunk)
-            if total > MAX_INSTALLER_BYTES:
-                raise DistributionBindingError("installer size")
-            digest.update(chunk)
-        after = os.fstat(stream.fileno())
+    descriptor_validated = False
+    try:
+        with os.fdopen(os.open(path, flags), "rb") as stream:
+            before = os.fstat(stream.fileno())
+            if (not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or
+                    (observed.st_dev,observed.st_ino)!=(before.st_dev,before.st_ino) or
+                    not 1 <= before.st_size <= MAX_INSTALLER_BYTES):
+                raise DistributionBindingError("installer file")
+            descriptor_validated = True
+            while True:
+                chunk = stream.read(1024 * 1024)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > MAX_INSTALLER_BYTES:
+                    raise DistributionBindingError("installer size")
+                digest.update(chunk)
+            after = os.fstat(stream.fileno())
+            final = path.lstat()
+    except DistributionBindingError:
+        raise
+    except (OSError, TypeError, ValueError):
+        message = "installer changed" if descriptor_validated else "installer file"
+        raise DistributionBindingError(message) from None
     fields = ("st_dev", "st_ino", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
-    if total != before.st_size or any(getattr(before, field) != getattr(after, field) for field in fields):
+    if (total != before.st_size
+            or not stat.S_ISREG(final.st_mode) or final.st_nlink != 1
+            or bool(getattr(final, "st_file_attributes", 0) & reparse_flag)
+            or any(getattr(before, field) != getattr(after, field) for field in fields)
+            or any(getattr(observed, field) != getattr(final, field) for field in fields)
+            or (final.st_dev, final.st_ino) != (after.st_dev, after.st_ino)):
         raise DistributionBindingError("installer changed")
     return total, digest.hexdigest()
 

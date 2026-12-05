@@ -80,20 +80,51 @@ def _pairs(items):
     return result
 
 
+def _read_flags(host=None):
+    host = os.name if host is None else host
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0)
+    if host != "nt":
+        flags |= getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    return flags
+
+
 def _read_bytes(path):
     path = Path(path)
-    if path.is_symlink():
+    try:
+        observed = path.lstat()
+    except OSError:
+        raise InstallerResultReviewError("file") from None
+    reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+    if (stat.S_ISLNK(observed.st_mode)
+            or bool(getattr(observed, "st_file_attributes", 0) & reparse_flag)
+            or not stat.S_ISREG(observed.st_mode) or observed.st_nlink != 1
+            or not 1 <= observed.st_size <= MAX_JSON_BYTES):
         raise InstallerResultReviewError("file")
-    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
-    with os.fdopen(os.open(path, flags), "rb") as stream:
-        before = os.fstat(stream.fileno())
-        if (not stat.S_ISREG(before.st_mode) or before.st_nlink != 1
-                or not 1 <= before.st_size <= MAX_JSON_BYTES):
-            raise InstallerResultReviewError("file")
-        raw = stream.read(MAX_JSON_BYTES + 1)
-        after = os.fstat(stream.fileno())
+    flags = _read_flags()
+    descriptor_validated = False
+    try:
+        with os.fdopen(os.open(path, flags), "rb") as stream:
+            before = os.fstat(stream.fileno())
+            if (not stat.S_ISREG(before.st_mode) or before.st_nlink != 1
+                    or (observed.st_dev, observed.st_ino) != (before.st_dev, before.st_ino)
+                    or not 1 <= before.st_size <= MAX_JSON_BYTES):
+                raise InstallerResultReviewError("file")
+            descriptor_validated = True
+            raw = stream.read(MAX_JSON_BYTES + 1)
+            after = os.fstat(stream.fileno())
+            final = path.lstat()
+    except InstallerResultReviewError:
+        raise
+    except (OSError, TypeError, ValueError):
+        message = "file changed" if descriptor_validated else "file"
+        raise InstallerResultReviewError(message) from None
     fields = ("st_dev", "st_ino", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
-    if len(raw) != before.st_size or any(getattr(before, key) != getattr(after, key) for key in fields):
+    if (len(raw) != before.st_size
+            or not stat.S_ISREG(final.st_mode) or final.st_nlink != 1
+            or bool(getattr(final, "st_file_attributes", 0) & reparse_flag)
+            or any(getattr(before, key) != getattr(after, key) for key in fields)
+            or any(getattr(observed, key) != getattr(final, key) for key in fields)
+            or (final.st_dev, final.st_ino) != (after.st_dev, after.st_ino)):
         raise InstallerResultReviewError("file changed")
     return raw
 

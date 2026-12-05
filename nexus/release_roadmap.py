@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.478'
+REVISION = '0.340.479'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1801,7 +1801,7 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.remaining) for item in MILESTONES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.478 closes four independently reproduced fail-open acceptance boundaries. Supplied Alpaca activity and order evidence now requires exact built-in list containers, row dictionaries and row-key strings before any lookup, copy, digest or reconciliation. Trial Readiness requires the dedicated reducing-exit intent lane for a retained position and includes the exact one-time account-initialization and portfolio-link commands in its immediate and total forecasts. The emergency cut now leases the canonical immediate parent of its data root; POSIX samples require both parent and root to remain effective-user-owned and non-writable by group/other, while Windows ACL acceptance remains separate. No provider call, credential access, retry, account access, order submission, fee, hold, balance, funds, cloud service, dependency, UI button or modifiable parameter was added. This is local synthetic M3/M4/M5/M7/M8/M9 hardening only, not provider identity or source attestation, actual-account acceptance, verified fee associations, authenticated holds, spendable-funds proof, genuine-feed sustained operation, native Windows/installer acceptance, cloud, performance, profitability or independent release acceptance. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
+CURRENT_HARDENING = "v0.340.479 closes two independently reproduced scope and file-identity boundaries. Trial Readiness now refuses foreign-only and mixed-product retained positions before capacity, mandate or exit arithmetic, matching the existing BTC-only preflight and runner invariant. Saved release evidence, artifact manifests and the Windows installer result, phase and distribution readers now bind the initial public pathname, opened descriptor and final public pathname while rejecting hard links and reparse points. No provider call, credential access, retry, account access, order submission, fee, hold, balance, funds, cloud service, dependency, UI button or modifiable parameter was added. This is local synthetic M3/M5/M7/M8/M9 hardening only, not provider identity or source attestation, actual-account acceptance, verified fee associations, authenticated holds, spendable-funds proof, genuine-feed sustained operation, native Windows/installer acceptance, cloud, performance, profitability or independent release acceptance. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; zero-origin retained order snapshots now enter exact-prefix fill chronology, so one unique first fill strictly before a claimed zero snapshot blocks merged normalization and local request/activity agreement while equal boundaries and duplicate successors remain non-inferred' if item.id in ('M4','M8') else
@@ -1906,6 +1906,18 @@ DELIVERY_STAGES = tuple((dict(stage,
     if stage['id']=='D3' else dict(stage,
     progress=stage['progress'] + ' Opaque account warnings cannot enter retained balance arithmetic, and POSIX emergency verification now binds same-user non-writable-peer root scope. This remains local synthetic evidence, not broker/account or native Windows acceptance.')
     if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + (
+        '; Trial Readiness refuses foreign-only and mixed-product retained positions before capacity, mandate or exit arithmetic, matching the existing BTC-only preflight and runner invariant' if item.id in ('M3','M5','M7') else
+        '; saved release evidence, artifact manifests and Windows installer result, phase and distribution readers bind initial public path, opened descriptor and final public path while rejecting hard links and reparse points' if item.id in ('M8','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Trial Readiness now refuses foreign-only and mixed-product retained positions before local capacity, mandate or exit arithmetic. This matches the BTC-only preflight and runner invariant but is not broker/account or sustained-trial acceptance.')
+    if stage['id']=='D3' else dict(stage,
+    progress=stage['progress'] + ' Release-evidence, artifact-manifest and Windows installer readers now bind the initial public path, opened descriptor and final public path while rejecting hard links and reparse points. This is local evidence-integrity hardening, not native Windows/installer or release acceptance.')
+    if stage['id'] in ('D8','D9') else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 

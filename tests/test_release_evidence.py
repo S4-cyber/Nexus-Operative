@@ -141,3 +141,54 @@ def test_report_file_must_be_bounded_regular_and_not_a_leaf_symlink(tmp_path,mon
         with pytest.raises(ValueError,match='RELEASE_EVIDENCE_FILE'):evidence._read(link)
         fifo=tmp_path/'fifo';os.mkfifo(fifo)
         with pytest.raises(ValueError,match='RELEASE_EVIDENCE_FILE'):evidence._read(fifo)
+
+
+def test_report_file_hardlink_is_rejected(tmp_path):
+    path=tmp_path/'report.json';path.write_bytes(b'{}')
+    os.link(path,tmp_path/'retained-report.json')
+    with pytest.raises(ValueError,match='^RELEASE_EVIDENCE_FILE$'):
+        evidence._read(path)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows denies renaming the open parent")
+def test_report_parent_replacement_during_read_is_rejected(tmp_path,monkeypatch):
+    root=tmp_path/'public';root.mkdir();path=root/'report.json'
+    path.write_bytes(b'reviewed report')
+    retired=tmp_path/'retired';real_fstat=evidence.os.fstat;swapped=False
+    def replace_parent(descriptor):
+        nonlocal swapped
+        observed=real_fstat(descriptor)
+        if not swapped:
+            swapped=True;root.rename(retired);root.mkdir()
+            path.write_bytes(b'unreviewed replacement')
+        return observed
+    monkeypatch.setattr(evidence.os,'fstat',replace_parent)
+    with pytest.raises(ValueError,match='^RELEASE_EVIDENCE_FILE_CHANGED$'):
+        evidence._read(path)
+    assert path.read_bytes()==b'unreviewed replacement'
+
+
+def test_report_final_public_identity_change_is_rejected(tmp_path, monkeypatch):
+    path = tmp_path / "report.json"
+    path.write_bytes(b"reviewed report")
+    real_lstat = type(path).lstat
+    calls = 0
+
+    class ChangedStat:
+        def __init__(self, original):
+            self.original = original
+
+        def __getattr__(self, name):
+            if name == "st_ino":
+                return self.original.st_ino + 1
+            return getattr(self.original, name)
+
+    def changed_final_identity(self):
+        nonlocal calls
+        observed = real_lstat(self)
+        calls += 1
+        return ChangedStat(observed) if calls == 2 else observed
+
+    monkeypatch.setattr(type(path), "lstat", changed_final_identity)
+    with pytest.raises(ValueError, match="^RELEASE_EVIDENCE_FILE_CHANGED$"):
+        evidence._read(path)

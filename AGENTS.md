@@ -1,4 +1,22 @@
 # Nexus Operative continuity instructions
+## v0.340.479 — readiness scope and release-reader identity fail closed
+
+Trial Readiness now refuses foreign-only and mixed-product retained positions
+before capacity, mandate or exit arithmetic, matching the existing BTC-only
+preflight and runner invariant. Saved release evidence, artifact manifests and
+the Windows installer result, phase and distribution readers now bind the
+initial public pathname, opened descriptor and final public pathname while
+rejecting hard links and reparse points.
+
+No provider call, credential access, retry, account access, order submission,
+fee, hold, balance, funds, dependency, button or modifiable parameter was
+added. Engagement and optional AI remain OFF by default; limits, account
+checks, reducing exits, fail-closed behavior, the independent emergency stop,
+seven beginner-friendly tabs and black/bright-purple bottom-right hover help
+remain unchanged. Progress stays 38% exact weighted (about 40%, 30–45% low
+confidence), with 0/9 accepted stages and no broker, sustained-market, native
+Windows, release or trading permission.
+
 ## v0.340.478 — exact inputs, runner-aligned capacity and parent scope
 
 Supplied Alpaca activity/order evidence now requires exact built-in list

@@ -288,10 +288,17 @@ def build(path,*,hours=72,now=None,order_gateway=None,
                 exit_intents_remaining!=intents_remaining-ordinary_intents_remaining):
             raise ValueError(FILE_PREFIX+'ORDER_CAPACITY_INVALID')
         emergency_reserve_clear=(control_reserved==CONTROL_RESERVE)
-        account=execution_account['account'] or {}
-        retained_position=bool(account.get('positions'))
+        account=execution_account['account']
+        if account is None:account={}
+        if type(account) is not dict or type(account.get('positions',{})) is not dict:
+            raise ValueError(FILE_PREFIX+'ORDER_CAPACITY_INVALID')
+        positions=account.get('positions',{})
+        if any(type(product) is not str or product!=POLICY['product']
+                for product in positions):
+            raise ValueError(FILE_PREFIX+'BTC_ONLY_ACCOUNT_REQUIRED')
+        retained_position=bool(positions)
         exit_mandate=resumable_exit_mandate(
-            orders.get('orders',[]),account.get('positions',{}))
+            orders.get('orders',[]),positions)
         # Credit current state only to the immediate cycle. Every later cycle gets
         # the larger flat-state entry/exit bound because the present position or
         # reducing mandate cannot reserve capacity after that exit completes.

@@ -451,6 +451,34 @@ def test_order_capacity_snapshot_is_read_only_and_uses_retained_position_reserve
     assert not capacity['room_for_conservative_requested_window'] and not (tmp_path/'unused').exists()
 
 
+@pytest.mark.parametrize('positions',[
+    {'ETH-USD':dict(quantity='1',entry='100')},
+    {
+        'BTC-USD':dict(quantity='1',entry='100'),
+        'ETH-USD':dict(quantity='1',entry='100'),
+    },
+])
+def test_foreign_retained_position_cannot_receive_trial_capacity(
+        tmp_path,positions):
+    class Gateway:
+        def recovery_report(self):
+            return dict(journal_present=True,orders=[],capacity=dict(
+                ordinary_commands_remaining=20,intents_remaining=4,
+                intent_count=96,intent_limit=100,ordinary_intent_limit=99,
+                ordinary_intents_remaining=3,exit_intent_reserve_active=True,
+                exit_intents_remaining=1,total_commands_remaining=1021,
+                control_commands_reserved=1001,lifecycle_intake_allowed=True),
+                execution_account=dict(initialized=True,account=dict(
+                    positions=positions)),portfolio_reconciled=True)
+
+    with pytest.raises(ValueError,
+            match='^TRIAL_READINESS_BTC_ONLY_ACCOUNT_REQUIRED$'):
+        ready.build(tmp_path/'unused'/'paper_forward.sqlite3',hours=1,
+            now=START+3600,order_gateway=Gateway())
+
+    assert not (tmp_path/'unused').exists()
+
+
 def test_existing_exit_mandate_cannot_zero_multi_cycle_intent_bound(tmp_path):
     mandate=dict(id='exit',product='BTC-USD',side='SELL',provider='nexus_local_paper',
         tier='terrestrial',status='SIMULATED_ACK_ONLY',

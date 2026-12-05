@@ -1,4 +1,27 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.480 — four-shard Windows regression contract
+
+- Hosted research-safety run 47465734010 completed release evidence, CI
+  inventory and browser help but cancelled one of two regression shards.
+- The Windows regression matrix still collects the complete suite in each job,
+  while deterministic exact-node execution is divided across four shards.
+- Both offline CI reviewers require all four exact shard identities and reject
+  the legacy pair or any missing, cancelled, skipped or failed shard.
+- No application behavior, provider call, credential, account access, order,
+  funds, UI control, dependency or permission was added. This is M1/M9 CI
+  capacity and evidence-contract hardening, not hosted success, native Windows,
+  installer, broker, cloud, profitability or release acceptance.
+- Progress remains 38% exact weighted (about 40%, 30–45% low confidence), with
+  0/9 stages accepted.
+- Exact local verification: 7,901 passed / four expected platform skips across
+  four complete-collection execution shards; 16/16 offline profiles and saved
+  evidence match 451 source files at
+  `785aa17fcb8061852aae9f902a59f116cbcc76bffe01178d644721c1290cc124`.
+  The report SHA-256 is
+  `1e3d79cc7591dfe08f41d788a5e952ff2e11ce76c7a36a6762d1190bcb12c283`;
+  the isolated-imported 177-member wheel is 947,211 bytes and SHA-256
+  `182b43e75c3a950eda3f43062cbeb92e76e392dfebc017c0616395678ce3beb1`.
+
 ## v0.340.479 — readiness scope and release readers fail closed
 
 - Trial Readiness refuses foreign-only and mixed-product retained positions

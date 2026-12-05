@@ -1,4 +1,35 @@
 # Nexus Operative continuity instructions
+## v0.340.480 — four-shard Windows regression contract
+
+Hosted research-safety run 47465734010 completed release evidence, CI inventory
+and browser help but cancelled one of its two regression shards. The Windows
+regression matrix now retains complete collection in every job and divides
+execution across four deterministic exact-node shards. Both offline CI
+reviewers require all four new identities and reject legacy two-shard, missing,
+cancelled, skipped or failed inventories.
+
+No application behavior, provider call, credential access, retry, account
+access, order submission, fee, hold, balance, funds, dependency, button or
+modifiable parameter was added. Engagement and optional AI remain OFF by
+default; limits, account checks, reducing exits, fail-closed behavior, the
+independent emergency stop, seven beginner-friendly tabs and black/bright-
+purple bottom-right hover help remain unchanged. Progress stays 38% exact
+weighted (about 40%, 30–45% low confidence), with 0/9 accepted stages and no
+hosted-CI, native-Windows, release or trading permission.
+
+Observed local verification passed 7,901 tests / four expected platform skips
+across the four exact-node shards; all 16 bounded offline profiles independently
+reverified against 451 source files at
+`785aa17fcb8061852aae9f902a59f116cbcc76bffe01178d644721c1290cc124`.
+The saved report SHA-256 is
+`1e3d79cc7591dfe08f41d788a5e952ff2e11ce76c7a36a6762d1190bcb12c283`.
+Compilation, dependency integrity, deterministic roadmap equality, Portal
+syntax, 14 controllers and 41 CI-inventory checks passed. The 177-member wheel
+is 947,211 bytes, imports as 0.340.480 and has SHA-256
+`182b43e75c3a950eda3f43062cbeb92e76e392dfebc017c0616395678ce3beb1`.
+Independent review found and the final source corrected one stale two-shard
+roadmap sentence; no other Critical or Important finding remained.
+
 ## v0.340.479 — readiness scope and release-reader identity fail closed
 
 Trial Readiness now refuses foreign-only and mixed-product retained positions

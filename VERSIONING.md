@@ -1,4 +1,44 @@
 # Nexus Operative versioning and launch gates
+## v0.340.480
+
+- Replace the hosted Windows two-way regression matrix with four deterministic
+  exact-node execution shards after research-safety run 47465734010 completed
+  release evidence, CI inventory and browser help but cancelled one regression
+  shard. Every job still performs the complete pytest collection.
+- Require all four exact shard names in both offline CI evidence consumers.
+  Reject the legacy two-shard set and any missing, cancelled, skipped, failed,
+  duplicated or unexpected job inventory.
+- Add no application behavior, provider I/O, credentials, retry, account
+  access, order submission, fee, hold, balance, funds, dependency, Portal
+  control or modifiable parameter. Preserve OFF-by-default engagement/AI,
+  limits, account checks, exits, fail-closed paths and the independent
+  emergency stop.
+- This is prerelease M1/M9 CI capacity and evidence-contract hardening only,
+  not hosted CI success, native Windows/installer, broker/account,
+  sustained-market, cloud, performance, profitability or release acceptance.
+  Progress remains 38% exact weighted (about 40%, 30–45% low confidence), with
+  0/9 stages accepted.
+
+Final local verification passed 7,901 tests with four expected platform skips
+across the exact four-way hosted partition (1,939/2, 2,078/0, 1,986/1 and
+1,898/1). All sixteen bounded offline profiles and independent saved-evidence
+verification match 451 source files / source SHA-256
+`785aa17fcb8061852aae9f902a59f116cbcc76bffe01178d644721c1290cc124`;
+`validation/release_trials_0_340_480.json` has SHA-256
+`1e3d79cc7591dfe08f41d788a5e952ff2e11ce76c7a36a6762d1190bcb12c283`.
+Compilation, dependency integrity, deterministic roadmap equality, Portal
+JavaScript syntax, all 14 controller smokes and all 41 ordered CI-inventory
+checks passed. The isolated-imported 177-member wheel is 947,211 bytes with
+SHA-256
+`182b43e75c3a950eda3f43062cbeb92e76e392dfebc017c0616395678ce3beb1`.
+The current-tree artifact audit covered 1,371 paths / blobs and 146,341,898
+bytes; the reachable-history audit covered 1,477 commits, 13,145 blobs and
+1,922,429,834 bytes, with zero findings. The introduced high-confidence secret
+pattern scan found zero findings. Local Gitleaks, Bandit, pip-audit,
+OSV-Scanner and Syft executables were unavailable, so those hosted or external
+checks are not claimed. Native Windows, installer, hosted security/browser and
+authorized broker-paper acceptance remain separate gates.
+
 ## v0.340.479
 
 - Refuse foreign-only and mixed-product retained positions in Trial Readiness

@@ -1,4 +1,39 @@
 # Nexus Operative continuity instructions
+## v0.340.481 — cross-process emergency reset generation fence
+
+Every independent emergency-cut request now publishes a distinct bounded,
+canonical sibling generation before durable halt work. Portal reset captures
+the exact generation set before resetting the journal and clears only that
+set. A standalone cut published during reset therefore survives, conflicts the
+reset, preserves the latch and process veto, and replays the durable halt.
+Malformed, replaced, excessive or incomplete generation evidence fails closed.
+
+No provider call, credential access, retry, account access, order submission,
+fee, hold, balance, funds, dependency, button or modifiable parameter was
+added. Engagement and optional AI remain OFF by default; limits, account
+checks, reducing exits, fail-closed behavior, the independent emergency stop,
+seven beginner-friendly tabs and black/bright-purple bottom-right hover help
+remain unchanged. Progress stays 38% exact weighted (about 40%, 30–45% low
+confidence), with 0/9 accepted stages and no broker, sustained-market, native
+Windows, release or trading permission.
+
+Observed final local validation passed 7,907 tests with four expected platform
+skips across the exact four-way partition. The emergency/recovery/version/
+roadmap focus passed 292 tests with one expected platform skip. All 16 bounded
+offline profiles and independent saved-evidence verification match 451 source
+files at
+`11ffb71a4ecddb3b1caffa57363b2d23359926e8566a698cab320f8761873eea`;
+the saved report SHA-256 is
+`eba5fed8d837de90d0480f93d98078cfa19081a1e4f53ed0f8d57fbdde6fc1a8`.
+Compilation, dependency integrity, deterministic roadmap equality, all 14
+Portal controllers and all 41 ordered CI-inventory checks passed. The
+isolated-imported 177-member wheel is 949,233 bytes, reports 0.340.481 and has
+SHA-256
+`267590b6abc85b617f54a43ad2c7e973aa09a5eb17f0ff8bae46435116f1d6c0`.
+Independent review found no remaining Critical or Important issue after the
+bounded-capacity, same-name replacement, saturation and retirement-boundary
+corrections.
+
 ## v0.340.480 — four-shard Windows regression contract
 
 Hosted research-safety run 47465734010 completed release evidence, CI inventory

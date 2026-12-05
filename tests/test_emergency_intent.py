@@ -460,9 +460,9 @@ def test_startup_replay_image_allocation_failure_adopts_cut(control,monkeypatch)
 def test_failed_intent_reset_retains_cut_and_explicit_retry_stays_disengaged(control,monkeypatch):
     c,g,r,*_=control
     assert c.post('/api/simulate/halt').status_code==200
-    target=intent.path(g._path());original=intent.clear
+    target=intent.path(g._path());original=intent.clear_if_generation
     def fail(*_):raise OSError('PRIVATE_CLEAR')
-    monkeypatch.setattr(intent,'clear',fail)
+    monkeypatch.setattr(intent,'clear_if_generation',fail)
     reply=c.post('/api/simulate/halt/reset',json={'confirm_reset':True})
     assert reply.status_code==503 and 'PRIVATE' not in reply.text
     assert target.exists() and api._halted and r.status()['cut_requested']
@@ -470,7 +470,7 @@ def test_failed_intent_reset_retains_cut_and_explicit_retry_stays_disengaged(con
     # A failed reset is rolled back to a durable halt, even when the intent
     # itself was never removed. The current request still remains UNCONFIRMED.
     assert api._recover_emergency_cut()==(True,True)
-    monkeypatch.setattr(intent,'clear',original)
+    monkeypatch.setattr(intent,'clear_if_generation',original)
     assert c.post('/api/simulate/halt/reset',json={'confirm_reset':True}).status_code==200
     assert not target.exists() and not r.status()['cut_requested'] and not r.status()['enabled']
 
@@ -478,14 +478,14 @@ def test_failed_intent_reset_retains_cut_and_explicit_retry_stays_disengaged(con
 def test_reset_failure_after_intent_unlink_reestablishes_both_durable_barriers(control,monkeypatch):
     c,g,r,*_=control
     assert c.post('/api/simulate/halt').status_code==200
-    target=intent.path(g._path());original=intent.clear
+    target=intent.path(g._path());original=intent.clear_if_generation
     calls=0
-    def unlink_then_fail(order):
+    def unlink_then_fail(order,expected):
         nonlocal calls
         calls+=1
-        original(order)
+        original(order,expected)
         raise OSError('PRIVATE_DIRECTORY_SYNC')
-    monkeypatch.setattr(intent,'clear',unlink_then_fail)
+    monkeypatch.setattr(intent,'clear_if_generation',unlink_then_fail)
     reply=c.post('/api/simulate/halt/reset',json={'confirm_reset':True})
     assert reply.status_code==503 and 'PRIVATE' not in reply.text and calls==1
     assert target.read_bytes()==intent.RECORD
@@ -493,7 +493,7 @@ def test_reset_failure_after_intent_unlink_reestablishes_both_durable_barriers(c
     assert api._halted and r.status()['cut_requested'] and not r.status()['enabled']
     assert api.status()['emergency_cut_state']=='UNCONFIRMED'
     assert api._recover_emergency_cut()==(True,True)
-    monkeypatch.setattr(intent,'clear',original)
+    monkeypatch.setattr(intent,'clear_if_generation',original)
     assert c.post('/api/simulate/halt/reset',json={'confirm_reset':True}).status_code==200
     assert not target.exists() and not r.status()['cut_requested'] and not r.status()['enabled']
 
@@ -529,19 +529,123 @@ def test_intent_bounded_idempotent_and_existing_directory_is_not_silently_repair
 
 def test_cut_at_intent_clear_boundary_wins_reset_and_repersists(control,monkeypatch):
     c,g,r,*_=control
-    c.post('/api/simulate/halt');original=intent.clear
-    def interrupted(order):
-        original(order)
+    c.post('/api/simulate/halt');original=intent.clear_if_generation
+    def interrupted(order,expected):
+        original(order,expected)
         # Same boundary as an async cut arriving while reset owns trading control.
         with api._cut_lock:
             api._cut_epoch+=1
             r.request_cut()
-    monkeypatch.setattr(intent,'clear',interrupted)
+    monkeypatch.setattr(intent,'clear_if_generation',interrupted)
     reply=c.post('/api/simulate/halt/reset',json={'confirm_reset':True})
     assert reply.status_code==409 and api._halted and r.status()['cut_requested']
     assert g.recovery_report()['halted']
     c.post('/api/simulate/halt')
     assert intent.requested(g._path()) and api._recover_emergency_cut()==(True,True)
+
+
+def test_standalone_cut_after_durable_reset_cannot_be_cleared_by_portal_reset(
+        control,monkeypatch):
+    c,g,r,*_=control
+    assert c.post('/api/simulate/halt').status_code==200
+    original_reset=g.reset
+
+    def reset_then_standalone_cut():
+        result=original_reset()
+        # The standalone command is a separate process: it cannot advance the
+        # Portal's process-local cut epoch or share its Python locks.
+        intent.persist(g._path())
+        DurableOrderGateway(g._path()).emergency_halt()
+        return result
+
+    monkeypatch.setattr(g,'reset',reset_then_standalone_cut)
+    reply=c.post('/api/simulate/halt/reset',json={'confirm_reset':True})
+    assert reply.status_code==409
+    assert reply.json()['detail']=='RESET_INTERRUPTED_BY_EMERGENCY_CUT'
+    assert api._halted and r.status()['cut_requested']
+    assert intent.requested(g._path()) and g.recovery_report()['halted']
+
+
+def test_standalone_latch_generation_alone_prevents_transient_clear(
+        control,monkeypatch):
+    c,g,r,*_=control
+    assert c.post('/api/simulate/halt').status_code==200
+    original_reset=g.reset
+
+    def reset_then_publish_standalone_generation():
+        result=original_reset()
+        intent.persist(g._path())
+        return result
+
+    monkeypatch.setattr(g,'reset',reset_then_publish_standalone_generation)
+    reply=c.post('/api/simulate/halt/reset',json={'confirm_reset':True})
+    assert reply.status_code==409
+    assert reply.json()['detail']=='RESET_INTERRUPTED_BY_EMERGENCY_CUT'
+    assert api._halted and r.status()['cut_requested']
+    assert intent.requested(g._path()) and g.recovery_report()['halted']
+
+
+def test_reset_clears_only_the_exact_observed_cut_generations(tmp_path):
+    order=tmp_path/'orders.sqlite3'
+    intent.persist(order)
+    observed=intent.generation_snapshot(order)
+    assert len(observed)==1
+    intent.persist(order)
+    current=intent.generation_snapshot(order)
+    assert set(observed)<set(current) and len(current)==2
+    assert not intent.clear_if_generation(order,observed)
+    assert intent.requested(order) and intent.generation_snapshot(order)==current
+    intent.clear(order)
+    assert not intent.requested(order) and intent.generation_snapshot(order)==()
+
+
+def test_generation_slots_are_bounded_before_an_excess_file_is_created(
+        tmp_path,monkeypatch):
+    order=tmp_path/'orders.sqlite3'
+    monkeypatch.setattr(intent,'MAX_GENERATIONS',1)
+    intent.persist(order)
+    before=intent.generation_snapshot(order)
+    with pytest.raises(OSError,match='EMERGENCY_INTENT_GENERATION_LIMIT'):
+        intent.persist(order)
+    assert intent.generation_snapshot(order)==before
+    assert len(tuple(tmp_path.glob(intent.GENERATION_PREFIX+'*')))==1
+    assert not intent.clear_if_generation(order,before)
+    assert intent.requested(order)
+
+
+def test_same_name_generation_replacement_cannot_be_cleared(tmp_path):
+    order=tmp_path/'orders.sqlite3';intent.persist(order)
+    observed=intent.generation_snapshot(order);name=observed[0][0]
+    marker=tmp_path/name;held=os.open(marker,os.O_RDONLY)
+    try:
+        replacement=tmp_path/'replacement'
+        replacement.write_bytes(intent.RECORD)
+        os.replace(replacement,marker)
+        current=intent.generation_snapshot(order)
+        assert current!=observed and current[0][0]==name
+        assert not intent.clear_if_generation(order,observed)
+        assert intent.requested(order) and intent.generation_snapshot(order)==current
+    finally:os.close(held)
+
+
+def test_replacement_at_generation_retirement_boundary_remains_a_cut(
+        tmp_path,monkeypatch):
+    order=tmp_path/'orders.sqlite3';intent.persist(order)
+    observed=intent.generation_snapshot(order)
+    marker=tmp_path/observed[0][0];original=intent.os.rename;replaced=False
+
+    def replace_before_retirement(source,retired,*args,**kwargs):
+        nonlocal replaced
+        if Path(source).name==marker.name and not replaced:
+            replacement=tmp_path/'replacement'
+            replacement.write_bytes(intent.RECORD)
+            os.replace(replacement,marker);replaced=True
+        return original(source,retired,*args,**kwargs)
+
+    monkeypatch.setattr(intent.os,'rename',replace_before_retirement)
+    assert not intent.clear_if_generation(order,observed)
+    assert replaced and intent.requested(order)
+    assert intent.path(order).read_bytes()==intent.RECORD
 
 
 @pytest.mark.parametrize('present',[True,False])

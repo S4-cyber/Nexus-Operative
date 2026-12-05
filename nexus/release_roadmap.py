@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.480'
+REVISION = '0.340.481'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1801,7 +1801,7 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.remaining) for item in MILESTONES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.480 responds to hosted research-safety run 47465734010, where the release-evidence, CI-inventory and browser-help jobs passed but the two-way regression matrix did not complete because one shard was cancelled. The complete Windows pytest collection is now divided into four deterministic exact-node execution shards. Both offline CI reviewers require all four exact shard identities and reject the legacy two-shard set, absence, cancellation, skip or failure. No application behavior, provider call, credential access, retry, account access, order submission, fee, hold, balance, funds, cloud service, dependency, UI button or modifiable parameter was added. This is M1/M9 CI capacity and evidence-contract hardening only, not hosted success, native Windows/installer acceptance, provider identity, actual-account acceptance, genuine-feed sustained operation, cloud, performance, profitability or independent release acceptance. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
+CURRENT_HARDENING = "v0.340.481 gives every independent emergency-cut request a bounded, canonical sibling generation before durable halt work. Portal reset captures the exact pre-reset generation set and clears only that set; a standalone cut published during reset survives, forces the reset to return conflict, restores the process veto and replays the durable halt. Malformed, replaced, excessive or incomplete generation evidence fails closed. No provider call, credential access, retry, account access, order submission, fee, hold, balance, funds, cloud service, dependency, UI button or modifiable parameter was added. This is M3/M7/M9 local emergency-stop independence hardening only, not native Windows/installer acceptance, provider identity, actual-account acceptance, genuine-feed sustained operation, cloud, performance, profitability or independent release acceptance. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; zero-origin retained order snapshots now enter exact-prefix fill chronology, so one unique first fill strictly before a claimed zero snapshot blocks merged normalization and local request/activity agreement while equal boundaries and duplicate successors remain non-inferred' if item.id in ('M4','M8') else
@@ -1927,6 +1927,14 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
 DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + ' After one of two hosted Windows regression shards was cancelled, the complete collected suite is divided across four deterministic exact-node execution jobs. Both offline CI evidence contracts require every new shard and reject the legacy two-shard set. Fresh exact-head hosted completion remains required; this is capacity and evidence-contract hardening, not native Windows or release acceptance.')
     if stage['id']=='D9' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; every independent emergency-cut request now publishes a distinct bounded canonical sibling generation before durable halt work, while Portal reset captures the exact pre-reset generation set and refuses to clear a concurrently published standalone cut; changed, malformed, excessive or incomplete generation evidence preserves the latch, process veto and durable halt' if item.id in ('M3','M7','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Independent emergency requests now carry distinct bounded local generations. A Portal reset removes only the exact generation set observed before durable reset work; a standalone request published during reset survives, conflicts the reset and restores the local veto and durable halt. This is local cross-process stop hardening, not distributed, native-Windows, broker-paper or sustained-trial acceptance.')
+    if stage['id']=='D3' else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 

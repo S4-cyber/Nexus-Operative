@@ -99,7 +99,7 @@ async def application_lifespan(application):
             if lifecycle_executor is not None:
                 lifecycle_executor.shutdown(wait=True,cancel_futures=False)
 
-app = FastAPI(title="Nexus Operative", version="0.340.480",lifespan=application_lifespan)
+app = FastAPI(title="Nexus Operative", version="0.340.481",lifespan=application_lifespan)
 from nexus.local_http_boundary import LocalHTTPBoundary
 app.add_middleware(LocalHTTPBoundary)
 _started = time.monotonic()
@@ -430,7 +430,7 @@ def status():
     with _cut_lock:
         halted=_halted;pending=bool(_cut_pending)
         cut_state='CLEAR' if not halted else 'PENDING' if pending else 'VERIFIED' if _cut_confirmed else 'UNCONFIRMED'
-    return {"version":"0.340.480", "mode":"SYNTHETIC_PAPER_ONLY", "portal_enabled":not _paused,
+    return {"version":"0.340.481", "mode":"SYNTHETIC_PAPER_ONLY", "portal_enabled":not _paused,
       "halted":halted, "emergency_cut_pending":pending,"emergency_cut_state":cut_state,
       "broker_connected":False,"bank_connected":False,
       "live_orders_enabled":False, "money_movement_enabled":False, "ai_connected":False}
@@ -1128,6 +1128,9 @@ def _complete_halt_reset(epoch):
             _cut_confirmed=False  # Reset may commit before a later intent-clear failure.
         try:
             paper_forward_runner.stop('THROTTLE_RESET_STAYS_DISENGAGED')
+            with _emergency_intent_lock:
+                reset_generations=emergency_intent.generation_snapshot(
+                    research_order_gateway._path())
             research_order_gateway.reset()
             # Serialize only the intent entry boundary. A cut that persisted
             # first advances the epoch and prevents this reset from clearing
@@ -1136,7 +1139,8 @@ def _complete_halt_reset(epoch):
                 with _cut_lock:
                     clear_current=epoch==_cut_epoch and not _cut_pending
                 if clear_current:
-                    emergency_intent.clear(research_order_gateway._path())
+                    clear_current=emergency_intent.clear_if_generation(
+                        research_order_gateway._path(),reset_generations)
         except (ValueError,OSError,sqlite3.Error):
             # reset() may already have committed and clear() may have unlinked the
             # intent before its directory sync fails. Re-establish both durable
@@ -1151,7 +1155,8 @@ def _complete_halt_reset(epoch):
                 pass
             raise HTTPException(status_code=503,detail="HALT_RESET_STORAGE_UNAVAILABLE")
         with _cut_lock:
-            interrupted=epoch!=_cut_epoch or bool(_cut_pending)
+            interrupted=(epoch!=_cut_epoch or bool(_cut_pending) or
+                not clear_current)
             if not interrupted:
                 paper_forward_runner.clear_cut_signal()
                 _halted=False

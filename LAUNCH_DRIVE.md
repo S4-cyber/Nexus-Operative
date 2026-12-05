@@ -1,4 +1,28 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.481 — cross-process emergency reset generation fence
+
+- Each independent emergency cut publishes a distinct bounded canonical local
+  generation before durable halt work.
+- Portal reset captures the exact pre-reset generations and removes only that
+  set. A standalone cut arriving during reset survives, conflicts the reset,
+  keeps the process veto and reasserts the durable halt.
+- Malformed, replaced, excessive or incomplete generation evidence remains a
+  cut and fails closed. No provider, credential, order, funds, cloud,
+  dependency, UI control or permission was added.
+- This is local M3/M7/M9 emergency-stop hardening, not distributed stop,
+  native Windows, broker-paper, sustained-trial or release acceptance.
+- Progress remains 38% exact weighted (about 40%, 30–45% low confidence), with
+  0/9 stages accepted.
+- Exact local verification: 7,907 passed / four expected platform skips across
+  four complete-collection execution shards; the focused emergency/recovery/
+  version/roadmap scope passed 292 / one expected platform skip. All 16 offline
+  profiles and saved evidence match 451 source files at
+  `11ffb71a4ecddb3b1caffa57363b2d23359926e8566a698cab320f8761873eea`.
+  The report SHA-256 is
+  `eba5fed8d837de90d0480f93d98078cfa19081a1e4f53ed0f8d57fbdde6fc1a8`;
+  the isolated-imported 177-member wheel is 949,233 bytes and SHA-256
+  `267590b6abc85b617f54a43ad2c7e973aa09a5eb17f0ff8bae46435116f1d6c0`.
+
 ## v0.340.480 — four-shard Windows regression contract
 
 - Hosted research-safety run 47465734010 completed release evidence, CI

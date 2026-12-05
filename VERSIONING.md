@@ -1,4 +1,42 @@
 # Nexus Operative versioning and launch gates
+## v0.340.481
+
+- Give every independent emergency-cut request a distinct bounded canonical
+  sibling generation before durable halt work.
+- Capture the exact generation set before Portal reset mutates the order
+  journal. Clear only that set; a standalone cut published during reset must
+  survive, conflict the reset, retain the process veto and reassert the durable
+  halt.
+- Reject malformed, replaced, excessive or incomplete generation evidence.
+  Fixed latch content remains privacy-safe; generation names contain only
+  bounded local slot identifiers and no account, path, order or market data.
+- Add no provider I/O, credentials, retry, account access, order submission,
+  fee, hold, balance, funds, dependency, Portal control or modifiable
+  parameter. Preserve OFF-by-default engagement/AI, limits, account checks,
+  exits, fail-closed paths and the independent emergency stop.
+- This is prerelease local M3/M7/M9 emergency-stop independence hardening,
+  not provider/account, sustained genuine-market, native Windows/cloud,
+  performance, profitability or release acceptance. Progress remains 38%
+  exact weighted (about 40%, 30–45% low confidence), with 0/9 stages accepted.
+
+Final local validation passed 7,907 tests with four expected platform skips
+across the exact four-way hosted partition (1,942/2, 2,079/0, 1,987/1 and
+1,899/1). The emergency/recovery/version/roadmap focus passed 292 tests with
+one expected platform skip. All sixteen bounded offline profiles and
+independent saved-evidence verification match 451 source files / source
+SHA-256
+`11ffb71a4ecddb3b1caffa57363b2d23359926e8566a698cab320f8761873eea`;
+`validation/release_trials_0_340_481.json` has SHA-256
+`eba5fed8d837de90d0480f93d98078cfa19081a1e4f53ed0f8d57fbdde6fc1a8`.
+Compilation, dependency integrity, deterministic roadmap equality, all 14
+Portal controller smokes and all 41 ordered CI-inventory checks passed. The
+isolated-imported 177-member wheel is 949,233 bytes with SHA-256
+`267590b6abc85b617f54a43ad2c7e973aa09a5eb17f0ff8bae46435116f1d6c0`.
+Independent review found no remaining Critical or Important issue after the
+bounded-capacity, same-name replacement, saturated-set and retirement-boundary
+corrections. Native Windows, installer, hosted exact-head security/browser and
+authorized broker-paper acceptance remain separate gates.
+
 ## v0.340.480
 
 - Replace the hosted Windows two-way regression matrix with four deterministic

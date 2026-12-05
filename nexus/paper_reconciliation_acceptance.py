@@ -29,7 +29,7 @@ from nexus.sqlite_journal_guard import (
     require_file_fingerprints, require_file_identities)
 
 POLICY = 'nexus.paper-reconciliation-acceptance.v2'
-STABILITY_POLICY = 'nexus.paper-reconciliation-stability-guard.v7'
+STABILITY_POLICY = 'nexus.paper-reconciliation-stability-guard.v8'
 JOURNAL_FINGERPRINT_PREFIX = 'PAPER_RECONCILIATION_ACCEPTANCE_'
 PACING_STORE_TYPE=PaperReadPacing
 ACTIVITY_STORE_TYPE=BrokerActivityStore
@@ -47,7 +47,8 @@ FIXTURE_CHECKS = (
     'out_of_window_observations_rejected',
     'declared_windows_cover_observation_envelope', 'stability_guard_bound',
     'declared_source_mismatch_rejected', 'guard_declared_sources_agree',
-    'changed_guard_balance_rejected', 'unordered_guard_windows_rejected',
+    'changed_guard_balance_rejected', 'unavailable_position_balance_rejected',
+    'unordered_guard_windows_rejected',
     'outer_guard_window_coverage_rejected',
     'guard_retained_fill_events_absent',
     'guard_collection_observed_fill_events_absent',
@@ -414,6 +415,9 @@ def review_with_stability_guards(*, expected_account_id, pacing_path, activity_s
         _fail('GUARD_OBSERVATION_REQUIRES_REVIEW')
     if any(value['open_order_count']!=0 for value in observations):
         _fail('GUARD_OPEN_ORDERS_UNRECONCILED')
+    if any(value['observed_inventory']['btc_unavailable_difference']!='0'
+            for value in observations):
+        _fail('GUARD_UNAVAILABLE_POSITION_BALANCE')
     windows=stable_read(lambda:_guard_windows(
         pre_opening,opening,closing,post_closing))
     for guard,inner in ((pre_opening,opening),(closing,post_closing)):
@@ -481,7 +485,7 @@ def review_with_stability_guards(*, expected_account_id, pacing_path, activity_s
         ready_for_routing=False,broker_connected=False,live_orders_enabled=False,
         money_movement_enabled=False,automatic_retry=False,automatic_continuation=False,
         release_approved=False,
-        limitations='Four supplied manifests are distinct, ordered and locally balance-stable around the accepted inner comparison. Every accepted activity receipt and all four balance observations carry the same unverified declared source label; equality is not source attestation. Accepted declared creation windows cover the outer envelope, no retained fill appears in either guard band, no accepted receipt containing a retained fill or fee was collected during the outer observation envelope, and no retained fee reported date overlaps any UTC calendar date in that envelope. Collection-time absence is local retained-history evidence only. Fee dates are not posting/execution instants, so an overlap fails closed and absence does not prove quiet or complete fee history. This is not provider/source attestation, received-activity coverage, a quiet or atomic balance instant, fee/hold reconciliation, spendable-funds proof, routing permission or release approval. Missing, late, corrected, fee-only or activity outside retained history remains possible.'))
+        limitations='Four supplied manifests are distinct, ordered and locally balance-stable around the accepted inner comparison, and each reports zero unavailable BTC. Every accepted activity receipt and all four balance observations carry the same unverified declared source label; equality is not source attestation. Accepted declared creation windows cover the outer envelope, no retained fill appears in either guard band, no accepted receipt containing a retained fill or fee was collected during the outer observation envelope, and no retained fee reported date overlaps any UTC calendar date in that envelope. Collection-time absence is local retained-history evidence only. Fee dates are not posting/execution instants, so an overlap fails closed and absence does not prove quiet or complete fee history. This is not provider/source attestation, received-activity coverage, a quiet or atomic balance instant, fee/hold reconciliation, spendable-funds proof, routing permission or release approval. Missing, late, corrected, fee-only or activity outside retained history remains possible.'))
 
 
 def fixture_report():
@@ -544,6 +548,20 @@ def fixture_report():
         except ValueError as error:
             declared_source_mismatch_rejected=(str(error)==
                 'PAPER_RECONCILIATION_ACCEPTANCE_GUARD_DECLARED_SOURCE_DISAGREEMENT')
+        unavailable_paths=dict(guarded_paths,
+            pre_opening_observation=_fixture_observation(
+                ACCOUNT,'1000','1',epoch+98,epoch+99,available='0.5'),
+            opening_observation=_fixture_observation(
+                ACCOUNT,'1000','1',epoch+100,epoch+101,available='0.5'),
+            closing_observation=_fixture_observation(
+                ACCOUNT,'1000','1',epoch+102,epoch+103,available='0.5'),
+            post_closing_observation=_fixture_observation(
+                ACCOUNT,'1000','1',epoch+104,epoch+105,available='0.5'))
+        unavailable_position_balance_rejected=False
+        try: review_with_stability_guards(**unavailable_paths)
+        except ValueError as error:
+            unavailable_position_balance_rejected=(str(error)==
+                'PAPER_RECONCILIATION_ACCEPTANCE_GUARD_UNAVAILABLE_POSITION_BALANCE')
         after = tuple((path.name, path.read_bytes()) for path in sorted(root.iterdir()))
         unbound_root = root/'unbound'; unbound_root.mkdir()
         _, unbound_activity, _, _ = _scope(unbound_root)
@@ -703,7 +721,8 @@ def fixture_report():
         finally:globals()['BrokerActivityStore']=original_activity_store
         passed=(result == repeated and guarded == guarded_repeated and before == after and
             unbound_rejected and continuation_rejected and outside_rejected and covered and
-            changed_guard_rejected and unordered_guard_rejected and outer_guard_coverage_rejected and
+            changed_guard_rejected and unavailable_position_balance_rejected and
+            unordered_guard_rejected and outer_guard_coverage_rejected and
             exact_bound and replayed and complete and cursor_complete and arithmetic and guard_bound and
             declared_source_mismatch_rejected and fee_date_overlap_detected and late_collection_fill_detected and
             late_collection_fee_detected and file_fingerprints_rechecked and
@@ -727,6 +746,7 @@ def fixture_report():
             declared_source_mismatch_rejected=declared_source_mismatch_rejected,
             guard_declared_sources_agree=guarded['guard_declared_sources_agree'],
             changed_guard_balance_rejected=changed_guard_rejected,
+            unavailable_position_balance_rejected=unavailable_position_balance_rejected,
             unordered_guard_windows_rejected=unordered_guard_rejected,
             outer_guard_window_coverage_rejected=outer_guard_coverage_rejected,
             guard_retained_fill_events_absent=guarded['guard_retained_fill_events']==0,

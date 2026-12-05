@@ -1,4 +1,46 @@
 # Nexus Operative versioning and launch gates
+## v0.340.482
+
+- Require every pre-opening, opening, closing and post-closing guarded paper
+  observation to report exactly zero unavailable-BTC difference before window
+  ordering or balance arithmetic.
+- Reject one changed observation even when the other three are clean, use one
+  fixed failure category and preserve all journals byte-for-byte. Require the
+  release-profile negative fixture result literally true.
+- Add no provider I/O, credentials, retry, account access, order submission,
+  fee, hold inference, funds, dependency, Portal control or modifiable
+  parameter. Preserve OFF-by-default engagement/AI, limits, account checks,
+  exits, fail-closed paths and the independent emergency stop.
+- This is prerelease local M4/M8/M9 reconciliation hardening, not authenticated
+  provider/account, fee/hold/funds, sustained genuine-market, native Windows,
+  cloud, performance, profitability or release acceptance. Progress remains
+  38% exact weighted (about 40%, 30–45% low confidence), with 0/9 stages
+  accepted.
+
+Exact-head hosted research run 47495236258 failed on Windows before the
+same-name emergency-generation replacement assertion because the test retained
+an unused non-delete-shared marker handle. The portable regression now closes
+all marker handles before performing the same real pathname replacement and
+still requires stale generation evidence to fail closed. Production
+emergency-stop logic is unchanged. Fresh exact-head hosted completion remains
+required; this is test portability, not native Windows/installer acceptance.
+
+Final local validation passed 7,913 tests with four expected platform skips
+across the exact four-way hosted partition (1,943/2, 2,082/0, 1,988/1 and
+1,900/1). All sixteen bounded offline profiles and independent saved-evidence
+verification match 451 source files / source SHA-256
+`4b10f2815155716b686af16d6c82982387c669bf8f86c74bdac5d4a045f41911`;
+`validation/release_trials_0_340_482.json` has SHA-256
+`3fac015851c758d9c1fd8894afa4a601b1e4baeeed39427be04ecd07f285224f`.
+Compilation, dependency integrity, deterministic roadmap equality, Portal
+syntax, all 14 controller smokes, all 41 ordered CI-inventory checks and all 15
+exact-head gate checks passed. The isolated-imported 177-member wheel is
+949,880 bytes with SHA-256
+`e8e84e0625d35c996356e6a1b06776552055261d30037f6d9dd0c3650b4be055`.
+Independent review found no remaining Critical or Important issue. Native
+Windows, installer, hosted exact-head security/browser/regression and
+authorized broker-paper acceptance remain separate gates.
+
 ## v0.340.481
 
 - Give every independent emergency-cut request a distinct bounded canonical

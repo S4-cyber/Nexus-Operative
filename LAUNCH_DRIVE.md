@@ -1,4 +1,32 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.482 — unavailable-position balance fence
+
+- Each of the four guarded paper-account observations must report exactly zero
+  unavailable-BTC difference before window or balance arithmetic.
+- One nonzero observation fails closed with a fixed reason and no journal
+  writes; three clean observations cannot mask it. The release profile binds
+  the negative fixture result literally true.
+- No provider, credential, retry, order, fee, hold inference, funds, cloud,
+  dependency, UI control or permission was added. This is local M4/M8/M9
+  reconciliation hardening, not broker-paper, sustained-trial, native Windows,
+  cloud or release acceptance.
+- Progress remains 38% exact weighted (about 40%, 30–45% low confidence), with
+  0/9 stages accepted.
+- Hosted research run 47495236258 exposed a Windows test-harness failure before
+  the same-name generation-replacement guard executed: the test retained an
+  unnecessary open marker handle. The portable regression now closes all
+  marker handles before real replacement while still requiring stale
+  generation evidence to preserve the cut. Production stop code is unchanged;
+  fresh exact-head hosted completion remains required.
+- Exact local verification: 7,913 passed / four expected platform skips across
+  four complete-collection execution shards; 16/16 offline profiles and saved
+  evidence match 451 source files at
+  `4b10f2815155716b686af16d6c82982387c669bf8f86c74bdac5d4a045f41911`.
+  The report SHA-256 is
+  `3fac015851c758d9c1fd8894afa4a601b1e4baeeed39427be04ecd07f285224f`;
+  the isolated-imported 177-member wheel is 949,880 bytes and SHA-256
+  `e8e84e0625d35c996356e6a1b06776552055261d30037f6d9dd0c3650b4be055`.
+
 ## v0.340.481 — cross-process emergency reset generation fence
 
 - Each independent emergency cut publishes a distinct bounded canonical local

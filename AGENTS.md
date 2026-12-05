@@ -1,4 +1,47 @@
 # Nexus Operative continuity instructions
+## v0.340.482 — unavailable-position balance fence
+
+Every observation in the four-point paper-reconciliation stability guard now
+requires an exact zero unavailable-BTC difference before guard-window or
+balance arithmetic. A single nonzero observation fails closed with a fixed
+reason, leaves all journals byte-stable and cannot be hidden by three clean
+observations. The independent release consumer requires the new negative
+fixture result literally true.
+
+No provider call, credential access, retry, account access, order submission,
+fee, hold inference, funds, dependency, button or modifiable parameter was
+added. Engagement and optional AI remain OFF by default; limits, account
+checks, reducing exits, fail-closed behavior, the independent emergency stop,
+seven beginner-friendly tabs and black/bright-purple bottom-right hover help
+remain unchanged. Progress stays 38% exact weighted (about 40%, 30–45% low
+confidence), with 0/9 accepted stages and no broker, sustained-market, native
+Windows, cloud, release or trading permission.
+
+Exact-head hosted research run 47495236258 reached the real same-name
+generation-replacement regression on Windows but the test itself retained an
+unused open marker handle, so Windows denied replacement before the guard ran.
+The portable test now closes every marker handle before the real pathname
+replacement and still requires the stale generation snapshot to preserve the
+cut. Production emergency-stop code is unchanged. Fresh exact-head hosted
+completion remains required; this is not native Windows or installer
+acceptance.
+
+Observed final local validation passed 7,913 tests with four expected platform
+skips across the exact four-way partition (1,943/2, 2,082/0, 1,988/1 and
+1,900/1). All 16 bounded offline profiles and independent saved-evidence
+verification match 451 source files at
+`4b10f2815155716b686af16d6c82982387c669bf8f86c74bdac5d4a045f41911`;
+the saved report SHA-256 is
+`3fac015851c758d9c1fd8894afa4a601b1e4baeeed39427be04ecd07f285224f`.
+Compilation, dependency integrity, deterministic roadmap equality, Portal
+syntax, all 14 controllers, all 41 ordered CI-inventory checks and all 15
+exact-head gate checks passed. The isolated-imported 177-member wheel is
+949,880 bytes, reports 0.340.482 and has SHA-256
+`e8e84e0625d35c996356e6a1b06776552055261d30037f6d9dd0c3650b4be055`.
+Independent review found no remaining Critical or Important issue. Native
+Windows, installer, hosted exact-head checks and authorized broker-paper
+acceptance remain separate gates.
+
 ## v0.340.481 — cross-process emergency reset generation fence
 
 Every independent emergency-cut request now publishes a distinct bounded,

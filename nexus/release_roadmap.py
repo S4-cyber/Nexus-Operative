@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.481'
+REVISION = '0.340.482'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1801,7 +1801,7 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.remaining) for item in MILESTONES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.481 gives every independent emergency-cut request a bounded, canonical sibling generation before durable halt work. Portal reset captures the exact pre-reset generation set and clears only that set; a standalone cut published during reset survives, forces the reset to return conflict, restores the process veto and replays the durable halt. Malformed, replaced, excessive or incomplete generation evidence fails closed. No provider call, credential access, retry, account access, order submission, fee, hold, balance, funds, cloud service, dependency, UI button or modifiable parameter was added. This is M3/M7/M9 local emergency-stop independence hardening only, not native Windows/installer acceptance, provider identity, actual-account acceptance, genuine-feed sustained operation, cloud, performance, profitability or independent release acceptance. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
+CURRENT_HARDENING = "v0.340.482 makes the four-observation paper reconciliation stability guard fail closed when any normalized observation reports nonzero unavailable BTC, before window comparison or inner arithmetic. The synthetic provider-silent fixture proves the exact rejection and its independent release consumer owns both the new schema field and mandatory true value. No provider call, credential access, retry, account access, order submission, fee, hold, balance mutation, funds movement, cloud service, dependency, UI button or modifiable parameter was added. This is M4/M8/M9 local reconciliation hardening only, not provider hold classification, spendable-funds proof, actual-account acceptance, native Windows/installer acceptance, genuine-feed sustained operation, cloud, performance, profitability or independent release acceptance. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; zero-origin retained order snapshots now enter exact-prefix fill chronology, so one unique first fill strictly before a claimed zero snapshot blocks merged normalization and local request/activity agreement while equal boundaries and duplicate successors remain non-inferred' if item.id in ('M4','M8') else
@@ -1869,6 +1869,14 @@ DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + ' Trial Readiness now includes the durable exchange-admission journal in its conservative requested-window capacity result, and retained replay cannot recycle a structurally valid rejected exchange timestamp across sessions. This remains local diagnostic integrity, not source attestation, sustained genuine-feed acceptance, provider/account acceptance or trading permission.')
     if stage['id']=='D3' else stage) for stage in DELIVERY_STAGES)
 
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; four-observation paper reconciliation stability now rejects any normalized nonzero unavailable BTC balance before window comparison or inner arithmetic, with a provider-silent negative fixture and an independent release-consumer schema/truth requirement' if item.id in ('M4','M8','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Four-observation paper reconciliation stability now requires every normalized unavailable-BTC difference to be zero before positive local stability evidence can be produced. A provider-silent fixture and the independent release consumer require the exact fail-closed rejection. This does not identify a provider hold, verify spendable funds, attest an account, or grant routing, trading or release authority.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
 DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + ' Installed Activity SSE completion and recovery fixtures now require exact consumer-owned release schemas with all authority false. This remains injected offline evidence, not stream entitlement, genuine delivery, provider/account acceptance or sustained operation.')
     if stage['id']=='D3' else stage) for stage in DELIVERY_STAGES)
@@ -1935,6 +1943,14 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
 DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + ' Independent emergency requests now carry distinct bounded local generations. A Portal reset removes only the exact generation set observed before durable reset work; a standalone request published during reset survives, conflicts the reset and restores the local veto and durable halt. This is local cross-process stop hardening, not distributed, native-Windows, broker-paper or sustained-trial acceptance.')
     if stage['id']=='D3' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; exact-head hosted run 47495236258 exposed a Windows-only test-harness error before the same-name generation-replacement assertion: the test held an unnecessary non-delete-shared marker handle; the portable regression now closes every marker handle before real pathname replacement and still requires the stale generation snapshot to preserve the cut' if item.id in ('M1','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Exact-head hosted run 47495236258 found a Windows test-harness portability failure before the emergency-generation replacement guard executed. The regression now performs the same real pathname replacement with no unnecessary open marker handle and still requires the stale snapshot to fail closed. Fresh exact-head hosted completion remains required; this is test portability, not native Windows application, installer or release acceptance.')
+    if stage['id']=='D9' else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 

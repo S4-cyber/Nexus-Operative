@@ -1816,6 +1816,7 @@ def test_reconciliation_acceptance_profile_requires_exact_binding_and_no_authori
         (('guard_declared_sources_agree',),False,'RECONCILIATION_STABILITY_GUARD'),
         (('declared_source_mismatch_rejected',),False,'RECONCILIATION_STABILITY_GUARD'),
         (('unavailable_position_balance_rejected',),False,'RECONCILIATION_STABILITY_GUARD'),
+        (('cash_buying_power_divergence_rejected',),False,'RECONCILIATION_STABILITY_GUARD'),
         (('guard_retained_fill_events_absent',),False,'RECONCILIATION_STABILITY_GUARD'),
         (('guard_collection_observed_fill_events_absent',),False,'RECONCILIATION_STABILITY_GUARD'),
         (('late_collected_historical_fill_rejected',),False,'RECONCILIATION_STABILITY_GUARD'),

@@ -1,4 +1,77 @@
 # Nexus Operative continuity instructions
+## v0.340.484 — command reserve and reset-acknowledgement fences
+
+Trial Readiness now requires ordinary remaining command capacity to equal the
+exact non-control remainder of total capacity after the fixed emergency
+halt/cancel/expiry reserve. A malformed recovery snapshot cannot count that
+protected reserve as ordinary trial intake and fails closed before storage or
+acceptance arithmetic.
+
+Portal emergency reset now resamples the process-external emergency latch
+after exact generation clearing and before acknowledging disengagement. A
+standalone cut published in that boundary returns
+`RESET_INTERRUPTED_BY_EMERGENCY_CUT`, suppresses the disengaged audit and
+restores both the process veto and durable halt.
+
+No provider call, credential access, retry, account access, order, fee, funds,
+cloud service, dependency, button or modifiable parameter was added.
+Engagement and optional AI remain OFF by default; limits, account checks,
+reducing exits, fail-closed behavior, the independent emergency stop, seven
+beginner-friendly tabs and black/bright-purple bottom-right hover help remain
+unchanged. Progress stays 38% exact weighted (about 40%, 30–45% low
+confidence), with 0/9 accepted stages and no broker, sustained-market, native
+Windows, cloud, release or trading permission.
+
+Observed exact local validation passed 7,921 tests with four expected platform
+skips across the four-way hosted partition (1,944/2, 2,083/0, 1,991/1 and
+1,903/1). All 16 bounded offline profiles and independent saved-evidence
+verification match 451 source files at
+`86cd48b1119b83d3e64db23b3bf10702b71188b045862568d2777baa24aefd91`;
+the saved report SHA-256 is
+`8f5747409b4e133f4e5ff05a45daf4ac41be15666d7d62cf928f1b9a91350925`.
+Compilation, dependency integrity, deterministic roadmap equality, all 14
+Portal controller smokes, extracted Portal syntax, all 41 CI-inventory checks
+and the current-tree public artifact audit passed. The isolated-imported
+177-member wheel is 950,740 bytes, reports 0.340.484 and has observed SHA-256
+`08abf5b75587c83feabdb1b3420bfdf82cf9e8a34d5c2c64726a84b22fe66f96`.
+Independent review found no Critical or Important issue. Fresh exact-head
+hosted Windows, evidence, browser and security completion remains required.
+
+## v0.340.483 — cash/buying-power stability fence
+
+The four-observation paper-reconciliation stability guard now rejects any
+supplied cash/non-marginable-buying-power divergence before window comparison
+or inner arithmetic. One divergent observation among three equal observations,
+or four mutually equal but internally divergent observations, fails closed
+with a fixed category and unchanged journals. The provider-silent fixture and
+independent release consumer require the exact negative result.
+
+Equality remains unverified supplied evidence: it does not classify a provider
+hold, prove spendable funds, attest an account or authorize routing. No provider
+call, credential access, retry, account access, order, fee, funds, cloud,
+dependency, button or modifiable parameter was added. Engagement and optional
+AI remain OFF by default; limits, account checks, reducing exits, fail-closed
+behavior, the independent emergency stop, seven beginner-friendly tabs and
+black/bright-purple bottom-right hover help remain unchanged. Progress stays
+38% exact weighted (about 40%, 30–45% low confidence), with 0/9 accepted stages
+and no broker, sustained-market, native Windows, cloud, release or trading
+permission.
+
+Observed exact local validation passed 7,919 tests with four expected platform
+skips across the four-way hosted partition (1,944/2, 2,083/0, 1,991/1 and
+1,901/1). All 16 bounded offline profiles and independent saved-evidence
+verification match 451 source files at
+`01a493d7660148acb80aa82a49dd61e5001eeaa7d1fe459c9b4bd2c6bb0b6e46`;
+the saved report SHA-256 is
+`5a2809625d4b213113ff00e10382fea57cff632c1e29cec07fa0e570c6bee4f7`.
+Compilation, dependency integrity, deterministic roadmap equality, all 14
+Portal controller smokes, extracted Portal syntax and the current-tree public
+artifact audit passed. The isolated-imported 177-member wheel is 950,336 bytes,
+reports 0.340.483 and has SHA-256
+`e8871c4f96dd659e2d2879f6eee97083deabf0fda357a2aec4f069c5236884a7`.
+Fresh exact-head hosted Windows, evidence, browser and security completion is
+required before promotion.
+
 ## v0.340.482 — unavailable-position balance fence
 
 Every observation in the four-point paper-reconciliation stability guard now

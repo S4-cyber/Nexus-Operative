@@ -602,6 +602,26 @@ def test_depleted_control_reserve_blocks_trial_capacity_without_io(tmp_path):
     assert not (tmp_path/'unused').exists()
 
 
+def test_ordinary_command_capacity_must_exclude_control_reserve(tmp_path):
+    class Gateway:
+        def recovery_report(self):
+            return dict(journal_present=False,orders=[],capacity=dict(
+                ordinary_commands_remaining=20,intents_remaining=4,
+                ordinary_intents_remaining=4,
+                intent_count=96,intent_limit=100,ordinary_intent_limit=100,
+                exit_intent_reserve_active=False,exit_intents_remaining=0,
+                total_commands_remaining=1001,control_commands_reserved=1001,
+                lifecycle_intake_allowed=True),execution_account=dict(
+                    initialized=False,account=None),portfolio_reconciled=False)
+
+    with pytest.raises(ValueError,
+            match='^TRIAL_READINESS_ORDER_CAPACITY_INVALID$'):
+        ready.build(tmp_path/'unused'/'paper_forward.sqlite3',hours=1,
+            now=START+3600,order_gateway=Gateway())
+
+    assert not (tmp_path/'unused').exists()
+
+
 @pytest.mark.parametrize('capacity',[
     dict(ordinary_commands_remaining=20,intents_remaining=4,
         total_commands_remaining=1021,lifecycle_intake_allowed=True),

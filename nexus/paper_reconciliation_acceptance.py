@@ -29,7 +29,7 @@ from nexus.sqlite_journal_guard import (
     require_file_fingerprints, require_file_identities)
 
 POLICY = 'nexus.paper-reconciliation-acceptance.v2'
-STABILITY_POLICY = 'nexus.paper-reconciliation-stability-guard.v8'
+STABILITY_POLICY = 'nexus.paper-reconciliation-stability-guard.v9'
 JOURNAL_FINGERPRINT_PREFIX = 'PAPER_RECONCILIATION_ACCEPTANCE_'
 PACING_STORE_TYPE=PaperReadPacing
 ACTIVITY_STORE_TYPE=BrokerActivityStore
@@ -48,6 +48,7 @@ FIXTURE_CHECKS = (
     'declared_windows_cover_observation_envelope', 'stability_guard_bound',
     'declared_source_mismatch_rejected', 'guard_declared_sources_agree',
     'changed_guard_balance_rejected', 'unavailable_position_balance_rejected',
+    'cash_buying_power_divergence_rejected',
     'unordered_guard_windows_rejected',
     'outer_guard_window_coverage_rejected',
     'guard_retained_fill_events_absent',
@@ -418,6 +419,10 @@ def review_with_stability_guards(*, expected_account_id, pacing_path, activity_s
     if any(value['observed_inventory']['btc_unavailable_difference']!='0'
             for value in observations):
         _fail('GUARD_UNAVAILABLE_POSITION_BALANCE')
+    if any(value['observed_inventory']['cash']!=
+            value['observed_inventory']['non_marginable_buying_power']
+            for value in observations):
+        _fail('GUARD_CASH_BUYING_POWER_DIVERGENCE')
     windows=stable_read(lambda:_guard_windows(
         pre_opening,opening,closing,post_closing))
     for guard,inner in ((pre_opening,opening),(closing,post_closing)):
@@ -562,6 +567,18 @@ def fixture_report():
         except ValueError as error:
             unavailable_position_balance_rejected=(str(error)==
                 'PAPER_RECONCILIATION_ACCEPTANCE_GUARD_UNAVAILABLE_POSITION_BALANCE')
+        cash_buying_power_paths=dict(guarded_paths,**{
+            field:_fixture_observation(ACCOUNT,'1000','0',start,end,buying='999')
+            for field,start,end in (
+                ('pre_opening_observation',epoch+98,epoch+99),
+                ('opening_observation',epoch+100,epoch+101),
+                ('closing_observation',epoch+102,epoch+103),
+                ('post_closing_observation',epoch+104,epoch+105))})
+        cash_buying_power_divergence_rejected=False
+        try: review_with_stability_guards(**cash_buying_power_paths)
+        except ValueError as error:
+            cash_buying_power_divergence_rejected=(str(error)==
+                'PAPER_RECONCILIATION_ACCEPTANCE_GUARD_CASH_BUYING_POWER_DIVERGENCE')
         after = tuple((path.name, path.read_bytes()) for path in sorted(root.iterdir()))
         unbound_root = root/'unbound'; unbound_root.mkdir()
         _, unbound_activity, _, _ = _scope(unbound_root)
@@ -722,6 +739,7 @@ def fixture_report():
         passed=(result == repeated and guarded == guarded_repeated and before == after and
             unbound_rejected and continuation_rejected and outside_rejected and covered and
             changed_guard_rejected and unavailable_position_balance_rejected and
+            cash_buying_power_divergence_rejected and
             unordered_guard_rejected and outer_guard_coverage_rejected and
             exact_bound and replayed and complete and cursor_complete and arithmetic and guard_bound and
             declared_source_mismatch_rejected and fee_date_overlap_detected and late_collection_fill_detected and
@@ -747,6 +765,7 @@ def fixture_report():
             guard_declared_sources_agree=guarded['guard_declared_sources_agree'],
             changed_guard_balance_rejected=changed_guard_rejected,
             unavailable_position_balance_rejected=unavailable_position_balance_rejected,
+            cash_buying_power_divergence_rejected=cash_buying_power_divergence_rejected,
             unordered_guard_windows_rejected=unordered_guard_rejected,
             outer_guard_window_coverage_rejected=outer_guard_coverage_rejected,
             guard_retained_fill_events_absent=guarded['guard_retained_fill_events']==0,

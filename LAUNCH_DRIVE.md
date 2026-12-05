@@ -1,4 +1,60 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.484 — command reserve and reset-acknowledgement fences
+
+- Trial Readiness requires ordinary remaining commands to equal total
+  remaining commands minus the fixed emergency-control reserve. Inconsistent
+  recovery evidence fails closed before storage or trial arithmetic.
+- Portal emergency reset rechecks the independent process-external latch after
+  clearing the captured generation set and before acknowledging disengagement.
+  A new standalone cut conflicts the reset, prevents the disengaged audit and
+  restores the process plus durable halt.
+- No provider, credential, retry, account, order, fee, funds, cloud,
+  dependency, UI control or permission was added. OFF defaults, limits,
+  account checks, reducing exits, fail-closed paths and the independent stop
+  remain intact.
+- This is local M3/M5/M7/M9 and D3 hardening, not broker-paper,
+  sustained-trial, native Windows, cloud, performance, profitability or
+  release acceptance.
+- Progress remains 38% exact weighted (about 40%, 30–45% low confidence), with
+  0/9 stages accepted.
+- Exact local verification: 7,921 passed / four expected platform skips across
+  four complete-collection shards; 16/16 offline profiles and saved evidence
+  match 451 source files at
+  `86cd48b1119b83d3e64db23b3bf10702b71188b045862568d2777baa24aefd91`.
+  The report SHA-256 is
+  `8f5747409b4e133f4e5ff05a45daf4ac41be15666d7d62cf928f1b9a91350925`;
+  the isolated-imported 177-member wheel is 950,740 bytes and has observed
+  SHA-256
+  `08abf5b75587c83feabdb1b3420bfdf82cf9e8a34d5c2c64726a84b22fe66f96`.
+  Independent review found no Critical or Important issue. Fresh exact-head
+  hosted Windows, evidence, browser and security completion remains required.
+
+## v0.340.483 — cash/buying-power stability fence
+
+- Each of the four guarded paper-account observations must report supplied cash
+  equal to supplied non-marginable buying power before window or balance
+  arithmetic.
+- One divergent observation or four consistently divergent observations fail
+  closed with a fixed reason and no journal writes. The release profile binds
+  the provider-silent negative fixture result literally true.
+- Equality does not identify a provider hold, verify spendable funds or attest
+  an account. No provider, credential, retry, order, fee, funds, cloud,
+  dependency, UI control or permission was added.
+- This is local M4/M8/M9 and D4 reconciliation hardening, not broker-paper,
+  sustained-trial, native Windows, cloud or release acceptance.
+- Progress remains 38% exact weighted (about 40%, 30–45% low confidence), with
+  0/9 stages accepted.
+- Exact local verification: 7,919 passed / four expected platform skips across
+  four complete-collection shards; 16/16 offline profiles and saved evidence
+  match 451 source files at
+  `01a493d7660148acb80aa82a49dd61e5001eeaa7d1fe459c9b4bd2c6bb0b6e46`.
+  The report SHA-256 is
+  `5a2809625d4b213113ff00e10382fea57cff632c1e29cec07fa0e570c6bee4f7`;
+  the isolated-imported 177-member wheel is 950,336 bytes and SHA-256
+  `e8871c4f96dd659e2d2879f6eee97083deabf0fda357a2aec4f069c5236884a7`.
+  Fresh exact-head hosted Windows, evidence, browser and security completion
+  remains required.
+
 ## v0.340.482 — unavailable-position balance fence
 
 - Each of the four guarded paper-account observations must report exactly zero

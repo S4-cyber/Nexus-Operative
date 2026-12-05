@@ -99,7 +99,7 @@ async def application_lifespan(application):
             if lifecycle_executor is not None:
                 lifecycle_executor.shutdown(wait=True,cancel_futures=False)
 
-app = FastAPI(title="Nexus Operative", version="0.340.482",lifespan=application_lifespan)
+app = FastAPI(title="Nexus Operative", version="0.340.484",lifespan=application_lifespan)
 from nexus.local_http_boundary import LocalHTTPBoundary
 app.add_middleware(LocalHTTPBoundary)
 _started = time.monotonic()
@@ -430,7 +430,7 @@ def status():
     with _cut_lock:
         halted=_halted;pending=bool(_cut_pending)
         cut_state='CLEAR' if not halted else 'PENDING' if pending else 'VERIFIED' if _cut_confirmed else 'UNCONFIRMED'
-    return {"version":"0.340.482", "mode":"SYNTHETIC_PAPER_ONLY", "portal_enabled":not _paused,
+    return {"version":"0.340.484", "mode":"SYNTHETIC_PAPER_ONLY", "portal_enabled":not _paused,
       "halted":halted, "emergency_cut_pending":pending,"emergency_cut_state":cut_state,
       "broker_connected":False,"bank_connected":False,
       "live_orders_enabled":False, "money_movement_enabled":False, "ai_connected":False}
@@ -1141,6 +1141,15 @@ def _complete_halt_reset(epoch):
                 if clear_current:
                     clear_current=emergency_intent.clear_if_generation(
                         research_order_gateway._path(),reset_generations)
+                if clear_current:
+                    # The generation-clear operation has its own conservative
+                    # check, but a standalone process can publish immediately
+                    # after it returns without advancing this process's epoch.
+                    # Sample the external latch again before acknowledging the
+                    # reset; a later publication is a new cut after this reset
+                    # linearization point.
+                    clear_current=not emergency_intent.requested(
+                        research_order_gateway._path())
         except (ValueError,OSError,sqlite3.Error):
             # reset() may already have committed and clear() may have unlinked the
             # intent before its directory sync fails. Re-establish both durable

@@ -1,4 +1,24 @@
 # Nexus Operative continuity instructions
+## v0.340.478 — exact inputs, runner-aligned capacity and parent scope
+
+Supplied Alpaca activity/order evidence now requires exact built-in list
+containers, row dictionaries and row-key strings before lookup, hashing or
+normalization. Trial Readiness requires the dedicated reducing-exit intent lane
+for a retained position and includes one-time account initialization and
+portfolio linking in its immediate and total command forecasts. The emergency
+cut leases the canonical immediate parent of its data root; POSIX samples
+require both parent and root to remain effective-user-owned and non-writable by
+group/other. Windows ACL acceptance remains separate.
+
+No provider call, credential access, retry, account access, order submission,
+fee, hold, balance, funds, dependency, button or modifiable parameter was
+added. Engagement and optional AI remain OFF by default; limits, account
+checks, reducing exits, fail-closed behavior, the independent emergency stop,
+seven beginner-friendly tabs and black/bright-purple bottom-right hover help
+remain unchanged. Progress stays 38% exact weighted (about 40%, 30–45% low
+confidence), with 0/9 accepted stages and no broker, sustained-market, Windows,
+release or trading permission.
+
 ## v0.340.477 — fail-closed reconciliation, capacity and root scope
 
 Opaque `REVIEW_REQUIRED` portable observations now block retained balance

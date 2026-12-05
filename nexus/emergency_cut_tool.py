@@ -89,13 +89,18 @@ def _resolved_data_root(data_root):
             final=anchor.lstat()
             if not os.path.samestat(anchor_identity,final):
                 raise ValueError('DATA_ROOT_CHANGED')
-            return resolved,None,(anchor,final)
+            return resolved,None,(anchor,final),None
     if not stat.S_ISDIR(before.st_mode):raise ValueError('DATA_ROOT_DIRECTORY_REQUIRED')
     resolved = candidate.resolve(strict=True)
     after = candidate.lstat()
     if candidate.is_symlink() or not os.path.samestat(before,after):
         raise ValueError('DATA_ROOT_CHANGED')
-    return resolved,before,None
+    parent=resolved.parent
+    try:parent_identity=parent.lstat()
+    except OSError:raise ValueError('DATA_ROOT_CHANGED') from None
+    if not _same_directory(parent,parent_identity):
+        raise ValueError('DATA_ROOT_CHANGED')
+    return resolved,before,None,(parent,parent_identity)
 
 
 def _same_directory(path,identity):
@@ -127,6 +132,8 @@ def _initialize_data_root(root,anchor_lease):
     if (root.parent.is_symlink() or
             not stat.S_ISDIR(parent_identity.st_mode)):
         raise ValueError('DATA_ROOT_DIRECTORY_REQUIRED')
+    if not _same_secure_directory(root.parent,parent_identity):
+        raise ValueError('DATA_ROOT_CHANGED')
     try:root.mkdir(mode=0o700)
     except FileExistsError:raise ValueError('DATA_ROOT_CHANGED')
     try:identity=root.lstat()
@@ -136,21 +143,30 @@ def _initialize_data_root(root,anchor_lease):
         raise ValueError('DATA_ROOT_CHANGED')
     if root.is_symlink() or not stat.S_ISDIR(identity.st_mode):
         raise ValueError('DATA_ROOT_DIRECTORY_REQUIRED')
-    return identity
+    return identity,(root.parent,parent_identity)
 
 
-def _same_data_root(root,identity):
-    """Conservatively sample the public root identity throughout the cut."""
-    if identity is None or not _same_directory(root,identity):return False
+def _same_secure_directory(path,identity):
+    """Sample one exact directory with the local POSIX owner/mode policy."""
+    if identity is None or not _same_directory(path,identity):return False
     if os.name=='nt':return True
     try:
-        before=root.lstat();after=root.lstat();effective_uid=os.geteuid()
+        before=path.lstat();after=path.lstat();effective_uid=os.geteuid()
     except (AttributeError,OSError):return False
     unsafe=stat.S_IWGRP|stat.S_IWOTH
     return (stat.S_ISDIR(before.st_mode) and stat.S_ISDIR(after.st_mode)
         and os.path.samestat(identity,before) and os.path.samestat(before,after)
         and before.st_uid==effective_uid and after.st_uid==effective_uid
         and not before.st_mode&unsafe and not after.st_mode&unsafe)
+
+
+def _same_data_root(root,identity,parent_lease):
+    """Conservatively sample the public root and immediate-parent identities."""
+    if parent_lease is None:return False
+    parent,parent_identity=parent_lease
+    return (_same_secure_directory(parent,parent_identity) and
+        _same_secure_directory(root,identity) and
+        _same_secure_directory(parent,parent_identity))
 
 
 def _request_priority():
@@ -322,11 +338,11 @@ def _final_cut_observed_bounded(order_path,result,order_identity,
 
 
 def activate(data_root=None):
-    root,root_identity,root_anchor = _resolved_data_root(data_root)
+    root,root_identity,root_anchor,parent_lease = _resolved_data_root(data_root)
     priority = _request_priority()
     if root_identity is None:
-        root_identity=_initialize_data_root(root,root_anchor)
-    root_stable = _same_data_root(root,root_identity)
+        root_identity,parent_lease=_initialize_data_root(root,root_anchor)
+    root_stable = _same_data_root(root,root_identity,parent_lease)
     order_path = root/'order_lifecycle.sqlite3'
     intent_preceded = durable_halt = final_intent = False
     first_durable_halt = False
@@ -336,7 +352,7 @@ def activate(data_root=None):
         if not root_stable:raise ValueError('DATA_ROOT_CHANGED')
         try:
             emergency_intent.persist(order_path)
-            if not _same_data_root(root,root_identity):
+            if not _same_data_root(root,root_identity,parent_lease):
                 raise ValueError('DATA_ROOT_CHANGED')
             # ``persist`` deliberately has no success return value.  Observe
             # the latch itself before claiming that intake was fenced ahead
@@ -349,7 +365,7 @@ def activate(data_root=None):
             intent_preceded = intent_identity is not None
         finally:
             try:
-                if _same_data_root(root,root_identity):
+                if _same_data_root(root,root_identity,parent_lease):
                     # Reset is intentionally a separate explicit workflow.
                     # If it removes or replaces the independently observed
                     # latch before this handoff, retain the authoritative
@@ -357,7 +373,7 @@ def activate(data_root=None):
                     # fenced ahead of it.
                     if not _same_intent(order_path,intent_identity):
                         intent_preceded = False
-                    if not _same_data_root(root,root_identity):
+                    if not _same_data_root(root,root_identity,parent_lease):
                         intent_preceded = False
                         raise ValueError('DATA_ROOT_CHANGED')
                     halt_result = DurableOrderGateway(order_path).emergency_halt()
@@ -374,16 +390,16 @@ def activate(data_root=None):
                     order_identity = _order_identity_bounded(order_path)
                     first_durable_halt = _halt_replayed_bounded(
                         order_path,halt_result,order_identity)
-                    if not _same_data_root(root,root_identity):
+                    if not _same_data_root(root,root_identity,parent_lease):
                         first_durable_halt = False
                         raise ValueError('DATA_ROOT_CHANGED')
                 else:raise ValueError('DATA_ROOT_CHANGED')
             finally:
                 # Reassert after SQLite so a concurrently finishing explicit
                 # reset cannot leave the standalone request without a latch.
-                if _same_data_root(root,root_identity):
+                if _same_data_root(root,root_identity,parent_lease):
                     emergency_intent.persist(order_path)
-                    if not _same_data_root(root,root_identity):
+                    if not _same_data_root(root,root_identity,parent_lease):
                         raise ValueError('DATA_ROOT_CHANGED')
                     final_intent = _intent_present(
                         emergency_intent.requested(order_path))
@@ -405,7 +421,7 @@ def activate(data_root=None):
         # exits and interrupts are intentionally not swallowed here.  The
         # nested finally blocks above already attempted the independent latch,
         # durable halt and final latch before control reaches this boundary.
-        if _same_data_root(root,root_identity):
+        if _same_data_root(root,root_identity,parent_lease):
             try:
                 final_intent = _intent_present(
                     emergency_intent.requested(order_path))
@@ -414,7 +430,7 @@ def activate(data_root=None):
                 final_intent = final_intent_identity is not None
             except Exception:final_intent = False
         else:final_intent = False
-    root_stable = _same_data_root(root,root_identity)
+    root_stable = _same_data_root(root,root_identity,parent_lease)
     # The final presence read is evidence only if that exact no-follow entry
     # survives until this last result sample.  A clear/replacement observed
     # here cannot leave a stale positive flag or promote ``VERIFIED``.  This
@@ -425,7 +441,7 @@ def activate(data_root=None):
     # latch moved into a replacement root during ``_same_intent`` must not keep
     # the earlier root sample authoritative for the public VERIFIED result.
     root_stable = bool(root_stable and
-        _same_data_root(root,root_identity))
+        _same_data_root(root,root_identity,parent_lease))
     final_intent = bool(root_stable and final_intent)
     # Cross the final latch observation with a fresh semantic journal replay,
     # then require that exact latch once more.  File identity alone is not
@@ -438,7 +454,7 @@ def activate(data_root=None):
         journal_stable,latch_stable=_final_cut_observed_bounded(
             order_path,halt_result,order_identity,final_intent_identity,
             final_intent)
-        root_stable = _same_data_root(root,root_identity)
+        root_stable = _same_data_root(root,root_identity,parent_lease)
         if root_stable:
             durable_halt = journal_stable
             final_intent = latch_stable

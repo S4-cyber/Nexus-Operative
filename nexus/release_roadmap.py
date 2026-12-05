@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.477'
+REVISION = '0.340.478'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1801,7 +1801,7 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.remaining) for item in MILESTONES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.477 closes three independently reproduced fail-open acceptance boundaries. A portable observation whose bounded checks token still requires review now blocks retained balance arithmetic instead of promoting opaque account warnings through supplied totals. Sustained-window readiness credits current position or a reusable reducing-exit mandate only to the immediate cycle, then applies the existing conservative flat-state command and intent bound to every later observation. On POSIX, every emergency data-root sample now requires the effective user's ownership and rejects group/other write permission before the cut can claim VERIFIED; Windows ACL acceptance remains separate. No provider call, credential access, retry, account access, order submission, fee, hold, balance, funds, cloud service, dependency, UI button or modifiable parameter was added. This is local synthetic M3/M4/M7/M8/M9 hardening only, not provider identity or source attestation, actual-account acceptance, verified fee associations, authenticated holds, spendable-funds proof, genuine-feed sustained operation, native Windows/installer acceptance, cloud, performance, profitability or independent release acceptance. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
+CURRENT_HARDENING = "v0.340.478 closes four independently reproduced fail-open acceptance boundaries. Supplied Alpaca activity and order evidence now requires exact built-in list containers, row dictionaries and row-key strings before any lookup, copy, digest or reconciliation. Trial Readiness requires the dedicated reducing-exit intent lane for a retained position and includes the exact one-time account-initialization and portfolio-link commands in its immediate and total forecasts. The emergency cut now leases the canonical immediate parent of its data root; POSIX samples require both parent and root to remain effective-user-owned and non-writable by group/other, while Windows ACL acceptance remains separate. No provider call, credential access, retry, account access, order submission, fee, hold, balance, funds, cloud service, dependency, UI button or modifiable parameter was added. This is local synthetic M3/M4/M5/M7/M8/M9 hardening only, not provider identity or source attestation, actual-account acceptance, verified fee associations, authenticated holds, spendable-funds proof, genuine-feed sustained operation, native Windows/installer acceptance, cloud, performance, profitability or independent release acceptance. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; zero-origin retained order snapshots now enter exact-prefix fill chronology, so one unique first fill strictly before a claimed zero snapshot blocks merged normalization and local request/activity agreement while equal boundaries and duplicate successors remain non-inferred' if item.id in ('M4','M8') else
@@ -1879,6 +1879,19 @@ DELIVERY_STAGES = tuple((dict(stage,
 
 DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + ' Retained provider-POST reconciliation, fee-reference and known-fee-reserve reports now cross exact consumer-owned release schemas and independently deny provider/account/balance/fee/funds/routing authority. This remains synthetic local evidence, not authenticated provider source, verified fee associations, reconciled spendable funds or connected-paper acceptance.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + (
+        '; Trial Readiness now includes one-time account initialization and portfolio-link commands in the immediate and total capacity forecasts, and a retained position without an exact resumable mandate requires its dedicated reducing-exit intent lane' if item.id in ('M3','M5','M7') else
+        '; supplied Alpaca activity/order evidence rejects polymorphic containers and equality-forging row keys before lookup, digest or reconciliation, while the emergency cut binds the canonical immediate-parent identity and POSIX owner/mode scope around the root' if item.id in ('M4','M8') else
+        '; release evidence retains every external authority false while exact broker-input types, runner-aligned capacity and emergency parent scope fail closed' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Trial Readiness now budgets one-time account setup and requires the dedicated reducing-exit intent lane for a retained position, matching actual local preflight admission. This remains a conservative local estimate, not a reservation or genuine-feed sustained-trial acceptance.')
+    if stage['id']=='D3' else dict(stage,
+    progress=stage['progress'] + ' Supplied Alpaca activity/order inputs now require exact built-in containers and keys before retained reconciliation, and the POSIX emergency cut binds same-user non-peer-writable immediate-parent plus root scope. This remains local synthetic evidence, not authenticated broker/account or native Windows acceptance.')
     if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,

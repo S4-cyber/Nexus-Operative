@@ -257,6 +257,9 @@ def build(path,*,hours=72,now=None,order_gateway=None,
         orders=gateway.recovery_report()
         try:
             capacity=orders['capacity']
+            execution_account=orders['execution_account']
+            account_initialized=execution_account['initialized']
+            portfolio_reconciled=orders['portfolio_reconciled']
             intent_count=capacity['intent_count']
             intent_limit=capacity['intent_limit']
             ordinary_intent_limit=capacity['ordinary_intent_limit']
@@ -276,6 +279,8 @@ def build(path,*,hours=72,now=None,order_gateway=None,
                  exit_intents_remaining,total_remaining,
                  control_reserved)) or
                 type(lifecycle_allowed) is not bool or type(exit_reserve_active) is not bool or
+                type(account_initialized) is not bool or
+                type(portfolio_reconciled) is not bool or
                 control_reserved!=min(CONTROL_RESERVE,total_remaining) or
                 intent_count>intent_limit or intents_remaining!=intent_limit-intent_count or
                 ordinary_intent_limit!=intent_limit-(1 if exit_reserve_active else 0) or
@@ -283,14 +288,16 @@ def build(path,*,hours=72,now=None,order_gateway=None,
                 exit_intents_remaining!=intents_remaining-ordinary_intents_remaining):
             raise ValueError(FILE_PREFIX+'ORDER_CAPACITY_INVALID')
         emergency_reserve_clear=(control_reserved==CONTROL_RESERVE)
-        account=orders['execution_account']['account'] or {}
+        account=execution_account['account'] or {}
         retained_position=bool(account.get('positions'))
         exit_mandate=resumable_exit_mandate(
             orders.get('orders',[]),account.get('positions',{}))
         # Credit current state only to the immediate cycle. Every later cycle gets
         # the larger flat-state entry/exit bound because the present position or
         # reducing mandate cannot reserve capacity after that exit completes.
-        next_writes=4 if retained_position else 12
+        setup_writes=(int(not account_initialized)+
+            int(not portfolio_reconciled))
+        next_writes=(4 if retained_position else 12)+setup_writes
         next_intents=(0 if retained_position and exit_mandate is not None else
             1 if retained_position else 2)
         writes_per_cycle=12
@@ -299,8 +306,7 @@ def build(path,*,hours=72,now=None,order_gateway=None,
         forecast_commands=next_writes+later_cycles*writes_per_cycle
         forecast_intents=next_intents+later_cycles*intents_per_cycle
         next_intent_reserve_clear=(True if next_intents==0 else
-            exit_intents_remaining>=1 if retained_position and exit_reserve_active else
-            intents_remaining>=1 if retained_position else
+            exit_intents_remaining>=1 if retained_position else
             ordinary_intents_remaining>=1 and exit_intents_remaining>=1
             if exit_reserve_active else intents_remaining>=2)
         return dict(mode='READ_ONLY_PAPER_TRIAL_READINESS',read_only=True,

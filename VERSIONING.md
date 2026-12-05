@@ -1,4 +1,38 @@
 # Nexus Operative versioning and launch gates
+## v0.340.482
+
+- Require every pre-opening, opening, closing and post-closing guarded paper
+  observation to report exactly zero unavailable-BTC difference before window
+  ordering or balance arithmetic.
+- Reject one changed observation even when the other three are clean, use one
+  fixed failure category and preserve all journals byte-for-byte. Require the
+  release-profile negative fixture result literally true.
+- Add no provider I/O, credentials, retry, account access, order submission,
+  fee, hold inference, funds, dependency, Portal control or modifiable
+  parameter. Preserve OFF-by-default engagement/AI, limits, account checks,
+  exits, fail-closed paths and the independent emergency stop.
+- This is prerelease local M4/M8/M9 reconciliation hardening, not authenticated
+  provider/account, fee/hold/funds, sustained genuine-market, native Windows,
+  cloud, performance, profitability or release acceptance. Progress remains
+  38% exact weighted (about 40%, 30–45% low confidence), with 0/9 stages
+  accepted.
+
+Final local validation passed 7,913 tests with four expected platform skips
+across the exact four-way hosted partition (1,943/2, 2,082/0, 1,988/1 and
+1,900/1). All sixteen bounded offline profiles and independent saved-evidence
+verification match 451 source files / source SHA-256
+`97c7c1bce6d7b2086753461c9d89bf96c0913bc40b3178b5838df9427f442c89`;
+`validation/release_trials_0_340_482.json` has SHA-256
+`5e41b083774a5b37103616b441de7a7ed88ba8d7f04d053cb81b00a9a23a5f4a`.
+Compilation, dependency integrity, deterministic roadmap equality, Portal
+syntax, all 14 controller smokes, all 41 ordered CI-inventory checks and all 15
+exact-head gate checks passed. The isolated-imported 177-member wheel is
+949,668 bytes with SHA-256
+`ec768564e89eaf49fa619744fa31b9e7d4ee018e2ed9267b457356cbe87983c3`.
+Independent review found no remaining Critical or Important issue. Native
+Windows, installer, hosted exact-head security/browser/regression and
+authorized broker-paper acceptance remain separate gates.
+
 ## v0.340.481
 
 - Give every independent emergency-cut request a distinct bounded canonical

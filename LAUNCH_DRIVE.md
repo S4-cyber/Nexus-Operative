@@ -1,4 +1,26 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.482 — unavailable-position balance fence
+
+- Each of the four guarded paper-account observations must report exactly zero
+  unavailable-BTC difference before window or balance arithmetic.
+- One nonzero observation fails closed with a fixed reason and no journal
+  writes; three clean observations cannot mask it. The release profile binds
+  the negative fixture result literally true.
+- No provider, credential, retry, order, fee, hold inference, funds, cloud,
+  dependency, UI control or permission was added. This is local M4/M8/M9
+  reconciliation hardening, not broker-paper, sustained-trial, native Windows,
+  cloud or release acceptance.
+- Progress remains 38% exact weighted (about 40%, 30–45% low confidence), with
+  0/9 stages accepted.
+- Exact local verification: 7,913 passed / four expected platform skips across
+  four complete-collection execution shards; 16/16 offline profiles and saved
+  evidence match 451 source files at
+  `97c7c1bce6d7b2086753461c9d89bf96c0913bc40b3178b5838df9427f442c89`.
+  The report SHA-256 is
+  `5e41b083774a5b37103616b441de7a7ed88ba8d7f04d053cb81b00a9a23a5f4a`;
+  the isolated-imported 177-member wheel is 949,668 bytes and SHA-256
+  `ec768564e89eaf49fa619744fa31b9e7d4ee018e2ed9267b457356cbe87983c3`.
+
 ## v0.340.481 — cross-process emergency reset generation fence
 
 - Each independent emergency cut publishes a distinct bounded canonical local

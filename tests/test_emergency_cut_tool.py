@@ -257,6 +257,62 @@ def test_group_or_world_writable_root_during_priority_cannot_claim_verified_cut(
     assert not report['data_root_path_pinned']
 
 
+@pytest.mark.skipif(os.name=='nt',
+    reason='POSIX parent owner/mode policy is separate from Windows ACL acceptance')
+def test_peer_writable_immediate_parent_cannot_claim_verified_cut(
+        tmp_path,monkeypatch):
+    parent=tmp_path/'selected';root=parent/'state'
+    root.mkdir(parents=True,mode=0o700);root.chmod(0o700)
+    def expose_parent():
+        parent.chmod(0o770)
+        return dict(attempted=False,confirmed=False,priority_class='STANDARD')
+    monkeypatch.setattr(emergency_priority,'request',expose_parent)
+
+    from nexus.emergency_cut_tool import activate
+    report=activate(root)
+
+    assert not report['passed'] and report['emergency_cut_state']=='UNCONFIRMED'
+    assert not report['data_root_path_pinned']
+    assert not (root/'order_lifecycle.sqlite3').exists()
+
+
+def test_same_root_inode_moved_into_replacement_parent_cannot_claim_cut(
+        tmp_path,monkeypatch):
+    parent=tmp_path/'selected';retired=tmp_path/'retired';root=parent/'state'
+    root.mkdir(parents=True)
+    original_identity=root.stat()
+    def replace_parent_but_restore_root_inode():
+        parent.rename(retired);parent.mkdir()
+        (retired/'state').rename(root)
+        assert os.path.samestat(original_identity,root.stat())
+        return dict(attempted=False,confirmed=False,priority_class='STANDARD')
+    monkeypatch.setattr(emergency_priority,'request',
+        replace_parent_but_restore_root_inode)
+
+    from nexus.emergency_cut_tool import activate
+    report=activate(root)
+
+    assert not report['passed'] and report['emergency_cut_state']=='UNCONFIRMED'
+    assert not report['data_root_path_pinned']
+    assert not (root/'order_lifecycle.sqlite3').exists()
+
+
+@pytest.mark.skipif(os.name=='nt',
+    reason='POSIX parent owner/mode policy is separate from Windows ACL acceptance')
+def test_absent_root_under_peer_writable_parent_is_not_created(
+        tmp_path,monkeypatch):
+    parent=tmp_path/'selected';parent.mkdir(mode=0o770);parent.chmod(0o770)
+    root=parent/'state'
+    monkeypatch.setattr(emergency_priority,'request',lambda:dict(
+        attempted=False,confirmed=False,priority_class='STANDARD'))
+
+    from nexus.emergency_cut_tool import activate
+    with pytest.raises(ValueError,match='^DATA_ROOT_CHANGED$'):
+        activate(root)
+
+    assert not root.exists()
+
+
 def test_standalone_cut_does_not_mutate_hardlinked_external_journal(tmp_path):
     external=tmp_path.parent/(tmp_path.name+'-external.sqlite3')
     external_gateway=DurableOrderGateway(external)

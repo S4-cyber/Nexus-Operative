@@ -1,4 +1,41 @@
 # Nexus Operative versioning and launch gates
+## v0.340.478
+
+- Require exact built-in list containers, row dictionaries and row-key strings
+  for supplied Alpaca activity/order evidence before lookup, byte budgeting,
+  hashing, normalization or reconciliation.
+- Require the dedicated reducing-exit intent lane for a retained position
+  without an exact resumable mandate. Include exact one-time account
+  initialization and portfolio-link commands in the immediate and total Trial
+  Readiness forecasts, while keeping later-cycle bounds unchanged.
+- Lease the emergency data root's canonical immediate-parent identity. On
+  POSIX, require both parent and root to remain owned by the effective user and
+  non-writable by group/other at every sampled cut boundary. Keep native
+  Windows ACL acceptance separate.
+- Add no provider I/O, credentials, retry, account access, order submission,
+  fee, hold, balance, funds, dependency, Portal control or modifiable
+  parameter. Preserve OFF-by-default engagement/AI, limits, account checks,
+  exits, fail-closed paths and the independent emergency stop.
+- This is prerelease synthetic M3/M4/M5/M7/M8/M9 hardening only, not provider,
+  actual broker/account, fee/hold/funds, sustained genuine-market, native
+  Windows/cloud, performance, profitability or release acceptance. Progress
+  remains 38% exact weighted (about 40%, 30–45% low confidence), with 0/9
+  stages accepted.
+
+Final isolated local verification passed 7,875 tests with four expected
+platform skips across six non-overlapping complete-suite shards plus the
+14-case exact-head gate suite. All sixteen bounded offline profiles and
+independent saved-evidence verification match 451 source files / source
+SHA-256
+`9b21bae37199ba74c45b5ff4ec4c3241a9ff24d68fd2a2f528c7cf13db889b63`;
+`validation/release_trials_0_340_478.json` has SHA-256
+`a57b091c52e35bac09f7df74a4f1ab343fee4517eea12bb104f013f5a1a73319`.
+The 177-member wheel is 946,372 bytes with SHA-256
+`4695fb3201aa4a2ec3bf737cda3ff8dc52832c193b198d94aa9cfee5f4034fc3`
+and imports as version 0.340.478 from an isolated target. Native Windows,
+installer, hosted security/browser evidence and authorized broker-paper
+acceptance remain separate gates and are not implied by these local results.
+
 ## v0.340.477
 
 - Treat every portable observation whose checks are not

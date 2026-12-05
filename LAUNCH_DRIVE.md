@@ -1,4 +1,30 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.478 — acceptance inputs, capacity and root scope fail closed
+
+- Supplied Alpaca activity/order evidence rejects polymorphic containers and
+  equality-forging row keys before lookup, digest or reconciliation.
+- Trial Readiness now matches local preflight by requiring the dedicated
+  reducing-exit intent lane for a retained position and including one-time
+  account initialization and portfolio linking in command forecasts.
+- The emergency cut leases the canonical immediate parent of its data root;
+  POSIX parent and root samples must remain effective-user-owned and
+  non-writable by group/other. Windows ACL acceptance stays a separate gate.
+- No provider call, credential, retry, account access, order, fee, hold,
+  balance, funds, UI, dependency or permission was added. This is synthetic
+  M3/M4/M5/M7/M8/M9 hardening, not broker/source, genuine-market, native
+  Windows, profitability or release acceptance.
+- Progress remains 38% exact weighted (about 40%, 30–45% low confidence), with
+  0/9 stages accepted.
+- Exact isolated local verification: 7,875 passed / 4 expected platform skips
+  plus 14/14 exact-head gate cases; 16/16 offline profiles match 451 source
+  files (`9b21bae37199ba74c45b5ff4ec4c3241a9ff24d68fd2a2f528c7cf13db889b63`).
+  The saved report is
+  `a57b091c52e35bac09f7df74a4f1ab343fee4517eea12bb104f013f5a1a73319`;
+  the isolated-imported 177-member wheel is 946,372 bytes and
+  `4695fb3201aa4a2ec3bf737cda3ff8dc52832c193b198d94aa9cfee5f4034fc3`.
+  Native Windows, installer, hosted security/browser and authorized
+  broker-paper acceptance remain open.
+
 ## v0.340.477 — acceptance boundaries fail closed
 
 - A portable observation with unresolved checks can no longer enter retained

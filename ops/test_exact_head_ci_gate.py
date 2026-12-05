@@ -36,10 +36,31 @@ class TestGate(unittest.TestCase):
         outcome = review(bundle())
         self.assertTrue(outcome["ci_inventory_consistent"])
         self.assertTrue(outcome["exact_checkout_bound"])
-        self.assertEqual(outcome["jobs_checked"], 6)
+        self.assertEqual(outcome["jobs_checked"], 8)
         self.assertFalse(outcome["release_approved"])
         self.assertFalse(outcome["live_trading_enabled"])
         self.assertFalse(outcome["native_windows_accepted"])
+
+    def test_research_inventory_requires_all_four_exact_shards(self):
+        expected = {
+            "offline-regression-0-of-4", "offline-regression-1-of-4",
+            "offline-regression-2-of-4", "offline-regression-3-of-4",
+            "offline-release-evidence", "portal-browser-help",
+        }
+        self.assertEqual(REQUIRED["Nexus research safety regression"]["jobs"], expected)
+
+        legacy = bundle()
+        legacy_jobs = legacy["runs"][1]["jobs"]
+        legacy_jobs[:] = [job for job in legacy_jobs
+                          if not job["name"].startswith("offline-regression-")]
+        for offset in range(2):
+            legacy_jobs.append({
+                "id": 900 + offset, "run_id": 2, "run_attempt": 1,
+                "name": f"offline-regression-{offset}-of-2",
+                "status": "completed", "conclusion": "success",
+            })
+        with self.assertRaisesRegex(ValueError, "JOB_MISMATCH"):
+            review(legacy)
 
     def test_missing_workflow(self):
         bad = bundle(); bad["runs"].pop()

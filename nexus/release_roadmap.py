@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.479'
+REVISION = '0.340.480'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1251,7 +1251,7 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.remaining) for item in MILESTONES)
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
-    item.evidence + ('; the Windows complete-regression pull-request lane now uses two deterministic exact-node pytest execution shards while retaining full collection in each job; exact-head and step-inventory reviewers require both named shards green, so cancellation, omission, skip or failure of either shard remains release-blocking rather than being mistaken for complete regression' if item.id=='M9' else ''),
+    item.evidence + ('; the Windows complete-regression pull-request lane now uses four deterministic exact-node pytest execution shards while retaining full collection in each job; exact-head and step-inventory reviewers require all four named shards green, so cancellation, omission, skip or failure of any shard remains release-blocking rather than being mistaken for complete regression' if item.id=='M9' else ''),
     item.remaining) for item in MILESTONES)
 
 DELIVERY_STAGES = tuple((dict(stage,
@@ -1259,7 +1259,7 @@ DELIVERY_STAGES = tuple((dict(stage,
     if stage['id']=='D9' else stage) for stage in DELIVERY_STAGES)
 
 DELIVERY_STAGES = tuple((dict(stage,
-    progress=stage['progress'] + ' The complete Windows regression pull-request lane is deterministically split across two exact-node execution shards after full collection in each job; both exact names and their complete checkout/compile/test step sequences are mandatory in offline inventory review, and either shard missing or non-green remains a denial. This reduces per-job timeout exposure without reducing collected test scope, but hosted success, native Windows application behavior and independent release approval remain separate.')
+    progress=stage['progress'] + ' The complete Windows regression pull-request lane is deterministically split across four exact-node execution shards after full collection in each job; all four exact names and their complete checkout/compile/test step sequences are mandatory in offline inventory review, and any shard missing or non-green remains a denial. This reduces per-job timeout exposure without reducing collected test scope, but hosted success, native Windows application behavior and independent release approval remain separate.')
     if stage['id']=='D9' else stage) for stage in DELIVERY_STAGES)
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
@@ -1801,7 +1801,7 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.remaining) for item in MILESTONES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.479 closes two independently reproduced scope and file-identity boundaries. Trial Readiness now refuses foreign-only and mixed-product retained positions before capacity, mandate or exit arithmetic, matching the existing BTC-only preflight and runner invariant. Saved release evidence, artifact manifests and the Windows installer result, phase and distribution readers now bind the initial public pathname, opened descriptor and final public pathname while rejecting hard links and reparse points. No provider call, credential access, retry, account access, order submission, fee, hold, balance, funds, cloud service, dependency, UI button or modifiable parameter was added. This is local synthetic M3/M5/M7/M8/M9 hardening only, not provider identity or source attestation, actual-account acceptance, verified fee associations, authenticated holds, spendable-funds proof, genuine-feed sustained operation, native Windows/installer acceptance, cloud, performance, profitability or independent release acceptance. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
+CURRENT_HARDENING = "v0.340.480 responds to hosted research-safety run 47465734010, where the release-evidence, CI-inventory and browser-help jobs passed but the two-way regression matrix did not complete because one shard was cancelled. The complete Windows pytest collection is now divided into four deterministic exact-node execution shards. Both offline CI reviewers require all four exact shard identities and reject the legacy two-shard set, absence, cancellation, skip or failure. No application behavior, provider call, credential access, retry, account access, order submission, fee, hold, balance, funds, cloud service, dependency, UI button or modifiable parameter was added. This is M1/M9 CI capacity and evidence-contract hardening only, not hosted success, native Windows/installer acceptance, provider identity, actual-account acceptance, genuine-feed sustained operation, cloud, performance, profitability or independent release acceptance. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; zero-origin retained order snapshots now enter exact-prefix fill chronology, so one unique first fill strictly before a claimed zero snapshot blocks merged normalization and local request/activity agreement while equal boundaries and duplicate successors remain non-inferred' if item.id in ('M4','M8') else
@@ -1918,6 +1918,15 @@ DELIVERY_STAGES = tuple((dict(stage,
     if stage['id']=='D3' else dict(stage,
     progress=stage['progress'] + ' Release-evidence, artifact-manifest and Windows installer readers now bind the initial public path, opened descriptor and final public path while rejecting hard links and reparse points. This is local evidence-integrity hardening, not native Windows/installer or release acceptance.')
     if stage['id'] in ('D8','D9') else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + (
+        '; hosted research-safety run 47465734010 completed release-evidence, CI-inventory and browser-help jobs but cancelled one two-way regression shard; the Windows regression matrix now uses four deterministic exact-node execution shards and both offline CI reviewers require all four while rejecting the legacy pair' if item.id in ('M1','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' After one of two hosted Windows regression shards was cancelled, the complete collected suite is divided across four deterministic exact-node execution jobs. Both offline CI evidence contracts require every new shard and reject the legacy two-shard set. Fresh exact-head hosted completion remains required; this is capacity and evidence-contract hardening, not native Windows or release acceptance.')
+    if stage['id']=='D9' else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 

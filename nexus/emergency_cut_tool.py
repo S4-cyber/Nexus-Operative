@@ -141,7 +141,16 @@ def _initialize_data_root(root,anchor_lease):
 
 def _same_data_root(root,identity):
     """Conservatively sample the public root identity throughout the cut."""
-    return identity is not None and _same_directory(root,identity)
+    if identity is None or not _same_directory(root,identity):return False
+    if os.name=='nt':return True
+    try:
+        before=root.lstat();after=root.lstat();effective_uid=os.geteuid()
+    except (AttributeError,OSError):return False
+    unsafe=stat.S_IWGRP|stat.S_IWOTH
+    return (stat.S_ISDIR(before.st_mode) and stat.S_ISDIR(after.st_mode)
+        and os.path.samestat(identity,before) and os.path.samestat(before,after)
+        and before.st_uid==effective_uid and after.st_uid==effective_uid
+        and not before.st_mode&unsafe and not after.st_mode&unsafe)
 
 
 def _request_priority():

@@ -439,9 +439,48 @@ def test_order_capacity_snapshot_is_read_only_and_uses_retained_position_reserve
                 lifecycle_intake_allowed=True),execution_account=dict(account=dict(positions={'BTC-USD':'fixture'})))
     report=ready.build(tmp_path/'unused'/'paper_forward.sqlite3',hours=1,now=START+3600,order_gateway=Gateway())
     capacity=report['order_capacity']
-    assert capacity['retained_position'] and capacity['commands_per_cycle_upper_bound']==4
-    assert capacity['intents_per_cycle_upper_bound']==1 and capacity['next_cycle_reserve_clear']
+    assert capacity['retained_position'] and capacity['commands_per_cycle_upper_bound']==12
+    assert capacity['intents_per_cycle_upper_bound']==2
+    assert capacity['next_cycle_commands_required']==4
+    assert capacity['next_cycle_intents_required']==1
+    assert capacity['next_cycle_reserve_clear']
     assert not capacity['room_for_conservative_requested_window'] and not (tmp_path/'unused').exists()
+
+
+def test_existing_exit_mandate_cannot_zero_multi_cycle_intent_bound(tmp_path):
+    mandate=dict(id='exit',product='BTC-USD',side='SELL',provider='nexus_local_paper',
+        tier='terrestrial',status='SIMULATED_ACK_ONLY',
+        intent_scope='POSITION_REDUCING_EXIT',expected_position_quantity='1',
+        reduction_quantity='1',notional='200',sent_to_broker=False,
+        live_orders_enabled=False)
+    position=dict(quantity='1',entry='100')
+    class Gateway:
+        def recovery_report(self):
+            return dict(journal_present=True,orders=[mandate],capacity=dict(
+                ordinary_commands_remaining=8999,intents_remaining=0,
+                intent_count=1000,intent_limit=1000,ordinary_intent_limit=999,
+                ordinary_intents_remaining=0,exit_intent_reserve_active=True,
+                exit_intents_remaining=0,total_commands_remaining=10000,
+                control_commands_reserved=1001,lifecycle_intake_allowed=True),
+                execution_account=dict(account=dict(
+                    positions={'BTC-USD':position})))
+
+    report=ready.build(tmp_path/'unused'/'paper_forward.sqlite3',hours=1,
+        now=START+3600,order_gateway=Gateway())
+
+    capacity=report['order_capacity']
+    assert capacity['retained_position']
+    assert capacity['estimated_cycle_observations'] > 1
+    assert capacity['next_cycle_commands_required']==4
+    assert capacity['next_cycle_intents_required']==0
+    assert capacity['estimated_upper_bound_intents'] > 0
+    assert capacity['estimated_upper_bound_commands']==(
+        4+(capacity['estimated_cycle_observations']-1)*12)
+    assert capacity['estimated_upper_bound_intents']==(
+        (capacity['estimated_cycle_observations']-1)*2)
+    assert capacity['next_cycle_reserve_clear']
+    assert not capacity['room_for_conservative_requested_window']
+    assert not (tmp_path/'unused').exists()
 
 
 def test_depleted_control_reserve_blocks_trial_capacity_without_io(tmp_path):

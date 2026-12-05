@@ -1,4 +1,40 @@
 # Nexus Operative versioning and launch gates
+## v0.340.477
+
+- Treat every portable observation whose checks are not
+  `OBSERVED_FIELDS_COVERED` as an arithmetic blocker. The bounded token cannot
+  selectively clear private account warnings omitted from the portable schema.
+- Credit current state only to the immediate cycle, then apply the conservative
+  flat-state twelve-command/two-intent bound to every later sustained-window
+  observation. One reducing-exit mandate does not reserve later-cycle capacity.
+- On POSIX, require every sampled emergency data root to remain owned by the
+  effective user and non-writable by group/other before claiming `VERIFIED`.
+  Keep Windows ACL acceptance separate.
+- Add no provider I/O, credentials, retry, account access, order submission,
+  fee, hold, balance, funds, dependency, Portal control or modifiable parameter.
+  Preserve OFF-by-default engagement/AI, limits, account checks, exits,
+  fail-closed paths and the independent emergency stop.
+- This is prerelease synthetic M3/M4/M7/M8/M9 hardening only, not provider,
+  actual broker/account, fee/hold/funds, sustained genuine-market, native
+  Windows/cloud, performance, profitability or release acceptance. Progress
+  remains 38% exact weighted (about 40%, 30–45% low confidence), with 0/9
+  stages accepted.
+
+Final local verification passed 7,860 tests with four expected platform skips
+across six non-overlapping complete-suite shards. All sixteen bounded offline
+profiles and independent saved-evidence verification match 451 source files /
+source SHA-256
+`9cf02fe684bc0b4532ef3427bd65c777fdf54bd31c8e874875a439384cbabcba`;
+`validation/release_trials_0_340_477.json` has SHA-256
+`80dfaa8cac9627cecb3ff1bcdb492b491729e7285cb4c998501b57e3c1ba6e98`.
+Compilation, dependency integrity, generated-roadmap equality, the 40-case CI
+inventory and all fourteen Portal controllers passed. The 177-member wheel is
+945,846 bytes with SHA-256
+`dd4b99ae0cc17963f2cd06c21bc81f9edd708d90d720868d873a2ccd30fe02de`.
+Native Windows, installer, hosted Gitleaks/browser evidence and authorized
+broker-paper acceptance remain separate gates and are not implied by these
+local results.
+
 ## v0.340.476
 
 - Treat an exact zero-filled retained order snapshot as the empty cumulative-

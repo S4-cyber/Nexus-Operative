@@ -101,7 +101,8 @@ def review(store, *, expected_account_id, expected_head, opening_observation, cl
     if first['manifest_sha256'] == last['manifest_sha256']: blockers.add('SAME_OBSERVATION_REUSED')
     if first['source'] != last['source']: blockers.add('MIXED_DECLARED_SOURCES')
     for label, observation in (('OPENING',first),('CLOSING',last)):
-        if observation['checks'] != 'OBSERVED_FIELDS_COVERED': reasons.add(label+'_OBSERVATION_REQUIRES_REVIEW')
+        if observation['checks'] != 'OBSERVED_FIELDS_COVERED':
+            blockers.add(label+'_OBSERVATION_REQUIRES_REVIEW')
         if observation['open_order_count']: reasons.add(label+'_OPEN_ORDER_HOLDS_UNRECONCILED')
         inv = observation['observed_inventory']
         if inv['cash'] is None or inv['btc_total'] is None or not inv['scope_supported']:

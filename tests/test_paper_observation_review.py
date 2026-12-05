@@ -152,8 +152,10 @@ def test_missing_availability_stays_unknown_and_never_replaces_total_for_arithme
     first,_=observations();first['checks']='REVIEW_REQUIRED'
     first['observed_inventory'].update(btc_available=None,btc_unavailable_difference=None)
     result=run(target(tmp_path),opening_observation=rehash(first))
-    assert result['arithmetic_evaluated'] and result['sampled_balance_changes']['btc_available'] is None
-    assert result['retained_balance_review']['opening_balances']['BTC']=='0'
+    assert not result['arithmetic_evaluated']
+    assert result['retained_balance_review'] is None
+    assert result['sampled_balance_changes']['btc_available'] is None
+    assert 'OPENING_OBSERVATION_REQUIRES_REVIEW' in result['review_reasons']
 
 
 def test_mixed_declared_sources_are_blocked_without_trusting_https_label(tmp_path):

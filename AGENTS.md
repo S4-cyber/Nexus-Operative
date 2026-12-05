@@ -1,4 +1,22 @@
 # Nexus Operative continuity instructions
+## v0.340.477 — fail-closed reconciliation, capacity and root scope
+
+Opaque `REVIEW_REQUIRED` portable observations now block retained balance
+arithmetic. Trial Readiness credits current state only to the immediate cycle,
+then applies the conservative flat-state command/intent bound to every later
+observation instead of extrapolating one reducing-exit mandate. POSIX emergency-root samples
+now require effective-user ownership and reject group/other write permission;
+Windows ACL acceptance remains separate.
+
+No provider call, credential access, retry, account access, order submission,
+fee, hold, balance, funds, dependency, button or modifiable parameter was
+added. Engagement and optional AI remain OFF by default; limits, account
+checks, reducing exits, fail-closed behavior, the independent emergency stop,
+seven beginner-friendly tabs and black/bright-purple bottom-right hover help
+remain unchanged. Progress stays 38% exact weighted (about 40%, 30–45% low
+confidence), with 0/9 accepted stages and no broker, sustained-market, Windows,
+release or trading permission.
+
 ## v0.340.476 — broker chronology, observation types and emergency root fail closed
 
 A retained zero-filled order snapshot now participates as the exact empty fill

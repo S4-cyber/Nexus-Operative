@@ -1,4 +1,21 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.477 — acceptance boundaries fail closed
+
+- A portable observation with unresolved checks can no longer enter retained
+  balance arithmetic merely because supplied totals are present.
+- Sustained-window readiness credits current state only to the immediate cycle,
+  then budgets the conservative flat-state command and identifier bound for
+  every later observation; one reducing-exit mandate is not future capacity.
+- POSIX emergency verification now binds effective-user ownership and rejects
+  group/other writable data roots at every sample. Windows ACL acceptance stays
+  a separate native gate.
+- No provider call, credential, retry, account access, order, fee, hold,
+  balance, funds, UI, dependency or permission was added. This is synthetic
+  M3/M4/M7/M8/M9 hardening, not broker/source, genuine-market, native Windows,
+  profitability or release acceptance.
+- Progress remains 38% exact weighted (about 40%, 30–45% low confidence), with
+  0/9 stages accepted.
+
 ## v0.340.476 — fail-closed broker and emergency boundaries
 
 - A zero-filled retained order snapshot now enters exact-prefix fill chronology.

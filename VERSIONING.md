@@ -1,4 +1,72 @@
 # Nexus Operative versioning and launch gates
+## v0.340.484
+
+- Require Trial Readiness ordinary remaining command capacity to equal the
+  exact non-control remainder after subtracting the fixed emergency
+  halt/cancel/expiry reserve from total remaining capacity.
+- Reject an inconsistent recovery snapshot with
+  `TRIAL_READINESS_ORDER_CAPACITY_INVALID` before storage, intake or acceptance
+  arithmetic.
+- Resample the independent process-external emergency latch after exact
+  generation clearing and before Portal reset acknowledgement. A standalone
+  cut in that boundary returns `RESET_INTERRUPTED_BY_EMERGENCY_CUT`, suppresses
+  the disengaged audit and restores the process veto plus durable halt.
+- Add no provider I/O, credentials, retry, account access, order submission,
+  fee, funds, dependency, Portal control or modifiable parameter. Preserve OFF
+  defaults, limits, account checks, reducing exits, fail-closed paths and the
+  independent emergency stop.
+- This prerelease local M3/M5/M7/M9 and D3 hardening leaves progress at 38%
+  exact weighted (about 40%, 30–45% low confidence), with 0/9 stages accepted.
+
+Final local validation passed 7,921 tests with four expected platform skips
+across the exact four-way hosted partition (1,944/2, 2,083/0, 1,991/1 and
+1,903/1). All sixteen bounded offline profiles and independent saved-evidence
+verification match 451 source files / source SHA-256
+`86cd48b1119b83d3e64db23b3bf10702b71188b045862568d2777baa24aefd91`;
+`validation/release_trials_0_340_484.json` has SHA-256
+`8f5747409b4e133f4e5ff05a45daf4ac41be15666d7d62cf928f1b9a91350925`.
+Compilation, dependency integrity, deterministic roadmap equality, Portal
+syntax, all 14 controller smokes, all 41 ordered CI-inventory checks and the
+current-tree public artifact audit passed. The isolated-imported 177-member
+wheel is 950,740 bytes with observed SHA-256
+`08abf5b75587c83feabdb1b3420bfdf82cf9e8a34d5c2c64726a84b22fe66f96`.
+Independent review found no Critical or Important issue. Fresh exact-head
+hosted Windows, evidence, browser and security completion is required before
+promotion.
+
+## v0.340.483
+
+- Require all pre-opening, opening, closing and post-closing guarded paper
+  observations to report supplied cash equal to supplied non-marginable buying
+  power before window ordering or balance arithmetic.
+- Reject one divergent observation among three equal observations, as well as
+  four mutually equal but internally divergent observations, with one fixed
+  category and byte-stable journals. Require the release-profile negative
+  fixture result literally true.
+- Treat equality only as conservative supplied-data consistency. It does not
+  classify holds, prove spendable funds, attest a provider/account or authorize
+  routing.
+- Add no provider I/O, credentials, retry, account access, order submission,
+  fee, funds, dependency, Portal control or modifiable parameter. Preserve OFF
+  defaults, limits, account checks, exits, fail-closed paths and the independent
+  emergency stop.
+- This prerelease M4/M8/M9 and D4 hardening leaves progress at 38% exact
+  weighted (about 40%, 30–45% low confidence), with 0/9 stages accepted.
+
+Final local validation passed 7,919 tests with four expected platform skips
+across the exact four-way hosted partition (1,944/2, 2,083/0, 1,991/1 and
+1,901/1). All sixteen bounded offline profiles and independent saved-evidence
+verification match 451 source files / source SHA-256
+`01a493d7660148acb80aa82a49dd61e5001eeaa7d1fe459c9b4bd2c6bb0b6e46`;
+`validation/release_trials_0_340_483.json` has SHA-256
+`5a2809625d4b213113ff00e10382fea57cff632c1e29cec07fa0e570c6bee4f7`.
+Compilation, dependency integrity, deterministic roadmap equality, Portal
+syntax, all 14 controller smokes and current-tree public artifact audit passed.
+The isolated-imported 177-member wheel is 950,336 bytes with SHA-256
+`e8871c4f96dd659e2d2879f6eee97083deabf0fda357a2aec4f069c5236884a7`.
+Fresh exact-head hosted Windows, evidence, browser and security completion is
+required before promotion.
+
 ## v0.340.482
 
 - Require every pre-opening, opening, closing and post-closing guarded paper

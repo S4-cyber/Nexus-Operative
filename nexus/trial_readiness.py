@@ -282,6 +282,7 @@ def build(path,*,hours=72,now=None,order_gateway=None,
                 type(account_initialized) is not bool or
                 type(portfolio_reconciled) is not bool or
                 control_reserved!=min(CONTROL_RESERVE,total_remaining) or
+                ordinary_remaining!=max(0,total_remaining-CONTROL_RESERVE) or
                 intent_count>intent_limit or intents_remaining!=intent_limit-intent_count or
                 ordinary_intent_limit!=intent_limit-(1 if exit_reserve_active else 0) or
                 ordinary_intents_remaining!=max(0,ordinary_intent_limit-intent_count) or

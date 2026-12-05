@@ -170,11 +170,13 @@ def review(store, *, expected_account_id, expected_head, opening_observation, cl
         limitations=LIMITATIONS)
 
 
-def _fixture_observation(account_id, cash, btc, start, end, *, available=None):
+def _fixture_observation(account_id, cash, btc, start, end, *, available=None,
+        buying=None):
     """Supplied fixture fields only; no actual read, credential or source claim."""
     from nexus.alpaca_paper_inspection import _report
     account = dict(id=account_id,currency='USD',status='ACTIVE',crypto_status='ACTIVE',cash=cash,
-        non_marginable_buying_power=cash,pending_transfer_in='0',pending_transfer_out='0',accrued_fees='0',
+        non_marginable_buying_power=cash if buying is None else buying,
+        pending_transfer_in='0',pending_transfer_out='0',accrued_fees='0',
         account_blocked=False,trading_blocked=False,trade_suspended_by_user=False)
     positions = [dict(symbol='BTCUSD',asset_class='crypto',side='long',qty=btc,qty_available=btc if available is None else available)]
     report = _report(account,positions,[],dict(account),account_id,'INJECTED_UNATTESTED')

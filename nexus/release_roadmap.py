@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.482'
+REVISION = '0.340.484'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1801,7 +1801,7 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.remaining) for item in MILESTONES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.482 makes the four-observation paper reconciliation stability guard fail closed when any normalized observation reports nonzero unavailable BTC, before window comparison or inner arithmetic. The synthetic provider-silent fixture proves the exact rejection and its independent release consumer owns both the new schema field and mandatory true value. No provider call, credential access, retry, account access, order submission, fee, hold, balance mutation, funds movement, cloud service, dependency, UI button or modifiable parameter was added. This is M4/M8/M9 local reconciliation hardening only, not provider hold classification, spendable-funds proof, actual-account acceptance, native Windows/installer acceptance, genuine-feed sustained operation, cloud, performance, profitability or independent release acceptance. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
+CURRENT_HARDENING = "v0.340.484 binds Trial Readiness ordinary-command capacity to the exact total remaining after the fixed emergency-control reserve, so a malformed recovery snapshot cannot count protected halt/cancel/expiry commands as trial intake. Portal emergency reset also resamples the independent process-external latch after generation clearing and before reset acknowledgement, so a standalone cut in that boundary returns conflict, suppresses the disengaged audit and restores the durable halt. No provider call, credential access, account access, order, funds movement, cloud service, dependency, UI button or modifiable parameter was added. This is M3/M5/M7/M9 local risk and acceptance hardening only, not broker-paper, native Windows/installer, genuine-feed sustained-trial, cloud, performance, profitability or independent release acceptance. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; zero-origin retained order snapshots now enter exact-prefix fill chronology, so one unique first fill strictly before a claimed zero snapshot blocks merged normalization and local request/activity agreement while equal boundaries and duplicate successors remain non-inferred' if item.id in ('M4','M8') else
@@ -1951,6 +1951,23 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
 DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + ' Exact-head hosted run 47495236258 found a Windows test-harness portability failure before the emergency-generation replacement guard executed. The regression now performs the same real pathname replacement with no unnecessary open marker handle and still requires the stale snapshot to fail closed. Fresh exact-head hosted completion remains required; this is test portability, not native Windows application, installer or release acceptance.')
     if stage['id']=='D9' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; four-observation paper reconciliation stability now rejects any supplied cash/non-marginable-buying-power divergence before window comparison or inner arithmetic, including one divergent observation among three otherwise equal observations; the provider-silent fixture and independent release consumer require the fixed fail-closed result' if item.id in ('M4','M8','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Four-observation paper reconciliation stability now requires supplied cash to equal supplied non-marginable buying power before positive local stability evidence can be produced. One divergent observation or four equally divergent observations fail closed before window and balance arithmetic, and rejection leaves journals unchanged. Equality remains unverified local evidence: it does not classify provider holds, prove spendable funds, attest an account, or grant routing, trading or release authority.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; Trial Readiness now requires reported ordinary command capacity to equal total remaining commands after the fixed emergency-control reserve, rejecting inconsistent snapshots before they can claim immediate or sustained-window intake room' if item.id in ('M3','M5','M9') else
+        '; Portal emergency reset now resamples the independent process-external cut latch after exact generation clearing and before acknowledgement, so a standalone cut in that boundary conflicts the reset, suppresses disengaged audit and restores the runner plus durable halt' if item.id=='M7' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Trial Readiness now rejects a recovery snapshot that lets ordinary intake overlap the fixed emergency-control reserve. Emergency reset also resamples the process-external latch after generation clear and before acknowledgement; a standalone cut at that boundary wins with conflict and durable re-halt. These are local fail-closed capacity and reset-linearization controls, not sustained-market, distributed-stop, native-Windows, broker-paper or release acceptance.')
+    if stage['id']=='D3' else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 

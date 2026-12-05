@@ -585,6 +585,33 @@ def test_standalone_latch_generation_alone_prevents_transient_clear(
     assert intent.requested(g._path()) and g.recovery_report()['halted']
 
 
+def test_standalone_generation_after_clear_cannot_receive_reset_acknowledgement(
+        control,monkeypatch):
+    c,g,r,*_=control
+    assert c.post('/api/simulate/halt').status_code==200
+    original_clear=intent.clear_if_generation
+    actions=[]
+
+    def clear_then_publish_standalone_generation(order,expected):
+        cleared=original_clear(order,expected)
+        assert cleared
+        # This process-external request cannot advance the Portal's epoch.
+        intent.persist(order)
+        return cleared
+
+    monkeypatch.setattr(intent,'clear_if_generation',
+        clear_then_publish_standalone_generation)
+    monkeypatch.setattr(api,'audit',actions.append)
+
+    reply=c.post('/api/simulate/halt/reset',json={'confirm_reset':True})
+
+    assert reply.status_code==409
+    assert reply.json()['detail']=='RESET_INTERRUPTED_BY_EMERGENCY_CUT'
+    assert 'emergency_halt_reset_disengaged' not in actions
+    assert api._halted and r.status()['cut_requested']
+    assert intent.requested(g._path()) and g.recovery_report()['halted']
+
+
 def test_reset_clears_only_the_exact_observed_cut_generations(tmp_path):
     order=tmp_path/'orders.sqlite3'
     intent.persist(order)

@@ -407,6 +407,10 @@ def _paper_tools_phase(operation, *args, **kwargs):
         raise
 
 
+HTTP_TRIAL_JSON_MAX_BYTES = 2 * 1024 * 1024
+HTTP_TRIAL_JSON_MAX_DEPTH = 64
+
+
 def _http_trial_response_body(response, *, tolerate_precredential_denial_reset=False):
     """Bounded trial-only read; a rejected pre-credential request may close early.
 
@@ -416,11 +420,75 @@ def _http_trial_response_body(response, *, tolerate_precredential_denial_reset=F
     credential-bearing responses still require a complete JSON body.
     """
     try:
-        return response.read(2 * 1024 * 1024)
+        body = response.read(HTTP_TRIAL_JSON_MAX_BYTES + 1)
     except (ConnectionAbortedError, ConnectionResetError):
         if not tolerate_precredential_denial_reset:
             raise
         return b'{}'
+    _require(len(body) <= HTTP_TRIAL_JSON_MAX_BYTES,
+        'HTTP_RESPONSE_TOO_LARGE')
+    return body
+
+
+def _http_trial_json_response(response, *, tolerate_precredential_denial_reset=False):
+    """Decode one local release-trial response through an independent fence."""
+    content_type = response.headers.get('Content-Type')
+    _require(type(content_type) is str and
+        content_type.split(';', 1)[0].strip().lower() == 'application/json',
+        'HTTP_RESPONSE_CONTENT_TYPE')
+    cache_control = response.headers.get('Cache-Control')
+    _require(type(cache_control) is str and 'no-store' in {
+        token.strip().lower() for token in cache_control.split(',')},
+        'HTTP_RESPONSE_CACHE_POLICY')
+    content_length = response.headers.get('Content-Length')
+    if content_length is not None:
+        _require(type(content_length) is str and
+            re.fullmatch(r'[0-9]+', content_length) is not None and
+            len(content_length) <= len(str(HTTP_TRIAL_JSON_MAX_BYTES)) and
+            int(content_length) <= HTTP_TRIAL_JSON_MAX_BYTES,
+            'HTTP_RESPONSE_CONTENT_LENGTH')
+    body = _http_trial_response_body(response,
+        tolerate_precredential_denial_reset=tolerate_precredential_denial_reset)
+    try:
+        text = body.decode('utf-8')
+    except UnicodeDecodeError:
+        raise ReleaseTrialError('RELEASE_TRIAL_HTTP_RESPONSE_UTF8') from None
+
+    def unique_object(pairs):
+        value = {}
+        for key, item in pairs:
+            if key in value:
+                raise ReleaseTrialError(
+                    'RELEASE_TRIAL_HTTP_RESPONSE_DUPLICATE_KEY')
+            value[key] = item
+        return value
+
+    def reject_nonfinite(_value):
+        raise ReleaseTrialError('RELEASE_TRIAL_HTTP_RESPONSE_NONFINITE_NUMBER')
+
+    try:
+        value = json.loads(text, object_pairs_hook=unique_object,
+            parse_constant=reject_nonfinite)
+    except ReleaseTrialError:
+        raise
+    except RecursionError:
+        raise ReleaseTrialError('RELEASE_TRIAL_HTTP_RESPONSE_DEPTH') from None
+    except json.JSONDecodeError:
+        raise ReleaseTrialError('RELEASE_TRIAL_HTTP_RESPONSE_JSON') from None
+    pending = [(value, 0)]
+    while pending:
+        item, depth = pending.pop()
+        if type(item) is dict:
+            depth += 1
+            _require(depth <= HTTP_TRIAL_JSON_MAX_DEPTH,
+                'HTTP_RESPONSE_DEPTH')
+            pending.extend((nested, depth) for nested in item.values())
+        elif type(item) is list:
+            depth += 1
+            _require(depth <= HTTP_TRIAL_JSON_MAX_DEPTH,
+                'HTTP_RESPONSE_DEPTH')
+            pending.extend((nested, depth) for nested in item)
+    return value
 
 
 def _http_trial_open(opener, request, *, timeout, precredential_denial_probe=None):
@@ -499,10 +567,12 @@ def _http_pacing_trial(base, root):
         with response:
             _require(response.status == expected and response.headers.get('Cache-Control') == 'no-store', 'HTTP_PAPER_STATUS')
             _require(not tolerate_precredential_denial_reset or expected == 403, 'HTTP_PAPER_RESET_SCOPE')
-            raw = _http_trial_response_body(response,
+            result = _http_trial_json_response(response,
                 tolerate_precredential_denial_reset=tolerate_precredential_denial_reset)
-        _require(key.encode() not in raw and secret.encode() not in raw, 'HTTP_PAPER_SECRET_ECHO')
-        return json.loads(raw)
+        rendered = json.dumps(result,separators=(',',':'))
+        _require(key not in rendered and secret not in rendered,
+            'HTTP_PAPER_SECRET_ECHO')
+        return result
     class Vault:
         def get_password(self, service, account):
             _require((service, account) == (credentials.SERVICE, credentials.ACCOUNT), 'HTTP_VAULT_SCOPE')
@@ -606,7 +676,8 @@ def _http_defaults_trial(base,root):
     def call(path,data=None):
         request=Request(base+path,data=None if data is None else json.dumps(data).encode(),
             headers={'Origin':base,'Content-Type':'application/json'},method='GET' if data is None else 'PUT')
-        with opener.open(request,timeout=5) as response:return json.loads(response.read(256*1024))
+        with opener.open(request,timeout=5) as response:
+            return _http_trial_json_response(response)
     settings=call('/api/paper/settings');tiers=call('/api/tiers/permissions')['tiers']
     _require(settings['paper_budget']==10000 and {t['tier'] for t in tiers if t['enabled']}=={'terrestrial'},'HTTP_FIRST_RUN_PRESET')
     _require(sorted(p.name for p in root.iterdir())==['portal_settings.sqlite3'],'HTTP_FIRST_RUN_ACCOUNT_CREATED')
@@ -628,7 +699,10 @@ def _http_defaults_trial(base,root):
     for path,payload,code in [('/api/paper/settings',None,503),('/api/tiers/solar/permission',{'enabled':True},422)]:
         try:call(path,payload);_require(False,'HTTP_CORRUPT_SETTINGS_ACCEPTED')
         except HTTPError as error:
-            _require(error.code==code and json.loads(error.read(4096))=={'detail':'PAPER_SETTINGS_REVIEW_REQUIRED'},'HTTP_CORRUPT_SETTINGS_SCOPE')
+            _require(error.code==code and
+                _http_trial_json_response(error)=={
+                    'detail':'PAPER_SETTINGS_REVIEW_REQUIRED'},
+                'HTTP_CORRUPT_SETTINGS_SCOPE')
     _require((root/'portal_settings.sqlite3').read_bytes()==before,'HTTP_CORRUPT_SETTINGS_REPAIRED')
     off=call('/api/tiers/terrestrial/permission',{'enabled':False})
     _require(off['enabled'] is False and off['settings_review_required'] is True,'HTTP_CORRUPT_SETTINGS_DISENGAGE')
@@ -707,9 +781,13 @@ def _http_trial():
             ('ENDPOINT_ROOT_REDIRECT', '/'), ('ENDPOINT_PORTAL', '/portal'))
         def read_endpoint(path):
             with opener.open(base + path, timeout=5) as response:
-                body = response.read(2 * 1024 * 1024)
                 _require(response.status == 200, 'HTTP_STATUS')
-                return json.loads(body) if path.startswith('/api/') else body.decode('utf-8')
+                if path.startswith('/api/'):
+                    return _http_trial_json_response(response)
+                body = response.read(HTTP_TRIAL_JSON_MAX_BYTES + 1)
+                _require(len(body) <= HTTP_TRIAL_JSON_MAX_BYTES,
+                    'HTTP_RESPONSE_TOO_LARGE')
+                return body.decode('utf-8')
         for phase, path in endpoints:
             responses[path] = _http_phase(phase, read_endpoint, path)
         from urllib.request import Request
@@ -757,11 +835,10 @@ def _http_trial():
                 data=json.dumps(payload,separators=(',',':')).encode('utf-8'),
                 headers={'Content-Type':'application/json'},method='POST')
             with opener.open(request,timeout=5) as response:
-                body=response.read(2*1024*1024)
                 _require(response.status==200 and
                     response.headers.get('Cache-Control')=='no-store',
                     'HTTP_DERIVATIVE_BOUNDARY')
-                return json.loads(body)
+                return _http_trial_json_response(response)
         derivative_council=_http_phase('DERIVATIVE_COUNCIL',post_json,
             '/api/research/derivatives/council',derivative_policy)
         derivative_verification=_http_phase('DERIVATIVE_VERIFY',post_json,
@@ -848,6 +925,7 @@ def _http_trial():
             derivative_council_receipt=derivative_council,
             derivative_council_verification=derivative_verification,
             paper_pacing=paper_pacing,first_run_defaults=first_run_defaults,read_only_preflight_preserved_stopped_gate=True,found_markets_passive_read=True,found_markets_shared_budget_scope_checked=True,trial_readiness_passive_read=True,trial_readiness_owner_quiescence_checked=True,trial_readiness_exchange_admission_capacity_checked=True,progress_estimate_scope_checked=True,
+            strict_http_response_admission=True,
             credential_policy_branch='INJECTED_WINDOWS_ONLY_GATE',untrusted_host_rejected=True,cross_origin_rejected=True,api_no_store=True,proxy_headers_trusted=False,
             limitations='Real local source-process HTTP only; paper credential and provider seams are injected fixtures with temporary retained pacing. No rendered browser, Windows executable, actual provider, order or sustained market test.')
     finally:
@@ -1757,6 +1835,8 @@ def _validate(profile, result):
             for key in FINAL_CROSS_CHECK_AUTHORITY_FLAGS),
             'HTTP_EMERGENCY_FINAL_CROSS_CHECK_AUTHORITY')
         _require(result['progress_estimate_scope_checked'] is True,'HTTP_PROGRESS_ASSESSMENT')
+        _require(result['strict_http_response_admission'] is True,
+            'HTTP_RESPONSE_ADMISSION')
         authority=result['authority_inventory']
         _require(type(authority) is dict and
             frozenset(authority)==REPORT_PUBLIC_KEYS and

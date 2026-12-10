@@ -1,4 +1,22 @@
 # Nexus Operative continuity instructions
+## v0.340.490 — strict real-loopback response evidence
+
+- Every JSON response consumed by the real-loopback release profile now passes
+  one release-consumer-owned admission boundary before endpoint-specific
+  validation.
+- The boundary caps declared and streamed bodies at 2 MiB, requires
+  `application/json` and `Cache-Control: no-store`, decodes strict UTF-8,
+  rejects duplicate keys, `NaN`/infinities, malformed or trailing JSON, and
+  container depth above 64.
+- The saved HTTP profile requires strict response admission true. Fixed
+  privacy-safe error codes retain no rejected response bytes or exception
+  details.
+- No provider, credential, account, order, wager, funds, storage, cloud,
+  dependency, UI control or continuous feed was added. This advances
+  M2/M7/M9 local release-evidence integrity only; progress remains 38% exact
+  weighted (roughly 40%, 30–45% low confidence), with 0/9 stages accepted and
+  no release, trading or launch-date prediction.
+
 ## v0.340.489 — derivative release-evidence binding
 
 - The real-loopback release profile now reads the unavailable derivative/event

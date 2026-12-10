@@ -18,9 +18,9 @@ def test_inventory_binds_every_declared_route_without_storage(tmp_path, monkeypa
     assert report["route_bindings_verified"] is True
     assert report["source_declaration_complete"] is True
     assert report["authority_count"] == len(AUTHORITIES) == 12
-    assert report["mutating_route_count"] == len(MUTATING_ROUTES) == 52
+    assert report["mutating_route_count"] == len(MUTATING_ROUTES) == 53
     assert len({(row["method"], row["path"])
-        for row in report["mutating_routes"]}) == 52
+        for row in report["mutating_routes"]}) == 53
     assert len(report["authority_ids"]) == len(set(report["authority_ids"]))
     assert report["runtime_engagement_default"] == "OFF"
     assert report["external_ai_default"] == "OFF"

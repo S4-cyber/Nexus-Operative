@@ -1,4 +1,44 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.485 — offline derivative and event-market evidence boundary
+
+- Add an offline-only exact-schema review contract for supplied derivative,
+  aggregate-report and non-sports event-contract observations.
+- Bind normalized identity, expiry, settlement terms, quote/ingestion/release
+  clocks, revision, provenance and applicable liquidity, open interest, basis,
+  funding and volatility; reject stale, missing, crossed, contradictory or
+  illiquid evidence.
+- Require Council resolution comparability, distinct sources, matching terms,
+  revision review, confidence and correlated-exposure review. Event prices are
+  noisy sentiment rather than calibrated probabilities, and no result can
+  enable Operator or execution.
+- Add one compact Research source drilldown with practical hover help. All
+  eight sources start unavailable; the drilldown performs zero provider calls
+  and starts no polling.
+- Add no credential, account, paid API, wager, order, funds movement,
+  dependency, cloud write or continuous feed. Preserve OFF defaults, limits,
+  account checks, reducing exits, fail-closed paths and the independent stop.
+- This is local M2/M6/M9 and D2 implementation only, not provider/source,
+  broker-paper, sustained-market, native Windows, cloud, performance,
+  profitability or release acceptance. Progress stays 38% exact weighted
+  (about 40%, 30–45% low confidence), with 0/9 stages accepted.
+- Exact local verification: 7,984 passed / four expected platform skips across
+  four complete-collection shards (1,957/2, 2,105/0, 2,005/1 and 1,917/1);
+  the release/version/roadmap concentration passed 494 and the final
+  derivative/authority focus passed 52. All 16 offline profiles and saved
+  evidence match 456 source files at
+  `9518452ecd2f0e4a818efa831140ded86c97bc95ae89c8b55f71372352fff690`;
+  report SHA-256 is
+  `e938c8b8cc8712184121c25255d14c4d5e0b00cd1390a298134df6ca51d47a4b`.
+  Compilation, dependency integrity, deterministic roadmap equality, all 14
+  Portal controller smokes, extracted Portal syntax and all 41 CI-inventory
+  checks passed. The 180-member, 962,290-byte wheel reports 0.340.485 with
+  SHA-256
+  `faf6d12b4644c546d879cfb9ef0900887aa19a838eca2c95f85955ba718b7af1`.
+  Independent review's five fail-closed findings are regression-covered,
+  including separate aggregate report-as-of and public-release clocks. Fresh
+  exact-head hosted Windows, evidence, browser and security completion remains
+  required.
+
 ## v0.340.484 — command reserve and reset-acknowledgement fences
 
 - Trial Readiness requires ordinary remaining commands to equal total

@@ -1,4 +1,50 @@
 # Nexus Operative versioning and launch gates
+## v0.340.485
+
+- Add a pure offline review contract for supplied public derivative and
+  non-sports event-market evidence. Exact allowlists separate quoted
+  derivatives, aggregate reports and event-contract sentiment.
+- Bind source and normalized identity, expiry, settlement digest,
+  quote/ingestion/release times, revision, provenance and applicable volume,
+  liquidity, spread, open interest, basis, funding and implied volatility.
+- Reject stale/future timestamps, crossed or wide markets, missing expiry or
+  settlement terms, invalid values, illiquidity and source/type conflicts.
+- Require current accepted inputs, distinct sources, matching settlement terms
+  and explicit Council checks for resolution comparability, independence,
+  revisions, confidence and correlated exposure.
+- Keep event prices labelled noisy sentiment rather than calibrated
+  probabilities; normalized observations and Council reviews retain Operator,
+  wager, paper/live order and funds authority false.
+- Add one compact read-only Research source drilldown with practical
+  black/bright-purple bottom-right hover help. All eight sources remain
+  unavailable by default, with no provider request or polling loop.
+- Add no credential, account, paid service, order, funds movement, dependency,
+  cloud write or continuous feed. Preserve OFF defaults, limits, account
+  checks, reducing exits, fail-closed paths and the independent emergency stop.
+- This prerelease M2/M6/M9 and D2 increment leaves the weighted implementation
+  baseline unchanged at 38% (about 40%, 30–45% low confidence), with 0/9
+  stages accepted. It is not provider/source, broker-paper, genuine-market,
+  Windows/installer, cloud, profitability, release or trading acceptance.
+
+Final local validation passed 7,984 tests with four expected platform skips
+across the exact four-way partition (1,957/2, 2,105/0, 2,005/1 and 1,917/1).
+The release/version/roadmap concentration passed 494 tests and the final
+derivative/authority focus passed 52, with the existing Starlette/httpx warning.
+All sixteen bounded offline profiles and independent saved-evidence verification
+match 456 source files / source SHA-256
+`9518452ecd2f0e4a818efa831140ded86c97bc95ae89c8b55f71372352fff690`;
+`validation/release_trials_0_340_485.json` has SHA-256
+`e938c8b8cc8712184121c25255d14c4d5e0b00cd1390a298134df6ca51d47a4b`.
+Compilation, dependency integrity, deterministic roadmap equality, Portal
+syntax, all 14 controller smokes and all 41 ordered CI-inventory checks passed.
+The 180-member, 962,290-byte wheel reports 0.340.485 and has observed SHA-256
+`faf6d12b4644c546d879cfb9ef0900887aa19a838eca2c95f85955ba718b7af1`.
+Independent review identified five fail-closed gaps: expiry-at-review, exact
+schema, decimal bounds, Council receipt integrity and aggregate report-as-of
+time. All five are fixed and regression-covered. Fresh exact-head hosted
+Windows, evidence, browser and security completion is required before
+promotion.
+
 ## v0.340.484
 
 - Require Trial Readiness ordinary remaining command capacity to equal the

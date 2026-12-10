@@ -116,6 +116,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <p id="expansion-status" class="sub">No external accounts or trading permissions are needed to view this roadmap.</p>
 <div id="expansion-list" class="monitor tiny">Avenues will appear here with their evidence requirements and access status.</div>
 </article>
+<article class="card"><div class="label">Read-only intelligence // no continuous feed</div>
+<h2>Derivative &amp; Event-Market Intelligence</h2>
+<p class="sub">Review the planned public CFTC, Cboe, CME, crypto-derivative and non-sports event-market sources. This drilldown performs no provider request. Sources stay unavailable until a separately authorized adapter supplies fresh, liquid and comparable evidence. Event prices are noisy sentiment, not calibrated probabilities.</p>
+<button id="derivatives-load" data-help="Show the configured derivative and event-market public-source registry, polling cadence, freshness state, provenance and limitations. This performs no provider request, starts no continuous feed, places no order or wager and moves no funds.">Review Derivative Sources</button>
+<p id="derivatives-status" class="sub" role="status" aria-live="polite">No source status requested. All adapters are unavailable by default.</p>
+<div id="derivatives-list" class="monitor tiny">CFTC, Cboe, CME, Deribit, Kalshi and Polymarket source status will appear here without fetching market data.</div>
+</article>
 <section class="card"><div class="label">Execution laboratory</div><h2>Single Trade Scenario</h2><p class="sub">Hypothetical prices entered manually; entry and exit friction are modeled.</p>
 <div class="actions"><label>Tier <select id="labtier" data-help="Choose the risk tier for this single hypothetical trade scenario. This affects the model, not a live trading permission."><option>terrestrial</option><option>solar</option><option>universal</option></select></label><label>Direction <select id="labdir" data-help="Choose the direction assumed in the hypothetical scenario. UP models rising prices; DOWN explores falling-price exposure rather than placing a short sale."><option>UP</option><option>DOWN</option></select></label><label>Notional $ <input id="labamount" type="number" value="20" data-help="Enter the virtual dollar size of the hypothetical trade. Larger modeled exposure generally increases both possible gains and losses."></label><label>Entry $ <input id="labentry" type="number" value="500" data-help="Enter the assumed entry price for the hypothetical scenario. The calculation uses your value rather than an executable market quote."></label><label>Exit $ <input id="labexit" type="number" value="501" data-help="Enter the assumed exit price for the hypothetical scenario. The difference from entry and modeled costs determines the displayed result."></label><button id="labrun" data-help="Calculate one hypothetical trade using the selected direction, size and prices, including modeled friction. No position is opened.">Run Scenario</button></div><p class="sub" id="labresult">No scenarios evaluated.</p></section>
 <section class="card"><div class="label">Historical research laboratory</div><h2>Replay · Walk-forward · Strategy Tournament</h2><p class="sub">Paste chronological close prices (comma or whitespace separated). At least 60 observations are needed for the tournament. These are offline simulated results, not a forecast.</p>
@@ -506,6 +513,13 @@ byId('expansion-load').onclick=async()=>{try{
  for(const venue of d.avenues){const line=document.createElement('div');line.style.marginBottom='12px';line.textContent=venue.name+' / '+venue.status+' / '+venue.research_requirements+' / RESEARCH ONLY / NOT APPROVED';root.append(line)}
  show('expansion-status',d.avenues.length+' research avenues tracked. Only spot crypto public catalog is connected for discovery; others need data connections and verification. No orders or account access.');
  }catch(e){show('expansion-status','Expansion roadmap unavailable: '+e.message)}
+};
+byId('derivatives-load').onclick=async()=>{try{
+ const d=await api('/api/research/derivatives/sources');
+ const root=byId('derivatives-list');root.replaceChildren();
+ for(const source of d.sources){const line=document.createElement('div');line.style.marginBottom='12px';line.textContent=source.source+' / '+source.status+' / '+source.freshness+' / '+source.cadence+' / '+source.provenance_url+' / '+source.limitations;root.append(line)}
+ show('derivatives-status',d.sources.length+' read-only sources registered / '+d.provider_requests_performed+' provider requests performed / continuous feed OFF / order, wagering and funds authority OFF.');
+ }catch(e){show('derivatives-status','Derivative source registry unavailable: '+e.message)}
 };
 byId('decision-benchmark').onclick=async()=>{try{
  const d=await api('/api/execution/decision-benchmark?count=300');

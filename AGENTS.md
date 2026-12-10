@@ -1,4 +1,53 @@
 # Nexus Operative continuity instructions
+## v0.340.485 — offline derivative and event-market evidence boundary
+
+Nexus now has an offline-only normalized review contract for supplied public
+derivative and non-sports event-market observations. Exact source/instrument
+schemas bind normalized instrument or event identity, expiry, settlement-term
+digest, quote/ingestion/release times, revision, provenance and applicable
+volume, liquidity, spread, open interest, basis, funding and volatility.
+Stale, future, crossed, wide, illiquid, missing or type-incompatible evidence
+fails closed. Event-contract prices are explicitly noisy sentiment, never
+calibrated probabilities.
+
+Council comparison requires current accepted inputs, two distinct sources,
+matching settlement terms and explicit resolution-comparability,
+source-independence, revision, confidence and correlated-exposure review. A
+passing Council result remains research-only and cannot enable Operator, paper
+or live orders, event wagering or funds movement.
+
+The Research tab adds one compact read-only source drilldown with practical
+black/bright-purple bottom-right hover help. All eight configured source
+families start UNAVAILABLE; the button performs one local GET, no provider
+request and no polling. No network adapter, credential, account, paid API,
+wager, order, funds movement, dependency, cloud write or continuous feed was
+added. Engagement stays OFF by default; limits, account checks, reducing exits,
+fail-closed behavior and the independent emergency stop are unchanged.
+
+This is local M2/M6/M9 and D2 research-boundary implementation, not provider
+or source acceptance, broker-paper, sustained genuine-market, native Windows,
+installer, cloud, performance, profitability, release approval or trading
+permission. The read-only progress baseline remains 38% exact weighted (about
+40%, 30–45% low confidence), with 0/9 accepted stages.
+
+Observed local verification passed 7,984 tests with four expected platform
+skips across the exact four-way partition (1,957/2, 2,105/0, 2,005/1 and
+1,917/1). The release/version/roadmap concentration passed 494 tests and the
+final derivative/authority focus passed 52, with the existing Starlette/httpx
+deprecation warning. All 16 bounded offline profiles and independent saved
+evidence match 456 source files at
+`9518452ecd2f0e4a818efa831140ded86c97bc95ae89c8b55f71372352fff690`;
+the report SHA-256 is
+`e938c8b8cc8712184121c25255d14c4d5e0b00cd1390a298134df6ca51d47a4b`.
+Compilation, dependency integrity, deterministic roadmap equality, all 14
+Portal controller smokes, extracted Portal syntax and all 41 CI-inventory
+checks passed. The 180-member, 962,290-byte wheel reports 0.340.485 and has
+observed SHA-256
+`faf6d12b4644c546d879cfb9ef0900887aa19a838eca2c95f85955ba718b7af1`.
+Independent review's five fail-closed findings are regression-covered,
+including a distinct aggregate-report as-of clock. Fresh exact-head hosted
+Windows, evidence, browser and security completion remains required.
+
 ## v0.340.484 — command reserve and reset-acknowledgement fences
 
 Trial Readiness now requires ordinary remaining command capacity to equal the

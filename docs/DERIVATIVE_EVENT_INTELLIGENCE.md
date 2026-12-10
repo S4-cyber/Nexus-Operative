@@ -3,6 +3,20 @@
 Status: offline read-only foundation, reviewed 2026-12-10. No production feed
 or provider adapter is enabled.
 
+## Saved release-evidence binding
+
+The real-loopback HTTP release profile reads the static source registry and
+submits one fixed synthetic Kalshi/Polymarket observation bundle through the
+Council and independent verification routes. Its consumer-owned contract
+requires exact response schemas, all eight source rows unavailable, zero
+provider requests, no raw observations in the Council receipt, fixed evidence
+and receipt digests, and every action/release authority false. Mutating any of
+those properties invalidates release evidence.
+
+This profile proves local routing and deterministic handoff only. It performs
+no provider freshness or schema probe and does not convert scheduled
+development checks into a production feed cadence.
+
 ## Deterministic Council receipt verification
 
 A successful `review_council_bundle` receipt includes a deterministic SHA-256

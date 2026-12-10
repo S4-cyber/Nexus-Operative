@@ -217,6 +217,70 @@ RETAINED_BALANCE_LIMITATIONS = ('Read-only diagnostic of one retained head plus 
     'account write, reservation or resume permission. Final head recheck is a '
     'sample only, not protection from later changes, rewritten hashes or '
     'valid-tail deletion.')
+DERIVATIVE_AUTHORITY_FLAGS = (
+    'operator_signal_enabled','paper_orders_enabled','live_orders_enabled',
+    'event_wagering_enabled','money_movement_enabled','execution_authority',
+    'release_approved')
+DERIVATIVE_SOURCE_STATUS_KEYS = frozenset((
+    'mode','sources','continuous_feed','provider_requests_performed',
+    'development_cadence_is_production_feed_cadence','notice',
+    *DERIVATIVE_AUTHORITY_FLAGS))
+DERIVATIVE_SOURCE_ROW_KEYS = frozenset((
+    'source','family','status','freshness','last_observed_at','cadence',
+    'provenance_url','limitations'))
+DERIVATIVE_SOURCE_IDS = (
+    'CFTC_COT','CFTC_SWAPS','CBOE_OPTIONS','CME_FUTURES',
+    'CME_RATE_EXPECTATIONS','DERIBIT_PUBLIC','KALSHI_PUBLIC',
+    'POLYMARKET_PUBLIC')
+DERIVATIVE_SOURCE_ROWS = (
+    ('CFTC_COT','AGGREGATE_DERIVATIVES','WEEKLY_RELEASE_AWARE',
+     'https://www.cftc.gov/MarketReports/CommitmentsofTraders/index.htm',
+     'Aggregate reported positions; revisions and release lag require review.'),
+    ('CFTC_SWAPS','AGGREGATE_DERIVATIVES','WEEKLY_RELEASE_AWARE',
+     'https://www.cftc.gov/MarketReports/SwapsReports/index.htm',
+     'Aggregate swaps reporting; not an executable quote or complete venue view.'),
+    ('CBOE_OPTIONS','OPTIONS','SOURCE_SPECIFIC',
+     'https://www.cboe.com/us/options/market_statistics/',
+     'Public statistics and quotes require timestamp, liquidity and contract checks.'),
+    ('CME_FUTURES','FUTURES','SOURCE_SPECIFIC',
+     'https://www.cmegroup.com/market-data.html',
+     'Public availability and redistribution terms vary by dataset and page.'),
+    ('CME_RATE_EXPECTATIONS','RATE_EXPECTATIONS','SOURCE_SPECIFIC',
+     'https://www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool.html',
+     'Model-derived rate expectations are research context, not calibrated forecasts.'),
+    ('DERIBIT_PUBLIC','CRYPTO_DERIVATIVES','BOUNDED_POLLING_ONLY',
+     'https://docs.deribit.com/',
+     'Public venue data; jurisdiction, counterparty and liquidation risks remain.'),
+    ('KALSHI_PUBLIC','EVENT_MARKETS','BOUNDED_POLLING_ONLY',
+     'https://docs.kalshi.com/',
+     'Resolution terms and eligibility require independent review; no wagering.'),
+    ('POLYMARKET_PUBLIC','EVENT_MARKETS','BOUNDED_POLLING_ONLY',
+     'https://docs.polymarket.com/',
+     'Prices are noisy sentiment, not calibrated probabilities; no wagering.'))
+DERIVATIVE_SOURCE_NOTICE = ('No provider has been queried. Source rows are '
+    'unavailable until a separately authorized adapter supplies fresh reviewable '
+    'evidence.')
+DERIVATIVE_COUNCIL_RECEIPT_KEYS = frozenset((
+    'schema','mode','status','reasons','source_count','source_ids',
+    'observation_count','reviewed_at','confidence','evidence_sha256',
+    'validated_research_signal','price_is_calibrated_probability',
+    'historical_result_is_future_profit_prediction','limitations',
+    *DERIVATIVE_AUTHORITY_FLAGS))
+DERIVATIVE_COUNCIL_VERIFICATION_KEYS = frozenset((
+    'schema','mode','status','reasons','council_receipt_verified',
+    'evidence_sha256','receipt_sha256','validated_research_signal',
+    'limitations',*DERIVATIVE_AUTHORITY_FLAGS))
+DERIVATIVE_COUNCIL_EVIDENCE_SHA256 = (
+    '33c12a5c49976395bd8f9f76b2aef429e6bd9d69bad302067a5aabd69092d132')
+DERIVATIVE_COUNCIL_RECEIPT_SHA256 = (
+    'ea32f3fe443024a738aafa518087723936a7a26c62aed8118238b5e8ea5fc772')
+DERIVATIVE_COUNCIL_LIMITATIONS = ('Comparable supplied observations remain '
+    'research context. A Council review cannot authorize an order, wager, funds '
+    'movement or release.')
+DERIVATIVE_VERIFICATION_LIMITATIONS = ('Exact local reconstruction only. '
+    'Verification does not attest a provider, source completeness, legal '
+    'eligibility, performance, profitability or future outcomes and grants no '
+    'action authority.')
 RETAINED_BALANCE_GROSS_ARITHMETIC_SCOPE = (
     'EXPLICIT_GROSS_FILLS_ONLY_FEES_NEVER_SPENT_OR_ALLOCATED')
 RETAINED_BALANCE_GROSS_TIME_SCOPE = (
@@ -279,10 +343,12 @@ HTTP_FAILURE_PHASES = frozenset({
     'ENDPOINT_PORTFOLIO', 'ENDPOINT_FORWARD_STATUS',
     'ENDPOINT_FORWARD_SESSIONS', 'ENDPOINT_FORWARD_PREFLIGHT',
     'ENDPOINT_AUTHORITY_INVENTORY',
-    'ENDPOINT_FOUND_MARKETS', 'ENDPOINT_TRIAL_READINESS',
+    'ENDPOINT_FOUND_MARKETS', 'ENDPOINT_DERIVATIVE_SOURCES',
+    'ENDPOINT_TRIAL_READINESS',
     'ENDPOINT_EXECUTION_RECOVERY', 'ENDPOINT_FORWARD_RECOVERY',
     'ENDPOINT_ROOT_REDIRECT', 'ENDPOINT_PORTAL', 'BOUNDARY', 'DEFAULTS',
-    'PACING', 'PAPER_TOOLS', 'EMERGENCY_CLI_PROCESS_CONTROL',
+    'PACING', 'DERIVATIVE_COUNCIL', 'DERIVATIVE_VERIFY', 'PAPER_TOOLS',
+    'EMERGENCY_CLI_PROCESS_CONTROL',
     'EMERGENCY_FINAL_CROSS_CHECK'})
 
 
@@ -634,6 +700,7 @@ def _http_trial():
             ('ENDPOINT_FORWARD_PREFLIGHT', '/api/paper/forward/preflight'),
             ('ENDPOINT_AUTHORITY_INVENTORY', '/api/authority/inventory'),
             ('ENDPOINT_FOUND_MARKETS', '/api/research/found-markets'),
+            ('ENDPOINT_DERIVATIVE_SOURCES', '/api/research/derivatives/sources'),
             ('ENDPOINT_TRIAL_READINESS', '/api/paper/forward/trial-readiness'),
             ('ENDPOINT_EXECUTION_RECOVERY', '/api/execution/recovery'),
             ('ENDPOINT_FORWARD_RECOVERY', '/api/paper/forward/recovery'),
@@ -647,6 +714,59 @@ def _http_trial():
             responses[path] = _http_phase(phase, read_endpoint, path)
         from urllib.request import Request
         from urllib.error import HTTPError
+        derivative_observations=[]
+        for source,provenance in (
+                ('KALSHI_PUBLIC','https://docs.kalshi.com/'),
+                ('POLYMARKET_PUBLIC','https://docs.polymarket.com/')):
+            derivative_observations.append({
+                'schema':'nexus.derivative-event-observation.v1',
+                'source':source,
+                'source_record_id':source+'-FED-DECISION',
+                'market_kind':'EVENT_CONTRACT',
+                'instrument_type':'EVENT_CONTRACT',
+                'instrument_id':'FED-DECISION-YES',
+                'event_id':'FED-DECISION-2026-12',
+                'underlying':'FED_POLICY',
+                'expiry_at':'2026-12-17T19:00:00Z',
+                'settlement_terms_sha256':'a'*64,
+                'quote_at':'2026-12-10T19:58:00Z',
+                'ingested_at':'2026-12-10T19:58:10Z',
+                'release_at':None,
+                'report_as_of_at':None,
+                'revision':'INITIAL',
+                'metrics':{
+                    'bid':'0.41','ask':'0.44','last':'0.43',
+                    'volume':'40000','liquidity_usd':'25000',
+                    'open_interest':'50000','basis_bps':None,
+                    'funding_rate':None,'implied_volatility':None,
+                    'metric_value':None,'metric_unit':None,
+                },
+                'provenance_url':provenance,
+            })
+        derivative_policy={
+            'observations':derivative_observations,
+            'now':'2026-12-10T20:00:00Z',
+            'resolution_terms_comparable':True,
+            'sources_independent':True,
+            'revisions_checked':True,
+            'correlated_exposure_reviewed':True,
+            'confidence':'0.62',
+        }
+        def post_json(path,payload):
+            request=Request(base+path,
+                data=json.dumps(payload,separators=(',',':')).encode('utf-8'),
+                headers={'Content-Type':'application/json'},method='POST')
+            with opener.open(request,timeout=5) as response:
+                body=response.read(2*1024*1024)
+                _require(response.status==200 and
+                    response.headers.get('Cache-Control')=='no-store',
+                    'HTTP_DERIVATIVE_BOUNDARY')
+                return json.loads(body)
+        derivative_council=_http_phase('DERIVATIVE_COUNCIL',post_json,
+            '/api/research/derivatives/council',derivative_policy)
+        derivative_verification=_http_phase('DERIVATIVE_VERIFY',post_json,
+            '/api/research/derivatives/council/verify',{
+                **derivative_policy,'receipt':derivative_council})
         def check_boundary():
             for headers in ({'Host':'rebinding.example'},{'Origin':'https://foreign.example'}):
                 try:
@@ -702,6 +822,10 @@ def _http_trial():
             'HTTP_TRIAL_READINESS_OWNER')
         found=responses['/api/research/found-markets']
         _require(found['enabled'] is False and found['selected']==[] and found['requests_attempted']==0 and found['policy_changed'] is False and found['request_budget_scope']=='SHARED_COOPERATING_LOCAL_DATA_ROOT' and found['provider_or_ip_wide_budget_verified'] is False,'HTTP_FOUND_MARKETS_PASSIVE')
+        derivative_sources=responses['/api/research/derivatives/sources']
+        _require(derivative_sources['provider_requests_performed']==0 and
+            derivative_sources['continuous_feed'] is False,
+            'HTTP_DERIVATIVE_SOURCE_STATUS')
         preflight=responses['/api/paper/forward/preflight']
         _require(preflight['read_only'] is True and preflight['blockers']==['PORTAL_STOPPED'] and
             preflight['local_checks_clear'] is False and all(preflight[k] is False for k in
@@ -720,6 +844,9 @@ def _http_trial():
         result = dict(passed=True, transport='REAL_LOOPBACK_TCP_HTTP', startup_engine_stopped=True,
             endpoints_checked=list(responses), startup_data_files=0, passive_forward_reads_preserved_missing_storage=True, **attempts,
             authority_inventory=authority_inventory,
+            derivative_source_status=derivative_sources,
+            derivative_council_receipt=derivative_council,
+            derivative_council_verification=derivative_verification,
             paper_pacing=paper_pacing,first_run_defaults=first_run_defaults,read_only_preflight_preserved_stopped_gate=True,found_markets_passive_read=True,found_markets_shared_budget_scope_checked=True,trial_readiness_passive_read=True,trial_readiness_owner_quiescence_checked=True,trial_readiness_exchange_admission_capacity_checked=True,progress_estimate_scope_checked=True,
             credential_policy_branch='INJECTED_WINDOWS_ONLY_GATE',untrusted_host_rejected=True,cross_origin_rejected=True,api_no_store=True,proxy_headers_trusted=False,
             limitations='Real local source-process HTTP only; paper credential and provider seams are injected fixtures with temporary retained pacing. No rendered browser, Windows executable, actual provider, order or sustained market test.')
@@ -1696,6 +1823,83 @@ def _validate(profile, result):
         _require(authority['broker_order_transport_present'] is True and
             authority['ai_advisory_transport_present'] is True,
             'HTTP_AUTHORITY_EXTERNAL_TRANSPORTS')
+        derivative_sources=result['derivative_source_status']
+        _require(type(derivative_sources) is dict and
+            frozenset(derivative_sources)==DERIVATIVE_SOURCE_STATUS_KEYS and
+            type(derivative_sources['sources']) is list and
+            len(derivative_sources['sources'])==len(DERIVATIVE_SOURCE_ROWS) and
+            all(type(row) is dict and
+                frozenset(row)==DERIVATIVE_SOURCE_ROW_KEYS
+                for row in derivative_sources['sources']),
+            'HTTP_DERIVATIVE_SOURCE_STATUS_SCHEMA')
+        expected_source_rows=[dict(source=source,family=family,
+            status='UNAVAILABLE',freshness='UNAVAILABLE',last_observed_at=None,
+            cadence=cadence,provenance_url=url,limitations=limitations)
+            for source,family,cadence,url,limitations in DERIVATIVE_SOURCE_ROWS]
+        _require(derivative_sources['mode']==
+                'READ_ONLY_DERIVATIVE_EVENT_SOURCE_STATUS' and
+            derivative_sources['sources']==expected_source_rows and
+            [row['source'] for row in derivative_sources['sources']]==
+                list(DERIVATIVE_SOURCE_IDS) and
+            derivative_sources['continuous_feed'] is False and
+            type(derivative_sources['provider_requests_performed']) is int and
+            derivative_sources['provider_requests_performed']==0 and
+            derivative_sources[
+                'development_cadence_is_production_feed_cadence'] is False and
+            derivative_sources['notice']==DERIVATIVE_SOURCE_NOTICE,
+            'HTTP_DERIVATIVE_SOURCE_STATUS_SCOPE')
+        _require(all(derivative_sources[key] is False
+            for key in DERIVATIVE_AUTHORITY_FLAGS),
+            'HTTP_DERIVATIVE_SOURCE_STATUS_AUTHORITY')
+        derivative_council=result['derivative_council_receipt']
+        _require(type(derivative_council) is dict and
+            frozenset(derivative_council)==DERIVATIVE_COUNCIL_RECEIPT_KEYS and
+            derivative_council['schema']==
+                'nexus.derivative-event-council-receipt.v1' and
+            derivative_council['mode']=='DERIVATIVE_EVENT_COUNCIL_REVIEW' and
+            derivative_council['status']=='VALIDATED_RESEARCH_ONLY' and
+            derivative_council['reasons']==[] and
+            type(derivative_council['source_count']) is int and
+            derivative_council['source_count']==2 and
+            derivative_council['source_ids']==
+                ['KALSHI_PUBLIC','POLYMARKET_PUBLIC'] and
+            type(derivative_council['observation_count']) is int and
+            derivative_council['observation_count']==2 and
+            derivative_council['reviewed_at']=='2026-12-10T20:00:00Z' and
+            derivative_council['confidence']=='0.62' and
+            derivative_council['evidence_sha256']==
+                DERIVATIVE_COUNCIL_EVIDENCE_SHA256 and
+            derivative_council['validated_research_signal'] is True and
+            derivative_council['price_is_calibrated_probability'] is False and
+            derivative_council[
+                'historical_result_is_future_profit_prediction'] is False and
+            derivative_council['limitations']==DERIVATIVE_COUNCIL_LIMITATIONS,
+            'HTTP_DERIVATIVE_COUNCIL_RECEIPT')
+        _require(all(derivative_council[key] is False
+            for key in DERIVATIVE_AUTHORITY_FLAGS),
+            'HTTP_DERIVATIVE_COUNCIL_AUTHORITY')
+        derivative_verification=result['derivative_council_verification']
+        _require(type(derivative_verification) is dict and
+            frozenset(derivative_verification)==
+                DERIVATIVE_COUNCIL_VERIFICATION_KEYS and
+            derivative_verification['schema']==
+                'nexus.derivative-event-council-verification.v1' and
+            derivative_verification['mode']==
+                'DERIVATIVE_EVENT_COUNCIL_RECEIPT_VERIFICATION' and
+            derivative_verification['status']=='VERIFIED_RESEARCH_ONLY' and
+            derivative_verification['reasons']==[] and
+            derivative_verification['council_receipt_verified'] is True and
+            derivative_verification['evidence_sha256']==
+                DERIVATIVE_COUNCIL_EVIDENCE_SHA256 and
+            derivative_verification['receipt_sha256']==
+                DERIVATIVE_COUNCIL_RECEIPT_SHA256 and
+            derivative_verification['validated_research_signal'] is True and
+            derivative_verification['limitations']==
+                DERIVATIVE_VERIFICATION_LIMITATIONS,
+            'HTTP_DERIVATIVE_COUNCIL_VERIFICATION')
+        _require(all(derivative_verification[key] is False
+            for key in DERIVATIVE_AUTHORITY_FLAGS),
+            'HTTP_DERIVATIVE_VERIFICATION_AUTHORITY')
         _require(result['trial_readiness_passive_read'] is True and
             result['trial_readiness_owner_quiescence_checked'] is True and
             result['trial_readiness_exchange_admission_capacity_checked'] is True,

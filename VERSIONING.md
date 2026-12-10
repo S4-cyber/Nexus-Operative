@@ -1,4 +1,19 @@
 # Nexus Operative versioning and launch gates
+## v0.340.489
+
+Adds the derivative/event source registry, Council receipt and independent
+receipt verification to the real-loopback saved release profile. The release
+consumer owns strict schemas and expected unavailable source rows separately
+from the producers, pins deterministic evidence and receipt hashes, rejects raw
+observation retention, and requires every action and release authority false.
+
+The exercised registry performs zero provider requests and the Council bundle
+uses fixed synthetic local observations. This is local release-evidence
+integrity, not provider/source acceptance, broker-paper acceptance, sustained
+genuine-market evidence, native Windows/installer acceptance, cloud readiness
+or profitability. Version 0.340.489 remains prerelease with 0/9 accepted stages
+and no owner release approval.
+
 ## v0.340.488
 
 Binds every successful derivative/event Council review to a deterministic

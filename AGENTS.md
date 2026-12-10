@@ -1,4 +1,20 @@
 # Nexus Operative continuity instructions
+## v0.340.489 — derivative release-evidence binding
+
+- The real-loopback release profile now reads the unavailable derivative/event
+  source registry and submits fixed synthetic event observations through the
+  Council and independent receipt-verification HTTP boundaries.
+- The release consumer owns exact schemas, source rows, deterministic evidence
+  and receipt hashes, and false action-authority assertions independently of
+  the producers. Extensions, status promotion, raw-observation retention, hash
+  mutation or authority promotion invalidate the profile.
+- The exercised registry performs zero provider requests. No source freshness,
+  provider schema, broker-paper, Windows/installer, sustained-market, cloud or
+  independent release gate was accepted.
+- This advances M2/M6/M9/D2 local release-evidence integrity only. Progress
+  remains 38% exact weighted (roughly 40%, 30–45% low confidence), with 0/9
+  stages accepted and no release, trading or launch-date prediction.
+
 ## v0.340.488 — deterministic derivative Council receipt verification
 
 - Successful derivative/event Council reviews now carry a deterministic

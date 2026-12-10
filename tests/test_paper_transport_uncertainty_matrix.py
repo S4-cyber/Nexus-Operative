@@ -20,7 +20,8 @@ def components():
         fixture_report as post_interruption_fixture)
     return (get_fixture(), post_fixture(), post_recovery_fixture(),
         post_interruption_fixture(), sse_fixture(),
-        matrix.get_permission_revocation_fixture_report())
+        matrix.get_permission_revocation_fixture_report(),
+        matrix.get_credential_revocation_fixture_report())
 
 
 def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
@@ -60,7 +61,23 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
         'no_private_identifier_or_credential_echo'))
     assert all(components[5][key] is False
         for key in matrix.GET_REVOCATION_FALSE)
+    assert frozenset(components[6]) == matrix.GET_CREDENTIAL_REVOCATION_KEYS
+    assert components[6]['source'] == matrix.GET_CREDENTIAL_REVOCATION_SOURCE
+    assert all(components[6][key] is True for key in (
+        'passed', 'credential_revoked_after_final_response',
+        'collection_result_suppressed', 'all_responses_closed',
+        'account_pacing_pending', 'provider_budget_pending',
+        'pending_operations_bound', 'cold_replay_heads_match',
+        'cold_replay_tokens_match', 'retry_blocked_before_provider_io',
+        'retry_preserved_pending_state',
+        'no_private_identifier_or_credential_echo'))
+    assert all(components[6][key] is False
+        for key in matrix.GET_CREDENTIAL_REVOCATION_FALSE)
     encoded=json.dumps(components[5],sort_keys=True)
+    assert '01234567-89ab-cdef-0123-456789abcdef' not in encoded
+    assert 'fixture_key_only_123' not in encoded
+    assert 'fixture_secret_only_123' not in encoded
+    encoded=json.dumps(components[6],sort_keys=True)
     assert '01234567-89ab-cdef-0123-456789abcdef' not in encoded
     assert 'fixture_key_only_123' not in encoded
     assert 'fixture_secret_only_123' not in encoded
@@ -76,7 +93,7 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
     assert all(source not in result.values() for source in (
         components[0]['source'],components[1]['source'],components[2]['source'],
         components[3]['source'],components[4]['source'],
-        components[5]['source']))
+        components[5]['source'],components[6]['source']))
 
 
 @pytest.mark.parametrize(('component','key'),(
@@ -122,7 +139,14 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
     (5,'provider_budget_pending'),
     (5,'cold_replay_tokens_match'),
     (5,'retry_blocked_before_provider_io'),
-    (5,'retry_preserved_pending_state')))
+    (5,'retry_preserved_pending_state'),
+    (6,'credential_revoked_after_final_response'),
+    (6,'collection_result_suppressed'),
+    (6,'account_pacing_pending'),
+    (6,'provider_budget_pending'),
+    (6,'cold_replay_tokens_match'),
+    (6,'retry_blocked_before_provider_io'),
+    (6,'retry_preserved_pending_state')))
 def test_matrix_rejects_missing_required_treatment(components,component,key):
     changed=copy.deepcopy(components);changed[component][key]=False
     with pytest.raises(ValueError,match='MATRIX_COMPONENT'):
@@ -137,14 +161,16 @@ def test_matrix_rejects_missing_required_treatment(components,component,key):
     (4,'stream_delivery_verified'),
     (4,'release_approved'),
     (5,'actual_provider_access'),
-    (5,'automatic_retry')))
+    (5,'automatic_retry'),
+    (6,'actual_vault_access'),
+    (6,'automatic_retry')))
 def test_matrix_rejects_promoted_authority(components,component,key):
     changed=copy.deepcopy(components);changed[component][key]=True
     with pytest.raises(ValueError,match='MATRIX_COMPONENT'):
         matrix.review(*changed)
 
 
-@pytest.mark.parametrize('component',(0,1,2,3,4,5))
+@pytest.mark.parametrize('component',(0,1,2,3,4,5,6))
 def test_matrix_rejects_schema_extensions(components,component):
     changed=copy.deepcopy(components);changed[component]['private_extension']=True
     with pytest.raises(ValueError,match='MATRIX_SCHEMA'):
@@ -168,8 +194,26 @@ def test_matrix_rejects_type_confusion_and_forged_source(components):
     changed[5]['source']=EqualSource(changed[5]['source'])
     with pytest.raises(ValueError,match='MATRIX_SOURCE'):
         matrix.review(*changed)
+    changed=copy.deepcopy(components);changed[6]['passed']=1
+    with pytest.raises(ValueError,match='MATRIX_TYPE'):
+        matrix.review(*changed)
+    changed=copy.deepcopy(components)
+    changed[6]['source']=EqualSource(changed[6]['source'])
+    with pytest.raises(ValueError,match='MATRIX_SOURCE'):
+        matrix.review(*changed)
 
 
 def test_disposable_fixture_report_matches_pure_review(components):
     result=matrix.fixture_report()
     assert result==matrix.review(*components)
+
+
+def test_credential_treatment_rejects_revocation_before_final_close(monkeypatch):
+    state=matrix._get_revocation_fixture_state('credential')
+    assert state['credential_revocation_ordered'] is True
+    state['credential_revocation_ordered']=False
+    monkeypatch.setattr(matrix,'_get_revocation_fixture_state',
+        lambda kind: state)
+    report=matrix.get_credential_revocation_fixture_report()
+    assert report['credential_revoked_after_final_response'] is False
+    assert report['passed'] is False

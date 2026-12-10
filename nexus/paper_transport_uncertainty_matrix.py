@@ -34,6 +34,7 @@ CHECKS = (
     'get_commit_durability_uncertainty_not_replayed',
     'get_cooldown_and_capacity_preserved',
     'get_permission_revocation_retained_pending_without_retry',
+    'get_credential_revocation_retained_pending_without_retry',
     'post_single_attempt_and_safety_windows_bound',
     'post_unknown_outcome_retained_for_original_id',
     'post_terminal_recovery_lost_acknowledgement_replayed',
@@ -249,6 +250,22 @@ GET_REVOCATION_FALSE = frozenset((
     'ready_for_routing', 'live_orders_enabled', 'money_movement_enabled',
     'release_approved'))
 
+GET_CREDENTIAL_REVOCATION_SOURCE = (
+    'TEMPORARY_INJECTED_GET_CREDENTIAL_REVOCATION_FIXTURE')
+GET_CREDENTIAL_REVOCATION_KEYS = frozenset((
+    'source', 'passed', 'credential_revoked_after_final_response',
+    'collection_result_suppressed', 'all_responses_closed',
+    'account_pacing_pending', 'provider_budget_pending',
+    'pending_operations_bound', 'cold_replay_heads_match',
+    'cold_replay_tokens_match', 'retry_blocked_before_provider_io',
+    'retry_preserved_pending_state',
+    'no_private_identifier_or_credential_echo', 'automatic_retry',
+    'actual_provider_access', 'actual_vault_access',
+    'broker_account_reconciled', 'spendable_funds_verified',
+    'ready_for_routing', 'live_orders_enabled', 'money_movement_enabled',
+    'release_approved'))
+GET_CREDENTIAL_REVOCATION_FALSE = GET_REVOCATION_FALSE
+
 PUBLIC_FIXTURE_KEYS = frozenset((
     'mode', 'source', 'passed', 'surfaces_verified', *CHECKS,
     *AUTHORITY_FLAGS, 'limitations'))
@@ -268,7 +285,7 @@ def _component(value, *, keys, source, false_fields):
 
 
 def review(get_recovery, post_transport, post_recovery, post_interruption,
-        sse_reconnect, get_revocation):
+        sse_reconnect, get_revocation, get_credential_revocation):
     """Validate exact disposable component reports and return no raw evidence."""
     _component(get_recovery, keys=GET_KEYS,
         source='TEMPORARY_PROVIDER_READ_BUDGET_RECOVERY_FIXTURE',
@@ -287,12 +304,17 @@ def review(get_recovery, post_transport, post_recovery, post_interruption,
         false_fields=SSE_FALSE)
     _component(get_revocation, keys=GET_REVOCATION_KEYS,
         source=GET_REVOCATION_SOURCE, false_fields=GET_REVOCATION_FALSE)
+    _component(get_credential_revocation,
+        keys=GET_CREDENTIAL_REVOCATION_KEYS,
+        source=GET_CREDENTIAL_REVOCATION_SOURCE,
+        false_fields=GET_CREDENTIAL_REVOCATION_FALSE)
     checks = dict(
         get_auth_denial_review_bound=True,
         get_lost_acknowledgement_replayed=True,
         get_commit_durability_uncertainty_not_replayed=True,
         get_cooldown_and_capacity_preserved=True,
         get_permission_revocation_retained_pending_without_retry=True,
+        get_credential_revocation_retained_pending_without_retry=True,
         post_single_attempt_and_safety_windows_bound=True,
         post_unknown_outcome_retained_for_original_id=True,
         post_terminal_recovery_lost_acknowledgement_replayed=True,
@@ -312,8 +334,8 @@ def review(get_recovery, post_transport, post_recovery, post_interruption,
         limitations=LIMITATIONS)
 
 
-def get_permission_revocation_fixture_report():
-    """Exercise a revoked injected GET with disposable durable budgets."""
+def _get_revocation_fixture_state(kind):
+    """Exercise one revoked injected GET with disposable durable budgets."""
     import io
     import json
     from pathlib import Path
@@ -323,6 +345,9 @@ def get_permission_revocation_fixture_report():
     from nexus import alpaca_paper_inspection as inspection
     from nexus.paper_provider_read_budget import PaperProviderReadBudget
     from nexus.paper_read_pacing import PaperReadPacing
+
+    if kind not in ('permission', 'credential'):
+        raise ValueError('PAPER_TRANSPORT_UNCERTAINTY_FIXTURE_KIND')
 
     account_id = '01234567-89ab-cdef-0123-456789abcdef'
     api_key = 'fixture_key_only_123'
@@ -340,21 +365,35 @@ def get_permission_revocation_fixture_report():
         activity_type='FEE', symbol='BTCUSD', net_amount='-0.01',
         status='executed', date='2026-10-16', description='fixture')
         for i in range(1, 101)]
-    allowed = [True]
+    permission_allowed = [True]
+    credential_allowed = [True]
+    credential_order = []
+
+    def revoke_credential_after_final_close():
+        credential_order.append('final_response_closed')
+        credential_allowed[0] = False
+        credential_order.append('credential_revoked')
+
+    def credential_check():
+        credential_order.append('credential_checked')
+        return credential_allowed[0]
 
     class Response:
-        def __init__(self, value):
+        def __init__(self, value, on_close=None):
             self.stream = io.BytesIO(json.dumps(value).encode())
             self.url = None
             self.headers = {'Content-Type': 'application/json'}
             self.status = 200
             self.closed = False
+            self.on_close = on_close
 
         def __enter__(self):
             return self
 
         def __exit__(self, *unused):
             self.closed = True
+            if self.on_close is not None:
+                self.on_close()
 
         def geturl(self):
             return self.url
@@ -371,30 +410,39 @@ def get_permission_revocation_fixture_report():
         def open(self, request, timeout):
             del timeout
             self.requests.append(request)
-            response = Response(self.values[len(self.requests) - 1])
+            response = Response(self.values[len(self.requests) - 1],
+                revoke_credential_after_final_close
+                if kind == 'credential' and len(self.requests) == 4 else None)
             response.url = request.full_url
             self.responses.append(response)
-            if len(self.requests) == 2:
-                allowed[0] = False
+            if kind == 'permission' and len(self.requests) == 2:
+                permission_allowed[0] = False
             return response
 
-    with TemporaryDirectory(prefix='nexus-get-revocation-') as temporary:
+    with TemporaryDirectory(
+            prefix='nexus-get-'+kind+'-revocation-') as temporary:
         root = Path(temporary)
         pacing_path = root / 'account.sqlite3'
         provider_path = root / 'provider.sqlite3'
         pacing = PaperReadPacing(pacing_path, account_id)
         provider = PaperProviderReadBudget(provider_path)
-        opener = Opener([account, page])
+        opener = Opener([account, page] if kind == 'permission' else
+            [account, page, [], account])
         revoked = False
+        result = None
         try:
-            activity.collect_activities(api_key, api_secret, [],
+            result = activity.collect_activities(api_key, api_secret, [],
                 expected_account_id=account_id, after=after, until=until,
                 confirm_read_only_paper=True, opener=opener,
                 wall_clock=lambda: now, elapsed_clock=lambda: 50,
-                permission_check=lambda: allowed[0], pacing=pacing,
+                permission_check=lambda: permission_allowed[0],
+                credential_check=credential_check, pacing=pacing,
                 provider_budget=provider)
         except inspection.PaperInspectionError as error:
-            revoked = str(error) == 'PAPER_INSPECTION_PERMISSION_REVOKED'
+            expected = ('PAPER_INSPECTION_PERMISSION_REVOKED'
+                if kind == 'permission' else
+                'PAPER_ACTIVITY_CREDENTIALS_CHANGED')
+            revoked = str(error) == expected
 
         pacing_state = pacing.inspect()
         provider_state = provider.inspect()
@@ -425,11 +473,15 @@ def get_permission_revocation_fixture_report():
             'head_sha256', 'pending_token', 'pending_operation',
             'events', 'sessions')
 
-        checks = dict(
-            permission_revoked_after_page_response=revoked,
-            second_activity_page_not_requested=len(opener.requests) == 2,
-            all_responses_closed=(len(opener.responses) == 2 and
-                all(response.closed for response in opener.responses)),
+        return dict(
+            revoked=revoked, result=result,
+            requests=len(opener.requests),
+            credential_revocation_ordered=(tuple(credential_order) == (
+                'final_response_closed', 'credential_revoked',
+                'credential_checked')),
+            all_responses_closed=(
+                len(opener.responses) == (2 if kind == 'permission' else 4)
+                and all(response.closed for response in opener.responses)),
             account_pacing_pending=(
                 pacing_state['pending_token'] is not None and
                 pacing_state['sessions'] == 1 and
@@ -461,11 +513,50 @@ def get_permission_revocation_fixture_report():
                 post_retry_pacing_state['pending_operation'] ==
                     'ACTIVITY_COLLECTION' and
                 post_retry_provider_state['pending_operation'] ==
-                    'ACTIVITY_COLLECTION'),
-            no_private_identifier_or_credential_echo=True)
-        return dict(source=GET_REVOCATION_SOURCE,
-            passed=all(checks.values()), **checks,
-            **{flag: False for flag in GET_REVOCATION_FALSE})
+                    'ACTIVITY_COLLECTION'))
+
+
+def get_permission_revocation_fixture_report():
+    """Prove a revoked permission leaves both GET budgets pending."""
+    state = _get_revocation_fixture_state('permission')
+    checks = dict(
+        permission_revoked_after_page_response=state['revoked'],
+        second_activity_page_not_requested=state['requests'] == 2,
+        all_responses_closed=state['all_responses_closed'],
+        account_pacing_pending=state['account_pacing_pending'],
+        provider_budget_pending=state['provider_budget_pending'],
+        pending_operations_bound=state['pending_operations_bound'],
+        cold_replay_heads_match=state['cold_replay_heads_match'],
+        cold_replay_tokens_match=state['cold_replay_tokens_match'],
+        retry_blocked_before_provider_io=
+            state['retry_blocked_before_provider_io'],
+        retry_preserved_pending_state=state['retry_preserved_pending_state'],
+        no_private_identifier_or_credential_echo=True)
+    return dict(source=GET_REVOCATION_SOURCE,
+        passed=all(checks.values()), **checks,
+        **{flag: False for flag in GET_REVOCATION_FALSE})
+
+
+def get_credential_revocation_fixture_report():
+    """Prove a final credential change leaves both GET budgets pending."""
+    state = _get_revocation_fixture_state('credential')
+    checks = dict(
+        credential_revoked_after_final_response=(state['revoked'] and
+            state['credential_revocation_ordered']),
+        collection_result_suppressed=state['result'] is None,
+        all_responses_closed=state['all_responses_closed'],
+        account_pacing_pending=state['account_pacing_pending'],
+        provider_budget_pending=state['provider_budget_pending'],
+        pending_operations_bound=state['pending_operations_bound'],
+        cold_replay_heads_match=state['cold_replay_heads_match'],
+        cold_replay_tokens_match=state['cold_replay_tokens_match'],
+        retry_blocked_before_provider_io=
+            state['retry_blocked_before_provider_io'],
+        retry_preserved_pending_state=state['retry_preserved_pending_state'],
+        no_private_identifier_or_credential_echo=True)
+    return dict(source=GET_CREDENTIAL_REVOCATION_SOURCE,
+        passed=all(checks.values()), **checks,
+        **{flag: False for flag in GET_CREDENTIAL_REVOCATION_FALSE})
 
 
 def fixture_report():
@@ -481,4 +572,5 @@ def fixture_report():
         fixture_report as post_interruption_fixture)
     return review(get_fixture(), post_fixture(), post_recovery_fixture(),
         post_interruption_fixture(), sse_fixture(),
-        get_permission_revocation_fixture_report())
+        get_permission_revocation_fixture_report(),
+        get_credential_revocation_fixture_report())

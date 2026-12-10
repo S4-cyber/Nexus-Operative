@@ -1,4 +1,34 @@
 # Nexus Operative versioning and launch gates
+## v0.340.492
+
+Adds exact release evidence for final credential revocation through the real
+production activity-collection/session path using only injected synthetic
+responses and temporary journals. After the full activity page, empty
+continuation page and final account response close, the credential callback
+reports a change. The otherwise complete result is suppressed while account
+and provider reservations remain pending with exact operation bindings.
+
+Cold replay requires matching heads and tokens. A fresh attempt with the
+credential callback restored must fail with the fixed pending-review denial
+before provider I/O, and post-attempt replay must show unchanged heads, tokens,
+event/session counts and operation bindings. The transport matrix and
+independent release consumer require the treatment with automatic retry and
+every external authority false.
+
+No vault, provider, account, retained evidence, order, funds or wager access is
+performed. This is local M8.2/M9 credential-continuity evidence, not credential
+lifecycle, provider/account or broker-paper acceptance, sustained genuine-
+market evidence, native Windows/installer acceptance, cloud readiness or
+profitability. Version 0.340.492 remains prerelease with 0/9 accepted stages
+and no owner release approval.
+
+Local verification completed four regression shards with 8,058 passes and
+four platform skips. The bounded release report, compilation, dependency
+integrity, roadmap reproduction, Portal syntax/controllers, CI inventory,
+artifact audit and synchronized wheel build also passed locally. These results
+do not transfer to hosted exact-head CI, native Windows, broker-paper,
+sustained genuine-market, funding/live/cloud or owner-approval gates.
+
 ## v0.340.491
 
 Adds exact release evidence for GET permission revocation through the real

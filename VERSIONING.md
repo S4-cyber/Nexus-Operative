@@ -1,4 +1,21 @@
 # Nexus Operative versioning and launch gates
+## v0.340.491
+
+Adds exact release evidence for GET permission revocation through the real
+production activity-collection/session path using only injected synthetic
+responses and temporary journals. Revocation closes open responses, prevents
+the next page, preserves account and provider reservations as pending, cold
+replays exact heads/tokens and blocks a fresh attempt with a fixed
+pending-review denial before provider I/O. Post-attempt replay also requires
+both heads, tokens, event/session counts and operation bindings to be unchanged.
+
+The transport matrix and independent release consumer require the new
+treatment with automatic retry and every external authority false. This is
+local M8.2/M9 uncertainty evidence, not provider/account or broker-paper
+acceptance, sustained genuine-market evidence, native Windows/installer
+acceptance, cloud readiness or profitability. Version 0.340.491 remains
+prerelease with 0/9 accepted stages and no owner release approval.
+
 ## v0.340.490
 
 Routes every JSON response consumed by the real-loopback release profile

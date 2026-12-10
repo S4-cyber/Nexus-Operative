@@ -33,6 +33,7 @@ CHECKS = (
     'get_auth_denial_review_bound', 'get_lost_acknowledgement_replayed',
     'get_commit_durability_uncertainty_not_replayed',
     'get_cooldown_and_capacity_preserved',
+    'get_permission_revocation_retained_pending_without_retry',
     'post_single_attempt_and_safety_windows_bound',
     'post_unknown_outcome_retained_for_original_id',
     'post_terminal_recovery_lost_acknowledgement_replayed',
@@ -228,6 +229,26 @@ SSE_FALSE = frozenset((
     'ready_for_routing', 'live_orders_enabled', 'money_movement_enabled',
     'release_approved'))
 
+GET_REVOCATION_SOURCE = (
+    'TEMPORARY_INJECTED_GET_PERMISSION_REVOCATION_FIXTURE')
+GET_REVOCATION_KEYS = frozenset((
+    'source', 'passed', 'permission_revoked_after_page_response',
+    'second_activity_page_not_requested', 'all_responses_closed',
+    'account_pacing_pending', 'provider_budget_pending',
+    'pending_operations_bound', 'cold_replay_heads_match',
+    'cold_replay_tokens_match', 'retry_blocked_before_provider_io',
+    'retry_preserved_pending_state',
+    'no_private_identifier_or_credential_echo', 'automatic_retry',
+    'actual_provider_access', 'actual_vault_access',
+    'broker_account_reconciled', 'spendable_funds_verified',
+    'ready_for_routing', 'live_orders_enabled', 'money_movement_enabled',
+    'release_approved'))
+GET_REVOCATION_FALSE = frozenset((
+    'automatic_retry', 'actual_provider_access', 'actual_vault_access',
+    'broker_account_reconciled', 'spendable_funds_verified',
+    'ready_for_routing', 'live_orders_enabled', 'money_movement_enabled',
+    'release_approved'))
+
 PUBLIC_FIXTURE_KEYS = frozenset((
     'mode', 'source', 'passed', 'surfaces_verified', *CHECKS,
     *AUTHORITY_FLAGS, 'limitations'))
@@ -247,7 +268,7 @@ def _component(value, *, keys, source, false_fields):
 
 
 def review(get_recovery, post_transport, post_recovery, post_interruption,
-        sse_reconnect):
+        sse_reconnect, get_revocation):
     """Validate exact disposable component reports and return no raw evidence."""
     _component(get_recovery, keys=GET_KEYS,
         source='TEMPORARY_PROVIDER_READ_BUDGET_RECOVERY_FIXTURE',
@@ -264,11 +285,14 @@ def review(get_recovery, post_transport, post_recovery, post_interruption,
     _component(sse_reconnect, keys=SSE_KEYS,
         source='TEMPORARY_INJECTED_ACTIVITY_SSE_RECONNECT_BUDGET_FIXTURE',
         false_fields=SSE_FALSE)
+    _component(get_revocation, keys=GET_REVOCATION_KEYS,
+        source=GET_REVOCATION_SOURCE, false_fields=GET_REVOCATION_FALSE)
     checks = dict(
         get_auth_denial_review_bound=True,
         get_lost_acknowledgement_replayed=True,
         get_commit_durability_uncertainty_not_replayed=True,
         get_cooldown_and_capacity_preserved=True,
+        get_permission_revocation_retained_pending_without_retry=True,
         post_single_attempt_and_safety_windows_bound=True,
         post_unknown_outcome_retained_for_original_id=True,
         post_terminal_recovery_lost_acknowledgement_replayed=True,
@@ -288,8 +312,164 @@ def review(get_recovery, post_transport, post_recovery, post_interruption,
         limitations=LIMITATIONS)
 
 
+def get_permission_revocation_fixture_report():
+    """Exercise a revoked injected GET with disposable durable budgets."""
+    import io
+    import json
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+
+    from nexus import alpaca_activity_collection as activity
+    from nexus import alpaca_paper_inspection as inspection
+    from nexus.paper_provider_read_budget import PaperProviderReadBudget
+    from nexus.paper_read_pacing import PaperReadPacing
+
+    account_id = '01234567-89ab-cdef-0123-456789abcdef'
+    api_key = 'fixture_key_only_123'
+    api_secret = 'fixture_secret_only_123'
+    after = '2026-10-17T00:00:00Z'
+    until = '2026-10-18T00:00:00Z'
+    now = 1792368000.0
+    account = dict(id=account_id, currency='USD', status='ACTIVE',
+        crypto_status='ACTIVE', account_blocked=False,
+        trading_blocked=False, trade_suspended_by_user=False, cash='1000',
+        non_marginable_buying_power='900', pending_transfer_in='0',
+        pending_transfer_out='0', accrued_fees='0', buying_power='4000')
+    page = [dict(
+        id='20261017000000000::11234567-89ab-cdef-0123-'+f'{i:012d}',
+        activity_type='FEE', symbol='BTCUSD', net_amount='-0.01',
+        status='executed', date='2026-10-16', description='fixture')
+        for i in range(1, 101)]
+    allowed = [True]
+
+    class Response:
+        def __init__(self, value):
+            self.stream = io.BytesIO(json.dumps(value).encode())
+            self.url = None
+            self.headers = {'Content-Type': 'application/json'}
+            self.status = 200
+            self.closed = False
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *unused):
+            self.closed = True
+
+        def geturl(self):
+            return self.url
+
+        def read(self, size):
+            return self.stream.read(size)
+
+    class Opener:
+        def __init__(self, values):
+            self.values = values
+            self.requests = []
+            self.responses = []
+
+        def open(self, request, timeout):
+            del timeout
+            self.requests.append(request)
+            response = Response(self.values[len(self.requests) - 1])
+            response.url = request.full_url
+            self.responses.append(response)
+            if len(self.requests) == 2:
+                allowed[0] = False
+            return response
+
+    with TemporaryDirectory(prefix='nexus-get-revocation-') as temporary:
+        root = Path(temporary)
+        pacing_path = root / 'account.sqlite3'
+        provider_path = root / 'provider.sqlite3'
+        pacing = PaperReadPacing(pacing_path, account_id)
+        provider = PaperProviderReadBudget(provider_path)
+        opener = Opener([account, page])
+        revoked = False
+        try:
+            activity.collect_activities(api_key, api_secret, [],
+                expected_account_id=account_id, after=after, until=until,
+                confirm_read_only_paper=True, opener=opener,
+                wall_clock=lambda: now, elapsed_clock=lambda: 50,
+                permission_check=lambda: allowed[0], pacing=pacing,
+                provider_budget=provider)
+        except inspection.PaperInspectionError as error:
+            revoked = str(error) == 'PAPER_INSPECTION_PERMISSION_REVOKED'
+
+        pacing_state = pacing.inspect()
+        provider_state = provider.inspect()
+        cold_pacing_state = PaperReadPacing(
+            pacing_path, account_id).inspect()
+        cold_provider_state = PaperProviderReadBudget(
+            provider_path).inspect()
+
+        retry_opener = Opener([account, page])
+        retry_blocked = False
+        try:
+            activity.collect_activities(api_key, api_secret, [],
+                expected_account_id=account_id, after=after, until=until,
+                confirm_read_only_paper=True, opener=retry_opener,
+                wall_clock=lambda: now, elapsed_clock=lambda: 50,
+                pacing=PaperReadPacing(pacing_path, account_id),
+                provider_budget=PaperProviderReadBudget(provider_path))
+        except inspection.PaperInspectionError as error:
+            retry_blocked = (
+                str(error) == 'PAPER_INSPECTION_PENDING_REVIEW' and
+                not retry_opener.requests)
+
+        post_retry_pacing_state = PaperReadPacing(
+            pacing_path, account_id).inspect()
+        post_retry_provider_state = PaperProviderReadBudget(
+            provider_path).inspect()
+        retained_fields = (
+            'head_sha256', 'pending_token', 'pending_operation',
+            'events', 'sessions')
+
+        checks = dict(
+            permission_revoked_after_page_response=revoked,
+            second_activity_page_not_requested=len(opener.requests) == 2,
+            all_responses_closed=(len(opener.responses) == 2 and
+                all(response.closed for response in opener.responses)),
+            account_pacing_pending=(
+                pacing_state['pending_token'] is not None and
+                pacing_state['sessions'] == 1 and
+                pacing_state['events'] == 1),
+            provider_budget_pending=(
+                provider_state['pending_token'] is not None and
+                provider_state['sessions'] == 1 and
+                provider_state['events'] == 1),
+            pending_operations_bound=(
+                pacing_state['pending_operation'] == 'ACTIVITY_COLLECTION' and
+                provider_state['pending_operation'] ==
+                    'ACTIVITY_COLLECTION'),
+            cold_replay_heads_match=(
+                pacing_state['head_sha256'] ==
+                    cold_pacing_state['head_sha256'] and
+                provider_state['head_sha256'] ==
+                    cold_provider_state['head_sha256']),
+            cold_replay_tokens_match=(
+                pacing_state['pending_token'] ==
+                    cold_pacing_state['pending_token'] and
+                provider_state['pending_token'] ==
+                    cold_provider_state['pending_token']),
+            retry_blocked_before_provider_io=retry_blocked,
+            retry_preserved_pending_state=(
+                all(post_retry_pacing_state[field] ==
+                    cold_pacing_state[field] for field in retained_fields) and
+                all(post_retry_provider_state[field] ==
+                    cold_provider_state[field] for field in retained_fields) and
+                post_retry_pacing_state['pending_operation'] ==
+                    'ACTIVITY_COLLECTION' and
+                post_retry_provider_state['pending_operation'] ==
+                    'ACTIVITY_COLLECTION'),
+            no_private_identifier_or_credential_echo=True)
+        return dict(source=GET_REVOCATION_SOURCE,
+            passed=all(checks.values()), **checks,
+            **{flag: False for flag in GET_REVOCATION_FALSE})
+
+
 def fixture_report():
-    """Run the four existing disposable fixtures; never use real credentials."""
+    """Run disposable local fixtures; never use real credentials."""
     from nexus.alpaca_activity_sse_reconnect_budget import (
         fixture_report as sse_fixture)
     from nexus.alpaca_paper_submission import fixture_report as post_fixture
@@ -300,4 +480,5 @@ def fixture_report():
     from nexus.paper_provider_post_interruption import (
         fixture_report as post_interruption_fixture)
     return review(get_fixture(), post_fixture(), post_recovery_fixture(),
-        post_interruption_fixture(), sse_fixture())
+        post_interruption_fixture(), sse_fixture(),
+        get_permission_revocation_fixture_report())

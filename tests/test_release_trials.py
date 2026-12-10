@@ -2154,7 +2154,7 @@ def test_reconciliation_release_authority_does_not_trust_producer_flags(
         'FIXTURE_CHECKS','retained_order_update_capture_upper_bound_checked',
         'RELEASE_TRIAL_EXACT_RESPONSE_BUNDLE'),
     ('nexus.paper_transport_uncertainty_matrix','transport_uncertainty_matrix',
-        'CHECKS','get_auth_denial_review_bound',
+        'CHECKS','get_permission_revocation_retained_pending_without_retry',
         'RELEASE_TRIAL_TRANSPORT_UNCERTAINTY_MATRIX'),
 ))
 def test_reconciliation_release_checks_do_not_trust_producer_lists(

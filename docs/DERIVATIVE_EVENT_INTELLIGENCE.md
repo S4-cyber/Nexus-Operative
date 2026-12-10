@@ -5,6 +5,13 @@ or provider adapter is enabled.
 
 ## Saved release-evidence binding
 
+Before any endpoint-specific derivative evidence is reviewed, the
+real-loopback release consumer admits the HTTP response through its own strict
+boundary: at most 2 MiB declared and streamed, `application/json`, no-store,
+strict UTF-8, unique object keys, finite numbers, no more than 64 container
+levels and one complete JSON value. This is consumer integrity for local saved
+evidence, not provider/source freshness or schema acceptance.
+
 The real-loopback HTTP release profile reads the static source registry and
 submits one fixed synthetic Kalshi/Polymarket observation bundle through the
 Council and independent verification routes. Its consumer-owned contract

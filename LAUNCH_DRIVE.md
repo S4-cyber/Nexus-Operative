@@ -1,4 +1,21 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.490 — strict real-loopback response evidence
+
+Every API JSON response used by the real-loopback release profile now passes a
+single consumer-owned boundary before it can contribute evidence. The boundary
+enforces a 2-MiB declared and streamed limit, `application/json`, no-store,
+strict UTF-8, unique object keys, finite JSON numbers, at most 64 container
+levels and exactly one complete JSON value. Failures collapse to fixed public
+codes without retaining response bytes or private exception text.
+
+The saved HTTP profile requires the strict-admission path true. Provider,
+credential, account, order, wager, funds, storage, cloud, dependency and UI
+surfaces are unchanged. This advances M2/M7/M9 local release-evidence
+integrity only; it is not source/provider, broker-paper, sustained
+genuine-market, native Windows/installer, cloud or independent release
+acceptance. Weighted progress remains 38% (roughly 40%, 30–45% low
+confidence), 0/9 stages accepted, and live engagement remains OFF.
+
 ## v0.340.489 — derivative evidence in the real-loopback release gate
 
 The saved real-loopback release profile now consumes the read-only source

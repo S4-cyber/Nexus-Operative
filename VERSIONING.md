@@ -1,4 +1,20 @@
 # Nexus Operative versioning and launch gates
+## v0.340.490
+
+Routes every JSON response consumed by the real-loopback release profile
+through an independent response-admission boundary before evidence-specific
+validation. Declared and streamed bodies are capped at 2 MiB; responses must
+be `application/json` and `Cache-Control: no-store`; UTF-8, object keys,
+numbers, nesting and complete JSON syntax are validated fail closed.
+
+The saved HTTP profile now requires strict response admission true. Rejected
+bytes and exception details are not retained in fixed public failure codes.
+This is local release-evidence integrity, not provider/source acceptance,
+broker-paper acceptance, sustained genuine-market evidence, native
+Windows/installer acceptance, cloud readiness or profitability. Version
+0.340.490 remains prerelease with 0/9 accepted stages and no owner release
+approval.
+
 ## v0.340.489
 
 Adds the derivative/event source registry, Council receipt and independent

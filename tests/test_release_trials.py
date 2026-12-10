@@ -15,6 +15,67 @@ from nexus import release_trials as trials
 HTTP_TRIAL_SUBPROCESS_TIMEOUT_SECONDS = 120
 
 
+class _JSONResponse:
+    def __init__(self, body, *, headers=None):
+        self._body = io.BytesIO(body)
+        self.headers = {
+            'Content-Type':'application/json; charset=utf-8',
+            'Cache-Control':'no-store',
+            **(headers or {}),
+        }
+
+    def read(self, size):
+        return self._body.read(size)
+
+
+def test_http_trial_json_response_accepts_bounded_strict_json():
+    response = _JSONResponse(b'{"status":"STOPPED","rows":[1,true,null]}')
+
+    assert trials._http_trial_json_response(response) == {
+        'status':'STOPPED','rows':[1,True,None]}
+
+
+@pytest.mark.parametrize(('body','headers','code'),(
+    (b'{"outer":{"value":1,"value":2}}',{},'DUPLICATE_KEY'),
+    (b'{"value":NaN}',{},'NONFINITE_NUMBER'),
+    (b'{"value":Infinity}',{},'NONFINITE_NUMBER'),
+    (b'{"value":-Infinity}',{},'NONFINITE_NUMBER'),
+    (b'{"private":"\xff"}',{},'UTF8'),
+    (b'{"first":1}{"second":2}',{},'JSON'),
+    (b'['*65+b'0'+b']'*65,{},'DEPTH'),
+    (b'{}',{'Content-Type':'text/plain'},'CONTENT_TYPE'),
+    (b'{}',{'Cache-Control':'private'},'CACHE_POLICY'),
+))
+def test_http_trial_json_response_rejects_untrusted_evidence(
+        body,headers,code):
+    response = _JSONResponse(body,headers=headers)
+
+    with pytest.raises(trials.ReleaseTrialError,match=(
+            '^RELEASE_TRIAL_HTTP_RESPONSE_'+code+'$')) as caught:
+        trials._http_trial_json_response(response)
+
+    assert 'private' not in str(caught.value).lower()
+
+
+def test_http_trial_json_response_rejects_streamed_body_above_limit():
+    body = b'"' + b'a' * trials.HTTP_TRIAL_JSON_MAX_BYTES + b'"'
+
+    with pytest.raises(trials.ReleaseTrialError,match=
+            '^RELEASE_TRIAL_HTTP_RESPONSE_TOO_LARGE$'):
+        trials._http_trial_json_response(_JSONResponse(body))
+
+
+@pytest.mark.parametrize('content_length',(
+    str(2 * 1024 * 1024 + 1),'invalid','-1','9'*5000))
+def test_http_trial_json_response_rejects_invalid_declared_length(
+        content_length):
+    response = _JSONResponse(b'{}',headers={'Content-Length':content_length})
+
+    with pytest.raises(trials.ReleaseTrialError,match=
+            '^RELEASE_TRIAL_HTTP_RESPONSE_CONTENT_LENGTH$'):
+        trials._http_trial_json_response(response)
+
+
 class _ResettingBody:
     error = ConnectionResetError
 
@@ -155,6 +216,7 @@ def test_real_http_process_starts_stopped_without_data_credentials_or_external_i
     assert report['external_connections'] == report['credential_operations'] == report['startup_data_files'] == 0
     assert report['transport'] == 'REAL_LOOPBACK_TCP_HTTP'
     assert report['untrusted_host_rejected'] and report['cross_origin_rejected'] and report['api_no_store']
+    assert report['strict_http_response_admission'] is True
     assert not report['proxy_headers_trusted']
     assert all(report['first_run_defaults'][key] is True for key in trials.FIRST_RUN_HTTP_CHECKS)
     for field in ('default_data_not_created','private_files_unchanged','invalid_command_denied','provider_history_review_checked','provider_history_profile_confusion_denied'):
@@ -263,6 +325,7 @@ def http_report():
 
 def test_saved_http_evidence_binds_derivative_council_receipts():
     report=http_report()
+    assert report['strict_http_response_admission'] is True
     sources=report['derivative_source_status']
     assert frozenset(sources)==trials.DERIVATIVE_SOURCE_STATUS_KEYS
     assert [row['source'] for row in sources['sources']]==list(
@@ -280,6 +343,12 @@ def test_saved_http_evidence_binds_derivative_council_receipts():
     for receipt in (sources,council,verification):
         assert all(receipt[key] is False
             for key in trials.DERIVATIVE_AUTHORITY_FLAGS)
+
+
+def test_http_validation_requires_strict_response_admission():
+    report=http_report();report['strict_http_response_admission']=False
+    with pytest.raises(ValueError,match='HTTP_RESPONSE_ADMISSION'):
+        trials._validate('http',report)
 
 
 def test_saved_http_evidence_binds_emergency_cli_process_control():

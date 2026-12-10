@@ -1,4 +1,22 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.489 — derivative evidence in the real-loopback release gate
+
+The saved real-loopback release profile now consumes the read-only source
+registry, a fixed synthetic two-source event observation bundle, its Council
+receipt and an independently reconstructed verification receipt. The release
+consumer enforces exact public schemas, all eight unavailable source rows,
+fixed evidence and receipt hashes, omission of raw observations, and false
+Operator, paper/live order, wager, funds, execution and release authority.
+
+Private extensions, source-status promotion, retained raw observations, digest
+changes or authority promotion fail closed. The registry made zero provider
+requests, so this profile is not a provider freshness or schema check and does
+not claim continuous-feed, broker-paper, native Windows/installer,
+genuine-market, profitability, cloud or independent release acceptance. This
+is M2/M6/M9/D2 local release-evidence integrity only. Weighted progress remains
+38% (roughly 40%, 30–45% low confidence), 0/9 stages accepted, and live
+engagement remains OFF.
+
 ## v0.340.488 — deterministic Council evidence references
 
 Every successful derivative/event Council review now binds the exact normalized

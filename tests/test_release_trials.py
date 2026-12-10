@@ -182,6 +182,76 @@ def test_real_http_process_starts_stopped_without_data_credentials_or_external_i
     assert all(emergency_cli[key] is True for key in CLI_PROCESS_CONTROL_CHECKS)
     assert all(emergency_cli[key] is False
         for key in CLI_PROCESS_CONTROL_AUTHORITY_FLAGS)
+    sources=report['derivative_source_status']
+    assert sources['mode']=='READ_ONLY_DERIVATIVE_EVENT_SOURCE_STATUS'
+    assert sources['provider_requests_performed']==0
+    assert sources['continuous_feed'] is False
+    assert sources['development_cadence_is_production_feed_cadence'] is False
+    assert [row['source'] for row in sources['sources']]==[
+        'CFTC_COT','CFTC_SWAPS','CBOE_OPTIONS','CME_FUTURES',
+        'CME_RATE_EXPECTATIONS','DERIBIT_PUBLIC','KALSHI_PUBLIC',
+        'POLYMARKET_PUBLIC']
+    assert all(row['status']==row['freshness']=='UNAVAILABLE' and
+        row['last_observed_at'] is None for row in sources['sources'])
+    council=report['derivative_council_receipt']
+    assert council['schema']=='nexus.derivative-event-council-receipt.v1'
+    assert council['status']=='VALIDATED_RESEARCH_ONLY'
+    assert council['source_ids']==['KALSHI_PUBLIC','POLYMARKET_PUBLIC']
+    assert council['observation_count']==council['source_count']==2
+    assert council['evidence_sha256']==(
+        '33c12a5c49976395bd8f9f76b2aef429e6bd9d69bad302067a5aabd69092d132')
+    assert 'observations' not in council
+    verification=report['derivative_council_verification']
+    assert verification['status']=='VERIFIED_RESEARCH_ONLY'
+    assert verification['council_receipt_verified'] is True
+    assert verification['evidence_sha256']==council['evidence_sha256']
+    assert verification['receipt_sha256']==(
+        'ea32f3fe443024a738aafa518087723936a7a26c62aed8118238b5e8ea5fc772')
+    for receipt in (sources,council,verification):
+        assert all(receipt[key] is False for key in (
+            'operator_signal_enabled','paper_orders_enabled',
+            'live_orders_enabled','event_wagering_enabled',
+            'money_movement_enabled','execution_authority','release_approved'))
+    altered=copy.deepcopy(report)
+    altered['derivative_source_status']['private_extension']=True
+    with pytest.raises(trials.ReleaseTrialError,
+            match='HTTP_DERIVATIVE_SOURCE_STATUS_SCHEMA'):
+        trials._validate('http',altered)
+    altered=copy.deepcopy(report)
+    altered['derivative_source_status']['sources'][0]['status']='CURRENT'
+    with pytest.raises(trials.ReleaseTrialError,
+            match='HTTP_DERIVATIVE_SOURCE_STATUS_SCOPE'):
+        trials._validate('http',altered)
+    altered=copy.deepcopy(report)
+    altered['derivative_council_receipt']['evidence_sha256']='0'*64
+    with pytest.raises(trials.ReleaseTrialError,
+            match='HTTP_DERIVATIVE_COUNCIL_RECEIPT'):
+        trials._validate('http',altered)
+    altered=copy.deepcopy(report)
+    altered['derivative_council_receipt']['live_orders_enabled']=True
+    with pytest.raises(trials.ReleaseTrialError,
+            match='HTTP_DERIVATIVE_COUNCIL_AUTHORITY'):
+        trials._validate('http',altered)
+    altered=copy.deepcopy(report)
+    altered['derivative_council_receipt']['observations']=[]
+    with pytest.raises(trials.ReleaseTrialError,
+            match='HTTP_DERIVATIVE_COUNCIL_RECEIPT'):
+        trials._validate('http',altered)
+    altered=copy.deepcopy(report)
+    altered['derivative_council_verification']['private_extension']=True
+    with pytest.raises(trials.ReleaseTrialError,
+            match='HTTP_DERIVATIVE_COUNCIL_VERIFICATION'):
+        trials._validate('http',altered)
+    altered=copy.deepcopy(report)
+    altered['derivative_council_verification']['receipt_sha256']='f'*64
+    with pytest.raises(trials.ReleaseTrialError,
+            match='HTTP_DERIVATIVE_COUNCIL_VERIFICATION'):
+        trials._validate('http',altered)
+    altered=copy.deepcopy(report)
+    altered['derivative_council_verification']['event_wagering_enabled']=True
+    with pytest.raises(trials.ReleaseTrialError,
+            match='HTTP_DERIVATIVE_VERIFICATION_AUTHORITY'):
+        trials._validate('http',altered)
 
 
 def http_report():
@@ -189,6 +259,27 @@ def http_report():
     from nexus.release_roadmap import REVISION
     return json.loads((Path(__file__).resolve().parents[1]/'validation'/
         ('release_trials_'+REVISION.replace('.', '_')+'.json')).read_text())['profiles']['http']
+
+
+def test_saved_http_evidence_binds_derivative_council_receipts():
+    report=http_report()
+    sources=report['derivative_source_status']
+    assert frozenset(sources)==trials.DERIVATIVE_SOURCE_STATUS_KEYS
+    assert [row['source'] for row in sources['sources']]==list(
+        trials.DERIVATIVE_SOURCE_IDS)
+    assert all(row['status']==row['freshness']=='UNAVAILABLE'
+        for row in sources['sources'])
+    council=report['derivative_council_receipt']
+    verification=report['derivative_council_verification']
+    assert frozenset(council)==trials.DERIVATIVE_COUNCIL_RECEIPT_KEYS
+    assert frozenset(verification)==trials.DERIVATIVE_COUNCIL_VERIFICATION_KEYS
+    assert council['evidence_sha256']==trials.DERIVATIVE_COUNCIL_EVIDENCE_SHA256
+    assert verification['receipt_sha256']==trials.DERIVATIVE_COUNCIL_RECEIPT_SHA256
+    assert verification['evidence_sha256']==council['evidence_sha256']
+    assert 'observations' not in council
+    for receipt in (sources,council,verification):
+        assert all(receipt[key] is False
+            for key in trials.DERIVATIVE_AUTHORITY_FLAGS)
 
 
 def test_saved_http_evidence_binds_emergency_cli_process_control():

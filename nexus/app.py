@@ -19,7 +19,8 @@ from nexus.state import load_settings, save_settings, audit
 from nexus.markets import list_markets
 from nexus.market_universe import page as market_universe_page
 from nexus.expansion_initiative import roadmap as expansion_roadmap, assess_evidence as assess_expansion_evidence
-from nexus.derivative_intelligence import (review_observation as review_derivative_observation,
+from nexus.derivative_intelligence import (review_council_bundle as review_derivative_council_bundle,
+    review_observation as review_derivative_observation,
     review_replay_window as review_derivative_replay_window,
     source_status as derivative_source_status)
 from nexus.durable_orders import gateway as research_order_gateway,emergency_halt_replayed
@@ -102,7 +103,7 @@ async def application_lifespan(application):
             if lifecycle_executor is not None:
                 lifecycle_executor.shutdown(wait=True,cancel_futures=False)
 
-app = FastAPI(title="Nexus Operative", version="0.340.486",lifespan=application_lifespan)
+app = FastAPI(title="Nexus Operative", version="0.340.487",lifespan=application_lifespan)
 from nexus.local_http_boundary import LocalHTTPBoundary
 app.add_middleware(LocalHTTPBoundary)
 _started = time.monotonic()
@@ -433,7 +434,7 @@ def status():
     with _cut_lock:
         halted=_halted;pending=bool(_cut_pending)
         cut_state='CLEAR' if not halted else 'PENDING' if pending else 'VERIFIED' if _cut_confirmed else 'UNCONFIRMED'
-    return {"version":"0.340.486", "mode":"SYNTHETIC_PAPER_ONLY", "portal_enabled":not _paused,
+    return {"version":"0.340.487", "mode":"SYNTHETIC_PAPER_ONLY", "portal_enabled":not _paused,
       "halted":halted, "emergency_cut_pending":pending,"emergency_cut_state":cut_state,
       "broker_connected":False,"bank_connected":False,
       "live_orders_enabled":False, "money_movement_enabled":False, "ai_connected":False}
@@ -646,19 +647,11 @@ def expansion_initiative_screen(avenue: str, evidence: dict):
 def derivative_event_source_status():
     return JSONResponse(derivative_source_status(),headers={"Cache-Control":"no-store"})
 
-@app.post("/api/research/derivatives/review")
-def derivative_event_observation_review(value: dict):
-    if type(value) is not dict or not {"observation","now"} <= set(value) <= {"observation","now","max_age_seconds"}:
-        raise HTTPException(status_code=422,detail="INVALID_DERIVATIVE_REVIEW_REQUEST")
-    result=review_derivative_observation(
-        value["observation"],now=value["now"],
-        max_age_seconds=value.get("max_age_seconds",900))
-    return JSONResponse(result,headers={"Cache-Control":"no-store"})
-
-DERIVATIVE_REPLAY_MAX_BODY = 2 * 1024 * 1024
+DERIVATIVE_RESEARCH_MAX_BODY = 2 * 1024 * 1024
+DERIVATIVE_REPLAY_MAX_BODY = DERIVATIVE_RESEARCH_MAX_BODY
 
 
-def _derivative_replay_pairs(items):
+def _derivative_research_pairs(items):
     value = {}
     for key, item in items:
         if key in value:
@@ -667,32 +660,87 @@ def _derivative_replay_pairs(items):
     return value
 
 
-async def _derivative_replay_body(request: Request):
+def _derivative_reject_constant(_value):
+    raise ValueError("NONSTANDARD_NUMBER")
+
+
+async def _derivative_research_body(request: Request):
     if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
         raise ValueError("CONTENT_TYPE")
     length = request.headers.get("content-length")
     if length is not None and (
             not length.isascii() or not length.isdecimal() or len(length) > 10 or
-            int(length) > DERIVATIVE_REPLAY_MAX_BODY):
+            int(length) > DERIVATIVE_RESEARCH_MAX_BODY):
         raise ValueError("BODY_SIZE")
     raw = bytearray()
     async for chunk in request.stream():
-        if len(raw) + len(chunk) > DERIVATIVE_REPLAY_MAX_BODY:
+        if len(raw) + len(chunk) > DERIVATIVE_RESEARCH_MAX_BODY:
             raise ValueError("BODY_SIZE")
         raw.extend(chunk)
-    return json.loads(bytes(raw), object_pairs_hook=_derivative_replay_pairs)
+    value = json.loads(
+        bytes(raw).decode("utf-8"),
+        object_pairs_hook=_derivative_research_pairs,
+        parse_constant=_derivative_reject_constant)
+    stack = [(value, 1)]
+    while stack:
+        item, depth = stack.pop()
+        if depth > 64:
+            raise ValueError("JSON_DEPTH")
+        if type(item) is dict:
+            stack.extend((child, depth + 1) for child in item.values()
+                         if type(child) in (dict, list))
+        elif type(item) is list:
+            stack.extend((child, depth + 1) for child in item
+                         if type(child) in (dict, list))
+    return value
+
+
+async def _derivative_request(request, *, required, optional, detail):
+    try:
+        value = await _derivative_research_body(request)
+    except Exception:
+        raise HTTPException(status_code=422, detail=detail)
+    if (type(value) is not dict or not required <= set(value) <=
+            required | optional):
+        raise HTTPException(status_code=422, detail=detail)
+    return value
+
+
+@app.post("/api/research/derivatives/review")
+async def derivative_event_observation_review(request: Request):
+    value = await _derivative_request(
+        request, required={"observation", "now"},
+        optional={"max_age_seconds"}, detail="INVALID_DERIVATIVE_REVIEW_REQUEST")
+    result=review_derivative_observation(
+        value["observation"],now=value["now"],
+        max_age_seconds=value.get("max_age_seconds",900))
+    return JSONResponse(result,headers={"Cache-Control":"no-store"})
+
+
+@app.post("/api/research/derivatives/council")
+async def derivative_event_council_review(request: Request):
+    required={"observations", "now", "resolution_terms_comparable",
+        "sources_independent", "revisions_checked",
+        "correlated_exposure_reviewed", "confidence"}
+    value = await _derivative_request(
+        request, required=required, optional={"max_age_seconds"},
+        detail="INVALID_DERIVATIVE_COUNCIL_REQUEST")
+    result=review_derivative_council_bundle(
+        value["observations"], now=value["now"],
+        resolution_terms_comparable=value["resolution_terms_comparable"],
+        sources_independent=value["sources_independent"],
+        revisions_checked=value["revisions_checked"],
+        correlated_exposure_reviewed=value["correlated_exposure_reviewed"],
+        confidence=value["confidence"],
+        max_age_seconds=value.get("max_age_seconds",900))
+    return JSONResponse(result,headers={"Cache-Control":"no-store"})
 
 
 @app.post("/api/research/derivatives/replay")
 async def derivative_event_replay_review(request: Request):
-    try:
-        value = await _derivative_replay_body(request)
-    except Exception:
-        raise HTTPException(status_code=422,detail="INVALID_DERIVATIVE_REPLAY_REQUEST")
-    required={"observations","split_at","reviewed_at"}
-    if (type(value) is not dict or not required <= set(value) <=
-            required|{"max_observations"}):
-        raise HTTPException(status_code=422,detail="INVALID_DERIVATIVE_REPLAY_REQUEST")
+    value = await _derivative_request(
+        request, required={"observations", "split_at", "reviewed_at"},
+        optional={"max_observations"}, detail="INVALID_DERIVATIVE_REPLAY_REQUEST")
     result=review_derivative_replay_window(
         value["observations"],split_at=value["split_at"],
         reviewed_at=value["reviewed_at"],

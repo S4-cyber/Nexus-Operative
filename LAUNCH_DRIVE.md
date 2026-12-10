@@ -1,4 +1,22 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.487 — bounded Council and observation admission
+
+The local derivative/event observation, Council and replay routes now share a
+strict 2-MiB streamed JSON boundary. They reject wrong content types, malformed
+or duplicate-key JSON, excessive nesting and declared or streamed oversized
+bodies before domain review. The new no-store Council endpoint accepts an exact
+research envelope and revalidates two to eight raw observations with explicit
+resolution, independence, revision, confidence and correlated-exposure gates.
+
+A successful Council receipt is research-only. It cannot enable Operator,
+paper/live orders, event wagering, funds movement, execution or release. No
+provider request, credential, account, storage, order path, cloud write or
+continuous feed was added. This is M2/M6/M9/D2 local admission hardening, not
+source acceptance, broker-paper acceptance, genuine-market trials, native
+Windows/installer acceptance, profitability, cloud readiness or 1.0 approval.
+Weighted progress remains 38% (roughly 40%, 30–45% low confidence), 0/9 stages
+accepted, and live engagement remains OFF.
+
 ## v0.340.486 — bounded offline replay without look-ahead admission
 
 Nexus Operative now revalidates supplied derivative/event observations at each

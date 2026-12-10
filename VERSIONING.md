@@ -1,4 +1,20 @@
 # Nexus Operative versioning and launch gates
+## v0.340.487
+
+Adds a bounded no-store HTTP boundary for the existing offline derivative/event
+Council validator and generalizes the same admission parser across observation,
+Council and replay requests. The parser caps declared and streamed bodies at 2
+MiB, requires JSON, rejects malformed or duplicate-key input at any depth and
+rejects structures deeper than 64 levels before domain review.
+
+Council requests require an exact envelope and retain the existing two-to-eight
+observation bound plus explicit resolution-comparability, source-independence,
+revision, confidence and correlated-exposure checks. The route is classified
+`PUBLIC_DATA_RESEARCH` / `PUBLIC_READ_ONLY`. Every action and release authority
+remains false, and no provider, credential, account, storage, order, wager,
+funds, cloud or continuous-feed capability is added. Version 0.340.487 remains
+prerelease with 0/9 accepted stages and no owner release approval.
+
 ## v0.340.486
 
 Adds bounded ingestion-time replay admission for supplied derivative,

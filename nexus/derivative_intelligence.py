@@ -86,6 +86,7 @@ def _authority_false():
         event_wagering_enabled=False,
         money_movement_enabled=False,
         execution_authority=False,
+        release_approved=False,
     )
 
 

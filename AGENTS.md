@@ -1,4 +1,21 @@
 # Nexus Operative continuity instructions
+## v0.340.487 — bounded derivative/event Council admission
+
+- Exposed the existing offline Council comparison through one local no-store
+  research endpoint. It accepts only the exact reviewed envelope, revalidates
+  two to eight raw observations and preserves explicit comparability,
+  independence, revision, confidence and correlated-exposure gates.
+- Observation, Council and replay requests now share one strict 2-MiB streamed
+  JSON boundary. Non-JSON, malformed, duplicate-key, excessive-depth and
+  declared or streamed oversized bodies fail before domain review.
+- Council output is aggregate research context only. Operator, paper/live
+  orders, event wagering, funds movement, execution and release authority stay
+  false; no provider, credential, account, storage or continuous feed was
+  added.
+- This advances M2/M6/M9/D2 local admission integrity only. Progress remains
+  38% exact weighted (roughly 40%, 30–45% low confidence), with 0/9 stages
+  accepted and no release, trading or launch-date prediction.
+
 ## v0.340.486 — ingestion-time derivative/event replay admission
 
 - Added a bounded offline replay reviewer and local no-store API boundary for

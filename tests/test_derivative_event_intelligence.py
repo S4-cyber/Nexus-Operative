@@ -482,6 +482,27 @@ def test_read_only_api_and_research_drilldown_are_present():
     assert replayed.headers["cache-control"] == "no-store"
     assert replayed.json()["status"] == "ACCEPTED_OFFLINE_REPLAY"
     assert replayed.json()["paper_orders_enabled"] is False
+    council = client.post(
+        "/api/research/derivatives/council",
+        json={
+            "observations": [event(), event("POLYMARKET_PUBLIC")],
+            "now": NOW,
+            "resolution_terms_comparable": True,
+            "sources_independent": True,
+            "revisions_checked": True,
+            "correlated_exposure_reviewed": True,
+            "confidence": "0.62",
+        },
+    )
+    assert council.status_code == 200
+    assert council.headers["cache-control"] == "no-store"
+    assert council.json()["status"] == "VALIDATED_RESEARCH_ONLY"
+    assert council.json()["validated_research_signal"] is True
+    for authority in (
+            "operator_signal_enabled", "paper_orders_enabled",
+            "live_orders_enabled", "event_wagering_enabled",
+            "money_movement_enabled", "release_approved"):
+        assert council.json()[authority] is False
     malformed = client.post(
         "/api/research/derivatives/replay",
         json={
@@ -540,4 +561,146 @@ def test_replay_api_rejects_streamed_oversize_before_dataset_review(monkeypatch)
     )
     assert response.status_code == 422
     assert response.json()["detail"] == "INVALID_DERIVATIVE_REPLAY_REQUEST"
+    assert calls == []
+
+
+@pytest.mark.parametrize("streamed", [False, True])
+def test_observation_api_rejects_oversize_before_observation_review(
+        monkeypatch, streamed):
+    calls = []
+
+    def unexpected_review(*args, **kwargs):
+        calls.append((args, kwargs))
+        raise AssertionError("oversize request must not reach observation review")
+
+    monkeypatch.setattr("nexus.app.review_derivative_observation", unexpected_review)
+    if streamed:
+        def content():
+            yield b'{"observation":{"padding":"'
+            yield b"x" * DERIVATIVE_REPLAY_MAX_BODY
+            yield b'"},"now":"2026-12-10T20:00:00Z"}'
+    else:
+        content = b"{" + b" " * DERIVATIVE_REPLAY_MAX_BODY + b"}"
+    response = TestClient(app).post(
+        "/api/research/derivatives/review",
+        content=content() if streamed else content,
+        headers={"content-type": "application/json"},
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"] == "INVALID_DERIVATIVE_REVIEW_REQUEST"
+    assert calls == []
+
+
+@pytest.mark.parametrize("body", [
+    b'{"observations":[],"observations":[],"now":"2026-12-10T20:00:00Z",'
+    b'"resolution_terms_comparable":true,"sources_independent":true,'
+    b'"revisions_checked":true,"correlated_exposure_reviewed":true,'
+    b'"confidence":"0.5"}',
+    b'{"observations":[],"now":"2026-12-10T20:00:00Z",'
+    b'"resolution_terms_comparable":true,"sources_independent":true,'
+    b'"revisions_checked":true,"correlated_exposure_reviewed":true,'
+    b'"confidence":"0.5","private_extension":true}',
+    b'{"observations":[{"source":"KALSHI_PUBLIC","source":"POLYMARKET_PUBLIC"}],'
+    b'"now":"2026-12-10T20:00:00Z","resolution_terms_comparable":true,'
+    b'"sources_independent":true,"revisions_checked":true,'
+    b'"correlated_exposure_reviewed":true,"confidence":"0.5"}',
+])
+def test_council_api_rejects_ambiguous_or_extended_requests_before_review(
+        monkeypatch, body):
+    calls = []
+
+    def unexpected_review(*args, **kwargs):
+        calls.append((args, kwargs))
+        raise AssertionError("invalid request must not reach Council review")
+
+    monkeypatch.setattr("nexus.app.review_derivative_council_bundle", unexpected_review)
+    response = TestClient(app).post(
+        "/api/research/derivatives/council", content=body,
+        headers={"content-type": "application/json"},
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"] == "INVALID_DERIVATIVE_COUNCIL_REQUEST"
+    assert calls == []
+
+
+def test_council_api_rejects_oversize_before_council_review(monkeypatch):
+    calls = []
+
+    def unexpected_review(*args, **kwargs):
+        calls.append((args, kwargs))
+        raise AssertionError("oversize request must not reach Council review")
+
+    monkeypatch.setattr("nexus.app.review_derivative_council_bundle", unexpected_review)
+    response = TestClient(app).post(
+        "/api/research/derivatives/council",
+        content=b"{" + b" " * DERIVATIVE_REPLAY_MAX_BODY + b"}",
+        headers={"content-type": "application/json"},
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"] == "INVALID_DERIVATIVE_COUNCIL_REQUEST"
+    assert calls == []
+
+
+def test_derivative_api_rejects_wrong_content_type_and_excessive_depth_before_review(
+        monkeypatch):
+    calls = []
+
+    def unexpected_review(*args, **kwargs):
+        calls.append((args, kwargs))
+        raise AssertionError("invalid request must not reach observation review")
+
+    monkeypatch.setattr("nexus.app.review_derivative_observation", unexpected_review)
+    wrong_type = TestClient(app).post(
+        "/api/research/derivatives/review", content=b"{}",
+        headers={"content-type": "text/plain"},
+    )
+    assert wrong_type.status_code == 422
+    deep_value = b"[" * 65 + b"0" + b"]" * 65
+    deep = TestClient(app).post(
+        "/api/research/derivatives/review",
+        content=b'{"observation":' + deep_value + b',"now":"' + NOW.encode() + b'"}',
+        headers={"content-type": "application/json"},
+    )
+    assert deep.status_code == 422
+    assert calls == []
+
+
+@pytest.mark.parametrize("body", [
+    b'{"observation":NaN,"now":"2026-12-10T20:00:00Z"}',
+    '{"observation":{},"now":"2026-12-10T20:00:00Z"}'.encode("utf-16"),
+])
+def test_derivative_api_requires_standard_utf8_json_before_review(monkeypatch, body):
+    calls = []
+
+    def unexpected_review(*args, **kwargs):
+        calls.append((args, kwargs))
+        raise AssertionError("nonstandard JSON must not reach observation review")
+
+    monkeypatch.setattr("nexus.app.review_derivative_observation", unexpected_review)
+    response = TestClient(app).post(
+        "/api/research/derivatives/review", content=body,
+        headers={"content-type": "application/json"},
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"] == "INVALID_DERIVATIVE_REVIEW_REQUEST"
+    assert calls == []
+
+
+@pytest.mark.parametrize("count", [1, 9])
+def test_council_bundle_bounds_fail_before_per_observation_review(monkeypatch, count):
+    calls = []
+
+    def unexpected_review(*args, **kwargs):
+        calls.append((args, kwargs))
+        raise AssertionError("invalid bundle size must fail before row review")
+
+    monkeypatch.setattr(derivative_intelligence, "review_observation", unexpected_review)
+    result = review_council_bundle(
+        [event() for _ in range(count)], now=NOW,
+        resolution_terms_comparable=True, sources_independent=True,
+        revisions_checked=True, correlated_exposure_reviewed=True,
+        confidence="0.5",
+    )
+    assert result["status"] == "REVIEW_REQUIRED"
+    assert "INVALID_BUNDLE_SIZE" in result["reasons"]
     assert calls == []

@@ -671,7 +671,7 @@ def _http_trial():
         authority_inventory=responses['/api/authority/inventory']
         _require(authority_inventory['route_bindings_verified'] is True and
             authority_inventory['source_declaration_complete'] is True and
-            authority_inventory['mutating_route_count']==54 and
+            authority_inventory['mutating_route_count']==55 and
             authority_inventory['external_transport_boundaries_verified'] is True and
             authority_inventory['external_transport_boundary_count']==2 and
             all(authority_inventory[key] is False for key in (
@@ -1639,7 +1639,7 @@ def _validate(profile, result):
             authority['source_declaration_complete'] is True and
             authority['authority_count']==len(AUTHORITIES) and
             authority['authority_ids']==[row['id'] for row in AUTHORITIES] and
-            authority['mutating_route_count']==len(MUTATING_ROUTES)==54 and
+            authority['mutating_route_count']==len(MUTATING_ROUTES)==55 and
             authority['external_transport_boundaries_verified'] is True and
             authority['external_transport_boundary_count']==len(EXTERNAL_TRANSPORT_BOUNDARIES)==2 and
             authority['runtime_engagement_default']=='OFF' and

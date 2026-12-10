@@ -1,4 +1,41 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.492 — durable GET credential-revocation evidence
+
+The exact-schema offline transport matrix now runs a second disposable
+production activity-collection GET session with fixed synthetic responses and
+temporary account/provider journals. The collector reads a full activity page,
+an empty continuation page and the final account response. All four responses
+close before the caller credential check reports a change, so the otherwise
+complete collection result is refused.
+
+Both durable reservations remain pending with exact `ACTIVITY_COLLECTION`
+bindings. Fresh journal instances replay matching heads and tokens. A new
+collection attempt with the credential callback restored is refused by the
+fixed pending-review fence before its injected opener receives a request, and
+post-attempt cold replay requires unchanged heads, tokens, event/session counts
+and operation bindings.
+
+The reconciliation release profile independently requires this treatment.
+The fixture opens no credential store and performs no provider/account access.
+This is M8.2/M9 local credential-continuity and saved-evidence integrity only,
+not credential lifecycle, provider/account acceptance, broker-paper acceptance,
+sustained genuine-market evidence, native Windows/installer acceptance, cloud
+readiness, profitability or 1.0 approval. Weighted progress remains 38%
+(roughly 40%, 30–45% low confidence), 0/9 stages accepted, and live engagement
+remains OFF.
+
+Complete local regression passed 8,058 tests with four platform skips and two
+existing dependency deprecation warnings across four exact shards. All
+sixteen bounded profiles and independent saved-evidence verification passed.
+Compilation, dependency integrity, deterministic roadmap equality, Portal
+JavaScript, all fourteen controller smokes, the 41-case CI inventory, diff
+checks and the 1,398-path/blob public-artifact audit passed with zero artifact
+findings. The synchronized 180-member wheel imports as v0.340.492 and has
+SHA-256 `75faea2e15742938922db31cb8205466f40e9a6abab8abfb7bc70fca494e79d1`.
+Local Gitleaks, Bandit, pip-audit, Syft, OSV-Scanner and Inno Setup were not
+available; fresh exact-head hosted security, browser, saved-evidence,
+regression and native Windows/installer results remain mandatory.
+
 ## v0.340.491 — durable GET permission-revocation evidence
 
 The exact-schema offline transport matrix now runs a disposable production

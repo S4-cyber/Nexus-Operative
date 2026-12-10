@@ -1,4 +1,34 @@
 # Nexus Operative continuity instructions
+## v0.340.492 — durable GET credential-revocation evidence
+
+- The exact offline transport matrix now runs the production activity collector
+  through a second injected GET revocation treatment using temporary
+  account/provider journals and synthetic responses only.
+- After a full activity page, an empty continuation page and the final account
+  response all close, the caller credential check reports a change. The
+  otherwise complete result is suppressed and both reservations remain
+  durably pending with exact activity-collection bindings.
+- Cold replay requires both heads and tokens to match. A fresh attempt with the
+  credential callback restored must receive the fixed pending-review denial
+  before injected opener I/O, and a second cold replay must show no journal
+  mutation or re-arm.
+- The release consumer independently requires the exact treatment and schema.
+  No credential store, provider, account, retained evidence, order, funds,
+  wager or action authority is used or added.
+- This advances M8.2/M9 local injected credential-continuity evidence only.
+  Progress remains 38% exact weighted (roughly 40%, 30–45% low confidence),
+  with 0/9 stages accepted and no broker-paper, release, trading or launch-date
+  claim.
+- Complete local regression passed 8,058 tests with four platform skips and
+  two existing dependency deprecation warnings across four exact shards. All
+  sixteen bounded profiles and independent saved-evidence verification passed
+  against the final source fingerprint. Compilation, dependency integrity,
+  deterministic roadmap equality, Portal JavaScript, all fourteen controller
+  smokes, the 41-case CI inventory, diff checks and the public-artifact audit
+  passed. The synchronized 180-member wheel imports as v0.340.492. Fresh
+  exact-head hosted security, browser, saved-evidence, regression and native
+  Windows/installer results remain mandatory.
+
 ## v0.340.491 — durable GET permission-revocation evidence
 
 - The offline POST/GET/SSE uncertainty matrix now invokes the production

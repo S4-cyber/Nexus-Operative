@@ -144,6 +144,7 @@ MUTATING_ROUTES = (
     ("PUT", "/api/tiers/{tier}/permission", "RISK_PERMISSION", "LOCAL_ONLY"),
     ("POST", "/api/research/found-markets/control", "PUBLIC_DATA_RESEARCH", "PUBLIC_READ_ONLY"),
     ("POST", "/api/research/derivatives/review", "PUBLIC_DATA_RESEARCH", "PUBLIC_READ_ONLY"),
+    ("POST", "/api/research/derivatives/replay", "PUBLIC_DATA_RESEARCH", "PUBLIC_READ_ONLY"),
     ("POST", "/api/portal", "PORTAL_CONTROL", "LOCAL_ONLY"),
     ("POST", "/api/simulate/halt", "EMERGENCY_CONTROL", "LOCAL_EMERGENCY_ONLY"),
     ("POST", "/api/simulate/halt/reset", "EMERGENCY_CONTROL", "LOCAL_EMERGENCY_ONLY"),

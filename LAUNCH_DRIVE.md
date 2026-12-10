@@ -1,4 +1,22 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.486 — bounded offline replay without look-ahead admission
+
+Nexus Operative now revalidates supplied derivative/event observations at each
+recorded ingestion time and divides offline replay training/evaluation windows
+by availability rather than quote time. Non-monotonic, duplicate, post-review,
+individually rejected or one-sided datasets fail closed. The local API also
+enforces a 2-MiB streaming body limit before JSON decoding or row review. A successful local
+receipt is a deterministic content/count boundary only: it computes no edge,
+return, probability, fill or strategy verdict and cannot authorize Operator,
+paper/live orders, wagers, funds or release.
+
+The source registry still performs zero provider requests and every provider
+remains unavailable by default. This increment advances M2/M6/M9/D2 synthetic
+replay integrity, not broker-paper acceptance, genuine-market trials, native
+Windows/installer acceptance, cloud readiness, profitability or 1.0 approval.
+Weighted progress remains 38% (roughly 40%, 30–45% low confidence), 0/9 stages
+accepted, and live engagement remains OFF.
+
 ## v0.340.485 — offline derivative and event-market evidence boundary
 
 - Add an offline-only exact-schema review contract for supplied derivative,

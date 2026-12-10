@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation, localcontext
+import hashlib
+import json
 import re
 from urllib.parse import urlsplit
 
@@ -499,6 +501,137 @@ def review_council_bundle(observations, *, now, resolution_terms_comparable,
         "limitations": (
             "Comparable supplied observations remain research context. A Council "
             "review cannot authorize an order, wager, funds movement or release."
+        ),
+        **_authority_false(),
+    }
+
+
+def review_replay_window(observations, *, split_at, reviewed_at,
+                         max_observations=1000):
+    """Revalidate raw observations for a bounded, ingestion-time replay split.
+
+    Historical rows are reviewed at their recorded ingestion time so later
+    source revisions cannot be backfilled into the training window.  This is
+    admission evidence only; it computes no return, probability or order.
+    """
+    reasons = set()
+    if (type(max_observations) is not int or isinstance(max_observations, bool)
+            or not 2 <= max_observations <= 10000):
+        reasons.add("INVALID_REPLAY_BOUND")
+        maximum = 0
+    else:
+        maximum = max_observations
+    if type(observations) not in (list, tuple):
+        reasons.add("INVALID_REPLAY_OBSERVATIONS")
+        rows = ()
+    else:
+        rows = observations
+        if not 2 <= len(rows) <= maximum:
+            reasons.add("INVALID_REPLAY_SIZE")
+
+    try:
+        split = _time(split_at, "INVALID_SPLIT_TIME")
+    except ValueError as exc:
+        reasons.add(str(exc))
+        split = None
+    try:
+        reviewed = _time(reviewed_at, "INVALID_REVIEW_TIME")
+    except ValueError as exc:
+        reasons.add(str(exc))
+        reviewed = None
+    if split is not None and reviewed is not None and split >= reviewed:
+        reasons.add("INVALID_TIME_SPLIT")
+
+    # Envelope and policy failures must bound work before any per-row parsing.
+    # FastAPI has already parsed the JSON body, but no untrusted element is
+    # normalized until the caller-provided cap and clocks are coherent.
+    if reasons:
+        rows = ()
+
+    receipts = []
+    ingestion_times = []
+    availability_versions = {}
+    for row in rows:
+        ingestion_value = row.get("ingested_at") if type(row) is dict else None
+        try:
+            ingestion = _time(ingestion_value, "INVALID_INGESTION_TIME")
+        except ValueError:
+            ingestion = None
+        if ingestion is not None:
+            if ingestion_times and ingestion < ingestion_times[-1]:
+                reasons.add("NON_MONOTONIC_INGESTION")
+            ingestion_times.append(ingestion)
+            if reviewed is not None and ingestion > reviewed:
+                reasons.add("OBSERVATION_AFTER_REVIEW")
+
+        receipt = review_observation(
+            row,
+            now=ingestion_value,
+            max_age_seconds=604800,
+        )
+        if (receipt.get("status") != "CURRENT" or
+                receipt.get("accepted_for_council_review") is not True):
+            reasons.add("UNACCEPTED_OBSERVATION")
+            continue
+        receipts.append(receipt)
+        availability_identity = (
+            receipt["source"], receipt["source_record_id"],
+            receipt["ingested_at"],
+        )
+        previous = availability_versions.get(availability_identity)
+        if previous is not None:
+            reasons.add(
+                "DUPLICATE_OBSERVATION" if previous == receipt
+                else "CONFLICTING_OBSERVATION_VERSION")
+        else:
+            availability_versions[availability_identity] = receipt
+
+    training_count = evaluation_count = 0
+    if split is not None:
+        for receipt in receipts:
+            ingestion = _time(receipt["ingested_at"], "INVALID_INGESTION_TIME")
+            if ingestion <= split:
+                training_count += 1
+            else:
+                evaluation_count += 1
+        if training_count == 0:
+            reasons.add("EMPTY_TRAINING_WINDOW")
+        if evaluation_count == 0:
+            reasons.add("EMPTY_EVALUATION_WINDOW")
+
+    passed = not reasons
+    digest = None
+    if passed:
+        serialized = json.dumps(
+            receipts, sort_keys=True, separators=(",", ":"),
+            ensure_ascii=True,
+        ).encode("utf-8")
+        digest = hashlib.sha256(serialized).hexdigest()
+    quote_times = [receipt["quote_at"] for receipt in receipts]
+    return {
+        "mode": "DERIVATIVE_EVENT_OFFLINE_REPLAY_REVIEW",
+        "status": "ACCEPTED_OFFLINE_REPLAY" if passed else "REJECTED",
+        "reasons": sorted(reasons),
+        "split_at": split_at if split is not None else None,
+        "reviewed_at": reviewed_at if reviewed is not None else None,
+        "split_basis": "INGESTED_AT",
+        "observation_count": len(receipts),
+        "training_count": training_count,
+        "evaluation_count": evaluation_count,
+        "source_count": len({receipt["source"] for receipt in receipts}),
+        "earliest_quote_at": min(quote_times) if quote_times else None,
+        "latest_quote_at": max(quote_times) if quote_times else None,
+        "dataset_sha256": digest,
+        "accepted_for_research_replay": passed,
+        "validated_research_signal": False,
+        "provider_requests_performed": 0,
+        "continuous_feed": False,
+        "price_is_calibrated_probability": False,
+        "historical_result_is_future_profit_prediction": False,
+        "limitations": (
+            "Offline supplied-data admission only. The digest does not attest "
+            "provider source, completeness, legal eligibility, fills, edge, "
+            "performance, profitability or future outcomes."
         ),
         **_authority_false(),
     }

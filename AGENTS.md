@@ -1,4 +1,24 @@
 # Nexus Operative continuity instructions
+## v0.340.486 — ingestion-time derivative/event replay admission
+
+- Added a bounded offline replay reviewer and local no-store API boundary for
+  caller-supplied raw derivative/report/event observations. The API enforces a
+  2-MiB streamed request limit before JSON decoding or per-row review and
+  rejects non-JSON, malformed and duplicate-key bodies.
+- Every row is revalidated at its recorded ingestion time. Input must be
+  monotonically available, duplicate-free, no later than the declared review
+  clock, and split into nonempty training/evaluation windows by ingestion time
+  rather than quote time. Late or revised evidence cannot be backfilled into
+  training.
+- Accepted receipts expose counts, bounds and a deterministic digest only.
+  They compute no return, probability, strategy verdict or order and keep all
+  Operator, paper/live order, event-wager, funds and release authority false.
+- This advances M2/M6/M9/D2 synthetic replay integrity only. It is not source
+  or provider acceptance, time-split performance evidence, broker-paper,
+  sustained genuine-market, native Windows/installer, cloud, profitability or
+  release acceptance. Progress remains 38% exact weighted (roughly 40%,
+  30–45% low confidence), with 0/9 stages accepted.
+
 ## v0.340.485 — offline derivative and event-market evidence boundary
 
 Nexus now has an offline-only normalized review contract for supplied public

@@ -1,4 +1,21 @@
 # Nexus Operative versioning and launch gates
+## v0.340.486
+
+Adds bounded ingestion-time replay admission for supplied derivative,
+aggregate-report and event-market observations. The reviewer revalidates raw
+records at their recorded availability time, rejects duplicate, disordered,
+post-review or individually invalid evidence, and requires nonempty training
+and evaluation windows split by `ingested_at`. Accepted output is a compact
+deterministic receipt, not a performance result or provider attestation. The
+API enforces a 2-MiB streamed body limit before JSON decoding or row review and
+rejects non-JSON, malformed and duplicate-key request bodies.
+
+The new route is classified `PUBLIC_DATA_RESEARCH` / `PUBLIC_READ_ONLY` in the
+exact mutating-route inventory. It performs no provider request, storage,
+credential, account, order, wager or funds operation and leaves all action and
+release authorities false. Version 0.340.486 remains prerelease; it adds no
+accepted release stage or owner approval.
+
 ## v0.340.485
 
 - Add a pure offline review contract for supplied public derivative and

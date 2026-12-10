@@ -1,4 +1,21 @@
 # Nexus Operative continuity instructions
+## v0.340.491 — durable GET permission-revocation evidence
+
+- The offline POST/GET/SSE uncertainty matrix now invokes the production
+  activity-collection GET path with fixed synthetic responses and temporary
+  account/provider journals.
+- Revocation after the full-page response opens closes both responses, requests
+  no next page, leaves both reservations durably pending, cold-replays exact
+  heads/tokens and blocks a fresh attempt with the fixed pending-review denial
+  before injected provider I/O. A second cold replay proves that denial did not
+  change either head, token, event/session count or operation binding.
+- The release consumer independently requires the exact new treatment and
+  schema; there is no automatic retry, provider call, credential/vault access,
+  retained market evidence or action authority.
+- This advances M8.2/M9 local injected uncertainty evidence only. Progress
+  remains 38% exact weighted (roughly 40%, 30–45% low confidence), with 0/9
+  stages accepted and no broker-paper, release, trading or launch-date claim.
+
 ## v0.340.490 — strict real-loopback response evidence
 
 - Every JSON response consumed by the real-loopback release profile now passes

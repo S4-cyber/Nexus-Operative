@@ -1,5 +1,6 @@
 """Cross-surface POST/GET/SSE uncertainty coverage remains fail closed."""
 import copy
+import json
 
 import pytest
 
@@ -18,8 +19,8 @@ def components():
     from nexus.paper_provider_post_interruption import (
         fixture_report as post_interruption_fixture)
     return (get_fixture(), post_fixture(), post_recovery_fixture(),
-        post_interruption_fixture(),
-        sse_fixture())
+        post_interruption_fixture(), sse_fixture(),
+        matrix.get_permission_revocation_fixture_report())
 
 
 def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
@@ -47,6 +48,22 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
         'process_control_group_boundary_safe',
         'commit_durability_denial_preserved',
     } <= matrix.POST_INTERRUPTION_KEYS
+    assert frozenset(components[5]) == matrix.GET_REVOCATION_KEYS
+    assert components[5]['source'] == matrix.GET_REVOCATION_SOURCE
+    assert all(components[5][key] is True for key in (
+        'passed', 'permission_revoked_after_page_response',
+        'second_activity_page_not_requested', 'all_responses_closed',
+        'account_pacing_pending', 'provider_budget_pending',
+        'pending_operations_bound', 'cold_replay_heads_match',
+        'cold_replay_tokens_match', 'retry_blocked_before_provider_io',
+        'retry_preserved_pending_state',
+        'no_private_identifier_or_credential_echo'))
+    assert all(components[5][key] is False
+        for key in matrix.GET_REVOCATION_FALSE)
+    encoded=json.dumps(components[5],sort_keys=True)
+    assert '01234567-89ab-cdef-0123-456789abcdef' not in encoded
+    assert 'fixture_key_only_123' not in encoded
+    assert 'fixture_secret_only_123' not in encoded
     before=copy.deepcopy(components)
     result=matrix.review(*components)
     assert frozenset(result)==matrix.PUBLIC_FIXTURE_KEYS
@@ -58,7 +75,8 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
     assert matrix.review(*components)==result
     assert all(source not in result.values() for source in (
         components[0]['source'],components[1]['source'],components[2]['source'],
-        components[3]['source'],components[4]['source']))
+        components[3]['source'],components[4]['source'],
+        components[5]['source']))
 
 
 @pytest.mark.parametrize(('component','key'),(
@@ -98,7 +116,13 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
     (4,'first_failure_retained_without_retry'),
     (4,'cursor_commit_durability_diagnostic_preserved'),
     (4,'emergency_stop_retires_pending_without_external_access'),
-    (4,'checkpoint_reconciliation_replay_is_byte_stable')))
+    (4,'checkpoint_reconciliation_replay_is_byte_stable'),
+    (5,'permission_revoked_after_page_response'),
+    (5,'account_pacing_pending'),
+    (5,'provider_budget_pending'),
+    (5,'cold_replay_tokens_match'),
+    (5,'retry_blocked_before_provider_io'),
+    (5,'retry_preserved_pending_state')))
 def test_matrix_rejects_missing_required_treatment(components,component,key):
     changed=copy.deepcopy(components);changed[component][key]=False
     with pytest.raises(ValueError,match='MATRIX_COMPONENT'):
@@ -111,14 +135,16 @@ def test_matrix_rejects_missing_required_treatment(components,component,key):
     (2,'broker_account_reconciled'),
     (3,'ready_for_routing'),
     (4,'stream_delivery_verified'),
-    (4,'release_approved')))
+    (4,'release_approved'),
+    (5,'actual_provider_access'),
+    (5,'automatic_retry')))
 def test_matrix_rejects_promoted_authority(components,component,key):
     changed=copy.deepcopy(components);changed[component][key]=True
     with pytest.raises(ValueError,match='MATRIX_COMPONENT'):
         matrix.review(*changed)
 
 
-@pytest.mark.parametrize('component',(0,1,2,3,4))
+@pytest.mark.parametrize('component',(0,1,2,3,4,5))
 def test_matrix_rejects_schema_extensions(components,component):
     changed=copy.deepcopy(components);changed[component]['private_extension']=True
     with pytest.raises(ValueError,match='MATRIX_SCHEMA'):
@@ -133,6 +159,13 @@ def test_matrix_rejects_type_confusion_and_forged_source(components):
         pass
     changed=copy.deepcopy(components)
     changed[1]['source']=EqualSource(changed[1]['source'])
+    with pytest.raises(ValueError,match='MATRIX_SOURCE'):
+        matrix.review(*changed)
+    changed=copy.deepcopy(components);changed[5]['passed']=1
+    with pytest.raises(ValueError,match='MATRIX_TYPE'):
+        matrix.review(*changed)
+    changed=copy.deepcopy(components)
+    changed[5]['source']=EqualSource(changed[5]['source'])
     with pytest.raises(ValueError,match='MATRIX_SOURCE'):
         matrix.review(*changed)
 

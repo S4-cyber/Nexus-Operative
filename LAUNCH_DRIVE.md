@@ -1,4 +1,26 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.491 — durable GET permission-revocation evidence
+
+The exact-schema offline transport matrix now runs a disposable production
+activity-collection GET session with fixed synthetic responses, local pacing
+and provider-budget journals. Permission is revoked immediately after the
+full-page response opens. Both responses close, a second activity page is not
+requested, and both durable reservations remain pending rather than being
+silently released or retried.
+
+Fresh journal instances replay matching heads and pending tokens. A new
+collection attempt is then refused before its injected opener receives any
+request, using a fixed pending-review diagnostic rather than treating any
+pre-I/O failure as equivalent. Fresh post-attempt replay requires unchanged
+heads, tokens, event/session counts and activity-collection operation bindings
+for both journals. The reconciliation release profile independently requires
+this treatment. This is M8.2/M9 local uncertainty and saved-evidence integrity
+only,
+not provider/account acceptance, broker-paper acceptance, sustained
+genuine-market evidence, native Windows/installer acceptance, cloud readiness,
+profitability or 1.0 approval. Weighted progress remains 38% (roughly 40%,
+30–45% low confidence), 0/9 stages accepted, and live engagement remains OFF.
+
 ## v0.340.490 — strict real-loopback response evidence
 
 Every API JSON response used by the real-loopback release profile now passes a

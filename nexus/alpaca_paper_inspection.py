@@ -265,7 +265,16 @@ class _ReadSession:
                     # provider-scope unknown. Both journals still recheck under
                     # their write locks; a later race remains conservatively
                     # retained in the provider budget.
-                    self.pacing._admit(account_state, self.evaluated_at())
+                    try:
+                        self.pacing._admit(account_state, self.evaluated_at())
+                    except ValueError as error:
+                        # This fixed local denial is safe to distinguish from
+                        # an unrelated callback/storage failure. It grants no
+                        # retry authority and is checked before provider state
+                        # can be reserved or external IO can begin.
+                        if str(error) == 'PAPER_READ_PACING_PENDING_REVIEW':
+                            _fail('PAPER_INSPECTION_PENDING_REVIEW')
+                        raise
                     self.provider_token = self.provider_budget.begin(account_id=self.pacing.account,
                         account_before_head_sha256=account_before_head, operation=self.operation,
                         admission=self.evaluated_at, ownership=self.provider_owner,

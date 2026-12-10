@@ -19,7 +19,9 @@ from nexus.state import load_settings, save_settings, audit
 from nexus.markets import list_markets
 from nexus.market_universe import page as market_universe_page
 from nexus.expansion_initiative import roadmap as expansion_roadmap, assess_evidence as assess_expansion_evidence
-from nexus.derivative_intelligence import review_observation as review_derivative_observation, source_status as derivative_source_status
+from nexus.derivative_intelligence import (review_observation as review_derivative_observation,
+    review_replay_window as review_derivative_replay_window,
+    source_status as derivative_source_status)
 from nexus.durable_orders import gateway as research_order_gateway,emergency_halt_replayed
 from nexus.paper_forward import runner as paper_forward_runner
 from nexus.hub_refresh import refresh_worker
@@ -100,7 +102,7 @@ async def application_lifespan(application):
             if lifecycle_executor is not None:
                 lifecycle_executor.shutdown(wait=True,cancel_futures=False)
 
-app = FastAPI(title="Nexus Operative", version="0.340.485",lifespan=application_lifespan)
+app = FastAPI(title="Nexus Operative", version="0.340.486",lifespan=application_lifespan)
 from nexus.local_http_boundary import LocalHTTPBoundary
 app.add_middleware(LocalHTTPBoundary)
 _started = time.monotonic()
@@ -431,7 +433,7 @@ def status():
     with _cut_lock:
         halted=_halted;pending=bool(_cut_pending)
         cut_state='CLEAR' if not halted else 'PENDING' if pending else 'VERIFIED' if _cut_confirmed else 'UNCONFIRMED'
-    return {"version":"0.340.485", "mode":"SYNTHETIC_PAPER_ONLY", "portal_enabled":not _paused,
+    return {"version":"0.340.486", "mode":"SYNTHETIC_PAPER_ONLY", "portal_enabled":not _paused,
       "halted":halted, "emergency_cut_pending":pending,"emergency_cut_state":cut_state,
       "broker_connected":False,"bank_connected":False,
       "live_orders_enabled":False, "money_movement_enabled":False, "ai_connected":False}
@@ -651,6 +653,50 @@ def derivative_event_observation_review(value: dict):
     result=review_derivative_observation(
         value["observation"],now=value["now"],
         max_age_seconds=value.get("max_age_seconds",900))
+    return JSONResponse(result,headers={"Cache-Control":"no-store"})
+
+DERIVATIVE_REPLAY_MAX_BODY = 2 * 1024 * 1024
+
+
+def _derivative_replay_pairs(items):
+    value = {}
+    for key, item in items:
+        if key in value:
+            raise ValueError("DUPLICATE_KEY")
+        value[key] = item
+    return value
+
+
+async def _derivative_replay_body(request: Request):
+    if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
+        raise ValueError("CONTENT_TYPE")
+    length = request.headers.get("content-length")
+    if length is not None and (
+            not length.isascii() or not length.isdecimal() or len(length) > 10 or
+            int(length) > DERIVATIVE_REPLAY_MAX_BODY):
+        raise ValueError("BODY_SIZE")
+    raw = bytearray()
+    async for chunk in request.stream():
+        if len(raw) + len(chunk) > DERIVATIVE_REPLAY_MAX_BODY:
+            raise ValueError("BODY_SIZE")
+        raw.extend(chunk)
+    return json.loads(bytes(raw), object_pairs_hook=_derivative_replay_pairs)
+
+
+@app.post("/api/research/derivatives/replay")
+async def derivative_event_replay_review(request: Request):
+    try:
+        value = await _derivative_replay_body(request)
+    except Exception:
+        raise HTTPException(status_code=422,detail="INVALID_DERIVATIVE_REPLAY_REQUEST")
+    required={"observations","split_at","reviewed_at"}
+    if (type(value) is not dict or not required <= set(value) <=
+            required|{"max_observations"}):
+        raise HTTPException(status_code=422,detail="INVALID_DERIVATIVE_REPLAY_REQUEST")
+    result=review_derivative_replay_window(
+        value["observations"],split_at=value["split_at"],
+        reviewed_at=value["reviewed_at"],
+        max_observations=value.get("max_observations",1000))
     return JSONResponse(result,headers={"Cache-Control":"no-store"})
 
 @app.get("/api/markets/discover")

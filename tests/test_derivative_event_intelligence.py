@@ -3,10 +3,12 @@ from copy import deepcopy
 import pytest
 from fastapi.testclient import TestClient
 
-from nexus.app import app
+from nexus.app import DERIVATIVE_REPLAY_MAX_BODY, app
+from nexus import derivative_intelligence
 from nexus.derivative_intelligence import (
     review_council_bundle,
     review_observation,
+    review_replay_window,
     source_status,
 )
 
@@ -81,6 +83,22 @@ def event(source="KALSHI_PUBLIC", **changes):
     )
     value.update(changes)
     return value
+
+
+def replay_rows():
+    return [
+        observation(
+            source_record_id=record_id,
+            quote_at=quote_at,
+            ingested_at=ingested_at,
+        )
+        for record_id, quote_at, ingested_at in (
+            ("BTC-PERPETUAL-TRAIN-1", "2026-12-10T19:55:00Z", "2026-12-10T19:55:10Z"),
+            ("BTC-PERPETUAL-TRAIN-2", "2026-12-10T19:58:00Z", "2026-12-10T19:58:10Z"),
+            ("BTC-PERPETUAL-EVAL-1", "2026-12-10T20:01:00Z", "2026-12-10T20:01:10Z"),
+            ("BTC-PERPETUAL-EVAL-2", "2026-12-10T20:04:00Z", "2026-12-10T20:04:10Z"),
+        )
+    ]
 
 
 def test_source_registry_is_explicit_unavailable_and_has_no_authority():
@@ -296,6 +314,142 @@ def test_council_requires_comparable_terms_independence_and_correlated_exposure_
     assert "UNACCEPTED_OBSERVATION" in stale["reasons"]
 
 
+def test_offline_replay_uses_ingestion_time_for_a_bounded_time_split():
+    rows = replay_rows()
+    rows[2]["quote_at"] = "2026-12-10T19:59:00Z"
+    rows[2]["ingested_at"] = "2026-12-10T20:00:30Z"
+
+    result = review_replay_window(
+        rows,
+        split_at="2026-12-10T20:00:00Z",
+        reviewed_at="2026-12-10T20:05:00Z",
+    )
+
+    assert result["status"] == "ACCEPTED_OFFLINE_REPLAY"
+    assert result["split_basis"] == "INGESTED_AT"
+    assert result["observation_count"] == 4
+    assert result["training_count"] == 2
+    assert result["evaluation_count"] == 2
+    assert result["provider_requests_performed"] == 0
+    assert len(result["dataset_sha256"]) == 64
+    assert result["historical_result_is_future_profit_prediction"] is False
+    assert result["operator_signal_enabled"] is False
+    assert result["paper_orders_enabled"] is False
+    assert result["live_orders_enabled"] is False
+    assert result["event_wagering_enabled"] is False
+
+
+@pytest.mark.parametrize(
+    ("mutate", "reason"),
+    [
+        (lambda rows: rows.append(deepcopy(rows[-1])), "DUPLICATE_OBSERVATION"),
+        (lambda rows: rows.__setitem__(slice(0, 2), [rows[1], rows[0]]), "NON_MONOTONIC_INGESTION"),
+        (lambda rows: rows[-1].update(ingested_at="2026-12-10T20:06:00Z"), "OBSERVATION_AFTER_REVIEW"),
+        (
+            lambda rows: (
+                rows[2].update(
+                    quote_at="2026-12-10T19:58:20Z",
+                    ingested_at="2026-12-10T19:58:30Z",
+                ),
+                rows[3].update(
+                    quote_at="2026-12-10T19:59:20Z",
+                    ingested_at="2026-12-10T19:59:30Z",
+                ),
+            ),
+            "EMPTY_EVALUATION_WINDOW",
+        ),
+    ],
+)
+def test_offline_replay_rejects_duplicate_disordered_future_or_empty_windows(mutate, reason):
+    rows = replay_rows()
+    mutate(rows)
+    result = review_replay_window(
+        rows,
+        split_at="2026-12-10T20:00:00Z",
+        reviewed_at="2026-12-10T20:05:00Z",
+    )
+    assert result["status"] == "REJECTED"
+    assert reason in result["reasons"]
+    assert result["dataset_sha256"] is None
+    assert result["validated_research_signal"] is False
+    assert result["execution_authority"] is False
+
+
+def test_offline_replay_revalidates_raw_records_at_their_availability_time():
+    rows = replay_rows()
+    rows[0]["quote_at"] = "2026-12-01T19:55:00Z"
+    result = review_replay_window(
+        rows,
+        split_at="2026-12-10T20:00:00Z",
+        reviewed_at="2026-12-10T20:05:00Z",
+    )
+    assert result["status"] == "REJECTED"
+    assert "UNACCEPTED_OBSERVATION" in result["reasons"]
+
+
+@pytest.mark.parametrize(
+    ("rows", "maximum", "reason"),
+    [
+        (replay_rows(), 1, "INVALID_REPLAY_BOUND"),
+        (replay_rows(), 10001, "INVALID_REPLAY_BOUND"),
+        (replay_rows() * 251, 1000, "INVALID_REPLAY_SIZE"),
+    ],
+)
+def test_invalid_or_oversized_replay_is_rejected_before_per_row_validation(
+        monkeypatch, rows, maximum, reason):
+    calls = []
+
+    def unexpected_review(*args, **kwargs):
+        calls.append((args, kwargs))
+        raise AssertionError("per-row validation must not run")
+
+    monkeypatch.setattr(
+        derivative_intelligence, "review_observation", unexpected_review)
+    result = review_replay_window(
+        rows,
+        split_at="2026-12-10T20:00:00Z",
+        reviewed_at="2026-12-10T20:05:00Z",
+        max_observations=maximum,
+    )
+    assert result["status"] == "REJECTED"
+    assert reason in result["reasons"]
+    assert calls == []
+
+
+def test_simultaneous_conflicting_revision_is_not_counted_twice():
+    rows = replay_rows()
+    conflict = deepcopy(rows[1])
+    conflict["revision"] = "REVISED"
+    conflict["metrics"]["last"] = "100011"
+    rows.insert(2, conflict)
+
+    result = review_replay_window(
+        rows,
+        split_at="2026-12-10T20:00:00Z",
+        reviewed_at="2026-12-10T20:05:00Z",
+    )
+
+    assert result["status"] == "REJECTED"
+    assert "CONFLICTING_OBSERVATION_VERSION" in result["reasons"]
+    assert result["dataset_sha256"] is None
+
+
+@pytest.mark.parametrize(
+    ("split_at", "reviewed_at", "reason"),
+    [
+        ("not-a-time", "2026-12-10T20:05:00Z", "INVALID_SPLIT_TIME"),
+        ("2026-12-10T20:00:00Z", "not-a-time", "INVALID_REVIEW_TIME"),
+        ("2026-12-10T20:05:00Z", "2026-12-10T20:05:00Z", "INVALID_TIME_SPLIT"),
+    ],
+)
+def test_invalid_replay_clocks_fail_before_dataset_review(split_at, reviewed_at, reason):
+    result = review_replay_window(
+        replay_rows(), split_at=split_at, reviewed_at=reviewed_at)
+    assert result["status"] == "REJECTED"
+    assert reason in result["reasons"]
+    assert result["observation_count"] == 0
+
+
 def test_read_only_api_and_research_drilldown_are_present():
     client = TestClient(app)
     status = client.get("/api/research/derivatives/sources")
@@ -316,8 +470,74 @@ def test_read_only_api_and_research_drilldown_are_present():
     )
     assert rejected.status_code == 200
     assert rejected.json()["status"] == "REJECTED"
+    replayed = client.post(
+        "/api/research/derivatives/replay",
+        json={
+            "observations": replay_rows(),
+            "split_at": "2026-12-10T20:00:00Z",
+            "reviewed_at": "2026-12-10T20:05:00Z",
+        },
+    )
+    assert replayed.status_code == 200
+    assert replayed.headers["cache-control"] == "no-store"
+    assert replayed.json()["status"] == "ACCEPTED_OFFLINE_REPLAY"
+    assert replayed.json()["paper_orders_enabled"] is False
+    malformed = client.post(
+        "/api/research/derivatives/replay",
+        json={
+            "observations": replay_rows(),
+            "split_at": "2026-12-10T20:00:00Z",
+            "reviewed_at": "2026-12-10T20:05:00Z",
+            "private_extension": True,
+        },
+    )
+    assert malformed.status_code == 422
     html = client.get("/portal").text
     assert 'id="derivatives-load"' in html
     assert "Derivative &amp; Event-Market Intelligence" in html
     assert "byId('derivatives-load').onclick" in html
     assert 'id="derivatives-load" data-help=' in html
+
+
+def test_replay_api_rejects_declared_oversize_before_dataset_review(monkeypatch):
+    calls = []
+
+    def unexpected_review(*args, **kwargs):
+        calls.append((args, kwargs))
+        raise AssertionError("oversize request must not reach dataset review")
+
+    monkeypatch.setattr(
+        "nexus.app.review_derivative_replay_window", unexpected_review)
+    response = TestClient(app).post(
+        "/api/research/derivatives/replay",
+        content=b"{" + b" " * DERIVATIVE_REPLAY_MAX_BODY + b"}",
+        headers={"content-type": "application/json"},
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"] == "INVALID_DERIVATIVE_REPLAY_REQUEST"
+    assert calls == []
+
+
+def test_replay_api_rejects_streamed_oversize_before_dataset_review(monkeypatch):
+    calls = []
+
+    def unexpected_review(*args, **kwargs):
+        calls.append((args, kwargs))
+        raise AssertionError("oversize stream must not reach dataset review")
+
+    monkeypatch.setattr(
+        "nexus.app.review_derivative_replay_window", unexpected_review)
+
+    def chunks():
+        yield b"{\"observations\":[\""
+        yield b"x" * DERIVATIVE_REPLAY_MAX_BODY
+        yield b"\"]}"
+
+    response = TestClient(app).post(
+        "/api/research/derivatives/replay",
+        content=chunks(),
+        headers={"content-type": "application/json"},
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"] == "INVALID_DERIVATIVE_REPLAY_REQUEST"
+    assert calls == []

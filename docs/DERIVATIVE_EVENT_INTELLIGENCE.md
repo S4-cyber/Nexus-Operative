@@ -3,6 +3,25 @@
 Status: offline read-only foundation, reviewed 2026-12-10. No production feed
 or provider adapter is enabled.
 
+## Bounded offline replay admission
+
+`review_replay_window` and `POST /api/research/derivatives/replay` accept only
+caller-supplied raw observations. The API rejects a non-JSON, invalid,
+duplicate-key or larger-than-2-MiB body while streaming, before JSON decoding
+or any per-row review. Every row is revalidated at its recorded
+ingestion time, the input must remain in monotonic availability order, exact
+observations cannot repeat, and no observation may arrive after the declared
+review clock. The training/evaluation boundary uses `ingested_at`, not
+`quote_at`, so a late observation or revision cannot be backfilled into the
+training window. Both windows must contain accepted records.
+
+An accepted result exposes bounded counts, time bounds, source count and a
+deterministic dataset digest. It does not return raw rows or compute returns,
+probabilities, fills, rankings, strategy validation or performance. Provider
+requests remain zero and all Operator, order, wagering, funds and release
+authority remains false. The digest binds supplied normalized content but does
+not attest a source, completeness, legal eligibility or future outcomes.
+
 ## Implemented boundary
 
 `nexus.derivative_intelligence` validates caller-supplied, synthetic or
@@ -49,8 +68,9 @@ redistribute data.
 No paid CME API, metered browser research, provider account or geographic
 workaround was used. Future adapters must independently pin current official
 documentation and terms, implement source-specific budgets/backoff, retain
-quote time separately from ingestion time, and add offline replay plus
-rate-limit/failure fixtures before a network path can be reviewed.
+quote time separately from ingestion time, use the implemented offline replay
+admission boundary, and add source-specific rate-limit/failure fixtures before
+a network path can be reviewed.
 
 ## Clean-room architecture reconnaissance
 

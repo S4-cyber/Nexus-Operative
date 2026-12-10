@@ -18,9 +18,9 @@ def test_inventory_binds_every_declared_route_without_storage(tmp_path, monkeypa
     assert report["route_bindings_verified"] is True
     assert report["source_declaration_complete"] is True
     assert report["authority_count"] == len(AUTHORITIES) == 12
-    assert report["mutating_route_count"] == len(MUTATING_ROUTES) == 55
+    assert report["mutating_route_count"] == len(MUTATING_ROUTES) == 56
     assert len({(row["method"], row["path"])
-        for row in report["mutating_routes"]}) == 55
+        for row in report["mutating_routes"]}) == 56
     assert {
         (row["method"], row["path"], row["authority_class"], row["capability"])
         for row in report["mutating_routes"]
@@ -28,6 +28,8 @@ def test_inventory_binds_every_declared_route_without_storage(tmp_path, monkeypa
         ("POST", "/api/research/derivatives/replay",
          "PUBLIC_DATA_RESEARCH", "PUBLIC_READ_ONLY"),
         ("POST", "/api/research/derivatives/council",
+         "PUBLIC_DATA_RESEARCH", "PUBLIC_READ_ONLY"),
+        ("POST", "/api/research/derivatives/council/verify",
          "PUBLIC_DATA_RESEARCH", "PUBLIC_READ_ONLY"),
     }
     assert len(report["authority_ids"]) == len(set(report["authority_ids"]))

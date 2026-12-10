@@ -16,6 +16,19 @@ from urllib.parse import urlsplit
 
 
 SCHEMA = "nexus.derivative-event-observation.v1"
+COUNCIL_RECEIPT_SCHEMA = "nexus.derivative-event-council-receipt.v1"
+COUNCIL_EVIDENCE_SCHEMA = "nexus.derivative-event-council-evidence.v1"
+# Consumer-owned verification contract. Keep literal and independent of the
+# Council producer so a producer-approved extension cannot verify itself.
+_VERIFIER_COUNCIL_RECEIPT_KEYS = frozenset({
+    "schema", "mode", "status", "reasons", "source_count", "source_ids",
+    "observation_count", "reviewed_at", "confidence", "evidence_sha256",
+    "validated_research_signal", "price_is_calibrated_probability",
+    "historical_result_is_future_profit_prediction", "limitations",
+    "operator_signal_enabled", "paper_orders_enabled", "live_orders_enabled",
+    "event_wagering_enabled", "money_movement_enabled", "execution_authority",
+    "release_approved",
+})
 _DIGEST = re.compile(r"[0-9a-f]{64}")
 _INSTANT = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z")
 _COMMON = {
@@ -490,18 +503,98 @@ def review_council_bundle(observations, *, now, resolution_terms_comparable,
     if parsed_confidence is None or not Decimal(0) <= parsed_confidence <= Decimal(1):
         reasons.add("INVALID_CONFIDENCE")
     passed = not reasons
+    source_ids = sorted(sources)
+    evidence_sha256 = None
+    if passed:
+        normalized = sorted(
+            valid,
+            key=lambda row: json.dumps(
+                row, sort_keys=True, separators=(",", ":"), ensure_ascii=True),
+        )
+        evidence = {
+            "schema": COUNCIL_EVIDENCE_SCHEMA,
+            "observations": normalized,
+            "review_policy": {
+                "reviewed_at": now,
+                "max_age_seconds": max_age_seconds,
+                "resolution_terms_comparable": resolution_terms_comparable,
+                "sources_independent": sources_independent,
+                "revisions_checked": revisions_checked,
+                "correlated_exposure_reviewed": correlated_exposure_reviewed,
+                "confidence": str(parsed_confidence),
+            },
+        }
+        evidence_sha256 = hashlib.sha256(json.dumps(
+            evidence, sort_keys=True, separators=(",", ":"),
+            ensure_ascii=True,
+        ).encode("ascii")).hexdigest()
     return {
+        "schema": COUNCIL_RECEIPT_SCHEMA,
         "mode": "DERIVATIVE_EVENT_COUNCIL_REVIEW",
         "status": "VALIDATED_RESEARCH_ONLY" if passed else "REVIEW_REQUIRED",
         "reasons": sorted(reasons),
         "source_count": len(sources),
+        "source_ids": source_ids,
+        "observation_count": len(valid),
+        "reviewed_at": now,
         "confidence": None if parsed_confidence is None else str(parsed_confidence),
+        "evidence_sha256": evidence_sha256,
         "validated_research_signal": passed,
         "price_is_calibrated_probability": False,
         "historical_result_is_future_profit_prediction": False,
         "limitations": (
             "Comparable supplied observations remain research context. A Council "
             "review cannot authorize an order, wager, funds movement or release."
+        ),
+        **_authority_false(),
+    }
+
+
+def verify_council_receipt(receipt, observations, *, now,
+                           resolution_terms_comparable,
+                           sources_independent, revisions_checked,
+                           correlated_exposure_reviewed, confidence,
+                           max_age_seconds=900):
+    """Reconstruct one Council receipt; verification never grants authority."""
+    expected = review_council_bundle(
+        observations, now=now,
+        resolution_terms_comparable=resolution_terms_comparable,
+        sources_independent=sources_independent,
+        revisions_checked=revisions_checked,
+        correlated_exposure_reviewed=correlated_exposure_reviewed,
+        confidence=confidence, max_age_seconds=max_age_seconds,
+    )
+    if (type(receipt) is not dict or
+            set(receipt) != _VERIFIER_COUNCIL_RECEIPT_KEYS or
+            type(expected) is not dict or
+            set(expected) != _VERIFIER_COUNCIL_RECEIPT_KEYS):
+        reasons = ["UNEXPECTED_COUNCIL_RECEIPT_SCHEMA"]
+    elif expected["status"] != "VALIDATED_RESEARCH_ONLY":
+        reasons = ["UNVALIDATED_COUNCIL_RECEIPT"]
+    elif receipt != expected:
+        reasons = ["COUNCIL_RECEIPT_MISMATCH"]
+    else:
+        reasons = []
+    passed = not reasons
+    receipt_sha256 = None
+    if passed:
+        receipt_sha256 = hashlib.sha256(json.dumps(
+            receipt, sort_keys=True, separators=(",", ":"),
+            ensure_ascii=True,
+        ).encode("ascii")).hexdigest()
+    return {
+        "schema": "nexus.derivative-event-council-verification.v1",
+        "mode": "DERIVATIVE_EVENT_COUNCIL_RECEIPT_VERIFICATION",
+        "status": "VERIFIED_RESEARCH_ONLY" if passed else "REJECTED",
+        "reasons": reasons,
+        "council_receipt_verified": passed,
+        "evidence_sha256": expected["evidence_sha256"] if passed else None,
+        "receipt_sha256": receipt_sha256,
+        "validated_research_signal": passed,
+        "limitations": (
+            "Exact local reconstruction only. Verification does not attest a "
+            "provider, source completeness, legal eligibility, performance, "
+            "profitability or future outcomes and grants no action authority."
         ),
         **_authority_false(),
     }

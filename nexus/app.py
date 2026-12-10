@@ -22,7 +22,8 @@ from nexus.expansion_initiative import roadmap as expansion_roadmap, assess_evid
 from nexus.derivative_intelligence import (review_council_bundle as review_derivative_council_bundle,
     review_observation as review_derivative_observation,
     review_replay_window as review_derivative_replay_window,
-    source_status as derivative_source_status)
+    source_status as derivative_source_status,
+    verify_council_receipt as verify_derivative_council_receipt)
 from nexus.durable_orders import gateway as research_order_gateway,emergency_halt_replayed
 from nexus.paper_forward import runner as paper_forward_runner
 from nexus.hub_refresh import refresh_worker
@@ -103,7 +104,7 @@ async def application_lifespan(application):
             if lifecycle_executor is not None:
                 lifecycle_executor.shutdown(wait=True,cancel_futures=False)
 
-app = FastAPI(title="Nexus Operative", version="0.340.487",lifespan=application_lifespan)
+app = FastAPI(title="Nexus Operative", version="0.340.488",lifespan=application_lifespan)
 from nexus.local_http_boundary import LocalHTTPBoundary
 app.add_middleware(LocalHTTPBoundary)
 _started = time.monotonic()
@@ -434,7 +435,7 @@ def status():
     with _cut_lock:
         halted=_halted;pending=bool(_cut_pending)
         cut_state='CLEAR' if not halted else 'PENDING' if pending else 'VERIFIED' if _cut_confirmed else 'UNCONFIRMED'
-    return {"version":"0.340.487", "mode":"SYNTHETIC_PAPER_ONLY", "portal_enabled":not _paused,
+    return {"version":"0.340.488", "mode":"SYNTHETIC_PAPER_ONLY", "portal_enabled":not _paused,
       "halted":halted, "emergency_cut_pending":pending,"emergency_cut_state":cut_state,
       "broker_connected":False,"bank_connected":False,
       "live_orders_enabled":False, "money_movement_enabled":False, "ai_connected":False}
@@ -727,6 +728,25 @@ async def derivative_event_council_review(request: Request):
         detail="INVALID_DERIVATIVE_COUNCIL_REQUEST")
     result=review_derivative_council_bundle(
         value["observations"], now=value["now"],
+        resolution_terms_comparable=value["resolution_terms_comparable"],
+        sources_independent=value["sources_independent"],
+        revisions_checked=value["revisions_checked"],
+        correlated_exposure_reviewed=value["correlated_exposure_reviewed"],
+        confidence=value["confidence"],
+        max_age_seconds=value.get("max_age_seconds",900))
+    return JSONResponse(result,headers={"Cache-Control":"no-store"})
+
+
+@app.post("/api/research/derivatives/council/verify")
+async def derivative_event_council_receipt_verification(request: Request):
+    required={"receipt", "observations", "now",
+        "resolution_terms_comparable", "sources_independent",
+        "revisions_checked", "correlated_exposure_reviewed", "confidence"}
+    value = await _derivative_request(
+        request, required=required, optional={"max_age_seconds"},
+        detail="INVALID_DERIVATIVE_COUNCIL_VERIFY_REQUEST")
+    result=verify_derivative_council_receipt(
+        value["receipt"], value["observations"], now=value["now"],
         resolution_terms_comparable=value["resolution_terms_comparable"],
         sources_independent=value["sources_independent"],
         revisions_checked=value["revisions_checked"],

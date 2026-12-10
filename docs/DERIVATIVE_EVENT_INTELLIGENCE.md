@@ -3,6 +3,24 @@
 Status: offline read-only foundation, reviewed 2026-12-10. No production feed
 or provider adapter is enabled.
 
+## Deterministic Council receipt verification
+
+A successful `review_council_bundle` receipt includes a deterministic SHA-256
+over the complete normalized observation set and the explicit review policy:
+review time, freshness bound, resolution comparability, source independence,
+revision review, correlated-exposure review and confidence. Normalized rows are
+sorted before hashing so equivalent source sets remain order-stable. Changing
+any evidence or policy input changes the reference. Raw observations are not
+returned in the compact receipt.
+
+`verify_council_receipt` and
+`POST /api/research/derivatives/council/verify` reconstruct the complete
+receipt from caller-supplied raw evidence and require exact equality. Altered,
+extended or originally unvalidated receipts are rejected. Verification proves
+only deterministic local reconstruction; it does not attest a provider,
+source completeness, legal eligibility, performance or future outcomes and it
+grants no Operator, order, wagering, funds, execution or release authority.
+
 ## Bounded offline replay admission
 
 `review_replay_window` and `POST /api/research/derivatives/replay` accept only

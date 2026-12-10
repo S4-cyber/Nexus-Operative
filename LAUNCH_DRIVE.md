@@ -1,4 +1,23 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.488 — deterministic Council evidence references
+
+Every successful derivative/event Council review now binds the exact normalized
+observations and full review policy to one deterministic SHA-256 reference.
+Equivalent source sets produce the same reference regardless of input order;
+changing evidence, review time, freshness bound, confidence or any explicit
+Council gate changes it. Raw observations remain outside the compact receipt.
+
+A separate strict no-store local endpoint reconstructs the complete receipt
+from supplied evidence and rejects mutations, extra receipt fields and
+originally unvalidated Council results. A verified receipt remains research
+context only and cannot enable Operator, paper/live orders, wagering, funds,
+execution or release. No provider request, credential, account, storage, cloud
+write or continuous feed was added. This is M2/M6/M9/D2 local handoff
+integrity, not source acceptance, broker-paper acceptance, genuine-market
+trials, native Windows/installer acceptance, profitability, cloud readiness or
+1.0 approval. Weighted progress remains 38% (roughly 40%, 30–45% low
+confidence), 0/9 stages accepted, and live engagement remains OFF.
+
 ## v0.340.487 — bounded Council and observation admission
 
 The local derivative/event observation, Council and replay routes now share a

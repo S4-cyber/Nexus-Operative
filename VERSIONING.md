@@ -1,4 +1,20 @@
 # Nexus Operative versioning and launch gates
+## v0.340.488
+
+Binds every successful derivative/event Council review to a deterministic
+SHA-256 over the exact normalized evidence and complete review policy. The
+compact receipt exposes the evidence reference, review time, source identities
+and count but no raw observations. Equivalent source sets are order-stable;
+evidence or policy changes produce a different reference.
+
+Adds a strict no-store local receipt-verification endpoint that reconstructs
+the complete Council result from supplied raw evidence. Altered, extended and
+originally unvalidated receipts fail closed. The route is classified
+`PUBLIC_DATA_RESEARCH` / `PUBLIC_READ_ONLY`; all action and release authorities
+remain false and no provider, credential, account, storage, order, wager,
+funds, cloud or continuous-feed capability is added. Version 0.340.488 remains
+prerelease with 0/9 accepted stages and no owner release approval.
+
 ## v0.340.487
 
 Adds a bounded no-store HTTP boundary for the existing offline derivative/event

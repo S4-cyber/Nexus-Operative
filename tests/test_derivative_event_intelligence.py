@@ -314,6 +314,152 @@ def test_council_requires_comparable_terms_independence_and_correlated_exposure_
     assert "UNACCEPTED_OBSERVATION" in stale["reasons"]
 
 
+def test_council_receipt_binds_exact_evidence_and_review_policy_without_order_noise():
+    first = event()
+    second = event("POLYMARKET_PUBLIC")
+    policy = {
+        "now": NOW,
+        "resolution_terms_comparable": True,
+        "sources_independent": True,
+        "revisions_checked": True,
+        "correlated_exposure_reviewed": True,
+        "confidence": "0.62",
+    }
+
+    receipt = review_council_bundle([first, second], **policy)
+    repeated = review_council_bundle([first, second], **policy)
+    reordered = review_council_bundle([second, first], **policy)
+    changed_evidence = review_council_bundle(
+        [first, {**second, "source_record_id": "evt-fed-2026-12-17-v2"}],
+        **policy,
+    )
+    changed_policy = review_council_bundle(
+        [first, second], **{**policy, "confidence": "0.63"})
+
+    assert receipt["schema"] == "nexus.derivative-event-council-receipt.v1"
+    assert receipt["reviewed_at"] == NOW
+    assert receipt["observation_count"] == 2
+    assert receipt["source_ids"] == ["KALSHI_PUBLIC", "POLYMARKET_PUBLIC"]
+    assert len(receipt["evidence_sha256"]) == 64
+    assert repeated["evidence_sha256"] == receipt["evidence_sha256"]
+    assert reordered["evidence_sha256"] == receipt["evidence_sha256"]
+    assert changed_evidence["evidence_sha256"] != receipt["evidence_sha256"]
+    assert changed_policy["evidence_sha256"] != receipt["evidence_sha256"]
+    assert "observations" not in receipt
+    assert "provenance_url" not in receipt
+
+
+@pytest.mark.parametrize("change", [
+    {"now": "2026-12-10T20:00:01Z"},
+    {"max_age_seconds": 901},
+    {"confidence": "0.63"},
+])
+def test_council_evidence_digest_binds_each_successful_variable_policy(change):
+    observations = [event(), event("POLYMARKET_PUBLIC")]
+    policy = {
+        "now": NOW,
+        "resolution_terms_comparable": True,
+        "sources_independent": True,
+        "revisions_checked": True,
+        "correlated_exposure_reviewed": True,
+        "confidence": "0.62",
+    }
+    baseline = review_council_bundle(observations, **policy)
+    changed = review_council_bundle(observations, **{**policy, **change})
+    assert baseline["status"] == changed["status"] == "VALIDATED_RESEARCH_ONLY"
+    assert baseline["evidence_sha256"] != changed["evidence_sha256"]
+
+
+@pytest.mark.parametrize(("field", "reason"), [
+    ("resolution_terms_comparable", "RESOLUTION_COMPARABILITY_REVIEW_REQUIRED"),
+    ("sources_independent", "SOURCE_INDEPENDENCE_REVIEW_REQUIRED"),
+    ("revisions_checked", "REVISION_REVIEW_REQUIRED"),
+    ("correlated_exposure_reviewed", "CORRELATED_EXPOSURE_REVIEW_REQUIRED"),
+])
+def test_council_evidence_reference_requires_every_boolean_policy_gate(
+        field, reason):
+    policy = {
+        "now": NOW,
+        "resolution_terms_comparable": True,
+        "sources_independent": True,
+        "revisions_checked": True,
+        "correlated_exposure_reviewed": True,
+        "confidence": "0.62",
+    }
+    result = review_council_bundle(
+        [event(), event("POLYMARKET_PUBLIC")],
+        **{**policy, field: False},
+    )
+    assert result["status"] == "REVIEW_REQUIRED"
+    assert reason in result["reasons"]
+    assert result["evidence_sha256"] is None
+
+
+def test_council_receipt_verification_fails_closed_on_receipt_or_evidence_change(
+        monkeypatch):
+    observations = [event(), event("POLYMARKET_PUBLIC")]
+    policy = {
+        "now": NOW,
+        "resolution_terms_comparable": True,
+        "sources_independent": True,
+        "revisions_checked": True,
+        "correlated_exposure_reviewed": True,
+        "confidence": "0.62",
+    }
+    receipt = review_council_bundle(observations, **policy)
+
+    verified = derivative_intelligence.verify_council_receipt(
+        receipt, observations, **policy)
+    assert verified["status"] == "VERIFIED_RESEARCH_ONLY"
+    assert verified["council_receipt_verified"] is True
+    assert verified["evidence_sha256"] == receipt["evidence_sha256"]
+    assert len(verified["receipt_sha256"]) == 64
+    assert verified["operator_signal_enabled"] is False
+    assert verified["paper_orders_enabled"] is False
+    assert verified["live_orders_enabled"] is False
+    assert verified["event_wagering_enabled"] is False
+    assert verified["money_movement_enabled"] is False
+    assert verified["release_approved"] is False
+
+    changed_receipt = {**receipt, "confidence": "0.63"}
+    receipt_mismatch = derivative_intelligence.verify_council_receipt(
+        changed_receipt, observations, **policy)
+    assert receipt_mismatch["status"] == "REJECTED"
+    assert receipt_mismatch["reasons"] == ["COUNCIL_RECEIPT_MISMATCH"]
+    assert receipt_mismatch["council_receipt_verified"] is False
+    assert receipt_mismatch["receipt_sha256"] is None
+
+    changed_observations = [
+        observations[0],
+        {**observations[1], "source_record_id": "evt-fed-2026-12-17-v2"},
+    ]
+    evidence_mismatch = derivative_intelligence.verify_council_receipt(
+        receipt, changed_observations, **policy)
+    assert evidence_mismatch["reasons"] == ["COUNCIL_RECEIPT_MISMATCH"]
+
+    invalid_receipt = review_council_bundle(
+        [observations[0], observations[0]], **policy)
+    invalid = derivative_intelligence.verify_council_receipt(
+        invalid_receipt, [observations[0], observations[0]], **policy)
+    assert invalid["status"] == "REJECTED"
+    assert invalid["reasons"] == ["UNVALIDATED_COUNCIL_RECEIPT"]
+    assert invalid["council_receipt_verified"] is False
+
+    original_review = derivative_intelligence.review_council_bundle
+
+    def extended_review(*args, **kwargs):
+        return {**original_review(*args, **kwargs), "producer_extension": True}
+
+    monkeypatch.setattr(
+        derivative_intelligence, "review_council_bundle", extended_review)
+    extended_receipt = extended_review(observations, **policy)
+    producer_drift = derivative_intelligence.verify_council_receipt(
+        extended_receipt, observations, **policy)
+    assert producer_drift["status"] == "REJECTED"
+    assert producer_drift["reasons"] == ["UNEXPECTED_COUNCIL_RECEIPT_SCHEMA"]
+    assert producer_drift["council_receipt_verified"] is False
+
+
 def test_offline_replay_uses_ingestion_time_for_a_bounded_time_split():
     rows = replay_rows()
     rows[2]["quote_at"] = "2026-12-10T19:59:00Z"
@@ -503,6 +649,26 @@ def test_read_only_api_and_research_drilldown_are_present():
             "live_orders_enabled", "event_wagering_enabled",
             "money_movement_enabled", "release_approved"):
         assert council.json()[authority] is False
+    verified = client.post(
+        "/api/research/derivatives/council/verify",
+        json={
+            "receipt": council.json(),
+            "observations": [event(), event("POLYMARKET_PUBLIC")],
+            "now": NOW,
+            "resolution_terms_comparable": True,
+            "sources_independent": True,
+            "revisions_checked": True,
+            "correlated_exposure_reviewed": True,
+            "confidence": "0.62",
+        },
+    )
+    assert verified.status_code == 200
+    assert verified.headers["cache-control"] == "no-store"
+    assert verified.json()["status"] == "VERIFIED_RESEARCH_ONLY"
+    assert verified.json()["council_receipt_verified"] is True
+    assert verified.json()["evidence_sha256"] == council.json()["evidence_sha256"]
+    assert verified.json()["operator_signal_enabled"] is False
+    assert verified.json()["release_approved"] is False
     malformed = client.post(
         "/api/research/derivatives/replay",
         json={
@@ -638,6 +804,35 @@ def test_council_api_rejects_oversize_before_council_review(monkeypatch):
     )
     assert response.status_code == 422
     assert response.json()["detail"] == "INVALID_DERIVATIVE_COUNCIL_REQUEST"
+    assert calls == []
+
+
+def test_council_verification_api_rejects_extended_request_before_review(monkeypatch):
+    calls = []
+
+    def unexpected_verification(*args, **kwargs):
+        calls.append((args, kwargs))
+        raise AssertionError("extended request must not reach receipt verification")
+
+    monkeypatch.setattr(
+        "nexus.app.verify_derivative_council_receipt", unexpected_verification,
+        raising=False)
+    response = TestClient(app).post(
+        "/api/research/derivatives/council/verify",
+        json={
+            "receipt": {},
+            "observations": [],
+            "now": NOW,
+            "resolution_terms_comparable": True,
+            "sources_independent": True,
+            "revisions_checked": True,
+            "correlated_exposure_reviewed": True,
+            "confidence": "0.62",
+            "private_extension": True,
+        },
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"] == "INVALID_DERIVATIVE_COUNCIL_VERIFY_REQUEST"
     assert calls == []
 
 

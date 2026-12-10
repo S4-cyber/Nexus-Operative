@@ -1,4 +1,21 @@
 # Nexus Operative continuity instructions
+## v0.340.488 — deterministic derivative Council receipt verification
+
+- Successful derivative/event Council reviews now carry a deterministic
+  SHA-256 over the exact normalized observations and complete review policy.
+  Equivalent source sets are order-stable; evidence or policy changes alter
+  the reference, and raw observations are not returned.
+- Added a strict no-store local verifier that reconstructs the complete Council
+  receipt from raw evidence. Altered, extended or originally unvalidated
+  receipts fail closed and cannot become Operator, paper/live order, wager,
+  funds, execution or release authority.
+- The verifier reuses the 2-MiB strict JSON boundary, is classified
+  `PUBLIC_DATA_RESEARCH` / `PUBLIC_READ_ONLY`, and adds no provider, credential,
+  account, storage, cloud or continuous-feed path.
+- This advances M2/M6/M9/D2 local evidence-handoff integrity only. Progress
+  remains 38% exact weighted (roughly 40%, 30–45% low confidence), with 0/9
+  stages accepted and no release, trading or launch-date prediction.
+
 ## v0.340.487 — bounded derivative/event Council admission
 
 - Exposed the existing offline Council comparison through one local no-store

@@ -1,4 +1,40 @@
 # Nexus Operative continuity instructions
+## v0.340.504 — Windows fixture path independence
+
+- Exact-head v0.340.503 Windows CI proved the production-path process-control
+  precedence regression while the serialized aggregate fixture alone reported
+  `active_process_control_survives_safety_closure_failure=false`.
+- The fixture now mirrors the independent production regression: within its
+  private temporary directory and global fixture lock it injects one guard-exit
+  process-control signal and one unconditional uncommitted closure failure.
+  It no longer gates either injected fault on temporary-path equality that can
+  vary with Windows pathname spelling.
+- Runtime paper submission, exact store pinning, emergency-stop independence,
+  schemas, validators and authority flags are unchanged. No provider, account,
+  order, wager, funds, dependency, cloud resource, UI control or feed was added.
+- Python 3.12 and a separately installed Python 3.11.18 environment both pass
+  the three focused production/aggregate cases. Fresh exact-head hosted Windows
+  evidence remains mandatory before claiming the CI fault resolved.
+- Final-code local regression passed four sequential exact shards with 8,167
+  passes and four platform skips (1,994/2, 2,152/0, 2,048/1 and 1,973/1).
+  All sixteen bounded profiles and independent saved-evidence verification pass
+  against 456 source files /
+  `7a6059fd3593b72e310afad419ee6e5a50b999f2b2f6332067cdcd006d71fd74`;
+  report SHA-256 is
+  `c8f100f322ddc5435ed35fe2215753dfa718c9a1f306168017eb1d79b59dfa1a`.
+- Windows/installer/Portal contracts passed 293 tests with two platform skips;
+  all 14 Node controllers, Portal syntax and 41 CI-inventory checks passed.
+  Public-artifact policy regressions passed 111 tests. The 180-member wheel
+  reports v0.340.504 and has SHA-256
+  `4b81d4e1a3dc3f0c17a318f84fc8303bbf2f7c6ff0d6a43d98a1d7fe83602afd`.
+  The 1,418-path / 153,172,142-byte current-tree audit and changed-file
+  high-confidence scan found zero findings. Fresh hosted security/Gitleaks,
+  browser/help, release evidence and four Windows shards remain mandatory.
+- This advances M9 cross-platform evidence-harness integrity only. Progress
+  remains 38% exact weighted (roughly 40%, 30–45% low confidence), with 0/9
+  stages accepted and no broker-paper, sustained-market, native-Windows, cloud,
+  release, trading or launch-date claim.
+
 ## v0.340.503 — privacy-safe reconciliation fixture provenance
 
 - The composite reconciliation release profile now assigns every ordinary

@@ -2088,19 +2088,22 @@ def _fixture_report():
             active_budget=PaperProviderPostBudget(
                 root/(name+'-post-budget.sqlite3'))
             active_opener=Opener(active_journal)
-            active_path=active_budget.path.resolve()
             active_signal=signal_kind('fixture active transport control')
             closure_failure=RuntimeError('fixture closure storage failure')
             @contextmanager
             def signaled_guard(self,*args,**kwargs):
                 with original_guard(self,*args,**kwargs) as read:
                     yield read
-                    if self.path==active_journal.path:
-                        raise active_signal
+                    # This disposable scenario is serialized by _FIXTURE_LOCK
+                    # and invokes one submission.  Do not key fault injection
+                    # to Windows pathname spelling: the production path has
+                    # already pinned the exact journal before entering here.
+                    raise active_signal
             def failed_closure(self,*args,**kwargs):
-                if self.path==active_path:
-                    raise closure_failure
-                return original_finish(self,*args,**kwargs)
+                # Mirror the independent production-path regression test.  A
+                # pathname comparison here only gates the fixture fault and
+                # can vary across Windows temporary-path aliases.
+                raise closure_failure
             observed=None
             try:
                 BrokerRequestJournal.locked_request_snapshot=signaled_guard

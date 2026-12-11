@@ -2399,6 +2399,10 @@ def test_reconciliation_release_authority_does_not_trust_producer_flags(
         'CHECKS',
         'get_recovery_credential_check_failure_retained_pending_without_retry',
         'RELEASE_TRIAL_TRANSPORT_UNCERTAINTY_MATRIX'),
+    ('nexus.paper_transport_uncertainty_matrix','transport_uncertainty_matrix',
+        'CHECKS',
+        'get_recovery_post_commit_credential_failure_retained_without_retry',
+        'RELEASE_TRIAL_TRANSPORT_UNCERTAINTY_MATRIX'),
 ))
 def test_reconciliation_release_checks_do_not_trust_producer_lists(
         activity_sse_release_result,monkeypatch,module_name,component,

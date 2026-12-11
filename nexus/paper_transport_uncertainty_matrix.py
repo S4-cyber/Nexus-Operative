@@ -44,6 +44,7 @@ CHECKS = (
     'get_credential_change_blocks_next_request',
     'get_credential_check_failure_retained_pending_without_retry',
     'get_recovery_credential_check_failure_retained_pending_without_retry',
+    'get_recovery_post_commit_credential_failure_retained_without_retry',
     'post_single_attempt_and_safety_windows_bound',
     'post_unknown_outcome_retained_for_original_id',
     'post_terminal_recovery_lost_acknowledgement_replayed',
@@ -294,6 +295,11 @@ GET_CREDENTIAL_REVOCATION_KEYS = frozenset((
     'recovery_credential_check_failure_preserves_lookup_pending',
     'recovery_credential_check_failure_preserves_read_budgets',
     'recovery_credential_check_failure_cold_replayed',
+    'recovery_post_commit_credential_failure_preserves_terminal_observation',
+    'recovery_post_commit_credential_failure_preserves_read_budgets',
+    'recovery_post_commit_credential_failure_cold_replayed',
+    'recovery_post_commit_credential_retry_blocked_before_provider_io',
+    'recovery_post_commit_credential_retry_preserved_all_journals',
     'recovery_retry_blocked_before_provider_io',
     'recovery_retry_preserved_all_journals',
     'collection_result_suppressed', 'all_responses_closed',
@@ -366,6 +372,7 @@ def review(get_recovery, post_transport, post_recovery, post_interruption,
         get_credential_change_blocks_next_request=True,
         get_credential_check_failure_retained_pending_without_retry=True,
         get_recovery_credential_check_failure_retained_pending_without_retry=True,
+        get_recovery_post_commit_credential_failure_retained_without_retry=True,
         post_single_attempt_and_safety_windows_bound=True,
         post_unknown_outcome_retained_for_original_id=True,
         post_terminal_recovery_lost_acknowledgement_replayed=True,
@@ -864,7 +871,7 @@ def _get_recovery_callback_failure_state(control, kind, *, post_commit=False):
             return response
 
     def failed_callback(value):
-        if control != 'credential' and not armed[0]:
+        if not armed[0] and (control != 'credential' or post_commit):
             return value
         if kind == 'revoked':
             return False
@@ -1027,6 +1034,9 @@ def get_credential_revocation_fixture_report():
     recovery_states = tuple(_get_recovery_callback_failure_state(
         'credential', kind)
         for kind in ('runtime', 'inspection'))
+    recovery_post_commit_states = tuple(_get_recovery_callback_failure_state(
+        'credential', kind, post_commit=True)
+        for kind in ('runtime', 'inspection'))
     checks = dict(
         credential_revoked_after_final_response=(final_state['revoked'] and
             final_state['credential_revocation_ordered']),
@@ -1048,6 +1058,24 @@ def get_credential_revocation_fixture_report():
             for state in recovery_states),
         recovery_credential_check_failure_cold_replayed=all(
             state['cold_replay_matches'] for state in recovery_states),
+        recovery_post_commit_credential_failure_preserves_terminal_observation=
+            all(state['terminal_observation_committed'] and
+                state['diagnostic_private_safe'] and
+                state['all_responses_closed'] and
+                state['all_responses_consumed']
+                for state in recovery_post_commit_states),
+        recovery_post_commit_credential_failure_preserves_read_budgets=all(
+            state['read_budgets_pending_and_bound']
+            for state in recovery_post_commit_states),
+        recovery_post_commit_credential_failure_cold_replayed=all(
+            state['cold_replay_matches']
+            for state in recovery_post_commit_states),
+        recovery_post_commit_credential_retry_blocked_before_provider_io=all(
+            state['retry_blocked_before_provider_io']
+            for state in recovery_post_commit_states),
+        recovery_post_commit_credential_retry_preserved_all_journals=all(
+            state['retry_preserved_all_journals']
+            for state in recovery_post_commit_states),
         recovery_retry_blocked_before_provider_io=all(
             state['retry_blocked_before_provider_io']
             for state in recovery_states),

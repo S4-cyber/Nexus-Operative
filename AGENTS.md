@@ -1,4 +1,28 @@
 # Nexus Operative continuity instructions
+## v0.340.508 — Post-commit recovery credential evidence and exact-head CI inventory binding
+
+- Original-ID recovery now rechecks the exact credential binding after the
+  durable terminal lookup commit and before checkpoint/result publication.
+  An ordinary post-commit callback fault maps to the fixed private-safe
+  credential-check-failed result, while an exact non-`True` sample maps to
+  credentials-changed; process-control signals still propagate.
+- The committed provider observation and read budgets survive the fault. Cold
+  replay returns that terminal result, and a fresh retry is rejected before
+  provider I/O. The offline matrix owns five exact guarantees and the release
+  consumer owns the new top-level check independently of producer constants.
+- The exact-head hosted gate now requires the offline CI-inventory review in
+  the seven-job research workflow. With public security and the Windows build,
+  the fixed three-workflow evidence set contains nine jobs.
+- No provider/account access, real credential access, retry authority, order,
+  wager, funds movement, dependency, cloud resource, button or modifiable
+  parameter was added. Seven beginner tabs and black/bright-purple bottom-right
+  hover help remain unchanged; engagement and money movement remain OFF.
+- This is M8.2/M9 local recovery/evidence integrity, not broker-paper,
+  sustained-market, native-Windows, production-feed, cloud, release, trading
+  or launch acceptance. Progress remains 38% exact weighted (roughly 40%,
+  30–45% low confidence), with 0/9 stages accepted. Fresh final-code local and
+  exact-head hosted verification remains mandatory for this candidate.
+
 ## v0.340.507 — Nested offline authority invariant
 
 - The final bounded-profile consumer now walks every exact built-in dictionary

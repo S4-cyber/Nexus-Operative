@@ -608,6 +608,11 @@ def test_revocation_after_result_commit_loses_ack_but_preserves_committed_observ
 
 
 @pytest.mark.parametrize(('control', 'failure', 'expected'), (
+    ('credential_check', RuntimeError('private post-commit credential detail'),
+        'PAPER_RECOVERY_CREDENTIAL_CHECK_FAILED'),
+    ('credential_check', transport.PaperInspectionError(
+        'private post-commit credential inspection detail'),
+        'PAPER_RECOVERY_CREDENTIAL_CHECK_FAILED'),
     ('permission_check', False, 'PAPER_INSPECTION_PERMISSION_REVOKED'),
     ('permission_check', RuntimeError('private post-commit permission detail'),
         'PAPER_INSPECTION_PERMISSION_CHECK_FAILED'),
@@ -647,6 +652,7 @@ def test_post_result_commit_read_control_loss_preserves_terminal_observation(
 
     monkeypatch.setattr(journal, '_lookup_write', committed)
     callbacks = dict(
+        credential_check=lambda: checked(True),
         permission_check=lambda: checked(True),
         wall_clock=lambda: checked(1000),
         elapsed_clock=lambda: checked(50),
@@ -669,7 +675,7 @@ def test_post_result_commit_read_control_loss_preserves_terminal_observation(
 
 
 @pytest.mark.parametrize('control', (
-    'permission_check', 'wall_clock', 'elapsed_clock'))
+    'credential_check', 'permission_check', 'wall_clock', 'elapsed_clock'))
 @pytest.mark.parametrize('failure_type', (KeyboardInterrupt, SystemExit))
 def test_post_result_commit_process_control_remains_observable_and_terminal(
         journal, monkeypatch, control, failure_type):
@@ -691,6 +697,7 @@ def test_post_result_commit_process_control_remains_observable_and_terminal(
 
     monkeypatch.setattr(journal, '_lookup_write', committed)
     callbacks = dict(
+        credential_check=lambda: checked(True),
         permission_check=lambda: checked(True),
         wall_clock=lambda: checked(1000),
         elapsed_clock=lambda: checked(50),

@@ -1,4 +1,33 @@
 # Nexus Operative versioning and launch gates
+## v0.340.508
+
+`0.340.508` closes two independent prerelease evidence gaps. Original-ID
+recovery now samples the exact credential binding again after its durable
+terminal lookup commit and before publishing the checkpoint/result. An ordinary
+callback fault becomes the fixed private-safe credential-check-failed result,
+while an exact non-`True` sample becomes credentials-changed. The committed
+observation and read budgets remain replayable; a fresh retry is denied before
+provider I/O. Process-control behavior is unchanged. Five exact
+matrix guarantees and a consumer-owned release check make this durable behavior
+part of bounded offline evidence.
+
+The exact-head CI gate also requires the hosted offline CI-inventory review,
+bringing the research workflow to seven jobs and the fixed three-workflow set
+to nine jobs. This prevents an
+exact-source candidate from being treated as complete when the workflow/source
+inventory comparison was omitted.
+
+No provider/account or real credential access, retry authority, reset, order,
+wager, funds movement, dependency, cloud resource, button or modifiable
+parameter was added. Engagement and money movement remain OFF; limits, account
+checks, fail-closed exits, seven beginner tabs and black/bright-purple bottom-
+right hover help are unchanged. This is prerelease M8.2/M9 local recovery and
+evidence-integrity work, not production feed cadence, broker-paper, sustained
+genuine-market, native-Windows, cloud or release acceptance. Progress remains
+38% exact weighted (roughly 40%, 30–45% low confidence), with 0/9 stages
+accepted and no release, trading permission, profitability or launch-date
+claim. Fresh final-code local and exact-head hosted verification is mandatory.
+
 ## v0.340.507
 
 `0.340.507` closes a saved-evidence authority gap. After every profile-specific

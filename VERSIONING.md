@@ -1,4 +1,43 @@
 # Nexus Operative versioning and launch gates
+## v0.340.501
+
+`0.340.501` makes original-ID recovery completion acknowledgement replayable.
+After durable account-pacing and provider-budget completion, two exact cold
+reads under the original ownership must agree. Account evidence binds the
+token, operation, requests, responses, result projection, outcome, cooldown,
+terminal head and completion window. Provider evidence also binds the account
+before/after heads and exact GET count.
+
+These checks call immutable class readers. Shadowed instance inspection and
+history methods cannot fabricate completion; a no-op finish leaves the real
+journal pending and is denied. Process-control signals are not collapsed.
+Exact commit-durability uncertainty is nonrecoverable and fails closed at the
+outer inspection boundary. Receipt tampering is rejected at the earlier proof
+boundary and cannot advance the unresolved broker request.
+
+This version advances M8/M9 local synthetic durability only. It grants no
+provider/account/order/funds/wager/cloud authority and adds no continuous feed,
+dependency or UI control. Engagement and money movement remain OFF by default.
+The exact weighted implementation estimate remains 38% (roughly 40%, 30–45%
+low-confidence range); 0/9 major stages are accepted. Version number and test
+volume are not release approval, trading permission or a launch-date forecast.
+
+Final local regression passed four exact shards: 1,990/2, 2,149/0, 2,045/1
+and 1,968/1 (8,152 passed, four platform skips). The affected review modules
+passed 139 tests and six focused completion-path regressions passed.
+All sixteen bounded profiles and saved-evidence verification passed for 456
+source files with SHA-256
+`94e3c1ae9f427a62df2b4d303329c1157a2a337aeb4e452d828d3e1dfb86eec4`;
+report SHA-256 is
+`8cb0e14005addd813759bf0a4a382827588c96777d2793d5c1cf23c3bcee6d41`.
+Windows/installer/Portal contracts passed 249 tests with two platform skips;
+14 Node controllers, Portal syntax and 41 CI-inventory checks passed. The
+180-member v0.340.501 wheel SHA-256 is
+`4fe382c383366d5f9d0a3f434d7796806e05d31b8a960834de6c49a060e01a0f`.
+The 1,414-path candidate artifact audit found zero findings. Exact-head hosted
+security, browser, saved-evidence, Windows regression and native installer
+validation are still required.
+
 ## v0.340.500
 
 `0.340.500` closes a fail-open emergency-reset boundary. If

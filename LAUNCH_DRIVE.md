@@ -1,4 +1,45 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.501 — durable original-ID completion acknowledgement replay
+
+Closed a local reconciliation seam where account-pacing or provider-budget
+completion could commit durably and then lose its acknowledgement. Original-ID
+recovery now samples the cold journal twice under the original ownership and
+accepts only one exact terminal completion. The account proof binds token,
+operation, request/response digests, result projection, outcome, cooldown,
+terminal head and completion window; the provider proof also binds account
+before/after heads and exact GET count.
+
+The proof invokes immutable class readers rather than instance attributes. A
+disposable exploit that replaced finish with a no-op and forged instance
+inspection/history is now denied while the actual journal stays pending.
+Process-control signals still propagate. Exact commit-durability uncertainty
+is nonrecoverable and fails closed at the outer inspection boundary. Tampered
+completion receipts fail at the earlier proof boundary and do not advance the
+unresolved broker request.
+
+This is M8/M9 synthetic local durability, not authenticated broker-paper,
+sustained genuine-market, native Windows, cloud or release acceptance. It adds
+no provider access, account authority, orders, wagering, funds movement, retry,
+dependency, UI control or feed. Development validation is bounded and offline,
+not a continuous production data cadence. Engagement and money movement remain
+OFF by default.
+
+Final-code local regression passed all four exact shards with 8,152 passes and
+four platform skips (1,990/2, 2,149/0, 2,045/1 and 1,968/1). The affected
+review modules passed 139 tests and six focused completion-path regressions
+passed. All sixteen bounded profiles and independent saved-evidence
+verification passed against 456 source files /
+`94e3c1ae9f427a62df2b4d303329c1157a2a337aeb4e452d828d3e1dfb86eec4`;
+report SHA-256 is
+`8cb0e14005addd813759bf0a4a382827588c96777d2793d5c1cf23c3bcee6d41`.
+Windows/installer/Portal contracts passed 249 tests with two platform skips;
+all 14 Node controllers, Portal syntax and 41 CI-inventory checks passed. The
+180-member wheel reports v0.340.501 and has SHA-256
+`4fe382c383366d5f9d0a3f434d7796806e05d31b8a960834de6c49a060e01a0f`.
+The 1,414-path candidate artifact audit found zero findings. Fresh exact-head
+hosted security, browser, saved-evidence, regression and native
+Windows/installer validation remain mandatory.
+
 ## v0.340.500 — fail-closed emergency-reset process control
 
 Closed a Portal emergency-reset seam where process control arriving after the

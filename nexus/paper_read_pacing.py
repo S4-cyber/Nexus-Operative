@@ -951,6 +951,12 @@ class PaperReadPacing:
                 money_movement_enabled=False,release_approved=False)
 
 
+# Preserve immutable in-process readers for callers that must reject instance-
+# or class-level semantic-reader substitution while proving a committed row.
+_TRUSTED_INSPECT = PaperReadPacing.inspect
+_TRUSTED_OPERATION_HISTORY = PaperReadPacing.operation_history
+
+
 class _ReadOwnership:
     """Nonblocking process/thread OS ownership of one local pacing lock file."""
     def __init__(self, gate):

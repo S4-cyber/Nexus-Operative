@@ -1,4 +1,5 @@
 """Injected HTTPS and temporary journal integration; never an actual broker."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -14,6 +15,8 @@ from nexus import broker_request_journal as storage
 from nexus import broker_paper_recovery as recovery
 from nexus import paper_credentials as credentials
 from nexus.broker_lookup_policy import LOOKUP_URL
+from nexus.paper_provider_read_budget import PaperProviderReadBudget
+from nexus.paper_read_pacing import PaperReadPacing
 from test_alpaca_paper_contract import plan, response
 from test_alpaca_paper_inspection import Opener, Response, account, ACCOUNT, OTHER, KEY, SECRET
 from test_paper_credentials import Vault
@@ -703,3 +706,167 @@ def test_post_result_commit_process_control_remains_observable_and_terminal(
     assert state['snapshot']['filled_quantity'] == '1'
     assert state['lookup']['attempts'] == 1
     assert state['automatic_retry'] is False
+
+
+def test_account_completion_lost_ack_replays_exact_original_id_result(
+        journal, tmp_path, monkeypatch):
+    pacing = PaperReadPacing(tmp_path / 'pacing.sqlite3', ACCOUNT)
+    original = pacing.finish
+    calls = []
+
+    def lost_ack(*args, **kwargs):
+        calls.append((args, kwargs))
+        original(*args, **kwargs)
+        raise RuntimeError('private account completion acknowledgement')
+
+    monkeypatch.setattr(pacing, 'finish', lost_ack)
+    report = recover(journal, pacing=pacing)
+
+    assert report['journal']['lookup']['last_outcome'] == 'FOUND'
+    assert len(calls) == 1
+    retained = PaperReadPacing(pacing.path, ACCOUNT)
+    state = retained.inspect()
+    history = retained.operation_history()
+    assert state['pending_token'] is None
+    assert state['last_outcome'] == 'SUCCESS'
+    assert state['head_sha256'] == history[-1]['after_head_sha256']
+    assert history[-1]['operation'] == 'ORIGINAL_ID_RECOVERY'
+    assert history[-1]['normalized_result_bound'] is True
+
+
+def test_provider_completion_lost_ack_replays_exact_original_id_result(
+        journal, tmp_path, monkeypatch):
+    pacing = PaperReadPacing(tmp_path / 'pacing.sqlite3', ACCOUNT)
+    budget = PaperProviderReadBudget(tmp_path / 'provider.sqlite3')
+    original = budget.finish
+    calls = []
+
+    def lost_ack(*args, **kwargs):
+        calls.append((args, kwargs))
+        original(*args, **kwargs)
+        raise RuntimeError('private provider completion acknowledgement')
+
+    monkeypatch.setattr(budget, 'finish', lost_ack)
+    report = recover(journal, pacing=pacing, provider_budget=budget)
+
+    assert report['journal']['lookup']['last_outcome'] == 'FOUND'
+    assert len(calls) == 1
+    account_state = PaperReadPacing(pacing.path, ACCOUNT).inspect()
+    provider_state = PaperProviderReadBudget(budget.path).inspect()
+    provider_history = PaperProviderReadBudget(budget.path).history()
+    assert account_state['pending_token'] is None
+    assert account_state['last_outcome'] == 'SUCCESS'
+    assert provider_state['pending_token'] is None
+    assert provider_state['last_outcome'] == 'SUCCESS'
+    assert provider_state['head_sha256'] == provider_history[-1]['after_head_sha256']
+    assert provider_history[-1]['operation'] == 'ORIGINAL_ID_RECOVERY'
+    assert provider_history[-1]['actual_gets'] == 3
+
+
+def test_account_completion_durability_uncertainty_is_not_replayed(
+        journal, tmp_path, monkeypatch):
+    pacing = PaperReadPacing(tmp_path / 'pacing.sqlite3', ACCOUNT)
+
+    def uncertain(*_args, **_kwargs):
+        raise ValueError('PAPER_READ_PACING_COMMIT_DURABILITY_UNCERTAIN')
+
+    monkeypatch.setattr(pacing, 'finish', uncertain)
+    with pytest.raises(transport.PaperInspectionError,
+            match='PAPER_INSPECTION_RESPONSE_INVALID'):
+        recover(journal, pacing=pacing)
+
+    retained = PaperReadPacing(pacing.path, ACCOUNT).inspect()
+    request = journal.recovery()['requests'][0]
+    assert retained['pending_token'] is not None
+    assert retained['last_outcome'] is None
+    assert request['lookup']['last_outcome'] == 'FOUND'
+    assert request['snapshot'] is not None and request['lookup']['attempts'] == 1
+    assert request['automatic_retry'] is False
+
+
+def test_provider_completion_durability_uncertainty_is_not_replayed(
+        journal, tmp_path, monkeypatch):
+    pacing = PaperReadPacing(tmp_path / 'pacing.sqlite3', ACCOUNT)
+    budget = PaperProviderReadBudget(tmp_path / 'provider.sqlite3')
+
+    def uncertain(*_args, **_kwargs):
+        raise ValueError('PAPER_PROVIDER_READ_BUDGET_COMMIT_DURABILITY_UNCERTAIN')
+
+    monkeypatch.setattr(budget, 'finish', uncertain)
+    with pytest.raises(transport.PaperInspectionError,
+            match='PAPER_INSPECTION_RESPONSE_INVALID'):
+        recover(journal, pacing=pacing, provider_budget=budget)
+
+    account = PaperReadPacing(pacing.path, ACCOUNT).inspect()
+    provider = PaperProviderReadBudget(budget.path).inspect()
+    request = journal.recovery()['requests'][0]
+    assert account['pending_token'] is None and account['last_outcome'] == 'SUCCESS'
+    assert provider['pending_token'] is not None and provider['last_outcome'] is None
+    assert request['lookup']['last_outcome'] == 'FOUND'
+    assert request['snapshot'] is not None and request['lookup']['attempts'] == 1
+    assert request['automatic_retry'] is False
+
+
+def test_account_completion_rejects_instance_forged_cold_receipt(
+        journal, tmp_path, monkeypatch):
+    pacing = PaperReadPacing(tmp_path / 'pacing.sqlite3', ACCOUNT)
+
+    def forged_finish(token, **kwargs):
+        head = 'f' * 64
+        receipt = kwargs['receipt']
+        record = dict(begin_head_sha256=token, after_head_sha256=head,
+            operation='ORIGINAL_ID_RECOVERY', outcome='SUCCESS',
+            completed_at=1000, request_kinds=tuple(receipt['request_kinds']),
+            request_sha256=tuple(receipt['request_sha256']),
+            response_sha256=tuple(receipt['response_sha256']),
+            result_projection_sha256=receipt['result_projection_sha256'],
+            result_receipt_bound=True, request_targets_bound=True)
+        state = dict(pending_token=None, head_sha256=head, sessions=1,
+            last_outcome='SUCCESS', review_required=False,
+            next_allowed_at=1060, automatic_retry=False,
+            ready_for_routing=False, broker_wide_quota_verified=False)
+        monkeypatch.setattr(pacing, 'inspect', lambda: state)
+        monkeypatch.setattr(pacing, 'operation_history', lambda: (record,))
+        return head
+
+    monkeypatch.setattr(pacing, 'finish', forged_finish)
+    with pytest.raises(transport.PaperInspectionError,
+            match='ACCOUNT_COMPLETION_UNCERTAIN'):
+        recover(journal, pacing=pacing)
+
+    retained = PaperReadPacing(pacing.path, ACCOUNT).inspect()
+    assert retained['pending_token'] is not None
+    assert retained['last_outcome'] is None
+
+
+def test_provider_completion_rejects_instance_forged_cold_receipt(
+        journal, tmp_path, monkeypatch):
+    pacing = PaperReadPacing(tmp_path / 'pacing.sqlite3', ACCOUNT)
+    budget = PaperProviderReadBudget(tmp_path / 'provider.sqlite3')
+
+    def forged_finish(token, **kwargs):
+        head = 'e' * 64
+        record = dict(token=token, after_head_sha256=head,
+            account_sha256=hashlib.sha256(ACCOUNT.encode()).hexdigest(),
+            account_before_head_sha256='0' * 64,
+            account_after_head_sha256=kwargs['account_after_head_sha256'],
+            operation='ORIGINAL_ID_RECOVERY', outcome='SUCCESS',
+            actual_gets=kwargs['actual_gets'], completed_at=1000)
+        state = dict(pending_token=None, head_sha256=head,
+            completed_sessions=1, last_outcome='SUCCESS',
+            review_required=False, next_allowed_at=1060,
+            automatic_retry=False, ready_for_routing=False,
+            broker_wide_quota_verified=False,
+            distributed_ownership_verified=False)
+        monkeypatch.setattr(budget, 'inspect', lambda: state)
+        monkeypatch.setattr(budget, 'history', lambda: (record,))
+        return head
+
+    monkeypatch.setattr(budget, 'finish', forged_finish)
+    with pytest.raises(transport.PaperInspectionError,
+            match='PROVIDER_COMPLETION_UNCERTAIN'):
+        recover(journal, pacing=pacing, provider_budget=budget)
+
+    retained = PaperProviderReadBudget(budget.path).inspect()
+    assert retained['pending_token'] is not None
+    assert retained['last_outcome'] is None

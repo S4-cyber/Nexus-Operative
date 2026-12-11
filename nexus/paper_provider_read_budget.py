@@ -780,6 +780,13 @@ class PaperProviderReadBudget:
                 release_approved=False)
 
 
+# Preserve immutable in-process readers for exact completion proofs.  Runtime
+# callers can inject a writer seam, but cannot replace the cold semantic reads
+# used to decide whether that writer actually committed.
+_TRUSTED_INSPECT = PaperProviderReadBudget.inspect
+_TRUSTED_HISTORY = PaperProviderReadBudget.history
+
+
 class _ProviderOwnership:
     def __init__(self, budget):
         self.budget = budget

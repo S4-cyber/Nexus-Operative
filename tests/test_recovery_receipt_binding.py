@@ -49,7 +49,9 @@ def test_changed_acknowledgment_is_refused_without_erasing_committed_evidence(tm
         if change=='journal_tail':journal.prepare(plan(client_order_id='newer'))
         return result
     monkeypatch.setattr(module,name,changed)
-    with pytest.raises(ValueError,match='PAPER_RECOVERY_STEP_RECEIPT_DISAGREEMENT'):run(journal,gate,saved=saved)
+    expected = ('PAPER_INSPECTION_ACCOUNT_COMPLETION_UNCERTAIN'
+        if change in ('different_target','v2') else 'PAPER_RECOVERY_STEP_RECEIPT_DISAGREEMENT')
+    with pytest.raises(ValueError,match=expected):run(journal,gate,saved=saved)
     cold=BrokerRequestJournal(journal.path,ACCOUNT).recovery()
     assert cold['requests'][0]['snapshot']['filled_quantity']=='2'
     assert cold['requests'][0]['lookup']['attempts']==1
@@ -86,8 +88,14 @@ def test_not_found_does_not_bypass_identity_outcome_or_target_checks(tmp_path,mo
         if change=='boolean_attempt':result['journal']['lookup']['attempts']=True
         return result
     monkeypatch.setattr(step,'recover_original',changed)
-    with pytest.raises(ValueError,match='RECEIPT_DISAGREEMENT'):run(journal,gate,found=False)
-    assert journal.recovery()['requests'][0]['lookup']['last_outcome']=='NOT_FOUND'
+    expected = ('PAPER_INSPECTION_ACCOUNT_COMPLETION_UNCERTAIN'
+        if change == 'target' else 'RECEIPT_DISAGREEMENT')
+    with pytest.raises(ValueError,match=expected):run(journal,gate,found=False)
+    recovery = journal.recovery()['requests'][0]['lookup']
+    if change == 'target':
+        assert recovery['pending'] and recovery['last_outcome'] is None
+    else:
+        assert recovery['last_outcome']=='NOT_FOUND'
     assert gate.operation_history()[0]['normalized_result_bound'] is False
 
 

@@ -224,6 +224,10 @@ def test_self_consistent_account_receipt_with_wrong_target_fails_composition(tmp
         if receipt['operation']==operation:receipt['request_sha256'][1]='f'*64
         return original(self,token,**dict(kwargs,receipt=receipt))
     monkeypatch.setattr(PaperReadPacing,'finish',changed)
+    if operation == 'ORIGINAL_ID_RECOVERY':
+        with pytest.raises(ValueError,match='PAPER_INSPECTION_ACCOUNT_COMPLETION_UNCERTAIN'):
+            subject._fixture(tmp_path)
+        return
     budget,gates,bindings=subject._fixture(tmp_path)
     options=dict(expected_provider_head=budget.inspect()['head_sha256'],
         expected_account_heads={g.account_digest:g.inspect()['head_sha256'] for g in gates})

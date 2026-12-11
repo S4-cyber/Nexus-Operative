@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.500'
+REVISION = '0.340.501'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1801,7 +1801,7 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.remaining) for item in MILESTONES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.500 closes an emergency-reset fail-open seam. If process-control interrupts the generation-clear or post-reset audit boundary after durable stop state was removed, the original KeyboardInterrupt or SystemExit remains exactly observable only after the process halt, independent runner veto, process-external intent latch and durable order halt are re-established. Ordinary storage and audit failures share the same restoration helper and fixed public diagnostics. Four synthetic process-control treatments cover both boundaries and cold durable replay. This is M7/M9 local fail-closed emergency-stop hardening, not native Windows, distributed-stop, broker-paper, sustained genuine-market, cloud or independent release acceptance. Runtime engagement remains OFF by default; limits, account checks, reducing exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
+CURRENT_HARDENING = "v0.340.501 closes an original-ID recovery completion-acknowledgement gap. An account-pacing or provider-budget completion that commits and then loses an ordinary local return is accepted only after two stable cold semantic replays prove the exact token, operation, request/response receipt, normalized result projection, account-head transition, GET count, outcome, cooldown and terminal head under the original ownership lease. Immutable unbound readers prevent an exact-type instance from forging a completed view while the real journal remains pending. Process-control signals remain observable; explicit commit-durability uncertainty is nonrecoverable and fails closed at the outer inspection boundary. Four focused treatments cover genuine account/provider lost acknowledgements and adversarial false receipts. This is M8/M9 local broker-recovery integrity, not actual provider/account acceptance, sustained genuine-market evidence, cloud readiness or release acceptance. Runtime engagement remains OFF by default; limits, account checks, exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; original-ID recovery post-commit read-control evidence now proves a terminal FOUND observation and snapshot survive permission revocation plus ordinary and inspection-exception permission/wall/elapsed callback failures after result commit while both ORIGINAL_ID_RECOVERY reservations remain pending; exact cold replay and a fresh provider-silent denial preserve all three journals without retry or re-arm, and process-control signals remain observable' if item.id=='M8' else
@@ -1928,6 +1928,15 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
 DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + ' Trial Readiness now includes the durable exchange-admission journal in its conservative requested-window capacity result, and retained replay cannot recycle a structurally valid rejected exchange timestamp across sessions. This remains local diagnostic integrity, not source attestation, sustained genuine-feed acceptance, provider/account acceptance or trading permission.')
     if stage['id']=='D3' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; original-ID recovery now accepts an ordinary lost account-pacing or provider-budget completion acknowledgement only after two exact cold semantic replays under the original ownership lease prove the terminal token, operation, receipt, normalized projection, account transition, GET count, outcome, cooldown and head; immutable unbound readers reject forged instance views while retaining the real pending reservation' if item.id=='M8' else
+        '; four mandatory treatments cover genuine account/provider completion acknowledgement loss and adversarial false account/provider receipts, while process control and explicit commit-durability uncertainty remain nonrecoverable and every external authority remains false' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Original-ID recovery completion is now acknowledged only from an exact cold account/provider journal replay under the original lease. A lost ordinary local return no longer strands a known completion, while a no-op writer with forged instance readers cannot promote pending state. This is injected same-host recovery integrity, not authenticated broker/account, sustained-market, routing, funds, cloud or release acceptance.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; four-observation paper reconciliation stability now rejects any normalized nonzero unavailable BTC balance before window comparison or inner arithmetic, with a provider-silent negative fixture and an independent release-consumer schema/truth requirement' if item.id in ('M4','M8','M9') else ''),

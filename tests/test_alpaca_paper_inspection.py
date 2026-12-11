@@ -362,12 +362,22 @@ def test_wrong_bound_account_stops_before_positions_or_order_reads():
     assert len(opener.requests) == 1 and opener.responses[0].closed
 
 
-def test_unexpected_callback_failure_is_sanitized_and_unlocks():
+@pytest.mark.parametrize('failure', (
+    RuntimeError('private permission backend detail'),
+    module.PaperInspectionError('private inspection backend detail'),
+))
+def test_permission_check_failure_is_fixed_without_context_and_unlocks(failure):
+    opener = Opener()
+
     def broken():
-        raise RuntimeError(SECRET)
-    with pytest.raises(module.PaperInspectionError, match='RESPONSE_INVALID') as caught:
-        inspect(permission_check=broken)
-    assert SECRET not in str(caught.value)
+        raise failure
+
+    with pytest.raises(module.PaperInspectionError) as caught:
+        inspect(opener, permission_check=broken)
+    assert str(caught.value) == 'PAPER_INSPECTION_PERMISSION_CHECK_FAILED'
+    assert caught.value.__context__ is None
+    assert caught.value.__cause__ is None
+    assert not opener.requests
     assert inspect()['checks'] == 'OBSERVED_FIELDS_COVERED'
 
 

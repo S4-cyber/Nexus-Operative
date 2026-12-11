@@ -1,4 +1,40 @@
 # Nexus Operative versioning and launch gates
+## v0.340.494
+
+Converts every exception from the captured activity credential-continuity
+callback into the fixed `PAPER_ACTIVITY_CREDENTIAL_CHECK_FAILED` diagnostic.
+Callback exception text, cause and context do not cross the boundary. A backend
+failure observed after the first full activity-page response closes suppresses
+the collection before the continuation GET.
+
+The exact-schema transport matrix keeps account and provider reservations
+pending with exact activity-collection bindings, cold-replays matching heads
+and tokens, and blocks a fresh attempt before provider I/O without journal
+mutation or automatic retry. The saved reconciliation consumer independently
+requires this treatment alongside page-close and final-response credential
+changes.
+
+No vault, provider, account, retained evidence, order, funds, wager, cloud,
+dependency, UI control or continuous feed is accessed or added. This is local
+M8.2/M9 credential-continuity evidence, not credential lifecycle,
+provider/account or broker-paper acceptance, sustained genuine-market evidence,
+native Windows/installer acceptance, cloud readiness or profitability. Version
+0.340.494 remains prerelease with 0/9 accepted stages and no owner release
+approval.
+
+Final-code local regression completed all four exact shards with 8,065 passes
+and four platform skips. All sixteen bounded profiles and independent saved-
+evidence verification passed against 456 source files /
+`877df5405459f10ec5821aa7cc4b35f12a12c527d4d200f4abe011acf19191fa`;
+report SHA-256 is
+`2985f808fb7f222592ec20b846856e18e29021fd94e0dc542276480798a555b9`.
+The focused activity suite passed 65 tests after a red/green privacy repair. The
+synchronized 180-member wheel imports as v0.340.494; its observed SHA-256 was
+`14bca0f885333dfa9c67acadceed4bd38b45b489065b58e6c0b4da71b5109723`.
+Exact-head parent v0.340.493 public-security and research-safety workflows are
+terminal-success. Fresh v0.340.494 hosted security, browser, saved-evidence,
+regression and native Windows/installer gates remain mandatory.
+
 ## v0.340.493
 
 Samples the captured credential-continuity callback immediately before a

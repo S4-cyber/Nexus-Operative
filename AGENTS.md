@@ -1,4 +1,36 @@
 # Nexus Operative continuity instructions
+## v0.340.494 — fixed credential-check failure boundary
+
+- Activity collection now converts every exception from its captured,
+  untrusted credential-continuity callback into the fixed
+  `PAPER_ACTIVITY_CREDENTIAL_CHECK_FAILED` diagnostic. Callback exception text,
+  cause and context do not cross the boundary.
+- A callback backend failure after the first full activity page closes blocks
+  the continuation GET. Both account and provider reservations remain pending
+  with exact activity-collection bindings; cold replay matches heads/tokens and
+  a fresh attempt remains denied before provider I/O without automatic retry.
+- The exact transport matrix and independent release consumer require this
+  treatment alongside page-close and final-response credential changes. No
+  provider, vault, account, order, wager, funds, retained evidence, dependency,
+  cloud resource, UI control or continuous-feed path was added.
+- This advances M8.2/M9 local injected credential-continuity and evidence
+  integrity only. Progress remains 38% exact weighted (roughly 40%, 30–45% low
+  confidence), with 0/9 stages accepted and no broker-paper, market, Windows,
+  cloud, release, trading or launch-date claim.
+- Final-code local regression completed all four exact shards with 8,065
+  passes and four platform skips. All sixteen bounded profiles and independent saved-
+  evidence verification passed against 456 source files /
+  `877df5405459f10ec5821aa7cc4b35f12a12c527d4d200f4abe011acf19191fa`;
+  report SHA-256 is
+  `2985f808fb7f222592ec20b846856e18e29021fd94e0dc542276480798a555b9`.
+  The focused activity suite passed 65 tests after a red/green privacy repair.
+  The synchronized 180-member wheel imports as v0.340.494; its observed
+  SHA-256 was
+  `14bca0f885333dfa9c67acadceed4bd38b45b489065b58e6c0b4da71b5109723`.
+  Exact-head parent v0.340.493 public-security and research-safety workflows are
+  terminal-success. Fresh v0.340.494 hosted security, browser, saved-evidence,
+  regression and native Windows/installer gates remain mandatory.
+
 ## v0.340.493 — pre-continuation credential continuity
 
 - Activity collection now samples the captured credential-continuity callback

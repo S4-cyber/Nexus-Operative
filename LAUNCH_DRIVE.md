@@ -1,4 +1,42 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.494 — fixed credential-check failure boundary
+
+Production activity collection now treats the captured credential-continuity
+callback as an untrusted boundary. Any callback exception, including a
+callback-originated inspection exception, becomes the fixed
+`PAPER_ACTIVITY_CREDENTIAL_CHECK_FAILED` diagnostic without preserving private
+exception text, cause or context.
+
+The exact-schema transport fixture raises a callback backend failure after the
+first full activity-page response closes. The next GET is blocked, account and
+provider reservations remain pending with exact activity-collection bindings,
+cold replay matches heads and tokens, and a fresh attempt is denied before
+provider I/O without mutation or automatic retry. Page-close and final-response
+credential-change treatments remain independently required, and the saved
+reconciliation consumer owns the new check.
+
+No credential store, provider, account, order, wager, funds, retained evidence,
+cloud, dependency, UI control or continuous-feed path was added. This is
+M8.2/M9 local injected credential-continuity and release-evidence integrity
+only, not credential lifecycle, provider/account, broker-paper, sustained
+genuine-market, native Windows/installer, cloud, profitability or release
+acceptance. Weighted progress remains 38% (roughly 40%, 30–45% low confidence),
+0/9 stages accepted, and live engagement remains OFF.
+
+Final-code local regression completed all four exact shards with 8,065 passes
+and four platform skips. All sixteen bounded profiles and independent saved-
+evidence verification passed against 456 source files /
+`877df5405459f10ec5821aa7cc4b35f12a12c527d4d200f4abe011acf19191fa`;
+report SHA-256 is
+`2985f808fb7f222592ec20b846856e18e29021fd94e0dc542276480798a555b9`.
+The focused activity suite passed 65 tests after a red/green privacy repair. The
+synchronized 180-member wheel imports as v0.340.494; its observed SHA-256 was
+`14bca0f885333dfa9c67acadceed4bd38b45b489065b58e6c0b4da71b5109723`.
+Exact-head parent v0.340.493 public-security and research-safety workflows are
+terminal-success. Fresh v0.340.494 hosted security, browser, saved-evidence,
+regression and native Windows/installer gates remain required before any
+acceptance claim.
+
 ## v0.340.493 — pre-continuation credential continuity
 
 Production activity collection now samples its captured credential-continuity

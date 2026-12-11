@@ -66,6 +66,7 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
     assert all(components[6][key] is True for key in (
         'passed', 'credential_revoked_after_final_response',
         'credential_change_blocks_continuation_get',
+        'credential_check_failure_blocks_continuation_get',
         'collection_result_suppressed', 'all_responses_closed',
         'account_pacing_pending', 'provider_budget_pending',
         'pending_operations_bound', 'cold_replay_heads_match',
@@ -143,6 +144,7 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
     (5,'retry_preserved_pending_state'),
     (6,'credential_revoked_after_final_response'),
     (6,'credential_change_blocks_continuation_get'),
+    (6,'credential_check_failure_blocks_continuation_get'),
     (6,'collection_result_suppressed'),
     (6,'account_pacing_pending'),
     (6,'provider_budget_pending'),

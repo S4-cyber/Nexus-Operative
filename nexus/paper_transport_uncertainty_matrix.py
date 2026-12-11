@@ -36,6 +36,7 @@ CHECKS = (
     'get_permission_revocation_retained_pending_without_retry',
     'get_credential_revocation_retained_pending_without_retry',
     'get_credential_change_blocks_next_request',
+    'get_credential_check_failure_retained_pending_without_retry',
     'post_single_attempt_and_safety_windows_bound',
     'post_unknown_outcome_retained_for_original_id',
     'post_terminal_recovery_lost_acknowledgement_replayed',
@@ -256,6 +257,7 @@ GET_CREDENTIAL_REVOCATION_SOURCE = (
 GET_CREDENTIAL_REVOCATION_KEYS = frozenset((
     'source', 'passed', 'credential_revoked_after_final_response',
     'credential_change_blocks_continuation_get',
+    'credential_check_failure_blocks_continuation_get',
     'collection_result_suppressed', 'all_responses_closed',
     'account_pacing_pending', 'provider_budget_pending',
     'pending_operations_bound', 'cold_replay_heads_match',
@@ -318,6 +320,7 @@ def review(get_recovery, post_transport, post_recovery, post_interruption,
         get_permission_revocation_retained_pending_without_retry=True,
         get_credential_revocation_retained_pending_without_retry=True,
         get_credential_change_blocks_next_request=True,
+        get_credential_check_failure_retained_pending_without_retry=True,
         post_single_attempt_and_safety_windows_bound=True,
         post_unknown_outcome_retained_for_original_id=True,
         post_terminal_recovery_lost_acknowledgement_replayed=True,
@@ -349,7 +352,8 @@ def _get_revocation_fixture_state(kind):
     from nexus.paper_provider_read_budget import PaperProviderReadBudget
     from nexus.paper_read_pacing import PaperReadPacing
 
-    if kind not in ('permission', 'credential', 'credential_page'):
+    if kind not in ('permission', 'credential', 'credential_page',
+            'credential_failure'):
         raise ValueError('PAPER_TRANSPORT_UNCERTAINTY_FIXTURE_KIND')
 
     account_id = '01234567-89ab-cdef-0123-456789abcdef'
@@ -381,6 +385,8 @@ def _get_revocation_fixture_state(kind):
     def credential_check():
         if not credential_allowed[0]:
             credential_order.append('credential_checked')
+            if kind == 'credential_failure':
+                raise RuntimeError('private credential backend detail')
         return credential_allowed[0]
 
     class Response:
@@ -418,7 +424,8 @@ def _get_revocation_fixture_state(kind):
             response = Response(self.values[len(self.requests) - 1],
                 revoke_credential_after_close
                 if (kind == 'credential' and len(self.requests) == 4) or
-                (kind == 'credential_page' and len(self.requests) == 2)
+                (kind in ('credential_page', 'credential_failure') and
+                    len(self.requests) == 2)
                 else None)
             response.url = request.full_url
             self.responses.append(response)
@@ -448,6 +455,8 @@ def _get_revocation_fixture_state(kind):
         except inspection.PaperInspectionError as error:
             expected = ('PAPER_INSPECTION_PERMISSION_REVOKED'
                 if kind == 'permission' else
+                'PAPER_ACTIVITY_CREDENTIAL_CHECK_FAILED'
+                if kind == 'credential_failure' else
                 'PAPER_ACTIVITY_CREDENTIALS_CHANGED')
             revoked = str(error) == expected
 
@@ -489,7 +498,8 @@ def _get_revocation_fixture_state(kind):
                 'credential_checked')),
             all_responses_closed=(
                 len(opener.responses) ==
-                    (2 if kind in ('permission', 'credential_page') else 4)
+                    (2 if kind in ('permission', 'credential_page',
+                        'credential_failure') else 4)
                 and all(response.closed for response in opener.responses)),
             account_pacing_pending=(
                 pacing_state['pending_token'] is not None and
@@ -550,7 +560,8 @@ def get_credential_revocation_fixture_report():
     """Prove credential changes block later GETs and leave budgets pending."""
     final_state = _get_revocation_fixture_state('credential')
     page_state = _get_revocation_fixture_state('credential_page')
-    states = (final_state, page_state)
+    failure_state = _get_revocation_fixture_state('credential_failure')
+    states = (final_state, page_state, failure_state)
     checks = dict(
         credential_revoked_after_final_response=(final_state['revoked'] and
             final_state['credential_revocation_ordered']),
@@ -558,6 +569,10 @@ def get_credential_revocation_fixture_report():
             page_state['revoked'] and
             page_state['credential_revocation_ordered'] and
             page_state['requests'] == 2),
+        credential_check_failure_blocks_continuation_get=(
+            failure_state['revoked'] and
+            failure_state['credential_revocation_ordered'] and
+            failure_state['requests'] == 2),
         collection_result_suppressed=all(
             state['result'] is None for state in states),
         all_responses_closed=all(

@@ -1058,6 +1058,9 @@ def test_pacing_profile_requires_single_attempt_submission_transport_fences():
                   'provider_budget_commit_durability_stops_before_post',
                   'request_marker_commit_durability_stops_before_post',
                   'response_budget_completion_commit_durability_stops_before_replay',
+                  'safety_closure_completion_process_control_preserved',
+                  'safety_closure_commit_durability_stops_before_replay',
+                  'active_process_control_survives_safety_closure_failure',
                   'response_observation_cold_replayed',
                   'response_budget_completion_cold_replayed',
                   'post_response_persistence_stop_independent',
@@ -1097,6 +1100,11 @@ def test_single_attempt_submission_fixture_proves_terminal_durability_denial():
     assert report['passed'] is True
     assert report[
         'response_budget_completion_commit_durability_stops_before_replay'] is True
+    assert report['safety_closure_completion_process_control_preserved'] is True
+    assert report[
+        'safety_closure_commit_durability_stops_before_replay'] is True
+    assert report[
+        'active_process_control_survives_safety_closure_failure'] is True
     for field in ('actual_provider_access','actual_vault_access',
                   'broker_account_reconciled','spendable_funds_verified',
                   'ready_for_routing','live_orders_enabled',

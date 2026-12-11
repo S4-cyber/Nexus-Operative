@@ -1,4 +1,40 @@
 # Nexus Operative versioning and launch gates
+## v0.340.502
+
+`0.340.502` preserves process control across the paper-POST terminal safety
+closure. `KeyboardInterrupt` and `SystemExit` raised after a durable NOT_SENT
+or OUTCOME_UNKNOWN provider-budget completion are no longer interpreted as
+opaque lost acknowledgements. Exact commit-durability uncertainty stops before
+cold replay, while an already-active operator signal retains priority over a
+later uncommitted finalization failure and records that failure as its cause.
+
+Eight focused production-path cases and three independently consumed saved
+transport checks cover both signal classes, both closure outcomes and both
+finalization boundaries. Ordinary opaque lost-ack replay remains unchanged.
+This version advances M7/M8/M9 local synthetic safety, reconciliation and
+evidence integrity only. It grants no provider, account, order, funds, wager,
+cloud, production-feed or release authority and adds no UI control. Engagement
+and money movement remain OFF by default.
+
+The exact weighted implementation estimate remains 38% (roughly 40%, 30–45%
+low-confidence range); 0/9 major stages are accepted. Version number and test
+volume are not release approval, trading permission or a launch-date forecast.
+
+Final local regression passed four exact shards: 1,994/2, 2,150/0, 2,048/1
+and 1,971/1 (8,163 passed, four platform skips). The synchronized
+submission/matrix/release scope passed 641 tests. All sixteen bounded profiles
+and saved-evidence verification passed for 456 source files with SHA-256
+`074a3634ab4e5a264268662d124155214f3d931dabe47b8aa466722c300dd3f3`;
+report SHA-256 is
+`9a291f448ca88ba209e684f656a891d0bc2853936c98ef021ac6231e503ba657`.
+Windows/installer/Portal contracts passed 275 tests with two platform skips;
+14 Node controllers, Portal syntax and 41 CI-inventory checks passed. The
+180-member v0.340.502 wheel SHA-256 is
+`6ba1466a900df2e8a7b61e0431c8b422aecf52850cd213b71163baaccf390ae0`.
+The 1,415-path artifact audit and changed-line high-confidence scan found zero
+findings. Exact-head hosted security, browser, saved-evidence, Windows
+regression and native installer validation are still required.
+
 ## v0.340.501
 
 `0.340.501` makes original-ID recovery completion acknowledgement replayable.

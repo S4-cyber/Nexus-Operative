@@ -1061,6 +1061,100 @@ def test_lost_unknown_safety_closure_ack_preserves_original_failure(
     assert sum(request.get_method()=='POST' for request,_ in opener.requests)==1
 
 
+@pytest.mark.parametrize('outcome',['NOT_SENT','OUTCOME_UNKNOWN'])
+@pytest.mark.parametrize('signal_kind',[KeyboardInterrupt,SystemExit])
+def test_safety_closure_completion_process_signal_is_not_swallowed(
+        prepared,monkeypatch,outcome,signal_kind):
+    signal=signal_kind('terminal safety closure process control')
+    original=PaperProviderPostBudget.finish
+    def finish_then_signal(self,*args,**kwargs):
+        result=original(self,*args,**kwargs)
+        if kwargs.get('outcome')==outcome:
+            raise signal
+        return result
+    monkeypatch.setattr(PaperProviderPostBudget,'finish',finish_then_signal)
+    if outcome=='NOT_SENT':
+        def stop_after_marker():
+            return prepared[0].recovery()['requests'][0][
+                'submission_attempt_marked']
+        opener=Opener();changes=dict(emergency_stop_check=stop_after_marker)
+    else:
+        opener=Opener([account(),[],asset(),account(),[],account(),[],asset(),
+                       URLError('private transport detail')])
+        changes={}
+    with pytest.raises(signal_kind) as raised:
+        submit(prepared,opener,**changes)
+    assert raised.value is signal
+    history=prepared[2].history()
+    assert len(history)==1 and history[0]['outcome']==outcome
+    assert history[0]['actual_posts']==(outcome=='OUTCOME_UNKNOWN')
+    assert sum(request.get_method()=='POST' for request,_ in opener.requests)==(
+        outcome=='OUTCOME_UNKNOWN')
+
+
+@pytest.mark.parametrize('outcome',['NOT_SENT','OUTCOME_UNKNOWN'])
+def test_safety_closure_commit_durability_is_not_cold_replayed(
+        prepared,monkeypatch,outcome):
+    original_finish=PaperProviderPostBudget.finish
+    original_completion=module._post_budget_completion_head
+    completion_reads=0
+    def finish_then_uncertain(self,*args,**kwargs):
+        result=original_finish(self,*args,**kwargs)
+        if kwargs.get('outcome')==outcome:
+            raise ValueError(
+                'PAPER_PROVIDER_POST_BUDGET_COMMIT_DURABILITY_UNCERTAIN')
+        return result
+    def completion(*args,**kwargs):
+        nonlocal completion_reads
+        completion_reads+=1
+        return original_completion(*args,**kwargs)
+    monkeypatch.setattr(PaperProviderPostBudget,'finish',finish_then_uncertain)
+    monkeypatch.setattr(module,'_post_budget_completion_head',completion)
+    if outcome=='NOT_SENT':
+        def stop_after_marker():
+            return prepared[0].recovery()['requests'][0][
+                'submission_attempt_marked']
+        opener=Opener();changes=dict(emergency_stop_check=stop_after_marker)
+    else:
+        opener=Opener([account(),[],asset(),account(),[],account(),[],asset(),
+                       URLError('private transport detail')])
+        changes={}
+    with pytest.raises(ValueError,match=(
+            '^PAPER_PROVIDER_POST_BUDGET_COMMIT_DURABILITY_UNCERTAIN$')):
+        submit(prepared,opener,**changes)
+    assert completion_reads==0
+    history=prepared[2].history()
+    assert len(history)==1 and history[0]['outcome']==outcome
+    assert history[0]['actual_posts']==(outcome=='OUTCOME_UNKNOWN')
+
+
+@pytest.mark.parametrize('signal_kind',[KeyboardInterrupt,SystemExit])
+def test_active_process_signal_survives_uncommitted_safety_closure_failure(
+        prepared,monkeypatch,signal_kind):
+    signal=signal_kind('active transport process control')
+    original_guard=BrokerRequestJournal.locked_request_snapshot
+    @contextmanager
+    def signaled_guard(self,*args,**kwargs):
+        with original_guard(self,*args,**kwargs) as read:
+            yield read
+            raise signal
+    def uncommitted(*_args,**_kwargs):
+        raise RuntimeError('private safety closure storage failure')
+    monkeypatch.setattr(BrokerRequestJournal,'locked_request_snapshot',
+                        signaled_guard)
+    monkeypatch.setattr(PaperProviderPostBudget,'finish',uncommitted)
+    opener=Opener()
+    with pytest.raises(signal_kind) as raised:
+        submit(prepared,opener)
+    assert raised.value is signal
+    assert isinstance(signal.__cause__,RuntimeError)
+    assert str(signal.__cause__)=='private safety closure storage failure'
+    state=prepared[2].inspect()
+    assert state['pending_token'] is not None
+    assert prepared[2].history()==()
+    assert sum(request.get_method()=='POST' for request,_ in opener.requests)==1
+
+
 @pytest.mark.parametrize('outcome', ['NOT_SENT','OUTCOME_UNKNOWN'])
 def test_safety_closure_outside_last_trusted_window_is_not_trusted(
         prepared,monkeypatch,outcome):

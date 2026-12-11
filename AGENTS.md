@@ -1,4 +1,41 @@
 # Nexus Operative continuity instructions
+## v0.340.502 — paper-POST safety-closure process control
+
+- Terminal paper-POST safety closure no longer treats every provider-budget
+  finalization exception as a lost acknowledgement. `KeyboardInterrupt` and
+  `SystemExit` raised after durable NOT_SENT or OUTCOME_UNKNOWN completion
+  remain observable as the exact signal object.
+- Exact provider-budget commit-durability uncertainty stops before completion
+  replay. If process control is already active, a later uncommitted closure
+  failure is retained as its explicit cause without replacing the operator
+  signal.
+- Eight focused production-path regressions cover both signal classes, both
+  closure outcomes, the durability boundary and active-signal priority. The
+  saved POST transport matrix owns three corresponding checks independently.
+- Ordinary opaque lost-ack replay remains unchanged. No provider, account,
+  order, wager, funds, cloud resource, dependency, UI control or continuous
+  feed was added; engagement and money movement remain OFF by default.
+- This advances M7/M8/M9 synthetic local emergency-stop, reconciliation and
+  evidence integrity only. Progress remains 38% exact weighted (roughly 40%,
+  30–45% low confidence), with 0/9 stages accepted and no broker-paper,
+  sustained-market, native Windows, cloud, release, trading or launch-date
+  claim.
+- Final-code local regression passed all four exact shards with 8,163 passes
+  and four platform skips (1,994/2, 2,150/0, 2,048/1 and 1,971/1). The
+  synchronized submission/matrix/release scope passed 641 tests. All sixteen
+  bounded profiles and independent saved-evidence verification passed against
+  456 source files /
+  `074a3634ab4e5a264268662d124155214f3d931dabe47b8aa466722c300dd3f3`;
+  report SHA-256 is
+  `9a291f448ca88ba209e684f656a891d0bc2853936c98ef021ac6231e503ba657`.
+- Windows/installer/Portal contracts passed 275 tests with two platform skips;
+  all 14 Node controllers, Portal syntax and 41 CI-inventory checks passed.
+  The 180-member wheel reports v0.340.502 and has SHA-256
+  `6ba1466a900df2e8a7b61e0431c8b422aecf52850cd213b71163baaccf390ae0`.
+  The 1,415-path candidate artifact audit and changed-line high-confidence
+  scan found zero findings. Fresh exact-head hosted security, browser,
+  evidence, regression and native Windows/installer checks remain mandatory.
+
 ## v0.340.501 — durable original-ID completion acknowledgement replay
 
 - Original-ID recovery now proves account-pacing and provider-budget

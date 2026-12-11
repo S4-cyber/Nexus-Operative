@@ -39,6 +39,7 @@ CHECKS = (
     'get_credential_revocation_retained_pending_without_retry',
     'get_credential_change_blocks_next_request',
     'get_credential_check_failure_retained_pending_without_retry',
+    'get_recovery_credential_check_failure_retained_pending_without_retry',
     'post_single_attempt_and_safety_windows_bound',
     'post_unknown_outcome_retained_for_original_id',
     'post_terminal_recovery_lost_acknowledgement_replayed',
@@ -263,6 +264,11 @@ GET_CREDENTIAL_REVOCATION_KEYS = frozenset((
     'source', 'passed', 'credential_revoked_after_final_response',
     'credential_change_blocks_continuation_get',
     'credential_check_failure_blocks_continuation_get',
+    'recovery_credential_check_failure_preserves_lookup_pending',
+    'recovery_credential_check_failure_preserves_read_budgets',
+    'recovery_credential_check_failure_cold_replayed',
+    'recovery_retry_blocked_before_provider_io',
+    'recovery_retry_preserved_all_journals',
     'collection_result_suppressed', 'all_responses_closed',
     'account_pacing_pending', 'provider_budget_pending',
     'pending_operations_bound', 'cold_replay_heads_match',
@@ -328,6 +334,7 @@ def review(get_recovery, post_transport, post_recovery, post_interruption,
         get_credential_revocation_retained_pending_without_retry=True,
         get_credential_change_blocks_next_request=True,
         get_credential_check_failure_retained_pending_without_retry=True,
+        get_recovery_credential_check_failure_retained_pending_without_retry=True,
         post_single_attempt_and_safety_windows_bound=True,
         post_unknown_outcome_retained_for_original_id=True,
         post_terminal_recovery_lost_acknowledgement_replayed=True,
@@ -639,12 +646,199 @@ def get_permission_revocation_fixture_report():
         **{flag: False for flag in GET_REVOCATION_FALSE})
 
 
+def _get_recovery_credential_failure_state(kind):
+    """Exercise a recovery callback failure with three durable journals."""
+    import hashlib
+    import io
+    import json
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+
+    from nexus import alpaca_paper_inspection as inspection
+    from nexus import broker_paper_recovery as recovery
+    from nexus.alpaca_paper_contract import preview
+    from nexus.broker_request_journal import BrokerRequestJournal
+    from nexus.paper_provider_read_budget import PaperProviderReadBudget
+    from nexus.paper_read_pacing import PaperReadPacing
+
+    if kind not in ('runtime', 'inspection'):
+        raise ValueError('PAPER_TRANSPORT_UNCERTAINTY_RECOVERY_KIND')
+
+    account_id = '01234567-89ab-cdef-0123-456789abcdef'
+    api_key = 'fixture_key_only_123'
+    api_secret = 'fixture_secret_only_123'
+    identity = 'nx_recovery_fixture'
+    now = 1792368000.0
+    account = dict(id=account_id, currency='USD', status='ACTIVE',
+        crypto_status='ACTIVE', account_blocked=False,
+        trading_blocked=False, trade_suspended_by_user=False, cash='1000',
+        non_marginable_buying_power='900', pending_transfer_in='0',
+        pending_transfer_out='0', accrued_fees='0')
+    asset = dict(id='11234567-89ab-cdef-0123-456789abcdef',
+        symbol='BTC/USD', **{'class': 'crypto'}, status='active',
+        tradable=True, fractionable=True, min_order_size='.5',
+        min_trade_increment='.5', price_increment='.5')
+    plan = preview(identity, 'BTC-USD', 'BUY', '2', '100', asset,
+        metadata_at=1000, evaluated_at=1001)
+    order = dict(plan['payload'], id=asset['id'], asset_class='crypto',
+        status='partially_filled', filled_qty='1', filled_avg_price='99',
+        updated_at='2026-10-18T00:00:00Z')
+
+    class Response:
+        def __init__(self, value):
+            self.stream = io.BytesIO(json.dumps(value).encode())
+            self.url = None
+            self.headers = {'Content-Type': 'application/json'}
+            self.status = 200
+            self.closed = False
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *unused):
+            self.closed = True
+            self.stream.close()
+
+        def geturl(self):
+            return self.url
+
+        def read(self, size):
+            return self.stream.read(size)
+
+    class Opener:
+        def __init__(self, values):
+            self.values = values
+            self.requests = []
+            self.responses = []
+
+        def open(self, request, timeout):
+            del timeout
+            self.requests.append(request)
+            response = Response(self.values[len(self.requests) - 1])
+            response.url = request.full_url
+            self.responses.append(response)
+            return response
+
+    def credential_check():
+        if kind == 'inspection':
+            raise inspection.PaperInspectionError(
+                'private recovery credential inspection detail')
+        raise RuntimeError('private recovery credential backend detail')
+
+    def file_snapshot(paths):
+        rows = []
+        for path in paths:
+            for candidate in (path, Path(str(path) + '-journal'),
+                    Path(str(path) + '-wal'), Path(str(path) + '-shm')):
+                if candidate.exists():
+                    content = candidate.read_bytes()
+                    rows.append((candidate.name, len(content),
+                        hashlib.sha256(content).hexdigest()))
+        return tuple(rows)
+
+    with TemporaryDirectory(prefix='nexus-recovery-credential-failure-') \
+            as temporary:
+        root = Path(temporary)
+        request_path = root / 'requests.sqlite3'
+        pacing_path = root / 'account.sqlite3'
+        provider_path = root / 'provider.sqlite3'
+        journal = BrokerRequestJournal(request_path, account_id)
+        journal.prepare(plan)
+        journal.mark_submission_uncertain(identity)
+        pacing = PaperReadPacing(pacing_path, account_id)
+        provider = PaperProviderReadBudget(provider_path)
+        opener = Opener([account, order, account])
+        caught_error = None
+        try:
+            recovery.recover_original(journal, identity, api_key, api_secret,
+                expected_account_id=account_id,
+                confirm_read_only_paper=True, opener=opener,
+                wall_clock=lambda: now, elapsed_clock=lambda: 50,
+                credential_check=credential_check, pacing=pacing,
+                provider_budget=provider)
+        except inspection.PaperInspectionError as error:
+            caught_error = error
+
+        request_state = journal.recovery()
+        request = request_state['requests'][0]
+        pacing_state = pacing.inspect()
+        provider_state = provider.inspect()
+        cold_journal = BrokerRequestJournal(request_path, account_id)
+        cold_pacing = PaperReadPacing(pacing_path, account_id)
+        cold_provider = PaperProviderReadBudget(provider_path)
+        cold_request_state = cold_journal.recovery()
+        cold_pacing_state = cold_pacing.inspect()
+        cold_provider_state = cold_provider.inspect()
+        paths = (request_path, pacing_path, provider_path)
+        before_retry_files = file_snapshot(paths)
+
+        retry_opener = Opener([])
+        retry_blocked = False
+        try:
+            recovery.recover_original(cold_journal, identity, api_key,
+                api_secret, expected_account_id=account_id,
+                confirm_read_only_paper=True, opener=retry_opener,
+                wall_clock=lambda: now, elapsed_clock=lambda: 50,
+                pacing=cold_pacing, provider_budget=cold_provider)
+        except inspection.PaperInspectionError as error:
+            retry_blocked = (
+                str(error) == 'PAPER_INSPECTION_PENDING_REVIEW' and
+                not retry_opener.requests)
+
+        post_request_state = BrokerRequestJournal(
+            request_path, account_id).recovery()
+        post_pacing_state = PaperReadPacing(
+            pacing_path, account_id).inspect()
+        post_provider_state = PaperProviderReadBudget(
+            provider_path).inspect()
+        after_retry_files = file_snapshot(paths)
+        pacing_fields = ('head_sha256', 'pending_token',
+            'pending_operation', 'events', 'sessions')
+
+        return dict(
+            lookup_pending=(request['lookup']['pending'] is True),
+            snapshot_absent=(request['snapshot'] is None),
+            diagnostic_private_safe=(
+                caught_error is not None and
+                str(caught_error) ==
+                    'PAPER_RECOVERY_CREDENTIAL_CHECK_FAILED' and
+                caught_error.__context__ is None and
+                caught_error.__cause__ is None and
+                'private recovery' not in str(caught_error)),
+            all_responses_closed=(len(opener.responses) == 3 and
+                all(response.closed for response in opener.responses)),
+            read_budgets_pending_and_bound=(
+                pacing_state['pending_token'] is not None and
+                provider_state['pending_token'] is not None and
+                pacing_state['pending_operation'] ==
+                    'ORIGINAL_ID_RECOVERY' and
+                provider_state['pending_operation'] ==
+                    'ORIGINAL_ID_RECOVERY' and
+                pacing_state['sessions'] == provider_state['sessions'] == 1),
+            cold_replay_matches=(
+                request_state == cold_request_state and
+                all(pacing_state[field] == cold_pacing_state[field]
+                    for field in pacing_fields) and
+                all(provider_state[field] == cold_provider_state[field]
+                    for field in pacing_fields)),
+            retry_blocked_before_provider_io=retry_blocked,
+            retry_preserved_all_journals=(
+                before_retry_files == after_retry_files and
+                cold_request_state == post_request_state and
+                all(cold_pacing_state[field] == post_pacing_state[field]
+                    for field in pacing_fields) and
+                all(cold_provider_state[field] == post_provider_state[field]
+                    for field in pacing_fields)))
+
+
 def get_credential_revocation_fixture_report():
     """Prove credential changes block later GETs and leave budgets pending."""
     final_state = _get_revocation_fixture_state('credential')
     page_state = _get_revocation_fixture_state('credential_page')
     failure_state = _get_revocation_fixture_state('credential_failure')
     states = (final_state, page_state, failure_state)
+    recovery_states = tuple(_get_recovery_credential_failure_state(kind)
+        for kind in ('runtime', 'inspection'))
     checks = dict(
         credential_revoked_after_final_response=(final_state['revoked'] and
             final_state['credential_revocation_ordered']),
@@ -656,6 +850,21 @@ def get_credential_revocation_fixture_report():
             failure_state['revoked'] and
             failure_state['credential_revocation_ordered'] and
             failure_state['requests'] == 2),
+        recovery_credential_check_failure_preserves_lookup_pending=all(
+            state['lookup_pending'] and state['snapshot_absent'] and
+            state['diagnostic_private_safe'] and
+            state['all_responses_closed'] for state in recovery_states),
+        recovery_credential_check_failure_preserves_read_budgets=all(
+            state['read_budgets_pending_and_bound']
+            for state in recovery_states),
+        recovery_credential_check_failure_cold_replayed=all(
+            state['cold_replay_matches'] for state in recovery_states),
+        recovery_retry_blocked_before_provider_io=all(
+            state['retry_blocked_before_provider_io']
+            for state in recovery_states),
+        recovery_retry_preserved_all_journals=all(
+            state['retry_preserved_all_journals']
+            for state in recovery_states),
         collection_result_suppressed=all(
             state['result'] is None for state in states),
         all_responses_closed=all(

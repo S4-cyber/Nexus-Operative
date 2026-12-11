@@ -1,4 +1,36 @@
 # Nexus Operative versioning and launch gates
+## v0.340.497
+
+`0.340.497` adds durable acceptance evidence for original-ID recovery
+credential callback failures. Both ordinary exceptions and callback-originated
+inspection errors run through the production recovery coordinator with
+disposable request, account-pacing and provider-budget journals and injected
+responses only.
+
+The fixed diagnostic remains private-safe, all responses close, the lookup
+stays pending without a snapshot and both read reservations retain exact
+`ORIGINAL_ID_RECOVERY` bindings. Cold replay must match all three journals; a
+fresh attempt must be denied before provider I/O and must not change journal
+bytes, heads, tokens or operation bindings. The saved release consumer requires
+this treatment independently of producer check lists.
+
+This is M8.2/M9 synthetic local reconciliation/evidence hardening. It changes
+no runtime recovery behavior and grants no provider, account, trading, funds,
+cloud, production-feed or release authority. The exact implementation estimate
+remains 38% (roughly 40%, 30–45% low confidence), with 0/9 accepted stages.
+
+Final-code local regression passed all four exact shards with 8,093 passes and
+four platform skips (1,980/2, 2,133/0, 2,029/1 and 1,951/1). All sixteen
+bounded profiles and independent saved-evidence verification passed against
+456 source files /
+`14868b86d007ea943bdcc3d5b68e668985393193b8c1f6eb12399b6e54b90352`;
+report SHA-256 is
+`90968361b7d2e52e2cb520e42dda20e0a73850f0ae43be435b055a14c1daf737`.
+The wheel SHA-256 is
+`b039e3afa63b3dbf0870aff33435e589f76074db80dfa400f04492e52fd683b0`.
+Fresh exact-head hosted security, browser, saved-evidence, regression and native
+Windows/installer validation remains mandatory.
+
 ## v0.340.496
 
 Adds fixed privacy-safe failure boundaries for captured bounded-GET wall and

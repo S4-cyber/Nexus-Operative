@@ -1,4 +1,41 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.493 — pre-continuation credential continuity
+
+Production activity collection now samples its captured credential-continuity
+callback immediately before a continuation-page GET. A saved credential change
+observed after the first full activity response closes therefore suppresses the
+collection before any continuation GET, without adding repeated vault reads to
+unrelated generic account-read checkpoints. Final-response and optional-
+retention checks remain defense in depth.
+
+The exact-schema transport fixture separately exercises page-close and final-
+response credential changes. Both treatments retain pending account/provider
+reservations with exact activity-collection bindings, cold-replay matching
+heads and tokens, and deny a fresh attempt before provider I/O without journal
+mutation or automatic retry. The saved reconciliation consumer independently
+requires the pre-next-request boundary.
+
+No credential store, provider, account, order, wager, funds, retained evidence,
+cloud, dependency, UI control or continuous-feed path was added. This is
+M8.2/M9 local injected credential-continuity and release-evidence integrity
+only, not credential lifecycle, provider/account, broker-paper, sustained
+genuine-market, native Windows/installer, cloud, profitability or release
+acceptance. Weighted progress remains 38% (roughly 40%, 30–45% low confidence),
+0/9 stages accepted, and live engagement remains OFF.
+
+Final local verification completed all four exact regression shards with 8,061
+passes and four platform skips. All sixteen bounded profiles and independent
+saved-evidence verification passed against 456 source files /
+`4a8099bc59847032a06350375e60551074c02a15f7e683b7d430a8901a867da9`;
+report SHA-256 is
+`2d079e4d0c0ebfbbde680a4c528a90fc2c38a4add949fff33525bb523ca301ad`.
+Focused final-source verification passed 136 tests and broader synchronized
+release/version/roadmap verification passed 636 tests. The synchronized
+180-member wheel imports as v0.340.493; its observed SHA-256 was
+`485a5759eaacf88c0de3a348352dc12158571c1f6455ca613b48edf75f378022`.
+Fresh exact-head hosted security, browser, saved-evidence, regression and native
+Windows/installer gates remain required before any acceptance claim.
+
 ## v0.340.492 — durable GET credential-revocation evidence
 
 The exact-schema offline transport matrix now runs a second disposable

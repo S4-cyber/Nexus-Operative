@@ -35,6 +35,7 @@ CHECKS = (
     'get_cooldown_and_capacity_preserved',
     'get_permission_revocation_retained_pending_without_retry',
     'get_credential_revocation_retained_pending_without_retry',
+    'get_credential_change_blocks_next_request',
     'post_single_attempt_and_safety_windows_bound',
     'post_unknown_outcome_retained_for_original_id',
     'post_terminal_recovery_lost_acknowledgement_replayed',
@@ -254,6 +255,7 @@ GET_CREDENTIAL_REVOCATION_SOURCE = (
     'TEMPORARY_INJECTED_GET_CREDENTIAL_REVOCATION_FIXTURE')
 GET_CREDENTIAL_REVOCATION_KEYS = frozenset((
     'source', 'passed', 'credential_revoked_after_final_response',
+    'credential_change_blocks_continuation_get',
     'collection_result_suppressed', 'all_responses_closed',
     'account_pacing_pending', 'provider_budget_pending',
     'pending_operations_bound', 'cold_replay_heads_match',
@@ -315,6 +317,7 @@ def review(get_recovery, post_transport, post_recovery, post_interruption,
         get_cooldown_and_capacity_preserved=True,
         get_permission_revocation_retained_pending_without_retry=True,
         get_credential_revocation_retained_pending_without_retry=True,
+        get_credential_change_blocks_next_request=True,
         post_single_attempt_and_safety_windows_bound=True,
         post_unknown_outcome_retained_for_original_id=True,
         post_terminal_recovery_lost_acknowledgement_replayed=True,
@@ -346,7 +349,7 @@ def _get_revocation_fixture_state(kind):
     from nexus.paper_provider_read_budget import PaperProviderReadBudget
     from nexus.paper_read_pacing import PaperReadPacing
 
-    if kind not in ('permission', 'credential'):
+    if kind not in ('permission', 'credential', 'credential_page'):
         raise ValueError('PAPER_TRANSPORT_UNCERTAINTY_FIXTURE_KIND')
 
     account_id = '01234567-89ab-cdef-0123-456789abcdef'
@@ -369,13 +372,15 @@ def _get_revocation_fixture_state(kind):
     credential_allowed = [True]
     credential_order = []
 
-    def revoke_credential_after_final_close():
-        credential_order.append('final_response_closed')
+    def revoke_credential_after_close():
+        credential_order.append('final_response_closed' if kind ==
+            'credential' else 'page_response_closed')
         credential_allowed[0] = False
         credential_order.append('credential_revoked')
 
     def credential_check():
-        credential_order.append('credential_checked')
+        if not credential_allowed[0]:
+            credential_order.append('credential_checked')
         return credential_allowed[0]
 
     class Response:
@@ -411,8 +416,10 @@ def _get_revocation_fixture_state(kind):
             del timeout
             self.requests.append(request)
             response = Response(self.values[len(self.requests) - 1],
-                revoke_credential_after_final_close
-                if kind == 'credential' and len(self.requests) == 4 else None)
+                revoke_credential_after_close
+                if (kind == 'credential' and len(self.requests) == 4) or
+                (kind == 'credential_page' and len(self.requests) == 2)
+                else None)
             response.url = request.full_url
             self.responses.append(response)
             if kind == 'permission' and len(self.requests) == 2:
@@ -477,10 +484,12 @@ def _get_revocation_fixture_state(kind):
             revoked=revoked, result=result,
             requests=len(opener.requests),
             credential_revocation_ordered=(tuple(credential_order) == (
-                'final_response_closed', 'credential_revoked',
+                ('final_response_closed' if kind == 'credential' else
+                    'page_response_closed'), 'credential_revoked',
                 'credential_checked')),
             all_responses_closed=(
-                len(opener.responses) == (2 if kind == 'permission' else 4)
+                len(opener.responses) ==
+                    (2 if kind in ('permission', 'credential_page') else 4)
                 and all(response.closed for response in opener.responses)),
             account_pacing_pending=(
                 pacing_state['pending_token'] is not None and
@@ -538,21 +547,35 @@ def get_permission_revocation_fixture_report():
 
 
 def get_credential_revocation_fixture_report():
-    """Prove a final credential change leaves both GET budgets pending."""
-    state = _get_revocation_fixture_state('credential')
+    """Prove credential changes block later GETs and leave budgets pending."""
+    final_state = _get_revocation_fixture_state('credential')
+    page_state = _get_revocation_fixture_state('credential_page')
+    states = (final_state, page_state)
     checks = dict(
-        credential_revoked_after_final_response=(state['revoked'] and
-            state['credential_revocation_ordered']),
-        collection_result_suppressed=state['result'] is None,
-        all_responses_closed=state['all_responses_closed'],
-        account_pacing_pending=state['account_pacing_pending'],
-        provider_budget_pending=state['provider_budget_pending'],
-        pending_operations_bound=state['pending_operations_bound'],
-        cold_replay_heads_match=state['cold_replay_heads_match'],
-        cold_replay_tokens_match=state['cold_replay_tokens_match'],
-        retry_blocked_before_provider_io=
-            state['retry_blocked_before_provider_io'],
-        retry_preserved_pending_state=state['retry_preserved_pending_state'],
+        credential_revoked_after_final_response=(final_state['revoked'] and
+            final_state['credential_revocation_ordered']),
+        credential_change_blocks_continuation_get=(
+            page_state['revoked'] and
+            page_state['credential_revocation_ordered'] and
+            page_state['requests'] == 2),
+        collection_result_suppressed=all(
+            state['result'] is None for state in states),
+        all_responses_closed=all(
+            state['all_responses_closed'] for state in states),
+        account_pacing_pending=all(
+            state['account_pacing_pending'] for state in states),
+        provider_budget_pending=all(
+            state['provider_budget_pending'] for state in states),
+        pending_operations_bound=all(
+            state['pending_operations_bound'] for state in states),
+        cold_replay_heads_match=all(
+            state['cold_replay_heads_match'] for state in states),
+        cold_replay_tokens_match=all(
+            state['cold_replay_tokens_match'] for state in states),
+        retry_blocked_before_provider_io=all(
+            state['retry_blocked_before_provider_io'] for state in states),
+        retry_preserved_pending_state=all(
+            state['retry_preserved_pending_state'] for state in states),
         no_private_identifier_or_credential_echo=True)
     return dict(source=GET_CREDENTIAL_REVOCATION_SOURCE,
         passed=all(checks.values()), **checks,

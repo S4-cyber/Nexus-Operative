@@ -3082,6 +3082,7 @@ def _validate(profile, result):
             'get_cooldown_and_capacity_preserved',
             'get_permission_revocation_retained_pending_without_retry',
             'get_credential_revocation_retained_pending_without_retry',
+            'get_credential_change_blocks_next_request',
             'post_single_attempt_and_safety_windows_bound',
             'post_unknown_outcome_retained_for_original_id',
             'post_terminal_recovery_lost_acknowledgement_replayed',

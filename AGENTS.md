@@ -1,4 +1,35 @@
 # Nexus Operative continuity instructions
+## v0.340.493 — pre-continuation credential continuity
+
+- Activity collection now samples the captured credential-continuity callback
+  immediately before a continuation-page GET, while retaining its final and
+  optional-retention checks as defense in depth. Generic account-read
+  checkpoints do not gain repeated vault reads.
+- A saved credential change observed after the first full activity page closes
+  suppresses the result before the continuation GET. Both account and provider
+  reservations remain pending with exact activity-collection bindings; cold
+  replay matches heads/tokens and a fresh attempt remains blocked before I/O.
+- The exact transport matrix requires both page-close and final-response
+  credential revocation treatments, and the release consumer owns the new
+  pre-next-request check independently.
+- No provider, vault, account, order, wager, funds, retained evidence, cloud,
+  dependency, UI control or continuous-feed path was added. This is local
+  M8.2/M9 injected uncertainty evidence only. Progress remains 38% exact
+  weighted (roughly 40%, 30–45% low confidence), with 0/9 stages accepted and
+  no broker-paper, release, trading or launch-date claim.
+- Final local verification completed all four exact regression shards with
+  8,061 passes and four platform skips. All sixteen bounded release profiles
+  and independent saved-evidence verification passed against 456 source files
+  / `4a8099bc59847032a06350375e60551074c02a15f7e683b7d430a8901a867da9`;
+  report SHA-256 is
+  `2d079e4d0c0ebfbbde680a4c528a90fc2c38a4add949fff33525bb523ca301ad`.
+  Focused final-source verification passed 136 tests and broader synchronized
+  release/version/roadmap verification passed 636 tests. The synchronized
+  180-member wheel imports as v0.340.493; the observed wheel SHA-256 was
+  `485a5759eaacf88c0de3a348352dc12158571c1f6455ca613b48edf75f378022`.
+  Fresh exact-head hosted security, browser, saved-evidence, regression and
+  native Windows/installer gates remain mandatory.
+
 ## v0.340.492 — durable GET credential-revocation evidence
 
 - The exact offline transport matrix now runs the production activity collector

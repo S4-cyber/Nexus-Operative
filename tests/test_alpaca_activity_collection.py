@@ -214,6 +214,19 @@ def test_final_credential_check_failure_never_returns_collected_rows():
         collect(credential_check=lambda: False)
 
 
+def test_credential_change_after_page_close_blocks_continuation_get():
+    opener = Opener([account(), page(), [], account()])
+
+    def credential_current():
+        return len(opener.responses) < 2 or not opener.responses[1].closed
+
+    with pytest.raises(transport.PaperInspectionError, match='CREDENTIALS_CHANGED'):
+        collect(opener, credential_check=credential_current)
+
+    assert len(opener.requests) == 2
+    assert all(response.closed for response in opener.responses)
+
+
 def test_saved_key_remove_or_external_entry_change_fences_collection(monkeypatch):
     vault = Vault(); monkeypatch.setattr(credentials, '_vault', lambda: vault)
     monkeypatch.setattr(credentials, '_epoch', 0); monkeypatch.setattr(credentials, '_blocked', False)
@@ -234,6 +247,7 @@ def test_saved_key_remove_or_external_entry_change_fences_collection(monkeypatch
             credentials.collect_saved([], expected_account_id=ACCOUNT, after=START, until=END,
                 confirm_read_only_paper=True, opener=opener, wall_clock=lambda: NOW, elapsed_clock=lambda: 50)
         assert len(opener.requests) == (2 if action == 'remove' else 3)
+        assert all(response.closed for response in opener.responses)
 
 
 def test_repeated_calls_do_not_cache_or_automatically_resume_and_share_read_admission():

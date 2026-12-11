@@ -1,4 +1,39 @@
 # Nexus Operative versioning and launch gates
+## v0.340.493
+
+Samples the captured credential-continuity callback immediately before a
+continuation-page GET. A saved credential change observed after the first full
+activity-page response closes now suppresses the collection before that next
+request, without adding repeated vault reads to unrelated generic account-read
+checkpoints. The prior final-response and optional-retention checks remain
+defense in depth.
+
+The exact-schema transport matrix separately exercises page-close and final-
+response credential changes. Both leave account and provider reservations
+pending with exact activity-collection bindings, cold-replay matching heads and
+tokens, and block a fresh attempt before provider I/O without journal mutation
+or automatic retry. The saved reconciliation consumer independently requires
+the pre-next-request treatment.
+
+No vault, provider, account, retained evidence, order, funds, wager, cloud,
+dependency, UI control or continuous feed is accessed or added. This is local
+M8.2/M9 credential-continuity evidence, not credential lifecycle,
+provider/account or broker-paper acceptance, sustained genuine-market evidence,
+native Windows/installer acceptance, cloud readiness or profitability. Version
+0.340.493 remains prerelease with 0/9 accepted stages and no owner release
+approval. Final local verification completed four exact regression shards with
+8,061 passes and four platform skips. All sixteen bounded profiles and
+independent saved-evidence verification passed against 456 source files /
+`4a8099bc59847032a06350375e60551074c02a15f7e683b7d430a8901a867da9`;
+report SHA-256 is
+`2d079e4d0c0ebfbbde680a4c528a90fc2c38a4add949fff33525bb523ca301ad`.
+Focused final-source verification passed 136 tests and broader synchronized
+release/version/roadmap verification passed 636 tests. The synchronized
+180-member wheel imports as v0.340.493; its observed SHA-256 was
+`485a5759eaacf88c0de3a348352dc12158571c1f6455ca613b48edf75f378022`.
+Fresh exact-head hosted security, browser, saved-evidence, regression and native
+Windows/installer gates remain mandatory.
+
 ## v0.340.492
 
 Adds exact release evidence for final credential revocation through the real

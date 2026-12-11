@@ -1,4 +1,38 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.500 — fail-closed emergency-reset process control
+
+Closed a Portal emergency-reset seam where process control arriving after the
+independent generation was cleared, or after all stop barriers were cleared but
+before the final audit acknowledged, could leave durable restart protection
+absent. Reset now installs the process halt and runner veto first, then restores
+the process-external intent latch and durable order halt before re-raising the
+exact original `KeyboardInterrupt` or `SystemExit`.
+
+Four synthetic treatments cover both signals at both post-commit boundaries.
+They require exact exception-object preservation, a disabled forward runner,
+the restored intent latch, and cold durable halt replay. Ordinary storage and
+audit failures use the same restoration helper while retaining fixed public
+diagnostics.
+
+This is M7/M9 same-host fail-closed safety, not native Windows, distributed
+stop, sustained operation, broker-paper, cloud or release acceptance. Live
+engagement and money movement remain OFF; no UI control changed. Development
+validation is bounded and offline, not a continuous production feed.
+
+Final-code local regression passed all four exact shards with 8,146 passes and
+four platform skips (1,990/2, 2,146/0, 2,043/1 and 1,967/1). All sixteen
+bounded profiles and independent saved-evidence verification passed against
+456 source files /
+`5f8bae2801e37303f2da32c06d92fc47d2f8c9578701b4ab870a3205379ce818`;
+report SHA-256 is
+`56104b9f08c0232b19e51ef3ff97c264c804095f9c98f3efe131987c23a3d56b`.
+Windows/installer/Portal contracts passed 246 tests with two platform skips;
+all 14 Node controllers, Portal syntax and 41 CI-inventory checks passed. The
+180-member wheel reports v0.340.500 and has SHA-256
+`1f6cfb0c3cd49a16554d34882aac87c8d84758acfa15af46a384afef94b2d2b6`.
+Fresh exact-head hosted security, browser, saved-evidence, regression and native
+Windows/installer validation remain mandatory.
+
 ## v0.340.499 — durable post-commit recovery read-control evidence
 
 Extended the strict offline transport matrix through the production

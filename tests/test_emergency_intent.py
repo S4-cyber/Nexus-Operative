@@ -515,6 +515,35 @@ def test_reset_audit_failure_reestablishes_cut_and_durable_halt(control,monkeypa
     assert not intent.requested(g._path()) and not r.status()['cut_requested']
 
 
+@pytest.mark.parametrize('phase',('intent-clear','audit'))
+@pytest.mark.parametrize('signal_type',(KeyboardInterrupt,SystemExit))
+def test_reset_process_control_reestablishes_all_stop_barriers(
+        control,monkeypatch,signal_type,phase):
+    c,g,r,*_=control
+    assert c.post('/api/simulate/halt').status_code==200
+    signal=signal_type('exact process-control signal')
+    if phase=='audit':
+        monkeypatch.setattr(api,'audit',lambda _event:(_ for _ in ()).throw(signal))
+    else:
+        original=intent.clear_if_generation
+        def clear_then_signal(order,expected):
+            original(order,expected)
+            raise signal
+        monkeypatch.setattr(intent,'clear_if_generation',clear_then_signal)
+    with api._cut_lock:
+        epoch=api._cut_epoch
+
+    with pytest.raises(signal_type) as caught:
+        api._complete_halt_reset(epoch)
+
+    assert caught.value is signal
+    assert api._halted and not api._cut_confirmed
+    assert r.status()['cut_requested'] and not r.status()['enabled']
+    assert intent.requested(g._path())
+    assert g.halt_recovery_report()['halted']
+    assert api._recover_emergency_cut()==(True,True)
+
+
 def test_intent_bounded_idempotent_and_existing_directory_is_not_silently_repaired(tmp_path):
     order=tmp_path/'orders.sqlite3';target=intent.path(order)
     assert not intent.requested(order) and not target.exists()

@@ -114,6 +114,8 @@ def collect_activities(api_key, api_secret, orders, *, expected_account_id, afte
         rows = []; page_counts = []; page_observations = []; seen = set(); cursor = None; end_observed = False
         report = None
         for _ in range(PAGE_LIMIT):
+            if cursor is not None and credential_check() is not True:
+                _fail('CREDENTIALS_CHANGED')
             requested = session.evaluated_at()
             page = session.get(activity_url(after, until, cursor))
             received = session.evaluated_at()

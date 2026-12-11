@@ -54,6 +54,7 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
     assert all(components[5][key] is True for key in (
         'passed', 'permission_revoked_after_page_response',
         'permission_check_failure_blocks_continuation_get',
+        'clock_check_failure_blocks_continuation_get',
         'collection_result_suppressed',
         'second_activity_page_not_requested', 'all_responses_closed',
         'account_pacing_pending', 'provider_budget_pending',
@@ -140,6 +141,7 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
     (4,'checkpoint_reconciliation_replay_is_byte_stable'),
     (5,'permission_revoked_after_page_response'),
     (5,'permission_check_failure_blocks_continuation_get'),
+    (5,'clock_check_failure_blocks_continuation_get'),
     (5,'collection_result_suppressed'),
     (5,'account_pacing_pending'),
     (5,'provider_budget_pending'),

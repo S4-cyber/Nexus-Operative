@@ -35,6 +35,7 @@ CHECKS = (
     'get_cooldown_and_capacity_preserved',
     'get_permission_revocation_retained_pending_without_retry',
     'get_permission_check_failure_retained_pending_without_retry',
+    'get_clock_check_failure_retained_pending_without_retry',
     'get_credential_revocation_retained_pending_without_retry',
     'get_credential_change_blocks_next_request',
     'get_credential_check_failure_retained_pending_without_retry',
@@ -238,6 +239,7 @@ GET_REVOCATION_SOURCE = (
 GET_REVOCATION_KEYS = frozenset((
     'source', 'passed', 'permission_revoked_after_page_response',
     'permission_check_failure_blocks_continuation_get',
+    'clock_check_failure_blocks_continuation_get',
     'collection_result_suppressed',
     'second_activity_page_not_requested', 'all_responses_closed',
     'account_pacing_pending', 'provider_budget_pending',
@@ -322,6 +324,7 @@ def review(get_recovery, post_transport, post_recovery, post_interruption,
         get_cooldown_and_capacity_preserved=True,
         get_permission_revocation_retained_pending_without_retry=True,
         get_permission_check_failure_retained_pending_without_retry=True,
+        get_clock_check_failure_retained_pending_without_retry=True,
         get_credential_revocation_retained_pending_without_retry=True,
         get_credential_change_blocks_next_request=True,
         get_credential_check_failure_retained_pending_without_retry=True,
@@ -357,7 +360,10 @@ def _get_revocation_fixture_state(kind):
     from nexus.paper_read_pacing import PaperReadPacing
 
     if kind not in ('permission', 'permission_failure_runtime',
-            'permission_failure_inspection', 'credential',
+            'permission_failure_inspection', 'clock_failure_wall_runtime',
+            'clock_failure_wall_inspection',
+            'clock_failure_elapsed_runtime',
+            'clock_failure_elapsed_inspection', 'credential',
             'credential_page', 'credential_failure'):
         raise ValueError('PAPER_TRANSPORT_UNCERTAINTY_FIXTURE_KIND')
 
@@ -379,11 +385,24 @@ def _get_revocation_fixture_state(kind):
         for i in range(1, 101)]
     permission_allowed = [True]
     permission_failure_ready = [False]
+    clock_failure_ready = [False]
     credential_allowed = [True]
     credential_order = []
 
     def fail_permission_after_close():
         permission_failure_ready[0] = True
+
+    def fail_clock_after_close():
+        clock_failure_ready[0] = True
+
+    def clock_value(name, value):
+        if clock_failure_ready[0] and kind.startswith(
+                'clock_failure_' + name):
+            if kind.endswith('_inspection'):
+                raise inspection.PaperInspectionError(
+                    'private clock inspection detail')
+            raise RuntimeError('private clock backend detail')
+        return value
 
     def permission_check():
         if permission_failure_ready[0]:
@@ -446,6 +465,9 @@ def _get_revocation_fixture_state(kind):
                 else fail_permission_after_close
                 if kind.startswith('permission_failure_') and
                     len(self.requests) == 2
+                else fail_clock_after_close
+                if kind.startswith('clock_failure_') and
+                    len(self.requests) == 2
                 else None)
             response.url = request.full_url
             self.responses.append(response)
@@ -461,7 +483,7 @@ def _get_revocation_fixture_state(kind):
         pacing = PaperReadPacing(pacing_path, account_id)
         provider = PaperProviderReadBudget(provider_path)
         opener = Opener([account, page] if kind == 'permission' or
-            kind.startswith('permission_failure_') else
+            kind.startswith(('permission_failure_', 'clock_failure_')) else
             [account, page, [], account])
         revoked = False
         result = None
@@ -470,7 +492,8 @@ def _get_revocation_fixture_state(kind):
             result = activity.collect_activities(api_key, api_secret, [],
                 expected_account_id=account_id, after=after, until=until,
                 confirm_read_only_paper=True, opener=opener,
-                wall_clock=lambda: now, elapsed_clock=lambda: 50,
+                wall_clock=lambda: clock_value('wall', now),
+                elapsed_clock=lambda: clock_value('elapsed', 50),
                 permission_check=permission_check,
                 credential_check=credential_check, pacing=pacing,
                 provider_budget=provider)
@@ -479,6 +502,8 @@ def _get_revocation_fixture_state(kind):
                 if kind == 'permission' else
                 'PAPER_INSPECTION_PERMISSION_CHECK_FAILED'
                 if kind.startswith('permission_failure_') else
+                'PAPER_INSPECTION_CLOCK_CHECK_FAILED'
+                if kind.startswith('clock_failure_') else
                 'PAPER_ACTIVITY_CREDENTIAL_CHECK_FAILED'
                 if kind == 'credential_failure' else
                 'PAPER_ACTIVITY_CREDENTIALS_CHANGED')
@@ -525,13 +550,15 @@ def _get_revocation_fixture_state(kind):
                 len(opener.responses) ==
                     (2 if kind in ('permission', 'credential_page',
                         'credential_failure') or
-                        kind.startswith('permission_failure_') else 4)
+                        kind.startswith(('permission_failure_',
+                            'clock_failure_')) else 4)
                 and all(response.closed for response in opener.responses)),
             diagnostic_private_safe=(
                 caught_error is not None and
                 caught_error.__context__ is None and
                 caught_error.__cause__ is None and
                 'private permission' not in str(caught_error) and
+                'private clock' not in str(caught_error) and
                 'private credential' not in str(caught_error)),
             account_pacing_pending=(
                 pacing_state['pending_token'] is not None and
@@ -572,12 +599,19 @@ def get_permission_revocation_fixture_report():
     revoked_state = _get_revocation_fixture_state('permission')
     failure_states = tuple(_get_revocation_fixture_state(kind) for kind in (
         'permission_failure_runtime', 'permission_failure_inspection'))
-    states = (revoked_state, *failure_states)
+    clock_states = tuple(_get_revocation_fixture_state(kind) for kind in (
+        'clock_failure_wall_runtime', 'clock_failure_wall_inspection',
+        'clock_failure_elapsed_runtime',
+        'clock_failure_elapsed_inspection'))
+    states = (revoked_state, *failure_states, *clock_states)
     checks = dict(
         permission_revoked_after_page_response=revoked_state['revoked'],
         permission_check_failure_blocks_continuation_get=all(
             state['revoked'] and state['requests'] == 2
             for state in failure_states),
+        clock_check_failure_blocks_continuation_get=all(
+            state['revoked'] and state['requests'] == 2
+            for state in clock_states),
         collection_result_suppressed=all(
             state['result'] is None for state in states),
         second_activity_page_not_requested=all(

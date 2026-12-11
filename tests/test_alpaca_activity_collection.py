@@ -231,6 +231,37 @@ def test_permission_check_failure_after_page_close_is_fixed_and_blocks_next_get(
     assert all(response.closed for response in opener.responses)
 
 
+@pytest.mark.parametrize('clock_name', ('wall_clock', 'elapsed_clock'))
+@pytest.mark.parametrize('failure', (
+    RuntimeError('private clock backend detail'),
+    transport.PaperInspectionError('private clock inspection detail'),
+))
+def test_clock_callback_failure_after_page_close_is_fixed_and_blocks_next_get(
+        clock_name, failure):
+    opener = Opener([account(), page(), [], account()])
+
+    def checked_clock(value):
+        if len(opener.responses) >= 2 and opener.responses[1].closed:
+            raise failure
+        return value
+
+    clocks = dict(
+        wall_clock=lambda: checked_clock(NOW),
+        elapsed_clock=lambda: checked_clock(50),
+    )
+    clocks['elapsed_clock' if clock_name == 'wall_clock' else 'wall_clock'] = (
+        (lambda: 50) if clock_name == 'wall_clock' else (lambda: NOW))
+    with pytest.raises(transport.PaperInspectionError) as caught:
+        collect(opener, **clocks)
+
+    assert str(caught.value) == 'PAPER_INSPECTION_CLOCK_CHECK_FAILED'
+    assert caught.value.__context__ is None
+    assert caught.value.__cause__ is None
+    assert 'private clock' not in str(caught.value)
+    assert len(opener.requests) == 2
+    assert all(response.closed for response in opener.responses)
+
+
 def test_final_credential_check_failure_never_returns_collected_rows():
     with pytest.raises(transport.PaperInspectionError, match='CREDENTIALS_CHANGED'):
         collect(credential_check=lambda: False)

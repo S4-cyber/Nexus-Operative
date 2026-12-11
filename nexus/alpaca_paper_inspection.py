@@ -61,6 +61,16 @@ def _permission_current(check):
         'PAPER_INSPECTION_PERMISSION_CHECK_FAILED') from None
 
 
+def _clock_sample(wall_clock, elapsed_clock):
+    """Sample untrusted clocks without exposing callback failures."""
+    try:
+        return wall_clock(), elapsed_clock()
+    except Exception:
+        pass
+    raise PaperInspectionError(
+        'PAPER_INSPECTION_CLOCK_CHECK_FAILED') from None
+
+
 class _NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         fp.close()
@@ -369,7 +379,7 @@ class _ReadSession:
                 self.provider_owner.validate()
             if not _permission_current(self.permission_check):
                 _fail('PAPER_INSPECTION_PERMISSION_REVOKED')
-            current = (self.wall_clock(), self.elapsed_clock())
+            current = _clock_sample(self.wall_clock, self.elapsed_clock)
             if any(type(v) not in (int, float) or not 0 <= v <= 1e12 or not math.isfinite(v) for v in current):
                 _fail('PAPER_INSPECTION_CLOCK_INVALID')
             if self.start is None:

@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.503'
+REVISION = '0.340.504'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1801,7 +1801,7 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.remaining) for item in MILESTONES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.503 makes the composite reconciliation release trial identify an ordinary failing fixture with one static privacy-safe boundary code instead of a generic child failure. The wrapper retains no private exception cause or context, while KeyboardInterrupt and SystemExit still propagate as the exact original objects. Every reconciliation fixture invocation has its own fixed boundary without changing order, result schema, validators, authority flags or runtime broker behavior. This responds to the observed v0.340.502 hosted Windows evidence failure and is diagnostic release-gate hardening, not a claim that the underlying Windows failure is fixed. This is M9 local evidence integrity, not actual provider/account acceptance, sustained genuine-market evidence, native-Windows acceptance, cloud readiness or release acceptance. Runtime engagement remains OFF by default; limits, account checks, exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
+CURRENT_HARDENING = "v0.340.504 removes an OS-sensitive pathname-equality gate from one serialized disposable paper-POST fault-injection scenario. Exact-head hosted Windows v0.340.503 proved the production-path process-control regression while the aggregate fixture alone reported active_process_control_survives_safety_closure_failure=false. The fixture now mirrors the independently passing production regression: one unconditional injected guard signal plus one unconditional uncommitted closure failure inside its private temporary scope and global fixture lock. Runtime submission, store pinning, emergency stops, schemas, validators and authority flags are unchanged. This is M9 cross-platform evidence-harness integrity, not actual provider/account acceptance, sustained genuine-market evidence, native-Windows acceptance, cloud readiness or release acceptance. Runtime engagement remains OFF by default; limits, account checks, exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; paper-POST safety closure now preserves both operator process-control classes across NOT_SENT and OUTCOME_UNKNOWN terminal completion, and an already-active signal survives a later uncommitted closure failure' if item.id=='M7' else
@@ -1819,6 +1819,14 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
 
 DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + ' Composite reconciliation evidence now identifies ordinary fixture failure at a fixed privacy-safe component boundary while preserving exact process-control propagation. This is diagnostic local gate integrity, not proof that the observed hosted-Windows failure is resolved or native-Windows acceptance.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; the serialized paper-POST aggregate fixture now injects its active process-control signal and uncommitted safety-closure failure without relying on OS-specific temporary-path equality, matching the separately passing production-path regression' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' The paper-POST aggregate evidence harness no longer depends on Windows temporary-path spelling when injecting a process-control/finalization collision. Runtime submission and exact store pinning are unchanged. This is cross-platform fixture integrity pending fresh exact-head Windows confirmation, not native-Windows or release acceptance.')
     if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,

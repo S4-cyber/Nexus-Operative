@@ -1,4 +1,40 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.504 — Windows fixture path independence
+
+Exact-head v0.340.503 hosted Windows evidence narrowed the release failure to
+the transport-matrix fixture. All four Windows shards then identified the same
+aggregate paper-POST fixture invariant, while the independent production-path
+test for an active process-control signal surviving an uncommitted safety
+closure passed. The disposable aggregate scenario was filtering its injected
+signal and closure failure by temporary-path equality. It now uses unconditional
+fault injection inside the already serialized fixture scope, matching the
+independent regression without changing runtime submission behavior.
+
+This is bounded M9 cross-platform evidence-harness development. It is not
+continuous production-feed cadence or authenticated broker-paper,
+genuine-market, native-Windows, cloud or release acceptance. No provider or
+account access, order, wager, funds movement, retry authority, dependency, UI
+control or cloud resource was added. Seven beginner tabs and black/bright-purple
+bottom-right hover help are unchanged; engagement and money movement remain OFF.
+
+Python 3.12 and a separately installed Python 3.11.18 environment both pass
+the three focused production/aggregate regression cases. Fresh exact-head
+hosted Windows release evidence and all four shards remain required.
+
+Four sequential exact local shards passed with 1,994/2 skips, 2,152/0,
+2,048/1 and 1,973/1 (8,167 passed, four platform skips). All sixteen bounded
+profiles and saved-evidence verification pass against 456 source files /
+`7a6059fd3593b72e310afad419ee6e5a50b999f2b2f6332067cdcd006d71fd74`;
+report SHA-256 is
+`c8f100f322ddc5435ed35fe2215753dfa718c9a1f306168017eb1d79b59dfa1a`.
+Windows/installer/Portal contracts passed 293 tests with two platform skips;
+all 14 Node controllers, Portal syntax and 41 CI-inventory checks passed. The
+180-member v0.340.504 wheel SHA-256 is
+`4b81d4e1a3dc3f0c17a318f84fc8303bbf2f7c6ff0d6a43d98a1d7fe83602afd`.
+The 1,418-path current-tree audit and changed-file high-confidence scan found
+zero findings. Fresh exact-head hosted Windows and security evidence is still
+required.
+
 ## v0.340.503 — privacy-safe reconciliation fixture provenance
 
 The hosted v0.340.502 Windows release-evidence job reached the composite

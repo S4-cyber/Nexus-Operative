@@ -1,4 +1,37 @@
 # Nexus Operative versioning and launch gates
+## v0.340.504
+
+`0.340.504` removes Windows temporary-path spelling from one serialized,
+disposable paper-POST aggregate fault injection. The production submission
+path, exact store bindings, emergency-stop behavior, release schemas and every
+authority flag are unchanged.
+
+Exact-head v0.340.503 hosted evidence proved the independent production-path
+process-control regression but reported
+`active_process_control_survives_safety_closure_failure=false` in the aggregate
+fixture. The scenario now unconditionally injects the same guard-exit signal
+and uncommitted closure failure inside its private global fixture lock. Python
+3.12 and a separately installed Python 3.11.18 environment pass the three
+focused cases; hosted Windows confirmation remains outstanding.
+
+Final local regression passed four exact shards: 1,994/2 skips, 2,152/0,
+2,048/1 and 1,973/1 (8,167 passed, four platform skips). All sixteen bounded
+profiles and saved-evidence verification pass for 456 source files with
+SHA-256
+`7a6059fd3593b72e310afad419ee6e5a50b999f2b2f6332067cdcd006d71fd74`;
+report SHA-256 is
+`c8f100f322ddc5435ed35fe2215753dfa718c9a1f306168017eb1d79b59dfa1a`.
+Windows/installer/Portal contracts passed 293 tests with two platform skips;
+14 Node controllers, Portal syntax and 41 CI-inventory checks passed. The
+180-member wheel reports v0.340.504 and has SHA-256
+`4b81d4e1a3dc3f0c17a318f84fc8303bbf2f7c6ff0d6a43d98a1d7fe83602afd`.
+The 1,418-path audit and changed-file high-confidence scan found zero findings.
+Exact-head hosted Windows and security evidence remains required.
+
+The exact weighted implementation estimate remains 38% (roughly 40%, 30–45%
+low-confidence range); 0/9 major stages are accepted. Version number and test
+volume are not release approval, trading permission or a launch-date forecast.
+
 ## v0.340.503
 
 `0.340.503` adds privacy-safe component provenance to the composite

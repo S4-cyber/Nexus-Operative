@@ -36,6 +36,8 @@ CHECKS = (
     'get_permission_revocation_retained_pending_without_retry',
     'get_permission_check_failure_retained_pending_without_retry',
     'get_clock_check_failure_retained_pending_without_retry',
+    'get_recovery_permission_check_failure_retained_pending_without_retry',
+    'get_recovery_clock_check_failure_retained_pending_without_retry',
     'get_credential_revocation_retained_pending_without_retry',
     'get_credential_change_blocks_next_request',
     'get_credential_check_failure_retained_pending_without_retry',
@@ -241,6 +243,16 @@ GET_REVOCATION_KEYS = frozenset((
     'source', 'passed', 'permission_revoked_after_page_response',
     'permission_check_failure_blocks_continuation_get',
     'clock_check_failure_blocks_continuation_get',
+    'recovery_permission_check_failure_preserves_lookup_pending',
+    'recovery_permission_check_failure_preserves_read_budgets',
+    'recovery_permission_check_failure_cold_replayed',
+    'recovery_permission_retry_blocked_before_provider_io',
+    'recovery_permission_retry_preserved_all_journals',
+    'recovery_clock_check_failure_preserves_lookup_pending',
+    'recovery_clock_check_failure_preserves_read_budgets',
+    'recovery_clock_check_failure_cold_replayed',
+    'recovery_clock_retry_blocked_before_provider_io',
+    'recovery_clock_retry_preserved_all_journals',
     'collection_result_suppressed',
     'second_activity_page_not_requested', 'all_responses_closed',
     'account_pacing_pending', 'provider_budget_pending',
@@ -331,6 +343,8 @@ def review(get_recovery, post_transport, post_recovery, post_interruption,
         get_permission_revocation_retained_pending_without_retry=True,
         get_permission_check_failure_retained_pending_without_retry=True,
         get_clock_check_failure_retained_pending_without_retry=True,
+        get_recovery_permission_check_failure_retained_pending_without_retry=True,
+        get_recovery_clock_check_failure_retained_pending_without_retry=True,
         get_credential_revocation_retained_pending_without_retry=True,
         get_credential_change_blocks_next_request=True,
         get_credential_check_failure_retained_pending_without_retry=True,
@@ -439,6 +453,7 @@ def _get_revocation_fixture_state(kind):
             self.headers = {'Content-Type': 'application/json'}
             self.status = 200
             self.closed = False
+            self.reads = 0
             self.on_close = on_close
 
         def __enter__(self):
@@ -453,6 +468,7 @@ def _get_revocation_fixture_state(kind):
             return self.url
 
         def read(self, size):
+            self.reads += 1
             return self.stream.read(size)
 
     class Opener:
@@ -610,6 +626,13 @@ def get_permission_revocation_fixture_report():
         'clock_failure_wall_runtime', 'clock_failure_wall_inspection',
         'clock_failure_elapsed_runtime',
         'clock_failure_elapsed_inspection'))
+    recovery_permission_states = tuple(
+        _get_recovery_callback_failure_state('permission', kind)
+        for kind in ('runtime', 'inspection'))
+    recovery_clock_states = tuple(
+        _get_recovery_callback_failure_state(control, kind)
+        for control in ('wall_clock', 'elapsed_clock')
+        for kind in ('runtime', 'inspection'))
     states = (revoked_state, *failure_states, *clock_states)
     checks = dict(
         permission_revoked_after_page_response=revoked_state['revoked'],
@@ -619,6 +642,42 @@ def get_permission_revocation_fixture_report():
         clock_check_failure_blocks_continuation_get=all(
             state['revoked'] and state['requests'] == 2
             for state in clock_states),
+        recovery_permission_check_failure_preserves_lookup_pending=all(
+            state['lookup_pending'] and state['snapshot_absent'] and
+            state['diagnostic_private_safe'] and
+            state['all_responses_closed'] and
+            state['all_responses_consumed']
+            for state in recovery_permission_states),
+        recovery_permission_check_failure_preserves_read_budgets=all(
+            state['read_budgets_pending_and_bound']
+            for state in recovery_permission_states),
+        recovery_permission_check_failure_cold_replayed=all(
+            state['cold_replay_matches']
+            for state in recovery_permission_states),
+        recovery_permission_retry_blocked_before_provider_io=all(
+            state['retry_blocked_before_provider_io']
+            for state in recovery_permission_states),
+        recovery_permission_retry_preserved_all_journals=all(
+            state['retry_preserved_all_journals']
+            for state in recovery_permission_states),
+        recovery_clock_check_failure_preserves_lookup_pending=all(
+            state['lookup_pending'] and state['snapshot_absent'] and
+            state['diagnostic_private_safe'] and
+            state['all_responses_closed'] and
+            state['all_responses_consumed']
+            for state in recovery_clock_states),
+        recovery_clock_check_failure_preserves_read_budgets=all(
+            state['read_budgets_pending_and_bound']
+            for state in recovery_clock_states),
+        recovery_clock_check_failure_cold_replayed=all(
+            state['cold_replay_matches']
+            for state in recovery_clock_states),
+        recovery_clock_retry_blocked_before_provider_io=all(
+            state['retry_blocked_before_provider_io']
+            for state in recovery_clock_states),
+        recovery_clock_retry_preserved_all_journals=all(
+            state['retry_preserved_all_journals']
+            for state in recovery_clock_states),
         collection_result_suppressed=all(
             state['result'] is None for state in states),
         second_activity_page_not_requested=all(
@@ -646,7 +705,7 @@ def get_permission_revocation_fixture_report():
         **{flag: False for flag in GET_REVOCATION_FALSE})
 
 
-def _get_recovery_credential_failure_state(kind):
+def _get_recovery_callback_failure_state(control, kind):
     """Exercise a recovery callback failure with three durable journals."""
     import hashlib
     import io
@@ -661,7 +720,8 @@ def _get_recovery_credential_failure_state(kind):
     from nexus.paper_provider_read_budget import PaperProviderReadBudget
     from nexus.paper_read_pacing import PaperReadPacing
 
-    if kind not in ('runtime', 'inspection'):
+    if control not in ('credential', 'permission', 'wall_clock',
+            'elapsed_clock') or kind not in ('runtime', 'inspection'):
         raise ValueError('PAPER_TRANSPORT_UNCERTAINTY_RECOVERY_KIND')
 
     account_id = '01234567-89ab-cdef-0123-456789abcdef'
@@ -691,6 +751,7 @@ def _get_recovery_credential_failure_state(kind):
             self.headers = {'Content-Type': 'application/json'}
             self.status = 200
             self.closed = False
+            self.reads = 0
 
         def __enter__(self):
             return self
@@ -703,13 +764,30 @@ def _get_recovery_credential_failure_state(kind):
             return self.url
 
         def read(self, size):
+            self.reads += 1
             return self.stream.read(size)
 
+    armed = [False]
+
+    class ArmAfterClose:
+        def __init__(self, value):
+            self.value = value
+
+        def __enter__(self):
+            return self.value.__enter__()
+
+        def __exit__(self, *args):
+            try:
+                return self.value.__exit__(*args)
+            finally:
+                armed[0] = True
+
     class Opener:
-        def __init__(self, values):
+        def __init__(self, values, *, arm_after_final=False):
             self.values = values
             self.requests = []
             self.responses = []
+            self.arm_after_final = arm_after_final
 
         def open(self, request, timeout):
             del timeout
@@ -717,13 +795,26 @@ def _get_recovery_credential_failure_state(kind):
             response = Response(self.values[len(self.requests) - 1])
             response.url = request.full_url
             self.responses.append(response)
+            if self.arm_after_final and len(self.requests) == 3:
+                return ArmAfterClose(response)
             return response
 
-    def credential_check():
+    def failed_callback(value):
+        if control != 'credential' and not armed[0]:
+            return value
         if kind == 'inspection':
             raise inspection.PaperInspectionError(
-                'private recovery credential inspection detail')
-        raise RuntimeError('private recovery credential backend detail')
+                'private recovery read-control inspection detail')
+        raise RuntimeError('private recovery read-control backend detail')
+
+    permission_check = (lambda: failed_callback(True)) \
+        if control == 'permission' else (lambda: True)
+    wall_clock = (lambda: failed_callback(now)) \
+        if control == 'wall_clock' else (lambda: now)
+    elapsed_clock = (lambda: failed_callback(50)) \
+        if control == 'elapsed_clock' else (lambda: 50)
+    credential_check = (lambda: failed_callback(True)) \
+        if control == 'credential' else (lambda: True)
 
     def file_snapshot(paths):
         rows = []
@@ -747,13 +838,15 @@ def _get_recovery_credential_failure_state(kind):
         journal.mark_submission_uncertain(identity)
         pacing = PaperReadPacing(pacing_path, account_id)
         provider = PaperProviderReadBudget(provider_path)
-        opener = Opener([account, order, account])
+        opener = Opener([account, order, account],
+            arm_after_final=control != 'credential')
         caught_error = None
         try:
             recovery.recover_original(journal, identity, api_key, api_secret,
                 expected_account_id=account_id,
                 confirm_read_only_paper=True, opener=opener,
-                wall_clock=lambda: now, elapsed_clock=lambda: 50,
+                wall_clock=wall_clock, elapsed_clock=elapsed_clock,
+                permission_check=permission_check,
                 credential_check=credential_check, pacing=pacing,
                 provider_budget=provider)
         except inspection.PaperInspectionError as error:
@@ -800,13 +893,20 @@ def _get_recovery_credential_failure_state(kind):
             snapshot_absent=(request['snapshot'] is None),
             diagnostic_private_safe=(
                 caught_error is not None and
-                str(caught_error) ==
-                    'PAPER_RECOVERY_CREDENTIAL_CHECK_FAILED' and
+                str(caught_error) == ({
+                    'credential': 'PAPER_RECOVERY_CREDENTIAL_CHECK_FAILED',
+                    'permission':
+                        'PAPER_INSPECTION_PERMISSION_CHECK_FAILED',
+                    'wall_clock': 'PAPER_INSPECTION_CLOCK_CHECK_FAILED',
+                    'elapsed_clock': 'PAPER_INSPECTION_CLOCK_CHECK_FAILED',
+                }[control]) and
                 caught_error.__context__ is None and
                 caught_error.__cause__ is None and
                 'private recovery' not in str(caught_error)),
             all_responses_closed=(len(opener.responses) == 3 and
                 all(response.closed for response in opener.responses)),
+            all_responses_consumed=(len(opener.responses) == 3 and
+                all(response.reads > 0 for response in opener.responses)),
             read_budgets_pending_and_bound=(
                 pacing_state['pending_token'] is not None and
                 provider_state['pending_token'] is not None and
@@ -837,7 +937,8 @@ def get_credential_revocation_fixture_report():
     page_state = _get_revocation_fixture_state('credential_page')
     failure_state = _get_revocation_fixture_state('credential_failure')
     states = (final_state, page_state, failure_state)
-    recovery_states = tuple(_get_recovery_credential_failure_state(kind)
+    recovery_states = tuple(_get_recovery_callback_failure_state(
+        'credential', kind)
         for kind in ('runtime', 'inspection'))
     checks = dict(
         credential_revoked_after_final_response=(final_state['revoked'] and
@@ -853,7 +954,8 @@ def get_credential_revocation_fixture_report():
         recovery_credential_check_failure_preserves_lookup_pending=all(
             state['lookup_pending'] and state['snapshot_absent'] and
             state['diagnostic_private_safe'] and
-            state['all_responses_closed'] for state in recovery_states),
+            state['all_responses_closed'] and
+            state['all_responses_consumed'] for state in recovery_states),
         recovery_credential_check_failure_preserves_read_budgets=all(
             state['read_budgets_pending_and_bound']
             for state in recovery_states),

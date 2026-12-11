@@ -1,4 +1,41 @@
 # Nexus Operative continuity instructions
+## v0.340.498 — durable recovery read-control evidence
+
+- Original-ID recovery permission, wall-clock and elapsed-clock callback
+  failures now have distinct production-path acceptance treatments after all
+  three injected responses.
+- Ordinary and callback-originated inspection exceptions collapse to the
+  fixed private-safe permission/clock diagnostics. Every response closes;
+  `KeyboardInterrupt` and `SystemExit` remain observable.
+- Each disposable treatment retains the request lookup pending with no
+  snapshot and keeps both read reservations pending under exact
+  `ORIGINAL_ID_RECOVERY` bindings.
+- Cold replay must match request, account-pacing and provider-budget evidence.
+  A fresh attempt must receive the fixed pending-review denial before provider
+  I/O and preserve every journal byte, head, token and operation binding.
+- The exact POST/GET/SSE matrix and saved reconciliation consumer require the
+  permission and clock recovery treatments independently of producer-owned
+  check lists.
+- No runtime recovery behavior, provider, vault, account, order, wager, funds,
+  retained market evidence, dependency, cloud resource, UI control or
+  continuous-feed path was added. This advances M8.2/M9 synthetic local
+  reconciliation and evidence integrity only.
+- Progress remains 38% exact weighted (roughly 40%, 30–45% low confidence),
+  with 0/9 stages accepted and no broker-paper, market, Windows, cloud,
+  release, trading or launch-date claim.
+- Final-code local regression passed all four exact shards with 8,117 passes
+  and four platform skips (1,982/2, 2,142/0, 2,036/1 and 1,957/1). The
+  synchronized release/recovery suite passed 636 tests. All sixteen bounded
+  profiles and independent saved-evidence verification passed against 456
+  source files /
+  `8a06bee9dda84f7f2811d3c3f05ab59def89839dcf46491a7c6e0e6c55169b23`;
+  report SHA-256 is
+  `188b25fda8b833e778b27eae7503733f10fc8e9b4cbd59afd519cff24e6d84e3`.
+  The wheel contains 180 members and has SHA-256
+  `33a0274755847909c118ca034d224659aab6b9cdd2970c4796ca15030e336452`.
+  Fresh exact-head hosted security, browser, saved-evidence, regression and
+  native Windows/installer checks remain mandatory.
+
 ## v0.340.497 — durable recovery callback uncertainty evidence
 
 - Original-ID recovery credential callback failures now have a distinct

@@ -255,6 +255,117 @@ def test_credential_callback_process_control_remains_observable_and_pending(
     assert state['lookup']['pending'] and state['snapshot'] is None
 
 
+@pytest.mark.parametrize('control', (
+    'permission_check', 'wall_clock', 'elapsed_clock'))
+@pytest.mark.parametrize('failure', (
+    RuntimeError('private recovery read-control backend detail'),
+    transport.PaperInspectionError(
+        'private recovery read-control inspection detail'),
+))
+def test_read_control_callback_failure_after_final_response_is_private_safe(
+        journal, control, failure):
+    opener = Opener([account(), response(), account()])
+    original = opener.open
+    armed = [False]
+
+    class ArmAfterClose:
+        def __init__(self, value):
+            self.value = value
+
+        def __enter__(self):
+            return self.value.__enter__()
+
+        def __exit__(self, *args):
+            try:
+                return self.value.__exit__(*args)
+            finally:
+                armed[0] = True
+
+    def open_and_arm(request, timeout):
+        value = original(request, timeout)
+        if len(opener.requests) == 3:
+            return ArmAfterClose(value)
+        return value
+
+    def checked(value):
+        if armed[0]:
+            raise failure
+        return value
+
+    opener.open = open_and_arm
+    callbacks = dict(
+        permission_check=lambda: checked(True),
+        wall_clock=lambda: checked(1000),
+        elapsed_clock=lambda: checked(50),
+    )
+    expected = ('PAPER_INSPECTION_PERMISSION_CHECK_FAILED'
+        if control == 'permission_check' else
+        'PAPER_INSPECTION_CLOCK_CHECK_FAILED')
+
+    with pytest.raises(transport.PaperInspectionError) as caught:
+        recover(journal, opener, **{control: callbacks[control]})
+
+    assert str(caught.value) == expected
+    assert caught.value.__context__ is None
+    assert caught.value.__cause__ is None
+    assert 'private recovery' not in str(caught.value)
+    assert len(opener.requests) == 3
+    assert all(response.closed for response in opener.responses)
+    assert all(response.reads > 0 for response in opener.responses)
+    state = current(journal)
+    assert state['lookup']['pending'] and state['snapshot'] is None
+
+
+@pytest.mark.parametrize('control', (
+    'permission_check', 'wall_clock', 'elapsed_clock'))
+@pytest.mark.parametrize('failure_type', (KeyboardInterrupt, SystemExit))
+def test_read_control_process_control_after_final_response_remains_observable(
+        journal, control, failure_type):
+    opener = Opener([account(), response(), account()])
+    original = opener.open
+    armed = [False]
+
+    class ArmAfterClose:
+        def __init__(self, value):
+            self.value = value
+
+        def __enter__(self):
+            return self.value.__enter__()
+
+        def __exit__(self, *args):
+            try:
+                return self.value.__exit__(*args)
+            finally:
+                armed[0] = True
+
+    def open_and_arm(request, timeout):
+        value = original(request, timeout)
+        if len(opener.requests) == 3:
+            return ArmAfterClose(value)
+        return value
+
+    def checked(value):
+        if armed[0]:
+            raise failure_type()
+        return value
+
+    opener.open = open_and_arm
+    callbacks = dict(
+        permission_check=lambda: checked(True),
+        wall_clock=lambda: checked(1000),
+        elapsed_clock=lambda: checked(50),
+    )
+
+    with pytest.raises(failure_type):
+        recover(journal, opener, **{control: callbacks[control]})
+
+    assert len(opener.requests) == 3
+    assert all(response.closed for response in opener.responses)
+    assert all(response.reads > 0 for response in opener.responses)
+    state = current(journal)
+    assert state['lookup']['pending'] and state['snapshot'] is None
+
+
 @pytest.mark.parametrize('kind', ['LOOKUP_BEGIN', 'LOOKUP_RESULT'])
 def test_permission_revoked_after_insert_rolls_back_before_commit(journal, monkeypatch, kind):
     allowed = [True]; original = journal._insert; opener = Opener([account(), response(), account()])

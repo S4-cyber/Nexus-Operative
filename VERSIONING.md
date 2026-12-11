@@ -1,4 +1,36 @@
 # Nexus Operative versioning and launch gates
+## v0.340.498
+
+`0.340.498` adds durable acceptance evidence for original-ID recovery
+permission and wall/elapsed clock callback failures after all three injected
+responses. Ordinary and callback-originated inspection errors produce fixed
+private-safe diagnostics, close every response and leave the lookup pending
+without a snapshot. Process-control exceptions remain observable.
+
+Disposable request, account-pacing and provider-budget journals retain both
+read reservations under exact `ORIGINAL_ID_RECOVERY` bindings. Cold replay
+must match all three journals; a fresh attempt must be denied before provider
+I/O and must not change journal bytes, heads, tokens or operation bindings.
+The saved release consumer requires the permission and clock treatments
+independently of producer check lists.
+
+This is M8.2/M9 synthetic local reconciliation/evidence hardening. It changes
+no runtime recovery behavior and grants no provider, account, trading, funds,
+cloud, production-feed or release authority. The exact implementation estimate
+remains 38% (roughly 40%, 30–45% low confidence), with 0/9 accepted stages.
+
+Final-code local regression passed all four exact shards with 8,117 passes and
+four platform skips (1,982/2, 2,142/0, 2,036/1 and 1,957/1). The synchronized
+release/recovery suite passed 636 tests. All sixteen bounded profiles and
+independent saved-evidence verification passed against 456 source files /
+`8a06bee9dda84f7f2811d3c3f05ab59def89839dcf46491a7c6e0e6c55169b23`;
+report SHA-256 is
+`188b25fda8b833e778b27eae7503733f10fc8e9b4cbd59afd519cff24e6d84e3`.
+The 180-member wheel SHA-256 is
+`33a0274755847909c118ca034d224659aab6b9cdd2970c4796ca15030e336452`.
+Fresh exact-head hosted security, browser, saved-evidence, regression and native
+Windows/installer validation remains mandatory.
+
 ## v0.340.497
 
 `0.340.497` adds durable acceptance evidence for original-ID recovery

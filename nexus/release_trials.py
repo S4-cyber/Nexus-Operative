@@ -3083,6 +3083,8 @@ def _validate(profile, result):
             'get_permission_revocation_retained_pending_without_retry',
             'get_permission_check_failure_retained_pending_without_retry',
             'get_clock_check_failure_retained_pending_without_retry',
+            'get_recovery_permission_check_failure_retained_pending_without_retry',
+            'get_recovery_clock_check_failure_retained_pending_without_retry',
             'get_credential_revocation_retained_pending_without_retry',
             'get_credential_change_blocks_next_request',
             'get_credential_check_failure_retained_pending_without_retry',

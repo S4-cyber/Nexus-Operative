@@ -1,4 +1,36 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.497 — durable recovery callback uncertainty evidence
+
+Extended the strict offline transport matrix through the production original-ID
+recovery path for both ordinary and inspection-exception credential callback
+failures. The fixture uses only injected responses and temporary request,
+account-pacing and provider-budget journals. It requires a private-safe fixed
+diagnostic, closed responses, pending lookup/no snapshot and exact
+`ORIGINAL_ID_RECOVERY` read-budget bindings.
+
+Cold replay binds all three journals. A fresh reopened attempt is denied before
+provider I/O, and the denial must leave all journal bytes and retained
+heads/tokens unchanged. The release consumer owns the new matrix check
+independently.
+
+This does not establish a provider, account, source, sustained-market,
+broker-paper, Windows/installer, cloud or release gate. No engagement
+permission, limit, account check, reducing exit, emergency stop, tab or
+hover-help behavior changed. Runtime engagement remains OFF by default and
+every external authority remains false.
+
+Final-code local regression passed all four exact shards with 8,093 passes and
+four platform skips (1,980/2, 2,133/0, 2,029/1 and 1,951/1). All sixteen
+bounded profiles and independent saved-evidence verification passed against
+456 source files /
+`14868b86d007ea943bdcc3d5b68e668985393193b8c1f6eb12399b6e54b90352`;
+report SHA-256 is
+`90968361b7d2e52e2cb520e42dda20e0a73850f0ae43be435b055a14c1daf737`.
+The wheel SHA-256 is
+`b039e3afa63b3dbf0870aff33435e589f76074db80dfa400f04492e52fd683b0`.
+Fresh exact-head hosted security, browser, saved-evidence, regression and native
+Windows/installer validation remains mandatory.
+
 ## v0.340.496 — fixed bounded-GET read-control callback failures
 
 Captured bounded-GET wall and elapsed clocks now convert ordinary callback

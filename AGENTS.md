@@ -1,4 +1,41 @@
 # Nexus Operative continuity instructions
+## v0.340.497 — durable recovery callback uncertainty evidence
+
+- Original-ID recovery credential callback failures now have a distinct
+  production-path acceptance treatment for ordinary exceptions and
+  callback-originated `PaperInspectionError` values.
+- Each disposable treatment uses real temporary request, account-pacing and
+  provider-budget journals plus three injected responses. The fixed
+  `PAPER_RECOVERY_CREDENTIAL_CHECK_FAILED` diagnostic exposes no callback
+  detail, cause or context; every response closes.
+- The broker lookup remains pending with no snapshot. Both read reservations
+  remain pending with exact `ORIGINAL_ID_RECOVERY` bindings, and cold replay
+  must reproduce the request, pacing and provider evidence.
+- A fresh recovery attempt with reopened journals must receive the fixed
+  pending-review denial before injected provider I/O. The denial must preserve
+  every journal byte, head, token, event/session count and operation binding.
+- The exact POST/GET/SSE matrix exposes this treatment separately from the
+  activity-collection credential checks. The saved reconciliation consumer
+  requires the new check independently of producer-owned lists.
+- No runtime recovery behavior, provider, vault, account, order, wager, funds,
+  retained market evidence, dependency, cloud resource, UI control or
+  continuous-feed path was added. This advances M8.2/M9 synthetic local
+  reconciliation and evidence integrity only.
+- Progress remains 38% exact weighted (roughly 40%, 30–45% low confidence),
+  with 0/9 stages accepted and no broker-paper, market, Windows, cloud,
+  release, trading or launch-date claim.
+- Final-code local regression passed all four exact shards with 8,093 passes
+  and four platform skips (1,980/2, 2,133/0, 2,029/1 and 1,951/1). All sixteen
+  bounded profiles and independent saved-evidence verification passed against
+  456 source files /
+  `14868b86d007ea943bdcc3d5b68e668985393193b8c1f6eb12399b6e54b90352`;
+  report SHA-256 is
+  `90968361b7d2e52e2cb520e42dda20e0a73850f0ae43be435b055a14c1daf737`.
+  The wheel contains 180 members and has SHA-256
+  `b039e3afa63b3dbf0870aff33435e589f76074db80dfa400f04492e52fd683b0`.
+  Fresh exact-head hosted security, browser, saved-evidence, regression and
+  native Windows/installer checks remain mandatory.
+
 ## v0.340.496 — fixed bounded-GET read-control callback failures
 
 - Captured wall and elapsed clock callbacks now convert every ordinary

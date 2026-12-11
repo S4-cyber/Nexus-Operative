@@ -1,6 +1,7 @@
 """Nexus Operative development desktop API. Simulation only: no brokerage or money movement."""
 import math
 import json
+import os
 import re
 import threading
 import asyncio
@@ -18,6 +19,11 @@ from nexus.state import load_settings, save_settings, audit
 from nexus.markets import list_markets
 from nexus.market_universe import page as market_universe_page
 from nexus.expansion_initiative import roadmap as expansion_roadmap, assess_evidence as assess_expansion_evidence
+from nexus.derivative_intelligence import (review_council_bundle as review_derivative_council_bundle,
+    review_observation as review_derivative_observation,
+    review_replay_window as review_derivative_replay_window,
+    source_status as derivative_source_status,
+    verify_council_receipt as verify_derivative_council_receipt)
 from nexus.durable_orders import gateway as research_order_gateway,emergency_halt_replayed
 from nexus.paper_forward import runner as paper_forward_runner
 from nexus.hub_refresh import refresh_worker
@@ -98,7 +104,7 @@ async def application_lifespan(application):
             if lifecycle_executor is not None:
                 lifecycle_executor.shutdown(wait=True,cancel_futures=False)
 
-app = FastAPI(title="Nexus Operative", version="0.340.413",lifespan=application_lifespan)
+app = FastAPI(title="Nexus Operative", version="0.340.499",lifespan=application_lifespan)
 from nexus.local_http_boundary import LocalHTTPBoundary
 app.add_middleware(LocalHTTPBoundary)
 _started = time.monotonic()
@@ -107,25 +113,42 @@ _paused = True
 _engine_control_lock = threading.Lock()
 _trading_control_lock = threading.RLock()
 _cut_lock = threading.Lock()
+_emergency_intent_lock = threading.Lock()
 _cut_epoch = 0
 _cut_pending = 0
 _cut_executor = None
 _cut_future = None
 _cut_lane_closing = False
+_halted = True
+_cut_confirmed = False
 def _recover_emergency_cut():
+    global _halted,_cut_confirmed
     try:
-        order_path = research_order_gateway._path()
-        pending_intent = emergency_intent.requested(order_path)
-        # A first launch must not create accounting databases just to inspect a
-        # stop state. stat distinguishes missing history from inaccessible state.
-        if order_path.is_symlink(): raise ValueError('ORDER_STARTUP_SYMLINK')
-        try: order_path.stat()
-        except FileNotFoundError: durable_halt = False
-        else: durable_halt = research_order_gateway.recovery_report()["halted"]
-        halted, confirmed = pending_intent or durable_halt, durable_halt
+        # Bind first-launch absence, intent, halt replay, and clear-journal
+        # portfolio reconciliation to two matching complete observations.
+        first = research_order_gateway.startup_recovery_report(
+            include_binding=True)
+        published=[]
+        def publish(report):
+            global _halted,_cut_confirmed
+            pending_intent=report['intent_requested']
+            durable_halt=report['halted']
+            halted,confirmed=pending_intent or durable_halt,durable_halt
+            _halted,_cut_confirmed=halted,confirmed
+            if halted:paper_forward_runner.request_cut()
+            published.append((halted,confirmed))
+        recovery_report = research_order_gateway.startup_recovery_report(
+            expected_binding=first['_binding'],include_binding=True,
+            _publish=publish)
+        public_fields=('journal_present','commands','halted','intent_requested')
+        if any(first[field]!=recovery_report[field] for field in public_fields):
+            raise ValueError('ORDER_STARTUP_OBSERVATION_CHANGED')
+        if len(published)!=1:raise ValueError('ORDER_STARTUP_NOT_PUBLISHED')
+        halted,confirmed=published[0]
     except (ValueError,OSError,sqlite3.Error):
         halted, confirmed = True, False
-    if halted:paper_forward_runner.request_cut()
+        _halted,_cut_confirmed=halted,confirmed
+        paper_forward_runner.request_cut()
     return halted, confirmed
 
 _halted, _cut_confirmed = _recover_emergency_cut()
@@ -412,7 +435,7 @@ def status():
     with _cut_lock:
         halted=_halted;pending=bool(_cut_pending)
         cut_state='CLEAR' if not halted else 'PENDING' if pending else 'VERIFIED' if _cut_confirmed else 'UNCONFIRMED'
-    return {"version":"0.340.413", "mode":"SYNTHETIC_PAPER_ONLY", "portal_enabled":not _paused,
+    return {"version":"0.340.499", "mode":"SYNTHETIC_PAPER_ONLY", "portal_enabled":not _paused,
       "halted":halted, "emergency_cut_pending":pending,"emergency_cut_state":cut_state,
       "broker_connected":False,"bank_connected":False,
       "live_orders_enabled":False, "money_movement_enabled":False, "ai_connected":False}
@@ -585,9 +608,11 @@ def paper_portfolio_buy(data:PaperTrade):
         with _trading_control_lock:
             if _execution_halted() or epoch!=_cut_epoch:raise HTTPException(status_code=409,detail="EMERGENCY_CUT_INTERRUPTED_TRADE")
             if _paused:raise HTTPException(status_code=409,detail="PORTAL_PAUSED")
-            require_tier_entry(data.tier,data.notional)
-            return paper_buy(data.product,data.notional,quote)
-    except ValueError as exc:raise HTTPException(status_code=422,detail=str(exc))
+            return paper_buy(data.product,data.notional,quote,data.tier,
+                             cut_requested=_execution_halted)
+    except ValueError as exc:
+        code=409 if str(exc)=="EMERGENCY_CUT_INTERRUPTED_TRADE" else 422
+        raise HTTPException(status_code=code,detail=str(exc))
 
 @app.post("/api/paper/portfolio/sell")
 def paper_portfolio_sell(data:PaperClose):
@@ -618,6 +643,129 @@ def expansion_initiative_roadmap():
 def expansion_initiative_screen(avenue: str, evidence: dict):
     try:return assess_expansion_evidence(avenue,evidence)
     except ValueError as exc:raise HTTPException(status_code=422,detail=str(exc))
+
+@app.get("/api/research/derivatives/sources")
+def derivative_event_source_status():
+    return JSONResponse(derivative_source_status(),headers={"Cache-Control":"no-store"})
+
+DERIVATIVE_RESEARCH_MAX_BODY = 2 * 1024 * 1024
+DERIVATIVE_REPLAY_MAX_BODY = DERIVATIVE_RESEARCH_MAX_BODY
+
+
+def _derivative_research_pairs(items):
+    value = {}
+    for key, item in items:
+        if key in value:
+            raise ValueError("DUPLICATE_KEY")
+        value[key] = item
+    return value
+
+
+def _derivative_reject_constant(_value):
+    raise ValueError("NONSTANDARD_NUMBER")
+
+
+async def _derivative_research_body(request: Request):
+    if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
+        raise ValueError("CONTENT_TYPE")
+    length = request.headers.get("content-length")
+    if length is not None and (
+            not length.isascii() or not length.isdecimal() or len(length) > 10 or
+            int(length) > DERIVATIVE_RESEARCH_MAX_BODY):
+        raise ValueError("BODY_SIZE")
+    raw = bytearray()
+    async for chunk in request.stream():
+        if len(raw) + len(chunk) > DERIVATIVE_RESEARCH_MAX_BODY:
+            raise ValueError("BODY_SIZE")
+        raw.extend(chunk)
+    value = json.loads(
+        bytes(raw).decode("utf-8"),
+        object_pairs_hook=_derivative_research_pairs,
+        parse_constant=_derivative_reject_constant)
+    stack = [(value, 1)]
+    while stack:
+        item, depth = stack.pop()
+        if depth > 64:
+            raise ValueError("JSON_DEPTH")
+        if type(item) is dict:
+            stack.extend((child, depth + 1) for child in item.values()
+                         if type(child) in (dict, list))
+        elif type(item) is list:
+            stack.extend((child, depth + 1) for child in item
+                         if type(child) in (dict, list))
+    return value
+
+
+async def _derivative_request(request, *, required, optional, detail):
+    try:
+        value = await _derivative_research_body(request)
+    except Exception:
+        raise HTTPException(status_code=422, detail=detail)
+    if (type(value) is not dict or not required <= set(value) <=
+            required | optional):
+        raise HTTPException(status_code=422, detail=detail)
+    return value
+
+
+@app.post("/api/research/derivatives/review")
+async def derivative_event_observation_review(request: Request):
+    value = await _derivative_request(
+        request, required={"observation", "now"},
+        optional={"max_age_seconds"}, detail="INVALID_DERIVATIVE_REVIEW_REQUEST")
+    result=review_derivative_observation(
+        value["observation"],now=value["now"],
+        max_age_seconds=value.get("max_age_seconds",900))
+    return JSONResponse(result,headers={"Cache-Control":"no-store"})
+
+
+@app.post("/api/research/derivatives/council")
+async def derivative_event_council_review(request: Request):
+    required={"observations", "now", "resolution_terms_comparable",
+        "sources_independent", "revisions_checked",
+        "correlated_exposure_reviewed", "confidence"}
+    value = await _derivative_request(
+        request, required=required, optional={"max_age_seconds"},
+        detail="INVALID_DERIVATIVE_COUNCIL_REQUEST")
+    result=review_derivative_council_bundle(
+        value["observations"], now=value["now"],
+        resolution_terms_comparable=value["resolution_terms_comparable"],
+        sources_independent=value["sources_independent"],
+        revisions_checked=value["revisions_checked"],
+        correlated_exposure_reviewed=value["correlated_exposure_reviewed"],
+        confidence=value["confidence"],
+        max_age_seconds=value.get("max_age_seconds",900))
+    return JSONResponse(result,headers={"Cache-Control":"no-store"})
+
+
+@app.post("/api/research/derivatives/council/verify")
+async def derivative_event_council_receipt_verification(request: Request):
+    required={"receipt", "observations", "now",
+        "resolution_terms_comparable", "sources_independent",
+        "revisions_checked", "correlated_exposure_reviewed", "confidence"}
+    value = await _derivative_request(
+        request, required=required, optional={"max_age_seconds"},
+        detail="INVALID_DERIVATIVE_COUNCIL_VERIFY_REQUEST")
+    result=verify_derivative_council_receipt(
+        value["receipt"], value["observations"], now=value["now"],
+        resolution_terms_comparable=value["resolution_terms_comparable"],
+        sources_independent=value["sources_independent"],
+        revisions_checked=value["revisions_checked"],
+        correlated_exposure_reviewed=value["correlated_exposure_reviewed"],
+        confidence=value["confidence"],
+        max_age_seconds=value.get("max_age_seconds",900))
+    return JSONResponse(result,headers={"Cache-Control":"no-store"})
+
+
+@app.post("/api/research/derivatives/replay")
+async def derivative_event_replay_review(request: Request):
+    value = await _derivative_request(
+        request, required={"observations", "split_at", "reviewed_at"},
+        optional={"max_observations"}, detail="INVALID_DERIVATIVE_REPLAY_REQUEST")
+    result=review_derivative_replay_window(
+        value["observations"],split_at=value["split_at"],
+        reviewed_at=value["reviewed_at"],
+        max_observations=value.get("max_observations",1000))
+    return JSONResponse(result,headers={"Cache-Control":"no-store"})
 
 @app.get("/api/markets/discover")
 def discover_public_market_universe(limit: int = 100, offset: int = 0, search: str = ""):
@@ -988,22 +1136,33 @@ def portal(cmd:PortalCommand):
             return status()
 
 def _complete_emergency_cut():
-    with _trading_control_lock:
+    try:
+        # Persist the independent intent before ordinary trading-control work
+        # can delay it.  The process-local cut was already published by
+        # halt(); SQLite halt, runner stop and audit remain serialized below.
+        order_path=research_order_gateway._path()
         try:
-            # Independent intent precedes SQLite. Still halt/stop if its disk write fails.
-            order_path=research_order_gateway._path()
-            try:emergency_intent.persist(order_path)
-            finally:
+            with _emergency_intent_lock:emergency_intent.persist(order_path)
+        finally:
+            with _trading_control_lock:
                 try:
                     result=research_order_gateway.emergency_halt()
                     if not emergency_halt_replayed(order_path,result):
                         raise ValueError('DURABLE_HALT_REPLAY_UNCONFIRMED')
                 finally:paper_forward_runner.stop('EMERGENCY_THROTTLE_CUT')
-        except (ValueError,OSError,sqlite3.Error,RuntimeError):
-            raise HTTPException(status_code=503,detail="HALTED_LOCALLY_CUT_CLEANUP_UNCONFIRMED")
-        try:audit('emergency_halt')
-        except (ValueError,OSError,sqlite3.Error):
-            raise HTTPException(status_code=503,detail="HALTED_EXECUTION_STOPPED_AUDIT_UNAVAILABLE")
+                # An intent-persistence failure is still the active exception
+                # here; preserve it after the required halt/stop finally and
+                # do not publish a success audit for an unconfirmed cut.
+                if sys.exc_info()[0] is None:
+                    try:audit('emergency_halt')
+                    except (ValueError,OSError,sqlite3.Error):
+                        raise HTTPException(status_code=503,
+                            detail="HALTED_EXECUTION_STOPPED_AUDIT_UNAVAILABLE")
+    except HTTPException:
+        raise
+    except (ValueError,OSError,sqlite3.Error,RuntimeError):
+        raise HTTPException(status_code=503,
+            detail="HALTED_LOCALLY_CUT_CLEANUP_UNCONFIRMED")
 
 
 def _emergency_cut_done(future):
@@ -1097,22 +1256,44 @@ def _complete_halt_reset(epoch):
             _cut_confirmed=False  # Reset may commit before a later intent-clear failure.
         try:
             paper_forward_runner.stop('THROTTLE_RESET_STAYS_DISENGAGED')
+            with _emergency_intent_lock:
+                reset_generations=emergency_intent.generation_snapshot(
+                    research_order_gateway._path())
             research_order_gateway.reset()
-            # Serialized with cut persistence; a newer queued cut writes after this reset.
-            emergency_intent.clear(research_order_gateway._path())
+            # Serialize only the intent entry boundary. A cut that persisted
+            # first advances the epoch and prevents this reset from clearing
+            # it; a cut arriving during clear persists after clear completes.
+            with _emergency_intent_lock:
+                with _cut_lock:
+                    clear_current=epoch==_cut_epoch and not _cut_pending
+                if clear_current:
+                    clear_current=emergency_intent.clear_if_generation(
+                        research_order_gateway._path(),reset_generations)
+                if clear_current:
+                    # The generation-clear operation has its own conservative
+                    # check, but a standalone process can publish immediately
+                    # after it returns without advancing this process's epoch.
+                    # Sample the external latch again before acknowledging the
+                    # reset; a later publication is a new cut after this reset
+                    # linearization point.
+                    clear_current=not emergency_intent.requested(
+                        research_order_gateway._path())
         except (ValueError,OSError,sqlite3.Error):
             # reset() may already have committed and clear() may have unlinked the
             # intent before its directory sync fails. Re-establish both durable
             # barriers before reporting the reset as unconfirmed. Each operation
             # is attempted even if the other fails; the process-local cut remains.
             try:
-                try:emergency_intent.persist(research_order_gateway._path())
+                try:
+                    with _emergency_intent_lock:
+                        emergency_intent.persist(research_order_gateway._path())
                 finally:research_order_gateway.emergency_halt()
             except (ValueError,OSError,sqlite3.Error,RuntimeError):
                 pass
             raise HTTPException(status_code=503,detail="HALT_RESET_STORAGE_UNAVAILABLE")
         with _cut_lock:
-            interrupted=epoch!=_cut_epoch or bool(_cut_pending)
+            interrupted=(epoch!=_cut_epoch or bool(_cut_pending) or
+                not clear_current)
             if not interrupted:
                 paper_forward_runner.clear_cut_signal()
                 _halted=False
@@ -1120,7 +1301,9 @@ def _complete_halt_reset(epoch):
         if interrupted:
             # A newer cut always wins, including one received during durable reset.
             try:
-                try:emergency_intent.persist(research_order_gateway._path())
+                try:
+                    with _emergency_intent_lock:
+                        emergency_intent.persist(research_order_gateway._path())
                 finally:research_order_gateway.emergency_halt()
             except (ValueError,OSError,sqlite3.Error):
                 raise HTTPException(status_code=503,detail="HALTED_LOCALLY_ORDER_STORAGE_UNAVAILABLE")
@@ -1136,7 +1319,9 @@ def _complete_halt_reset(epoch):
                 _cut_epoch+=1
                 paper_forward_runner.request_cut()
             try:
-                try:emergency_intent.persist(research_order_gateway._path())
+                try:
+                    with _emergency_intent_lock:
+                        emergency_intent.persist(research_order_gateway._path())
                 finally:research_order_gateway.emergency_halt()
             except (ValueError,OSError,sqlite3.Error,RuntimeError):
                 pass

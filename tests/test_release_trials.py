@@ -1,4 +1,5 @@
 """Actual local HTTP acceptance and rejection of falsely successful evidence."""
+import builtins
 import copy
 import io
 import os
@@ -6,12 +7,73 @@ import subprocess
 import sys
 import json
 import stat
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 
 import pytest
 from nexus import release_trials as trials
 
 HTTP_TRIAL_SUBPROCESS_TIMEOUT_SECONDS = 120
+
+
+class _JSONResponse:
+    def __init__(self, body, *, headers=None):
+        self._body = io.BytesIO(body)
+        self.headers = {
+            'Content-Type':'application/json; charset=utf-8',
+            'Cache-Control':'no-store',
+            **(headers or {}),
+        }
+
+    def read(self, size):
+        return self._body.read(size)
+
+
+def test_http_trial_json_response_accepts_bounded_strict_json():
+    response = _JSONResponse(b'{"status":"STOPPED","rows":[1,true,null]}')
+
+    assert trials._http_trial_json_response(response) == {
+        'status':'STOPPED','rows':[1,True,None]}
+
+
+@pytest.mark.parametrize(('body','headers','code'),(
+    (b'{"outer":{"value":1,"value":2}}',{},'DUPLICATE_KEY'),
+    (b'{"value":NaN}',{},'NONFINITE_NUMBER'),
+    (b'{"value":Infinity}',{},'NONFINITE_NUMBER'),
+    (b'{"value":-Infinity}',{},'NONFINITE_NUMBER'),
+    (b'{"private":"\xff"}',{},'UTF8'),
+    (b'{"first":1}{"second":2}',{},'JSON'),
+    (b'['*65+b'0'+b']'*65,{},'DEPTH'),
+    (b'{}',{'Content-Type':'text/plain'},'CONTENT_TYPE'),
+    (b'{}',{'Cache-Control':'private'},'CACHE_POLICY'),
+))
+def test_http_trial_json_response_rejects_untrusted_evidence(
+        body,headers,code):
+    response = _JSONResponse(body,headers=headers)
+
+    with pytest.raises(trials.ReleaseTrialError,match=(
+            '^RELEASE_TRIAL_HTTP_RESPONSE_'+code+'$')) as caught:
+        trials._http_trial_json_response(response)
+
+    assert 'private' not in str(caught.value).lower()
+
+
+def test_http_trial_json_response_rejects_streamed_body_above_limit():
+    body = b'"' + b'a' * trials.HTTP_TRIAL_JSON_MAX_BYTES + b'"'
+
+    with pytest.raises(trials.ReleaseTrialError,match=
+            '^RELEASE_TRIAL_HTTP_RESPONSE_TOO_LARGE$'):
+        trials._http_trial_json_response(_JSONResponse(body))
+
+
+@pytest.mark.parametrize('content_length',(
+    str(2 * 1024 * 1024 + 1),'invalid','-1','9'*5000))
+def test_http_trial_json_response_rejects_invalid_declared_length(
+        content_length):
+    response = _JSONResponse(b'{}',headers={'Content-Length':content_length})
+
+    with pytest.raises(trials.ReleaseTrialError,match=
+            '^RELEASE_TRIAL_HTTP_RESPONSE_CONTENT_LENGTH$'):
+        trials._http_trial_json_response(response)
 
 
 class _ResettingBody:
@@ -79,6 +141,41 @@ def test_http_phase_emits_only_allowlisted_code_and_preserves_typed_failure():
         trials._http_phase('PACING',typed)
 
 
+@pytest.mark.parametrize(('error','category'),(
+    (HTTPError('http://127.0.0.1/private',403,'private response',{},None),
+        'HTTP_403'),
+    (HTTPError('http://127.0.0.1/private',503,'private response',{},None),
+        'HTTP_503'),
+    (HTTPError('http://127.0.0.1/private',399,'private response',{},None),
+        'HTTP_ERROR'),
+    (HTTPError('http://127.0.0.1/private',600,'private response',{},None),
+        'HTTP_ERROR'),
+    (TimeoutError('private timeout'),'TIMEOUT'),
+    (ConnectionAbortedError('private abort'),'CONNECTION_ABORTED'),
+    (ConnectionResetError('private reset'),'CONNECTION_RESET'),
+    (ConnectionRefusedError('private refusal'),'CONNECTION_REFUSED'),
+    (URLError(TimeoutError('private wrapped timeout')),'TIMEOUT'),
+    (URLError(ConnectionAbortedError('private wrapped abort')),
+        'CONNECTION_ABORTED'),
+    (URLError(ConnectionResetError('private wrapped reset')),
+        'CONNECTION_RESET'),
+    (URLError(ConnectionRefusedError('private wrapped refusal')),
+        'CONNECTION_REFUSED'),
+    (URLError('private URL transport'),'URL_ERROR'),
+    (json.JSONDecodeError('private JSON detail','private body',0),'INVALID_JSON'),
+))
+def test_http_phase_classifies_reviewed_failures_without_exposing_details(
+        error,category):
+    private='private'
+    def failed():raise error
+
+    with pytest.raises(trials.ReleaseTrialError,match=(
+            '^RELEASE_TRIAL_HTTP_ENDPOINT_STATUS_'+category+'_FAILED$')) as caught:
+        trials._http_phase('ENDPOINT_STATUS',failed)
+
+    assert private not in str(caught.value).lower()
+
+
 def test_http_phase_rejects_unreviewed_diagnostic_label_before_operation():
     called=[]
     with pytest.raises(trials.ReleaseTrialError,
@@ -119,6 +216,7 @@ def test_real_http_process_starts_stopped_without_data_credentials_or_external_i
     assert report['external_connections'] == report['credential_operations'] == report['startup_data_files'] == 0
     assert report['transport'] == 'REAL_LOOPBACK_TCP_HTTP'
     assert report['untrusted_host_rejected'] and report['cross_origin_rejected'] and report['api_no_store']
+    assert report['strict_http_response_admission'] is True
     assert not report['proxy_headers_trusted']
     assert all(report['first_run_defaults'][key] is True for key in trials.FIRST_RUN_HTTP_CHECKS)
     for field in ('default_data_not_created','private_files_unchanged','invalid_command_denied','provider_history_review_checked','provider_history_profile_confusion_denied'):
@@ -137,6 +235,85 @@ def test_real_http_process_starts_stopped_without_data_credentials_or_external_i
     assert pacing['actual_vault_access'] is pacing['actual_broker_access'] is False
     assert pacing['ready_for_routing'] is pacing['live_orders_enabled'] is False
     assert pacing['money_movement_enabled'] is pacing['release_approved'] is False
+    emergency_cli=report['emergency_cli_process_control']
+    from nexus.emergency_cut_tool import (
+        CLI_PROCESS_CONTROL_AUTHORITY_FLAGS,CLI_PROCESS_CONTROL_CHECKS,
+        CLI_PROCESS_CONTROL_PUBLIC_KEYS)
+    assert frozenset(emergency_cli)==CLI_PROCESS_CONTROL_PUBLIC_KEYS
+    assert emergency_cli['passed'] is True
+    assert all(emergency_cli[key] is True for key in CLI_PROCESS_CONTROL_CHECKS)
+    assert all(emergency_cli[key] is False
+        for key in CLI_PROCESS_CONTROL_AUTHORITY_FLAGS)
+    sources=report['derivative_source_status']
+    assert sources['mode']=='READ_ONLY_DERIVATIVE_EVENT_SOURCE_STATUS'
+    assert sources['provider_requests_performed']==0
+    assert sources['continuous_feed'] is False
+    assert sources['development_cadence_is_production_feed_cadence'] is False
+    assert [row['source'] for row in sources['sources']]==[
+        'CFTC_COT','CFTC_SWAPS','CBOE_OPTIONS','CME_FUTURES',
+        'CME_RATE_EXPECTATIONS','DERIBIT_PUBLIC','KALSHI_PUBLIC',
+        'POLYMARKET_PUBLIC']
+    assert all(row['status']==row['freshness']=='UNAVAILABLE' and
+        row['last_observed_at'] is None for row in sources['sources'])
+    council=report['derivative_council_receipt']
+    assert council['schema']=='nexus.derivative-event-council-receipt.v1'
+    assert council['status']=='VALIDATED_RESEARCH_ONLY'
+    assert council['source_ids']==['KALSHI_PUBLIC','POLYMARKET_PUBLIC']
+    assert council['observation_count']==council['source_count']==2
+    assert council['evidence_sha256']==(
+        '33c12a5c49976395bd8f9f76b2aef429e6bd9d69bad302067a5aabd69092d132')
+    assert 'observations' not in council
+    verification=report['derivative_council_verification']
+    assert verification['status']=='VERIFIED_RESEARCH_ONLY'
+    assert verification['council_receipt_verified'] is True
+    assert verification['evidence_sha256']==council['evidence_sha256']
+    assert verification['receipt_sha256']==(
+        'ea32f3fe443024a738aafa518087723936a7a26c62aed8118238b5e8ea5fc772')
+    for receipt in (sources,council,verification):
+        assert all(receipt[key] is False for key in (
+            'operator_signal_enabled','paper_orders_enabled',
+            'live_orders_enabled','event_wagering_enabled',
+            'money_movement_enabled','execution_authority','release_approved'))
+    altered=copy.deepcopy(report)
+    altered['derivative_source_status']['private_extension']=True
+    with pytest.raises(trials.ReleaseTrialError,
+            match='HTTP_DERIVATIVE_SOURCE_STATUS_SCHEMA'):
+        trials._validate('http',altered)
+    altered=copy.deepcopy(report)
+    altered['derivative_source_status']['sources'][0]['status']='CURRENT'
+    with pytest.raises(trials.ReleaseTrialError,
+            match='HTTP_DERIVATIVE_SOURCE_STATUS_SCOPE'):
+        trials._validate('http',altered)
+    altered=copy.deepcopy(report)
+    altered['derivative_council_receipt']['evidence_sha256']='0'*64
+    with pytest.raises(trials.ReleaseTrialError,
+            match='HTTP_DERIVATIVE_COUNCIL_RECEIPT'):
+        trials._validate('http',altered)
+    altered=copy.deepcopy(report)
+    altered['derivative_council_receipt']['live_orders_enabled']=True
+    with pytest.raises(trials.ReleaseTrialError,
+            match='HTTP_DERIVATIVE_COUNCIL_AUTHORITY'):
+        trials._validate('http',altered)
+    altered=copy.deepcopy(report)
+    altered['derivative_council_receipt']['observations']=[]
+    with pytest.raises(trials.ReleaseTrialError,
+            match='HTTP_DERIVATIVE_COUNCIL_RECEIPT'):
+        trials._validate('http',altered)
+    altered=copy.deepcopy(report)
+    altered['derivative_council_verification']['private_extension']=True
+    with pytest.raises(trials.ReleaseTrialError,
+            match='HTTP_DERIVATIVE_COUNCIL_VERIFICATION'):
+        trials._validate('http',altered)
+    altered=copy.deepcopy(report)
+    altered['derivative_council_verification']['receipt_sha256']='f'*64
+    with pytest.raises(trials.ReleaseTrialError,
+            match='HTTP_DERIVATIVE_COUNCIL_VERIFICATION'):
+        trials._validate('http',altered)
+    altered=copy.deepcopy(report)
+    altered['derivative_council_verification']['event_wagering_enabled']=True
+    with pytest.raises(trials.ReleaseTrialError,
+            match='HTTP_DERIVATIVE_VERIFICATION_AUTHORITY'):
+        trials._validate('http',altered)
 
 
 def http_report():
@@ -144,6 +321,99 @@ def http_report():
     from nexus.release_roadmap import REVISION
     return json.loads((Path(__file__).resolve().parents[1]/'validation'/
         ('release_trials_'+REVISION.replace('.', '_')+'.json')).read_text())['profiles']['http']
+
+
+def test_saved_http_evidence_binds_derivative_council_receipts():
+    report=http_report()
+    assert report['strict_http_response_admission'] is True
+    sources=report['derivative_source_status']
+    assert frozenset(sources)==trials.DERIVATIVE_SOURCE_STATUS_KEYS
+    assert [row['source'] for row in sources['sources']]==list(
+        trials.DERIVATIVE_SOURCE_IDS)
+    assert all(row['status']==row['freshness']=='UNAVAILABLE'
+        for row in sources['sources'])
+    council=report['derivative_council_receipt']
+    verification=report['derivative_council_verification']
+    assert frozenset(council)==trials.DERIVATIVE_COUNCIL_RECEIPT_KEYS
+    assert frozenset(verification)==trials.DERIVATIVE_COUNCIL_VERIFICATION_KEYS
+    assert council['evidence_sha256']==trials.DERIVATIVE_COUNCIL_EVIDENCE_SHA256
+    assert verification['receipt_sha256']==trials.DERIVATIVE_COUNCIL_RECEIPT_SHA256
+    assert verification['evidence_sha256']==council['evidence_sha256']
+    assert 'observations' not in council
+    for receipt in (sources,council,verification):
+        assert all(receipt[key] is False
+            for key in trials.DERIVATIVE_AUTHORITY_FLAGS)
+
+
+def test_http_validation_requires_strict_response_admission():
+    report=http_report();report['strict_http_response_admission']=False
+    with pytest.raises(ValueError,match='HTTP_RESPONSE_ADMISSION'):
+        trials._validate('http',report)
+
+
+def test_saved_http_evidence_binds_emergency_cli_process_control():
+    from nexus.emergency_cut_tool import (
+        CLI_PROCESS_CONTROL_AUTHORITY_FLAGS,CLI_PROCESS_CONTROL_CHECKS,
+        CLI_PROCESS_CONTROL_PUBLIC_KEYS)
+    emergency_cli=http_report()['emergency_cli_process_control']
+    assert type(emergency_cli) is dict
+    assert frozenset(emergency_cli)==CLI_PROCESS_CONTROL_PUBLIC_KEYS
+    assert emergency_cli['passed'] is True
+    assert all(emergency_cli[key] is True for key in CLI_PROCESS_CONTROL_CHECKS)
+    assert all(emergency_cli[key] is False
+        for key in CLI_PROCESS_CONTROL_AUTHORITY_FLAGS)
+
+
+def test_saved_http_evidence_binds_emergency_final_cross_check():
+    from nexus.emergency_cut_tool import (
+        FINAL_CROSS_CHECK_AUTHORITY_FLAGS,FINAL_CROSS_CHECK_CHECKS,
+        FINAL_CROSS_CHECK_PUBLIC_KEYS)
+    result=http_report()['emergency_final_cross_check']
+    assert type(result) is dict
+    assert frozenset(result)==FINAL_CROSS_CHECK_PUBLIC_KEYS
+    assert result['source']=='TEMPORARY_EMERGENCY_FINAL_CROSS_CHECK_FIXTURE'
+    assert result['passed'] is True
+    assert all(result[key] is True for key in FINAL_CROSS_CHECK_CHECKS)
+    assert all(result[key] is False for key in FINAL_CROSS_CHECK_AUTHORITY_FLAGS)
+
+
+@pytest.mark.parametrize('key',(
+    'final_cross_check_verified','single_halt_command',
+    'cold_halt_replayed','canonical_latch_present',
+    'stale_reset_clear_rejected'))
+def test_http_validation_rejects_missing_emergency_final_cross_check(key):
+    report=http_report();report['emergency_final_cross_check'][key]=False
+    with pytest.raises(ValueError,match='HTTP_EMERGENCY_FINAL_CROSS_CHECK'):
+        trials._validate('http',report)
+
+
+def test_http_validation_rejects_emergency_final_cross_check_authority():
+    report=http_report()
+    report['emergency_final_cross_check']['actual_provider_access']=True
+    with pytest.raises(ValueError,match='HTTP_EMERGENCY_FINAL_CROSS_CHECK_AUTHORITY'):
+        trials._validate('http',report)
+
+
+@pytest.mark.parametrize('key',(
+    'emergency_cli_system_exit_zero_failed_closed',
+    'launcher_system_exit_zero_failed_closed',
+    'launcher_import_failure_failed_closed',
+    'process_control_group_boundary_safe'))
+def test_http_validation_rejects_missing_emergency_cli_treatment(key):
+    report=http_report();report['emergency_cli_process_control'][key]=False
+    with pytest.raises(ValueError,match='HTTP_EMERGENCY_CLI_PROCESS_CONTROL'):
+        trials._validate('http',report)
+
+
+def test_http_validation_rejects_emergency_cli_schema_and_authority():
+    report=http_report()
+    report['emergency_cli_process_control']['private_extension']=True
+    with pytest.raises(ValueError,match='HTTP_EMERGENCY_CLI_PROCESS_CONTROL'):
+        trials._validate('http',report)
+    report=http_report()
+    report['emergency_cli_process_control']['emergency_cut_confirmed']=True
+    with pytest.raises(ValueError,match='HTTP_EMERGENCY_CLI_AUTHORITY'):
+        trials._validate('http',report)
 
 
 @pytest.mark.parametrize('field', trials.PAPER_HTTP_CHECKS)
@@ -177,6 +447,14 @@ def test_http_paper_evidence_cannot_be_missing_or_relabelled_as_broker_io():
 
 def test_http_trial_readiness_requires_local_owner_quiescence_check():
     result=http_report();result['trial_readiness_owner_quiescence_checked']=False
+    with pytest.raises(ValueError,match='HTTP_TRIAL_READINESS_READ'):
+        trials._validate('http',result)
+
+
+def test_http_trial_readiness_binds_exchange_admission_capacity_review():
+    result=http_report()
+    assert result['trial_readiness_exchange_admission_capacity_checked'] is True
+    result['trial_readiness_exchange_admission_capacity_checked']=False
     with pytest.raises(ValueError,match='HTTP_TRIAL_READINESS_READ'):
         trials._validate('http',result)
 
@@ -266,6 +544,59 @@ def test_multi_epoch_order_offload_metrics_are_mandatory():
         changed={**result,'order_physical_offload':{**offload,field:value}}
         with pytest.raises(ValueError,match='ORDER_OFFLOAD_MULTI_EPOCH'):
             trials._validate('operations',changed)
+
+
+def test_operations_profile_requires_local_advisory_acceptance():
+    result=trials._execute('operations');trials._validate('operations',result)
+    advisory=result['local_advisory_acceptance']
+    required_checks=('model_manifest_pinned','model_receipt_zero_authority',
+        'all_specialist_roles_reviewed','attempts_one_through_three_reviewed',
+        'request_scope_digest_bound','response_replay_rejected',
+        'attempt_four_rejected','review_attempt_four_rejected','halt_denied',
+        'review_halt_denied','consent_denied','review_consent_denied',
+        'source_hold_requires_abstain','responses_zero_authority',
+        'disposable_directory_unchanged')
+    required_flags=('model_validated','independently_verified',
+        'execution_authority','paper_orders_enabled','live_orders_enabled',
+        'broker_connected','release_approved')
+    required=frozenset(('source','passed','specialist_roles',
+        'accepted_reviews','maximum_attempt','synthetic_weight_files',
+        'limitations',*required_checks,*required_flags))
+    assert type(advisory) is dict and frozenset(advisory)==required
+    assert all(advisory[key] is True for key in required_checks)
+    assert all(advisory[key] is False for key in required_flags)
+    assert advisory['specialist_roles']==5
+    assert advisory['accepted_reviews']==15
+    assert advisory['maximum_attempt']==3
+
+
+@pytest.mark.parametrize(('path','value','code'), [
+    (('extra',),True,'LOCAL_ADVISORY_ACCEPTANCE_SCHEMA'),
+    (('attempt_four_rejected',),False,'LOCAL_ADVISORY_ACCEPTANCE'),
+    (('execution_authority',),True,'LOCAL_ADVISORY_ACCEPTANCE_AUTHORITY'),
+    (('accepted_reviews',),14,'LOCAL_ADVISORY_ACCEPTANCE_COUNTS'),
+    (('maximum_attempt',),4,'LOCAL_ADVISORY_ACCEPTANCE_COUNTS'),
+    (('limitations',),'broader','LOCAL_ADVISORY_ACCEPTANCE_SCOPE'),
+])
+def test_operations_profile_rejects_local_advisory_acceptance_mutation(
+        path,value,code):
+    result=trials._execute('operations')
+    result['local_advisory_acceptance'][path[0]]=value
+    with pytest.raises(ValueError,match=code):
+        trials._validate('operations',result)
+
+
+def test_operations_profile_does_not_trust_producer_schema_constants(monkeypatch):
+    import nexus.local_advisory_acceptance as producer
+    result=trials._execute('operations')
+    result['local_advisory_acceptance'].pop('response_replay_rejected')
+    result['local_advisory_acceptance'].pop('release_approved')
+    monkeypatch.setattr(producer,'CHECKS',())
+    monkeypatch.setattr(producer,'FLAGS',())
+    monkeypatch.setattr(producer,'PUBLIC_KEYS',frozenset(
+        result['local_advisory_acceptance']))
+    with pytest.raises(ValueError,match='LOCAL_ADVISORY_ACCEPTANCE_SCHEMA'):
+        trials._validate('operations',result)
 
 
 def test_operations_trial_consumes_exact_durable_scope():
@@ -708,7 +1039,14 @@ def test_pacing_profile_requires_single_attempt_submission_transport_fences():
                   'account_and_position_capacity_resampled',
                   'post_reservation_risk_resampled',
                   'post_reservation_asset_resampled',
+                  'open_order_reservations_absent_at_three_samples',
                   'post_transport_credentials_rechecked',
+                  'post_transport_controls_rechecked',
+                  'typed_local_transport_authorization_consumed',
+                  'pre_post_journal_writer_exclusion',
+                  'explicit_emergency_stop_binding',
+                  'trusted_transport_deadline_enforced',
+                  'terminal_store_bindings_rechecked',
                   'request_and_post_budget_store_bindings_pinned',
                   'request_and_post_budget_file_identities_pinned',
                   'post_reservation_durable_heads_rechecked',
@@ -717,6 +1055,9 @@ def test_pacing_profile_requires_single_attempt_submission_transport_fences():
                   'request_marker_cold_replayed',
                   'reservation_admission_window_bound',
                   'request_marker_admission_window_bound',
+                  'provider_budget_commit_durability_stops_before_post',
+                  'request_marker_commit_durability_stops_before_post',
+                  'response_budget_completion_commit_durability_stops_before_replay',
                   'response_observation_cold_replayed',
                   'response_budget_completion_cold_replayed',
                   'post_response_persistence_stop_independent',
@@ -728,10 +1069,15 @@ def test_pacing_profile_requires_single_attempt_submission_transport_fences():
                   'safety_closure_request_head_bracketed',
                   'safety_closure_cold_replayed',
                   'alpaca_post_budget_scope_required',
+                  'late_open_order_blocked_before_reservation',
+                  'post_reservation_open_order_blocked_before_post',
                   'late_risk_change_blocked_before_reservation',
                   'post_reservation_risk_change_blocked_before_post',
                   'post_reservation_asset_change_blocked_before_post',
+                  'exact_asset_flag_types_required',
+                  'final_provider_owner_reproved_before_post',
                   'transport_loss_preserved_for_original_id_lookup','repeat_submission_blocked',
+                  'local_provider_post_budget_retained',
                   'output_never_sendable'):
         changed=copy.deepcopy(result);changed['single_attempt_submission_transport'][field]=False
         with pytest.raises(ValueError,match='SUBMISSION_TRANSPORT_FENCES'):
@@ -744,9 +1090,79 @@ def test_pacing_profile_requires_single_attempt_submission_transport_fences():
             trials._validate('pacing',changed)
 
 
+def test_single_attempt_submission_fixture_proves_terminal_durability_denial():
+    from nexus.alpaca_paper_submission import fixture_report
+
+    report=fixture_report()
+    assert report['passed'] is True
+    assert report[
+        'response_budget_completion_commit_durability_stops_before_replay'] is True
+    for field in ('actual_provider_access','actual_vault_access',
+                  'broker_account_reconciled','spendable_funds_verified',
+                  'ready_for_routing','live_orders_enabled',
+                  'money_movement_enabled','release_approved'):
+        assert report[field] is False
+
+
+def test_pacing_profile_requires_exact_single_attempt_submission_schema():
+    result=trials._pacing_trial()
+    key='single_attempt_submission_transport'
+    field='response_budget_completion_commit_durability_stops_before_replay'
+    fixture=dict(result[key],**{field:True})
+    trials._validate('pacing',dict(result,**{key:fixture}))
+
+    missing=dict(fixture);missing.pop(field)
+    extra=dict(fixture,private_diagnostic='not public evidence')
+    class DictSubclass(dict):
+        pass
+    for malformed in (missing,extra,DictSubclass(fixture)):
+        with pytest.raises(ValueError,match='SUBMISSION_TRANSPORT_SCHEMA'):
+            trials._validate('pacing',dict(result,**{key:malformed}))
+    with pytest.raises(ValueError,match='SUBMISSION_TRANSPORT_FENCES'):
+        trials._validate('pacing',dict(result,**{key:dict(fixture,**{field:1})}))
+
+
+def test_pacing_profile_rejects_single_attempt_submission_source_subclass():
+    class EqualSource(str):
+        pass
+
+    result=trials._pacing_trial()
+    transport=result['single_attempt_submission_transport']
+    transport['source']=EqualSource('INJECTED_SINGLE_ATTEMPT_PAPER_SUBMISSION_FIXTURE')
+    with pytest.raises(ValueError,match='SUBMISSION_TRANSPORT_FENCES'):
+        trials._validate('pacing',result)
+
+
+def test_pacing_profile_requires_replaced_owner_interruption_fences():
+    result=trials._pacing_trial();trials._validate('pacing',result)
+    required=('ordinary_interrupt_refused_replaced_owner',
+        'replaced_owner_interrupted_exactly_once',
+        'lost_acknowledgement_cold_replayed',
+        'unknown_outcome_and_cooldown_preserved',
+        'terminal_original_id_recovery_bound',
+        'write_process_control_preserved',
+        'receipt_process_control_preserved',
+        'owner_finalization_process_control_preserved',
+        'process_control_group_boundary_safe',
+        'commit_durability_denial_preserved')
+    for field in required:
+        changed=copy.deepcopy(result)
+        changed['replaced_owner_post_interruption'][field]=False
+        with pytest.raises(ValueError,match='POST_INTERRUPTION_FENCES'):
+            trials._validate('pacing',changed)
+    for field in ('actual_provider_access','actual_vault_access',
+                  'owner_repaired','attempt_rearmed','automatic_retry',
+                  'ready_for_routing','live_orders_enabled',
+                  'money_movement_enabled','release_approved'):
+        changed=copy.deepcopy(result)
+        changed['replaced_owner_post_interruption'][field]=True
+        with pytest.raises(ValueError,match='POST_INTERRUPTION_AUTHORITY'):
+            trials._validate('pacing',changed)
 def test_pacing_profile_requires_resolved_unknown_post_recovery_fences():
     result=trials._pacing_trial();trials._validate('pacing',result)
     for field in ('unresolved_request_denied','exact_terminal_resolution_bound',
+                  'pre_submission_terminal_rejected',
+                  'pre_submission_observation_rejected',
                   'request_writer_excluded_through_commit',
                   'request_path_identity_rechecked',
                   'request_file_fingerprint_rechecked',
@@ -759,41 +1175,125 @@ def test_pacing_profile_requires_resolved_unknown_post_recovery_fences():
                   'post_budget_file_identity_rechecked',
                   'post_budget_file_fingerprint_rechecked',
                   'post_budget_file_set_rechecked_on_return',
+                  'write_process_control_preserved',
+                  'receipt_process_control_preserved',
+                  'owner_finalization_process_control_preserved',
                   'original_request_not_rearmed',
                   'unknown_history_preserved','cooldown_preserved'):
         changed=copy.deepcopy(result);changed['resolved_unknown_post_recovery'][field]=False
         with pytest.raises(ValueError,match='POST_RECOVERY_FENCES'):
-            trials._validate('pacing',changed)
-    for field in ('actual_provider_access','actual_vault_access','broker_account_reconciled',
-                  'spendable_funds_verified','ready_for_routing','live_orders_enabled',
-                  'money_movement_enabled','release_approved'):
-        changed=copy.deepcopy(result);changed['resolved_unknown_post_recovery'][field]=True
-        with pytest.raises(ValueError,match='POST_RECOVERY_AUTHORITY'):
-            trials._validate('pacing',changed)
-
-
-def test_pacing_profile_requires_provider_read_recovery_fences():
-    result=trials._pacing_trial();trials._validate('pacing',result)
-    for field in ('exact_review_block_bound',
-                  'recovery_acknowledgement_cold_replayed',
-                  'provider_budget_file_identity_rechecked',
-                  'provider_budget_file_fingerprint_rechecked',
-                  'provider_budget_file_set_rechecked_on_return',
-                  'provider_budget_ownership_rechecked_on_exit',
-                  'blocked_history_preserved','cooldown_preserved',
-                  'session_capacity_not_reclaimed'):
-        changed=copy.deepcopy(result)
-        changed['provider_read_budget_recovery'][field]=False
-        with pytest.raises(ValueError,match='PROVIDER_READ_RECOVERY_FENCES'):
             trials._validate('pacing',changed)
     for field in ('actual_provider_access','actual_vault_access',
                   'broker_account_reconciled','spendable_funds_verified',
                   'ready_for_routing','live_orders_enabled',
                   'money_movement_enabled','release_approved'):
         changed=copy.deepcopy(result)
+        changed['resolved_unknown_post_recovery'][field]=True
+        with pytest.raises(ValueError,match='POST_RECOVERY_AUTHORITY'):
+            trials._validate('pacing',changed)
+
+
+@pytest.mark.parametrize('mutation',('extra','missing','subclass'))
+def test_pacing_profile_requires_exact_recovery_schema(mutation):
+    result=trials._pacing_trial();component=copy.deepcopy(
+        result['resolved_unknown_post_recovery'])
+    if mutation=='extra':
+        component['private_extension']=True
+    elif mutation=='missing':
+        component.pop('cooldown_preserved')
+    else:
+        class MappingSubclass(dict):
+            pass
+        component=MappingSubclass(component)
+    result['resolved_unknown_post_recovery']=component
+    with pytest.raises(ValueError,match='POST_RECOVERY_SCHEMA'):
+        trials._validate('pacing',result)
+
+
+def test_pacing_profile_binds_native_grouped_process_control_support():
+    result=trials._pacing_trial();trials._validate('pacing',result)
+    recovery=result['resolved_unknown_post_recovery']
+    interruption=result['replaced_owner_post_interruption']
+    supported=hasattr(builtins,'BaseExceptionGroup')
+    assert recovery['process_control_groups_supported'] is supported
+    assert recovery['process_control_group_boundary_safe'] is True
+    assert interruption['process_control_groups_supported'] is supported
+    assert interruption['process_control_group_boundary_safe'] is True
+    if supported:
+        assert recovery['write_process_control_group_preserved'] is True
+        assert recovery['receipt_process_control_group_preserved'] is True
+        assert recovery[
+            'owner_finalization_process_control_group_preserved'] is True
+        assert interruption['write_process_control_group_preserved'] is True
+        assert interruption['receipt_process_control_group_preserved'] is True
+        assert interruption[
+            'owner_finalization_process_control_group_preserved'] is True
+    else:
+        assert recovery['write_process_control_group_preserved'] is False
+        assert recovery['receipt_process_control_group_preserved'] is False
+        assert recovery[
+            'owner_finalization_process_control_group_preserved'] is False
+        assert interruption['write_process_control_group_preserved'] is False
+        assert interruption['receipt_process_control_group_preserved'] is False
+        assert interruption[
+            'owner_finalization_process_control_group_preserved'] is False
+    for field in ('process_control_group_boundary_safe',
+                  'write_process_control_group_preserved',
+                  'receipt_process_control_group_preserved',
+                  'owner_finalization_process_control_group_preserved'):
+        if not supported and field!='process_control_group_boundary_safe':
+            continue
+        changed=copy.deepcopy(result)
+        changed['resolved_unknown_post_recovery'][field]=False
+        with pytest.raises(ValueError,match='POST_RECOVERY_FENCES'):
+            trials._validate('pacing',changed)
+    for field in ('process_control_group_boundary_safe',
+                  'write_process_control_group_preserved',
+                  'receipt_process_control_group_preserved',
+                  'owner_finalization_process_control_group_preserved'):
+        if not supported and field!='process_control_group_boundary_safe':
+            continue
+        changed=copy.deepcopy(result)
+        changed['replaced_owner_post_interruption'][field]=False
+        with pytest.raises(ValueError,match='POST_INTERRUPTION_FENCES'):
+            trials._validate('pacing',changed)
+
+
+def test_pacing_profile_requires_provider_read_recovery_fences():
+    result=trials._pacing_trial();trials._validate('pacing',result)
+    from nexus.paper_provider_budget_recovery import (
+        RECOVERY_CHECKS,RECOVERY_FLAGS)
+    for field in RECOVERY_CHECKS:
+        changed=copy.deepcopy(result)
+        changed['provider_read_budget_recovery'][field]=False
+        with pytest.raises(ValueError,match='PROVIDER_READ_RECOVERY_FENCES'):
+            trials._validate('pacing',changed)
+    for field in RECOVERY_FLAGS:
+        changed=copy.deepcopy(result)
         changed['provider_read_budget_recovery'][field]=True
         with pytest.raises(ValueError,match='PROVIDER_READ_RECOVERY_AUTHORITY'):
             trials._validate('pacing',changed)
+
+
+@pytest.mark.parametrize(('component_name','schema_code'),(
+    ('provider_read_budget_recovery','PROVIDER_READ_RECOVERY_SCHEMA'),
+    ('account_read_pacing_recovery','ACCOUNT_READ_RECOVERY_SCHEMA')))
+@pytest.mark.parametrize('mutation',('extra','missing','subclass'))
+def test_pacing_profile_requires_exact_read_recovery_schema(
+        component_name,schema_code,mutation):
+    result=trials._pacing_trial()
+    component=copy.deepcopy(result[component_name])
+    if mutation=='extra':
+        component['private_extension']=True
+    elif mutation=='missing':
+        component.pop('commit_durability_uncertainty_not_cold_replayed')
+    else:
+        class MappingSubclass(dict):
+            pass
+        component=MappingSubclass(component)
+    result[component_name]=component
+    with pytest.raises(ValueError,match=schema_code):
+        trials._validate('pacing',result)
 
 
 def test_pacing_profile_requires_provider_budget_acknowledgement_fences():
@@ -831,6 +1331,7 @@ def test_pacing_profile_requires_provider_post_history_review_fences():
     result=trials._pacing_trial();trials._validate('pacing',result)
     for field in ('exact_multi_account_history','every_attempt_bound','every_outcome_bound',
                   'exact_terminal_recovery_history',
+                  'pre_submission_recovery_history_rejected',
                   'journal_file_fingerprints_rechecked',
                   'semantic_reader_failures_rechecked',
                   'outcome_disagreement_requires_review','changed_head_denied',
@@ -842,6 +1343,24 @@ def test_pacing_profile_requires_provider_post_history_review_fences():
         changed=copy.deepcopy(result);changed['provider_post_history_review'][field]=True
         with pytest.raises(ValueError,match='POST_HISTORY_REVIEW_AUTHORITY'):
             trials._validate('pacing',changed)
+
+
+@pytest.mark.parametrize('mutation',('extra','missing','subclass'))
+def test_pacing_profile_requires_exact_provider_post_history_review_schema(
+        mutation):
+    result=trials._pacing_trial()
+    component=copy.deepcopy(result['provider_post_history_review'])
+    if mutation=='extra':
+        component['private_extension']=True
+    elif mutation=='missing':
+        component.pop('pre_submission_recovery_history_rejected')
+    else:
+        class MappingSubclass(dict):
+            pass
+        component=MappingSubclass(component)
+    result['provider_post_history_review']=component
+    with pytest.raises(ValueError,match='POST_HISTORY_REVIEW_SCHEMA'):
+        trials._validate('pacing',result)
 
 
 def test_pacing_profile_requires_provider_read_history_review_fences():
@@ -909,6 +1428,7 @@ def test_pacing_profile_requires_provider_post_activity_review_fences():
     from nexus.paper_provider_post_activity_review import FLAGS
     result=trials._pacing_trial();trials._validate('pacing',result)
     for field in ('recovered_unknown_bound_to_accepted_activity',
+                  'recovered_interruption_bound_to_accepted_activity',
                   'not_sent_bound_without_activity',
                   'unresolved_unknown_requires_review','journals_unchanged',
                   'journal_file_fingerprints_rechecked',
@@ -921,6 +1441,163 @@ def test_pacing_profile_requires_provider_post_activity_review_fences():
         changed=copy.deepcopy(result);changed['provider_post_activity_review'][field]=True
         with pytest.raises(ValueError,match='POST_ACTIVITY_REVIEW_AUTHORITY'):
             trials._validate('pacing',changed)
+
+
+@pytest.fixture(scope='module')
+def activity_acceptance_release_result():
+    from nexus.paper_activity_acceptance_evidence import fixture_report
+    return fixture_report()
+
+
+@pytest.fixture(scope='module')
+def activity_release_result():
+    return trials._execute('activity')
+
+
+@pytest.mark.parametrize('mutation',(
+    'extra','missing_check','missing_authority','scope'))
+def test_activity_acceptance_release_contract_does_not_trust_producer(
+        activity_acceptance_release_result,monkeypatch,mutation):
+    import nexus.paper_activity_acceptance_evidence as producer
+    result=copy.deepcopy(activity_acceptance_release_result)
+    public_keys=set(producer.PUBLIC_FIXTURE_KEYS)
+    code='RELEASE_TRIAL_ACTIVITY_ACCEPTANCE_SCHEMA'
+    if mutation=='extra':
+        result['unreviewed_private_extension']=True
+        public_keys.add('unreviewed_private_extension')
+    elif mutation=='missing_check':
+        result.pop('legacy_normalized_history_preserved')
+        public_keys.remove('legacy_normalized_history_preserved')
+        monkeypatch.setattr(producer,'FIXTURE_CHECKS',tuple(
+            key for key in producer.FIXTURE_CHECKS
+            if key!='legacy_normalized_history_preserved'))
+    elif mutation=='missing_authority':
+        result.pop('source_attested')
+        public_keys.remove('source_attested')
+        monkeypatch.setattr(producer,'FIXTURE_AUTHORITY_FLAGS',tuple(
+            key for key in producer.FIXTURE_AUTHORITY_FLAGS
+            if key!='source_attested'))
+    else:
+        result['mode']='UNREVIEWED_MODE'
+        result['source']='UNREVIEWED_SOURCE'
+        result['limitations']='synthetic evidence promoted to acceptance'
+        monkeypatch.setattr(producer,'MODE',result['mode'])
+        monkeypatch.setattr(producer,'SOURCE',result['source'])
+        monkeypatch.setattr(producer,'LIMITATIONS',result['limitations'])
+        code='RELEASE_TRIAL_ACTIVITY_ACCEPTANCE_SCOPE'
+    monkeypatch.setattr(producer,'PUBLIC_FIXTURE_KEYS',frozenset(public_keys))
+
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('activity_acceptance',result)
+
+
+@pytest.mark.parametrize(('module_name','component','public_keys_name','code'),(
+    ('nexus.broker_activity_review',None,'PUBLIC_FIXTURE_KEYS',
+        'RELEASE_TRIAL_ACTIVITY_PROFILE_SCHEMA'),
+    ('nexus.broker_activity_review','review','REVIEW_PUBLIC_KEYS',
+        'RELEASE_TRIAL_ACTIVITY_REVIEW_SCHEMA'),
+    ('nexus.broker_request_activity_review','request_activity_link',
+        'PUBLIC_FIXTURE_KEYS','RELEASE_TRIAL_REQUEST_ACTIVITY_LINK_SCHEMA'),
+    ('nexus.paper_request_activity_acceptance','request_activity_acceptance',
+        'PUBLIC_FIXTURE_KEYS','RELEASE_TRIAL_REQUEST_ACTIVITY_ACCEPTANCE_SCHEMA'),
+))
+def test_activity_release_schemas_do_not_trust_producer_extra_keys(
+        activity_release_result,monkeypatch,module_name,component,
+        public_keys_name,code):
+    producer=__import__(module_name,fromlist=[public_keys_name])
+    result=copy.deepcopy(activity_release_result)
+    target=result if component is None else result[component]
+    target['unreviewed_private_extension']=True
+    monkeypatch.setattr(producer,public_keys_name,frozenset((
+        *getattr(producer,public_keys_name),'unreviewed_private_extension')))
+
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('activity',result)
+
+
+@pytest.mark.parametrize(('module_name','component','checks_name','key','code'),(
+    ('nexus.broker_activity_review',None,'FIXTURE_CHECKS',
+        'chronology_journals_unchanged','RELEASE_TRIAL_ACTIVITY_PROFILE_SCHEMA'),
+    ('nexus.broker_request_activity_review','request_activity_link','CHECKS',
+        'journals_unchanged','RELEASE_TRIAL_REQUEST_ACTIVITY_LINK_SCHEMA'),
+    ('nexus.paper_request_activity_acceptance','request_activity_acceptance',
+        'CHECKS','semantic_reader_failures_rechecked',
+        'RELEASE_TRIAL_REQUEST_ACTIVITY_ACCEPTANCE_SCHEMA'),
+))
+def test_activity_release_schemas_do_not_trust_producer_checks(
+        activity_release_result,monkeypatch,module_name,component,
+        checks_name,key,code):
+    producer=__import__(module_name,fromlist=[checks_name])
+    result=copy.deepcopy(activity_release_result)
+    target=result if component is None else result[component]
+    target.pop(key)
+    public_keys_name=('PUBLIC_FIXTURE_KEYS')
+    monkeypatch.setattr(producer,checks_name,tuple(
+        value for value in getattr(producer,checks_name) if value!=key))
+    monkeypatch.setattr(producer,public_keys_name,frozenset(
+        value for value in getattr(producer,public_keys_name) if value!=key))
+
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('activity',result)
+
+
+@pytest.mark.parametrize(('module_name','component','flags_name',
+        'public_keys_name','key','code'),(
+    ('nexus.broker_activity_review',None,'FIXTURE_FLAGS','PUBLIC_FIXTURE_KEYS',
+        'application_accounts_changed','RELEASE_TRIAL_ACTIVITY_PROFILE_SCHEMA'),
+    ('nexus.broker_activity_review','review','REVIEW_FLAGS','REVIEW_PUBLIC_KEYS',
+        'activity_coverage_verified','RELEASE_TRIAL_ACTIVITY_REVIEW_SCHEMA'),
+    ('nexus.broker_request_activity_review','request_activity_link','FLAGS',
+        'PUBLIC_FIXTURE_KEYS','source_attested',
+        'RELEASE_TRIAL_REQUEST_ACTIVITY_LINK_SCHEMA'),
+    ('nexus.paper_request_activity_acceptance','request_activity_acceptance',
+        'FLAGS','PUBLIC_FIXTURE_KEYS','source_attested',
+        'RELEASE_TRIAL_REQUEST_ACTIVITY_ACCEPTANCE_SCHEMA'),
+))
+def test_activity_release_schemas_do_not_trust_producer_authorities(
+        activity_release_result,monkeypatch,module_name,component,flags_name,
+        public_keys_name,key,code):
+    producer=__import__(module_name,fromlist=[flags_name])
+    result=copy.deepcopy(activity_release_result)
+    target=result if component is None else result[component]
+    target.pop(key)
+    monkeypatch.setattr(producer,flags_name,tuple(
+        value for value in getattr(producer,flags_name) if value!=key))
+    monkeypatch.setattr(producer,public_keys_name,frozenset(
+        value for value in getattr(producer,public_keys_name) if value!=key))
+
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('activity',result)
+
+
+@pytest.mark.parametrize(('component','key','code'),(
+    (None,'application_accounts_changed',
+        'RELEASE_TRIAL_ACTIVITY_PROFILE_AUTHORITY'),
+    ('review','ready_for_routing','RELEASE_TRIAL_ACTIVITY_AUTHORITY'),
+    ('request_activity_link','release_approved',
+        'RELEASE_TRIAL_REQUEST_ACTIVITY_AUTHORITY'),
+))
+def test_activity_release_rejects_promoted_authority(
+        activity_release_result,component,key,code):
+    result=copy.deepcopy(activity_release_result)
+    target=result if component is None else result[component]
+    target[key]=True
+
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('activity',result)
+
+
+def test_activity_review_scope_does_not_trust_producer_limitations(
+        activity_release_result,monkeypatch):
+    import nexus.broker_activity_review as producer
+    result=copy.deepcopy(activity_release_result)
+    result['review']['limitations']='synthetic evidence promoted to acceptance'
+    monkeypatch.setattr(producer,'REVIEW_LIMITATIONS',
+        result['review']['limitations'])
+
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_ACTIVITY_REVIEW_SCOPE$'):
+        trials._validate('activity',result)
 
 
 def test_activity_acceptance_process_death_profile_is_mandatory_and_cannot_claim_authority():
@@ -1057,9 +1734,42 @@ def test_activity_profile_requires_fill_type_remainder_negative_fence():
         trials._validate('activity',changed)
 
 
+@pytest.mark.parametrize(('path','reason'), [
+    (('intermediate_snapshot_notional_rejected',), 'ACTIVITY_PROFILE'),
+    (('intermediate_snapshot_fill_time_rejected',), 'ACTIVITY_PROFILE'),
+    (('intermediate_snapshot_prefix_after_time_rejected',), 'ACTIVITY_PROFILE'),
+    (('intermediate_snapshot_successor_before_time_rejected',), 'ACTIVITY_PROFILE'),
+    (('chronology_journals_unchanged',), 'ACTIVITY_PROFILE'),
+    (('request_activity_link','intermediate_snapshot_notional_rejected'),
+        'REQUEST_ACTIVITY_LINK'),
+    (('request_activity_link','intermediate_snapshot_fill_time_rejected'),
+        'REQUEST_ACTIVITY_LINK'),
+    (('request_activity_link','intermediate_snapshot_prefix_after_time_rejected'),
+        'REQUEST_ACTIVITY_LINK'),
+    (('request_activity_link','intermediate_snapshot_successor_before_time_rejected'),
+        'REQUEST_ACTIVITY_LINK'),
+    (('request_activity_link','chronology_journals_unchanged'),
+        'REQUEST_ACTIVITY_LINK'),
+])
+def test_activity_profile_requires_intermediate_snapshot_fences(
+        path, reason):
+    result=trials._execute('activity')
+    trials._validate('activity',result)
+    changed=copy.deepcopy(result)
+    target=changed
+    for key in path[:-1]:
+        target=target[key]
+    assert target[path[-1]] is True
+    target[path[-1]]=False
+    with pytest.raises(ValueError,match=reason):
+        trials._validate('activity',changed)
+
+
 def test_reconciliation_acceptance_profile_requires_exact_binding_and_no_authority():
     from nexus.paper_reconciliation_acceptance import fixture_report
     result=trials._execute('reconciliation_acceptance');trials._validate('reconciliation_acceptance',result)
+    assert result['explicit_activity_sse_reconnect_budget'][
+        'cursor_commit_durability_diagnostic_preserved'] is True
     for path,value,code in (
         (('account_evidence_bundle','changed_balance_difference_preserved'),False,'ACCOUNT_EVIDENCE_BUNDLE'),
         (('account_evidence_bundle','zero_fee_records_not_promoted'),False,'ACCOUNT_EVIDENCE_BUNDLE'),
@@ -1112,6 +1822,8 @@ def test_reconciliation_acceptance_profile_requires_exact_binding_and_no_authori
         (('private_activity_sse_cursor_store','ready_for_routing'),True,'PRIVATE_ACTIVITY_SSE_CURSOR_STORE_AUTHORITY'),
         (('supplied_activity_sse_wire_session','heartbeat_and_linked_events_reviewed'),False,'SUPPLIED_ACTIVITY_SSE_WIRE_SESSION'),
         (('supplied_activity_sse_wire_session','actual_stream_connection'),True,'SUPPLIED_ACTIVITY_SSE_WIRE_SESSION_AUTHORITY'),
+        (('explicit_activity_sse_transport','late_pre_open_safety_vetoes_network_silent'),False,'EXPLICIT_ACTIVITY_SSE_TRANSPORT'),
+        (('explicit_activity_sse_transport','late_pre_open_time_budget_network_silent'),False,'EXPLICIT_ACTIVITY_SSE_TRANSPORT'),
         (('explicit_activity_sse_transport','bounded_segment_reviewed'),False,'EXPLICIT_ACTIVITY_SSE_TRANSPORT'),
         (('explicit_activity_sse_transport','ready_for_routing'),True,'EXPLICIT_ACTIVITY_SSE_TRANSPORT_AUTHORITY'),
         (('explicit_activity_sse_checkpoint','exact_head_checkpoint_committed'),False,'EXPLICIT_ACTIVITY_SSE_CHECKPOINT'),
@@ -1126,6 +1838,7 @@ def test_reconciliation_acceptance_profile_requires_exact_binding_and_no_authori
         (('explicit_activity_sse_reconnect_budget','first_failure_retained_without_retry'),False,'EXPLICIT_ACTIVITY_SSE_RECONNECT_BUDGET'),
         (('explicit_activity_sse_reconnect_budget','lost_reservation_ack_replays_without_provider_request'),False,'EXPLICIT_ACTIVITY_SSE_RECONNECT_BUDGET'),
         (('explicit_activity_sse_reconnect_budget','lost_retry_result_ack_replays_without_new_attempt'),False,'EXPLICIT_ACTIVITY_SSE_RECONNECT_BUDGET'),
+        (('explicit_activity_sse_reconnect_budget','cursor_commit_durability_diagnostic_preserved'),False,'EXPLICIT_ACTIVITY_SSE_RECONNECT_BUDGET'),
         (('explicit_activity_sse_reconnect_budget','emergency_stop_blocks_before_reconnect_storage'),False,'EXPLICIT_ACTIVITY_SSE_RECONNECT_BUDGET'),
         (('explicit_activity_sse_reconnect_budget','control_callback_mutation_blocks_before_provider_request'),False,'EXPLICIT_ACTIVITY_SSE_RECONNECT_BUDGET'),
         (('explicit_activity_sse_reconnect_budget','control_callback_cursor_advance_blocks_before_provider_request'),False,'EXPLICIT_ACTIVITY_SSE_RECONNECT_BUDGET'),
@@ -1262,6 +1975,8 @@ def test_reconciliation_acceptance_profile_requires_exact_binding_and_no_authori
         (('stability_guard_bound',),False,'RECONCILIATION_STABILITY_GUARD'),
         (('guard_declared_sources_agree',),False,'RECONCILIATION_STABILITY_GUARD'),
         (('declared_source_mismatch_rejected',),False,'RECONCILIATION_STABILITY_GUARD'),
+        (('unavailable_position_balance_rejected',),False,'RECONCILIATION_STABILITY_GUARD'),
+        (('cash_buying_power_divergence_rejected',),False,'RECONCILIATION_STABILITY_GUARD'),
         (('guard_retained_fill_events_absent',),False,'RECONCILIATION_STABILITY_GUARD'),
         (('guard_collection_observed_fill_events_absent',),False,'RECONCILIATION_STABILITY_GUARD'),
         (('late_collected_historical_fill_rejected',),False,'RECONCILIATION_STABILITY_GUARD'),
@@ -1321,6 +2036,358 @@ def test_reconciliation_acceptance_profile_requires_exact_binding_and_no_authori
         trials._validate('reconciliation_acceptance',changed)
 
 
+@pytest.fixture(scope='module')
+def activity_sse_release_result():
+    return trials._execute('reconciliation_acceptance')
+
+
+@pytest.mark.parametrize('mutation',('extra','missing'))
+def test_reconciliation_top_level_schema_does_not_trust_producer_keys(
+        activity_sse_release_result,monkeypatch,mutation):
+    import nexus.paper_reconciliation_acceptance as producer
+    result=copy.deepcopy(activity_sse_release_result)
+    public_keys=set(producer.PUBLIC_FIXTURE_KEYS)
+    if mutation=='extra':
+        result['unreviewed_private_extension']=True
+        public_keys.add('unreviewed_private_extension')
+    else:
+        result.pop('legacy_baseline_absent')
+        public_keys.remove('legacy_baseline_absent')
+        monkeypatch.setattr(producer,'FIXTURE_CHECKS',tuple(
+            key for key in producer.FIXTURE_CHECKS
+            if key!='legacy_baseline_absent'))
+    monkeypatch.setattr(producer,'PUBLIC_FIXTURE_KEYS',frozenset(public_keys))
+
+    with pytest.raises(ValueError,match=(
+            '^RELEASE_TRIAL_RECONCILIATION_ACCEPTANCE_SCHEMA$')):
+        trials._validate('reconciliation_acceptance',result)
+
+
+def test_reconciliation_top_level_schema_does_not_trust_producer_authorities(
+        activity_sse_release_result,monkeypatch):
+    import nexus.paper_reconciliation_acceptance as producer
+    result=copy.deepcopy(activity_sse_release_result)
+    result.pop('actual_provider_access')
+    monkeypatch.setattr(producer,'FIXTURE_AUTHORITY_FLAGS',tuple(
+        key for key in producer.FIXTURE_AUTHORITY_FLAGS
+        if key!='actual_provider_access'))
+    monkeypatch.setattr(producer,'PUBLIC_FIXTURE_KEYS',frozenset(
+        key for key in producer.PUBLIC_FIXTURE_KEYS
+        if key!='actual_provider_access'))
+
+    with pytest.raises(ValueError,match=(
+            '^RELEASE_TRIAL_RECONCILIATION_ACCEPTANCE_SCHEMA$')):
+        trials._validate('reconciliation_acceptance',result)
+
+
+@pytest.mark.parametrize(('module_name','component','authority_constant',
+        'authority_key','code'), (
+    ('nexus.paper_account_evidence_review','account_evidence_bundle','FLAGS',
+        'source_attested','RELEASE_TRIAL_ACCOUNT_EVIDENCE_BUNDLE_SCHEMA'),
+    ('nexus.paper_account_response_review','exact_account_response','FLAGS',
+        'source_attested','RELEASE_TRIAL_EXACT_ACCOUNT_RESPONSE_SCHEMA'),
+    ('nexus.paper_activity_response_review','exact_activity_response','FLAGS',
+        'source_attested','RELEASE_TRIAL_EXACT_ACTIVITY_RESPONSE_SCHEMA'),
+    ('nexus.paper_response_bundle_review','exact_response_bundle','FLAGS',
+        'source_attested','RELEASE_TRIAL_EXACT_RESPONSE_BUNDLE_SCHEMA'),
+    ('nexus.paper_transport_uncertainty_matrix','transport_uncertainty_matrix',
+        'AUTHORITY_FLAGS','provider_source_attested',
+        'RELEASE_TRIAL_TRANSPORT_UNCERTAINTY_MATRIX_SCHEMA'),
+))
+@pytest.mark.parametrize('mutation',('extra','missing'))
+def test_reconciliation_release_schemas_do_not_trust_producer_keys(
+        activity_sse_release_result,monkeypatch,module_name,component,
+        authority_constant,authority_key,code,mutation):
+    producer=__import__(module_name,fromlist=['PUBLIC_FIXTURE_KEYS'])
+    result=copy.deepcopy(activity_sse_release_result)
+    public_keys=set(producer.PUBLIC_FIXTURE_KEYS)
+    if mutation=='extra':
+        result[component]['unreviewed_private_extension']=True
+        public_keys.add('unreviewed_private_extension')
+    else:
+        result[component].pop(authority_key)
+        public_keys.remove(authority_key)
+        monkeypatch.setattr(producer,authority_constant,tuple(
+            key for key in getattr(producer,authority_constant)
+            if key!=authority_key))
+    monkeypatch.setattr(producer,'PUBLIC_FIXTURE_KEYS',frozenset(public_keys))
+
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('reconciliation_acceptance',result)
+
+
+@pytest.mark.parametrize(('module_name','component','authority_constant',
+        'authority_key','code'), (
+    ('nexus.paper_account_evidence_review','account_evidence_bundle','FLAGS',
+        'source_attested','RELEASE_TRIAL_ACCOUNT_EVIDENCE_BUNDLE_AUTHORITY'),
+    ('nexus.paper_account_response_review','exact_account_response','FLAGS',
+        'source_attested','RELEASE_TRIAL_EXACT_ACCOUNT_RESPONSE_AUTHORITY'),
+    ('nexus.paper_activity_response_review','exact_activity_response','FLAGS',
+        'source_attested','RELEASE_TRIAL_EXACT_ACTIVITY_RESPONSE_AUTHORITY'),
+    ('nexus.paper_response_bundle_review','exact_response_bundle','FLAGS',
+        'source_attested','RELEASE_TRIAL_EXACT_RESPONSE_BUNDLE_AUTHORITY'),
+    ('nexus.paper_transport_uncertainty_matrix','transport_uncertainty_matrix',
+        'AUTHORITY_FLAGS','provider_source_attested',
+        'RELEASE_TRIAL_TRANSPORT_UNCERTAINTY_MATRIX_AUTHORITY'),
+))
+def test_reconciliation_release_authority_does_not_trust_producer_flags(
+        activity_sse_release_result,monkeypatch,module_name,component,
+        authority_constant,authority_key,code):
+    producer=__import__(module_name,fromlist=[authority_constant])
+    result=copy.deepcopy(activity_sse_release_result)
+    result[component][authority_key]=True
+    monkeypatch.setattr(producer,authority_constant,tuple(
+        key for key in getattr(producer,authority_constant)
+        if key!=authority_key))
+
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('reconciliation_acceptance',result)
+
+
+@pytest.mark.parametrize(('module_name','component','check_constant','check_key',
+        'code'), (
+    ('nexus.paper_account_response_review','exact_account_response','CHECKS',
+        'review_checked','RELEASE_TRIAL_EXACT_ACCOUNT_RESPONSE'),
+    ('nexus.paper_activity_response_review','exact_activity_response','CHECKS',
+        'review_checked','RELEASE_TRIAL_EXACT_ACTIVITY_RESPONSE'),
+    ('nexus.paper_response_bundle_review','exact_response_bundle',
+        'FIXTURE_CHECKS','retained_order_update_capture_upper_bound_checked',
+        'RELEASE_TRIAL_EXACT_RESPONSE_BUNDLE'),
+    ('nexus.paper_transport_uncertainty_matrix','transport_uncertainty_matrix',
+        'CHECKS','get_permission_revocation_retained_pending_without_retry',
+        'RELEASE_TRIAL_TRANSPORT_UNCERTAINTY_MATRIX'),
+    ('nexus.paper_transport_uncertainty_matrix','transport_uncertainty_matrix',
+        'CHECKS','get_permission_check_failure_retained_pending_without_retry',
+        'RELEASE_TRIAL_TRANSPORT_UNCERTAINTY_MATRIX'),
+    ('nexus.paper_transport_uncertainty_matrix','transport_uncertainty_matrix',
+        'CHECKS','get_clock_check_failure_retained_pending_without_retry',
+        'RELEASE_TRIAL_TRANSPORT_UNCERTAINTY_MATRIX'),
+    ('nexus.paper_transport_uncertainty_matrix','transport_uncertainty_matrix',
+        'CHECKS',
+        'get_recovery_permission_check_failure_retained_pending_without_retry',
+        'RELEASE_TRIAL_TRANSPORT_UNCERTAINTY_MATRIX'),
+    ('nexus.paper_transport_uncertainty_matrix','transport_uncertainty_matrix',
+        'CHECKS',
+        'get_recovery_clock_check_failure_retained_pending_without_retry',
+        'RELEASE_TRIAL_TRANSPORT_UNCERTAINTY_MATRIX'),
+    ('nexus.paper_transport_uncertainty_matrix','transport_uncertainty_matrix',
+        'CHECKS',
+        'get_recovery_post_commit_permission_loss_retained_without_retry',
+        'RELEASE_TRIAL_TRANSPORT_UNCERTAINTY_MATRIX'),
+    ('nexus.paper_transport_uncertainty_matrix','transport_uncertainty_matrix',
+        'CHECKS',
+        'get_recovery_post_commit_clock_failure_retained_without_retry',
+        'RELEASE_TRIAL_TRANSPORT_UNCERTAINTY_MATRIX'),
+    ('nexus.paper_transport_uncertainty_matrix','transport_uncertainty_matrix',
+        'CHECKS','get_credential_revocation_retained_pending_without_retry',
+        'RELEASE_TRIAL_TRANSPORT_UNCERTAINTY_MATRIX'),
+    ('nexus.paper_transport_uncertainty_matrix','transport_uncertainty_matrix',
+        'CHECKS','get_credential_change_blocks_next_request',
+        'RELEASE_TRIAL_TRANSPORT_UNCERTAINTY_MATRIX'),
+    ('nexus.paper_transport_uncertainty_matrix','transport_uncertainty_matrix',
+        'CHECKS','get_credential_check_failure_retained_pending_without_retry',
+        'RELEASE_TRIAL_TRANSPORT_UNCERTAINTY_MATRIX'),
+    ('nexus.paper_transport_uncertainty_matrix','transport_uncertainty_matrix',
+        'CHECKS',
+        'get_recovery_credential_check_failure_retained_pending_without_retry',
+        'RELEASE_TRIAL_TRANSPORT_UNCERTAINTY_MATRIX'),
+))
+def test_reconciliation_release_checks_do_not_trust_producer_lists(
+        activity_sse_release_result,monkeypatch,module_name,component,
+        check_constant,check_key,code):
+    producer=__import__(module_name,fromlist=[check_constant])
+    result=copy.deepcopy(activity_sse_release_result)
+    result[component][check_key]=False
+    monkeypatch.setattr(producer,check_constant,tuple(
+        key for key in getattr(producer,check_constant) if key!=check_key))
+
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('reconciliation_acceptance',result)
+
+
+def test_transport_release_scope_does_not_trust_producer_constants(
+        activity_sse_release_result,monkeypatch):
+    import nexus.paper_transport_uncertainty_matrix as producer
+    result=copy.deepcopy(activity_sse_release_result)
+    matrix=result['transport_uncertainty_matrix']
+    matrix['mode']='UNREVIEWED_MODE'
+    matrix['source']='UNREVIEWED_SOURCE'
+    matrix['limitations']='synthetic evidence promoted to acceptance'
+    monkeypatch.setattr(producer,'MODE',matrix['mode'])
+    monkeypatch.setattr(producer,'SOURCE',matrix['source'])
+    monkeypatch.setattr(producer,'LIMITATIONS',matrix['limitations'])
+
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_TRANSPORT_UNCERTAINTY_MATRIX$'):
+        trials._validate('reconciliation_acceptance',result)
+
+
+@pytest.mark.parametrize(('module_name','component','code'), (
+    ('nexus.paper_provider_post_reconciliation_review',
+        'provider_post_reconciliation',
+        'RELEASE_TRIAL_PROVIDER_POST_RECONCILIATION_SCHEMA'),
+    ('nexus.paper_provider_post_fee_reference_review',
+        'provider_post_fee_references',
+        'RELEASE_TRIAL_PROVIDER_POST_FEE_REFERENCES_SCHEMA'),
+    ('nexus.paper_provider_post_known_fee_reserve_review',
+        'provider_post_known_fee_reserve',
+        'RELEASE_TRIAL_PROVIDER_POST_KNOWN_FEE_RESERVE_SCHEMA'),
+))
+@pytest.mark.parametrize('mutation',('extra','missing'))
+def test_provider_post_release_schemas_do_not_trust_producer_keys(
+        activity_sse_release_result,monkeypatch,module_name,component,code,
+        mutation):
+    producer=__import__(module_name,fromlist=['PUBLIC_FIXTURE_KEYS'])
+    result=copy.deepcopy(activity_sse_release_result)
+    public_keys=set(producer.PUBLIC_FIXTURE_KEYS)
+    if mutation=='extra':
+        result[component]['unreviewed_private_extension']=True
+        public_keys.add('unreviewed_private_extension')
+    else:
+        result[component].pop('source_attested')
+        public_keys.remove('source_attested')
+        monkeypatch.setattr(producer,'FLAGS',tuple(
+            key for key in producer.FLAGS if key!='source_attested'))
+    monkeypatch.setattr(producer,'PUBLIC_FIXTURE_KEYS',frozenset(public_keys))
+
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('reconciliation_acceptance',result)
+
+
+@pytest.mark.parametrize(('module_name','component','code'), (
+    ('nexus.paper_provider_post_reconciliation_review',
+        'provider_post_reconciliation',
+        'RELEASE_TRIAL_PROVIDER_POST_RECONCILIATION_AUTHORITY'),
+    ('nexus.paper_provider_post_fee_reference_review',
+        'provider_post_fee_references',
+        'RELEASE_TRIAL_PROVIDER_POST_FEE_REFERENCES_AUTHORITY'),
+    ('nexus.paper_provider_post_known_fee_reserve_review',
+        'provider_post_known_fee_reserve',
+        'RELEASE_TRIAL_PROVIDER_POST_KNOWN_FEE_RESERVE_AUTHORITY'),
+))
+def test_provider_post_release_authority_does_not_trust_producer_flags(
+        activity_sse_release_result,monkeypatch,module_name,component,code):
+    producer=__import__(module_name,fromlist=['FLAGS'])
+    result=copy.deepcopy(activity_sse_release_result)
+    result[component]['source_attested']=True
+    monkeypatch.setattr(producer,'FLAGS',())
+
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('reconciliation_acceptance',result)
+
+
+@pytest.mark.parametrize(('component','code'), (
+    ('installed_activity_sse_acceptance',
+        'RELEASE_TRIAL_INSTALLED_ACTIVITY_SSE_ACCEPTANCE_SCHEMA'),
+    ('installed_activity_sse_failure_recovery',
+        'RELEASE_TRIAL_INSTALLED_ACTIVITY_SSE_FAILURE_RECOVERY_SCHEMA'),
+    ('installed_activity_sse_explicit_retry',
+        'RELEASE_TRIAL_INSTALLED_ACTIVITY_SSE_EXPLICIT_RETRY_SCHEMA'),
+    ('installed_activity_sse_revoked_retry',
+        'RELEASE_TRIAL_INSTALLED_ACTIVITY_SSE_REVOKED_RETRY_SCHEMA'),
+    ('installed_activity_sse_rotated_inflight',
+        'RELEASE_TRIAL_INSTALLED_ACTIVITY_SSE_ROTATED_INFLIGHT_SCHEMA'),
+))
+@pytest.mark.parametrize('mutation',('extra','missing','mapping'))
+def test_installed_activity_sse_release_reports_require_exact_builtin_schema(
+        activity_sse_release_result,component,code,mutation):
+    result=copy.deepcopy(activity_sse_release_result)
+    report=result[component]
+    if mutation=='extra':
+        report['unreviewed_private_extension']=True
+    elif mutation=='missing':
+        report.pop('historical_or_synthetic_performance_predicts_profit')
+    else:
+        class ReportMapping(dict):
+            pass
+        result[component]=ReportMapping(report)
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('reconciliation_acceptance',result)
+
+
+def test_installed_activity_sse_release_authority_does_not_trust_producer_flags(
+        activity_sse_release_result,monkeypatch):
+    import nexus.paper_activity_sse_acceptance_evidence as producer
+    result=copy.deepcopy(activity_sse_release_result)
+    result['installed_activity_sse_acceptance']['provider_source_attested']=True
+    monkeypatch.setattr(producer,'AUTHORITY_FLAGS',())
+
+    with pytest.raises(ValueError,match=(
+            '^RELEASE_TRIAL_INSTALLED_ACTIVITY_SSE_ACCEPTANCE_AUTHORITY$')):
+        trials._validate('reconciliation_acceptance',result)
+
+
+@pytest.mark.parametrize(('component','code'), (
+    ('supplied_activity_sse_links',
+        'RELEASE_TRIAL_SUPPLIED_ACTIVITY_SSE_LINKS_SCHEMA'),
+    ('supplied_activity_sse_reconnect',
+        'RELEASE_TRIAL_SUPPLIED_ACTIVITY_SSE_RECONNECT_SCHEMA'),
+    ('private_activity_sse_cursor_store',
+        'RELEASE_TRIAL_PRIVATE_ACTIVITY_SSE_CURSOR_STORE_SCHEMA'),
+    ('supplied_activity_sse_wire_session',
+        'RELEASE_TRIAL_SUPPLIED_ACTIVITY_SSE_WIRE_SESSION_SCHEMA'),
+    ('explicit_activity_sse_transport',
+        'RELEASE_TRIAL_EXPLICIT_ACTIVITY_SSE_TRANSPORT_SCHEMA'),
+    ('explicit_activity_sse_checkpoint',
+        'RELEASE_TRIAL_EXPLICIT_ACTIVITY_SSE_CHECKPOINT_SCHEMA'),
+))
+@pytest.mark.parametrize('mutation',('extra','missing','mapping'))
+def test_upstream_activity_sse_release_reports_require_exact_builtin_schema(
+        activity_sse_release_result,component,code,mutation):
+    result=copy.deepcopy(activity_sse_release_result)
+    report=result[component]
+    if mutation=='extra':
+        report['unreviewed_private_extension']=True
+    elif mutation=='missing':
+        report.pop('source')
+    else:
+        class ReportMapping(dict):
+            pass
+        result[component]=ReportMapping(report)
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('reconciliation_acceptance',result)
+
+
+def test_explicit_activity_sse_transport_requires_no_actual_stream_connection(
+        activity_sse_release_result):
+    result=copy.deepcopy(activity_sse_release_result)
+    result['explicit_activity_sse_transport']['actual_stream_connection']=True
+
+    with pytest.raises(ValueError,match=(
+            '^RELEASE_TRIAL_EXPLICIT_ACTIVITY_SSE_TRANSPORT_AUTHORITY$')):
+        trials._validate('reconciliation_acceptance',result)
+
+
+@pytest.mark.parametrize(('module_name','component','code'), (
+    ('nexus.alpaca_activity_sse_review','supplied_activity_sse_links',
+        'RELEASE_TRIAL_SUPPLIED_ACTIVITY_SSE_LINKS_AUTHORITY'),
+    ('nexus.alpaca_activity_sse_reconnect_review',
+        'supplied_activity_sse_reconnect',
+        'RELEASE_TRIAL_SUPPLIED_ACTIVITY_SSE_RECONNECT_AUTHORITY'),
+    ('nexus.alpaca_activity_sse_cursor_store',
+        'private_activity_sse_cursor_store',
+        'RELEASE_TRIAL_PRIVATE_ACTIVITY_SSE_CURSOR_STORE_AUTHORITY'),
+    ('nexus.alpaca_activity_sse_wire_review',
+        'supplied_activity_sse_wire_session',
+        'RELEASE_TRIAL_SUPPLIED_ACTIVITY_SSE_WIRE_SESSION_AUTHORITY'),
+    ('nexus.alpaca_activity_sse_checkpoint',
+        'explicit_activity_sse_checkpoint',
+        'RELEASE_TRIAL_EXPLICIT_ACTIVITY_SSE_CHECKPOINT_AUTHORITY'),
+    ('nexus.alpaca_activity_sse_reconnect_budget',
+        'explicit_activity_sse_reconnect_budget',
+        'RELEASE_TRIAL_EXPLICIT_ACTIVITY_SSE_RECONNECT_BUDGET_AUTHORITY'),
+))
+def test_upstream_activity_sse_release_authority_does_not_trust_producer_flags(
+        activity_sse_release_result,monkeypatch,module_name,component,code):
+    producer=__import__(module_name,fromlist=['FLAGS'])
+    result=copy.deepcopy(activity_sse_release_result)
+    result[component]['provider_source_attested']=True
+    monkeypatch.setattr(producer,'FLAGS',())
+
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('reconciliation_acceptance',result)
+
+
 def test_activity_acceptance_snapshot_covers_main_rollback_wal_and_shm_files(tmp_path):
     from nexus.paper_activity_acceptance_evidence import _sqlite_files_snapshot
     expected=[]
@@ -1336,6 +2403,116 @@ def test_activity_acceptance_snapshot_covers_main_rollback_wal_and_shm_files(tmp
     assert _sqlite_files_snapshot(tmp_path)!=before
 
 
+@pytest.fixture(scope='module')
+def balance_release_result():
+    return trials._execute('balance')
+
+
+@pytest.mark.parametrize(('module_name','component','keys_name','code'),(
+    ('nexus.broker_balance_review',None,'PUBLIC_FIXTURE_KEYS',
+        'RELEASE_TRIAL_BALANCE_PROFILE_SCHEMA'),
+    ('nexus.broker_balance_review','review','REVIEW_PUBLIC_KEYS',
+        'RELEASE_TRIAL_BALANCE_REVIEW_SCHEMA'),
+    ('nexus.broker_fee_projection','timestamp_profile','TIMESTAMP_PUBLIC_KEYS',
+        'RELEASE_TRIAL_BALANCE_TIMESTAMP_SCHEMA'),
+))
+def test_balance_release_schemas_do_not_trust_producer_extra_keys(
+        balance_release_result,monkeypatch,module_name,component,keys_name,code):
+    producer=__import__(module_name,fromlist=[keys_name])
+    result=copy.deepcopy(balance_release_result)
+    target=result if component is None else result[component]
+    target['unreviewed_private_extension']=True
+    monkeypatch.setattr(producer,keys_name,frozenset((
+        *getattr(producer,keys_name),'unreviewed_private_extension')))
+
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('balance',result)
+
+
+@pytest.mark.parametrize(('module_name','component','keys_name','key','code'),(
+    ('nexus.broker_balance_review',None,'PUBLIC_FIXTURE_KEYS','source',
+        'RELEASE_TRIAL_BALANCE_PROFILE_SCHEMA'),
+    ('nexus.broker_balance_review','review','REVIEW_PUBLIC_KEYS',
+        'account_fields_double_checked','RELEASE_TRIAL_BALANCE_REVIEW_SCHEMA'),
+    ('nexus.broker_fee_projection','timestamp_profile','TIMESTAMP_PUBLIC_KEYS',
+        'timezone_canonical_digest_stable','RELEASE_TRIAL_BALANCE_TIMESTAMP_SCHEMA'),
+))
+def test_balance_release_schemas_do_not_trust_producer_missing_keys(
+        balance_release_result,monkeypatch,module_name,component,keys_name,key,
+        code):
+    producer=__import__(module_name,fromlist=[keys_name])
+    result=copy.deepcopy(balance_release_result)
+    target=result if component is None else result[component]
+    target.pop(key)
+    monkeypatch.setattr(producer,keys_name,frozenset(
+        field for field in getattr(producer,keys_name) if field!=key))
+
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('balance',result)
+
+
+def test_balance_release_negative_fences_do_not_trust_producer_checks(
+        balance_release_result,monkeypatch):
+    import nexus.broker_balance_review as producer
+    result=copy.deepcopy(balance_release_result)
+    result['negative_checks'].pop('strict_projection_order_terms_enforced')
+    monkeypatch.setattr(producer,'NEGATIVE_CHECKS',tuple(
+        key for key in producer.NEGATIVE_CHECKS
+        if key!='strict_projection_order_terms_enforced'))
+
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_BALANCE_NEGATIVE_SCHEMA$'):
+        trials._validate('balance',result)
+
+
+def test_balance_release_timestamp_fences_do_not_trust_producer_checks(
+        balance_release_result,monkeypatch):
+    import nexus.broker_fee_projection as producer
+    result=copy.deepcopy(balance_release_result)
+    result['timestamp_profile'].pop('rest_nanoseconds_preserved')
+    monkeypatch.setattr(producer,'TIMESTAMP_CHECKS',tuple(
+        key for key in producer.TIMESTAMP_CHECKS
+        if key!='rest_nanoseconds_preserved'))
+    monkeypatch.setattr(producer,'TIMESTAMP_PUBLIC_KEYS',frozenset(
+        key for key in producer.TIMESTAMP_PUBLIC_KEYS
+        if key!='rest_nanoseconds_preserved'))
+
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_BALANCE_TIMESTAMP_SCHEMA$'):
+        trials._validate('balance',result)
+
+
+@pytest.mark.parametrize(('module_name','component','flags_name','key','code'),(
+    ('nexus.broker_balance_review','review','REVIEW_FLAGS','holds_reconciled',
+        'RELEASE_TRIAL_BALANCE_AUTHORITY'),
+    ('nexus.broker_fee_projection','timestamp_profile','TIMESTAMP_FLAGS',
+        'release_approved','RELEASE_TRIAL_BALANCE_TIMESTAMP_AUTHORITY'),
+))
+def test_balance_release_authority_does_not_trust_producer_flags(
+        balance_release_result,monkeypatch,module_name,component,flags_name,key,
+        code):
+    producer=__import__(module_name,fromlist=[flags_name])
+    result=copy.deepcopy(balance_release_result)
+    result[component][key]=True
+    monkeypatch.setattr(producer,flags_name,tuple(
+        field for field in getattr(producer,flags_name) if field!=key))
+
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('balance',result)
+
+
+def test_balance_release_scope_does_not_trust_producer_limitations(
+        balance_release_result,monkeypatch):
+    import nexus.broker_balance_review as producer
+    result=copy.deepcopy(balance_release_result)
+    result['review']['limitations']='supplied evidence promoted to spendable funds'
+    monkeypatch.setattr(producer,'REVIEW_LIMITATIONS',
+        result['review']['limitations'])
+
+    with pytest.raises(ValueError,match='^RELEASE_TRIAL_BALANCE_REVIEW_SCOPE$'):
+        trials._validate('balance',result)
+
+
 def test_balance_trial_requires_both_accounting_and_negative_fences_without_spending_authority():
     from nexus.broker_balance_review import fixture_report
     result=fixture_report();trials._validate('balance',result)
@@ -1346,6 +2523,20 @@ def test_balance_trial_requires_both_accounting_and_negative_fences_without_spen
     for field in ('missing_available_btc_is_unknown','cash_disagreement_detected'):
         altered=copy.deepcopy(result);altered['negative_checks'][field]=False
         with pytest.raises(ValueError,match='BALANCE_NEGATIVE_FENCES'): trials._validate('balance',altered)
+
+
+def test_balance_trial_requires_strict_projection_order_terms_treatment():
+    result=trials._execute('balance')
+    key='strict_projection_order_terms_enforced'
+    assert result['negative_checks'].get(key) is True
+    trials._validate('balance',result)
+    for value in (False,1,'true',None):
+        changed=copy.deepcopy(result);changed['negative_checks'][key]=value
+        with pytest.raises(ValueError,match='^RELEASE_TRIAL_BALANCE_NEGATIVE_FENCES$'):
+            trials._validate('balance',changed)
+    del result['negative_checks'][key]
+    with pytest.raises(ValueError,match='^RELEASE_TRIAL_BALANCE_NEGATIVE_SCHEMA$'):
+        trials._validate('balance',result)
 
 
 def test_balance_trial_requires_exact_public_schemas():
@@ -1402,6 +2593,25 @@ def test_balance_trial_requires_exact_public_schemas():
             trials._validate('balance',changed)
 
 
+def test_reconciliation_trial_requires_partial_fill_fee_history_rejection():
+    result=trials._execute('reconciliation_acceptance')
+    reserve=result['provider_post_known_fee_reserve']
+    key='partial_fill_fee_history_rejected'
+    assert reserve.get(key) is True
+    trials._validate('reconciliation_acceptance',result)
+    for value in (False,1,'true',None):
+        changed=copy.deepcopy(result)
+        changed['provider_post_known_fee_reserve'][key]=value
+        with pytest.raises(ValueError,
+                match='^RELEASE_TRIAL_PROVIDER_POST_KNOWN_FEE_RESERVE$'):
+            trials._validate('reconciliation_acceptance',changed)
+    changed=copy.deepcopy(result)
+    del changed['provider_post_known_fee_reserve'][key]
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_PROVIDER_POST_KNOWN_FEE_RESERVE_SCHEMA$'):
+        trials._validate('reconciliation_acceptance',changed)
+
+
 def test_pacing_trial_requires_exact_root_and_typed_operation_schemas():
     from nexus.paper_read_pacing import OPERATION_PUBLIC_KEYS
     result=trials._execute('pacing');trials._validate('pacing',result)
@@ -1431,6 +2641,49 @@ def test_pacing_trial_requires_exact_root_and_typed_operation_schemas():
         result['typed_operations'])
     with pytest.raises(ValueError,match='TYPED_READ_OPERATIONS_SCHEMA'):
         trials._validate('pacing',changed)
+
+
+@pytest.fixture(scope='module')
+def collection_release_result():
+    return trials._execute('collection')
+
+
+def test_collection_release_schema_does_not_trust_producer_extra_keys(
+        collection_release_result,monkeypatch):
+    import nexus.activity_collection_evidence as producer
+    result=copy.deepcopy(collection_release_result)
+    result['unreviewed_private_extension']=True
+    monkeypatch.setattr(producer,'PUBLIC_FIXTURE_KEYS',frozenset((
+        *producer.PUBLIC_FIXTURE_KEYS,'unreviewed_private_extension')))
+
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_COLLECTION_PROFILE_SCOPE$'):
+        trials._validate('collection',result)
+
+
+def test_collection_release_scope_does_not_trust_producer_limitations(
+        collection_release_result,monkeypatch):
+    import nexus.activity_collection_evidence as producer
+    result=copy.deepcopy(collection_release_result)
+    result['limitations']='synthetic evidence promoted to acceptance'
+    monkeypatch.setattr(producer,'LIMITATIONS',result['limitations'])
+
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_COLLECTION_PROFILE_SCOPE$'):
+        trials._validate('collection',result)
+
+
+def test_collection_release_authority_does_not_trust_producer_flags(
+        collection_release_result,monkeypatch):
+    import nexus.paper_activity_acceptance_probe as producer
+    result=copy.deepcopy(collection_release_result)
+    result['request_derived_collection']['release_approved']=True
+    monkeypatch.setattr(producer,'FLAGS',tuple(
+        key for key in producer.FLAGS if key!='release_approved'))
+
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_REQUEST_DERIVED_COLLECTION_AUTHORITY$'):
+        trials._validate('collection',result)
 
 
 def test_collection_trial_keeps_page_cap_and_cursor_evidence_without_coverage_authority():
@@ -1704,6 +2957,296 @@ def test_portable_observation_review_trial_requires_exact_bound_schemas():
         trials._validate('observation_review',changed)
 
 
+@pytest.mark.parametrize(('profile','module_name','paths','keys_name','code'),(
+    ('observation_review','nexus.paper_observation_review',((),),
+        'PUBLIC_FIXTURE_KEYS','OBSERVATION_REVIEW_PROFILE_SCHEMA'),
+    ('observation_review','nexus.paper_observation_review',
+        (('review',),('boundary_review',)),
+        'REVIEW_PUBLIC_KEYS','OBSERVATION_REVIEW_SCHEMA'),
+    ('observation_review','nexus.paper_observation_review',
+        (('review','retained_balance_review'),),
+        'OBSERVATION_BALANCE_REVIEW_PUBLIC_KEYS','OBSERVATION_REVIEW_BALANCE_SCHEMA'),
+    ('observation_review','nexus.retained_balance_review',
+        (('review','retained_balance_review','gross_fill_review'),),
+        'GROSS_PUBLIC_KEYS','OBSERVATION_REVIEW_GROSS_SCHEMA'),
+    ('observation_review','nexus.broker_activity_review',
+        (('review','retained_activity_review'),
+            ('boundary_review','retained_activity_review')),
+        'REVIEW_PUBLIC_KEYS','OBSERVATION_REVIEW_ACTIVITY_SCHEMA'),
+    ('retained_balance','nexus.retained_balance_review',((),),
+        'PUBLIC_FIXTURE_KEYS','RETAINED_BALANCE_PROFILE_SCHEMA'),
+    ('retained_balance','nexus.retained_balance_review',(('review',),),
+        'REVIEW_PUBLIC_KEYS','RETAINED_BALANCE_REVIEW_SCHEMA'),
+    ('retained_balance','nexus.retained_balance_review',
+        (('review','gross_fill_review'),),
+        'GROSS_PUBLIC_KEYS','RETAINED_BALANCE_GROSS_SCHEMA'),
+    ('retained_balance','nexus.broker_activity_review',
+        (('review','retained_activity_review'),),
+        'REVIEW_PUBLIC_KEYS','RETAINED_BALANCE_ACTIVITY_SCHEMA'),
+))
+def test_observation_and_retained_balance_release_schemas_do_not_trust_producer_growth(
+        monkeypatch,profile,module_name,paths,keys_name,code):
+    producer=__import__(module_name,fromlist=[keys_name])
+    result=trials._execute(profile)
+    for path in paths:
+        target=result
+        for key in path: target=target[key]
+        target['unreviewed_private_extension']=True
+    monkeypatch.setattr(producer,keys_name,frozenset((
+        *getattr(producer,keys_name),'unreviewed_private_extension')))
+
+    with pytest.raises(ValueError,match='^RELEASE_TRIAL_'+code+'$'):
+        trials._validate(profile,result)
+
+
+@pytest.mark.parametrize(
+    ('profile','module_name','paths','field','keys_name','flags_name','code'),(
+    ('observation_review','nexus.paper_observation_review',((),),'source',
+        'PUBLIC_FIXTURE_KEYS',None,'OBSERVATION_REVIEW_PROFILE_SCHEMA'),
+    ('observation_review','nexus.paper_observation_review',
+        (('review',),('boundary_review',)),'automatic_retry',
+        'REVIEW_PUBLIC_KEYS','REVIEW_AUTHORITY_FLAGS','OBSERVATION_REVIEW_SCHEMA'),
+    ('observation_review','nexus.paper_observation_review',
+        (('review','retained_balance_review'),),'automatic_retry',
+        'OBSERVATION_BALANCE_REVIEW_PUBLIC_KEYS',None,
+        'OBSERVATION_REVIEW_BALANCE_SCHEMA'),
+    ('observation_review','nexus.retained_balance_review',
+        (('review','retained_balance_review','gross_fill_review'),),
+        'fee_reserved_funding_verified','GROSS_PUBLIC_KEYS','GROSS_AUTHORITY_FLAGS',
+        'OBSERVATION_REVIEW_GROSS_SCHEMA'),
+    ('observation_review','nexus.broker_activity_review',
+        (('review','retained_activity_review'),
+            ('boundary_review','retained_activity_review')),
+        'automatic_continuation','REVIEW_PUBLIC_KEYS','REVIEW_FLAGS',
+        'OBSERVATION_REVIEW_ACTIVITY_SCHEMA'),
+    ('retained_balance','nexus.retained_balance_review',((),),'source',
+        'PUBLIC_FIXTURE_KEYS',None,'RETAINED_BALANCE_PROFILE_SCHEMA'),
+    ('retained_balance','nexus.retained_balance_review',(('review',),),
+        'automatic_retry','REVIEW_PUBLIC_KEYS','REVIEW_AUTHORITY_FLAGS',
+        'RETAINED_BALANCE_REVIEW_SCHEMA'),
+    ('retained_balance','nexus.retained_balance_review',
+        (('review','gross_fill_review'),),'fee_reserved_funding_verified',
+        'GROSS_PUBLIC_KEYS','GROSS_AUTHORITY_FLAGS','RETAINED_BALANCE_GROSS_SCHEMA'),
+    ('retained_balance','nexus.broker_activity_review',
+        (('review','retained_activity_review'),),'automatic_continuation',
+        'REVIEW_PUBLIC_KEYS','REVIEW_FLAGS','RETAINED_BALANCE_ACTIVITY_SCHEMA'),
+))
+def test_observation_and_retained_balance_release_schemas_do_not_trust_producer_shrinkage(
+        monkeypatch,profile,module_name,paths,field,keys_name,flags_name,code):
+    producer=__import__(module_name,fromlist=[keys_name])
+    result=trials._execute(profile)
+    for path in paths:
+        target=result
+        for key in path: target=target[key]
+        target.pop(field)
+    monkeypatch.setattr(producer,keys_name,frozenset(
+        key for key in getattr(producer,keys_name) if key!=field))
+    if flags_name is not None and field in getattr(producer,flags_name):
+        monkeypatch.setattr(producer,flags_name,tuple(
+            key for key in getattr(producer,flags_name) if key!=field))
+
+    with pytest.raises(ValueError,match='^RELEASE_TRIAL_'+code+'$'):
+        trials._validate(profile,result)
+
+
+@pytest.mark.parametrize(('profile','module_name','path','field','flags_name','code'),(
+    ('observation_review','nexus.paper_observation_review',('review',),
+        'ready_for_routing','REVIEW_AUTHORITY_FLAGS','OBSERVATION_REVIEW_AUTHORITY'),
+    ('observation_review','nexus.retained_balance_review',
+        ('review','retained_balance_review'),'ready_for_routing',
+        'REVIEW_AUTHORITY_FLAGS','OBSERVATION_REVIEW_BALANCE_AUTHORITY'),
+    ('observation_review','nexus.retained_balance_review',
+        ('review','retained_balance_review','gross_fill_review'),
+        'fee_reserved_funding_verified','GROSS_AUTHORITY_FLAGS',
+        'OBSERVATION_REVIEW_GROSS_AUTHORITY'),
+    ('observation_review','nexus.broker_activity_review',
+        ('review','retained_activity_review'),'ready_for_routing',
+        'REVIEW_FLAGS','OBSERVATION_REVIEW_ACTIVITY_AUTHORITY'),
+    ('retained_balance','nexus.retained_balance_review',('review',),
+        'ready_for_routing','REVIEW_AUTHORITY_FLAGS','RETAINED_BALANCE_AUTHORITY'),
+    ('retained_balance','nexus.retained_balance_review',
+        ('review','gross_fill_review'),'fee_reserved_funding_verified',
+        'GROSS_AUTHORITY_FLAGS','RETAINED_BALANCE_AUTHORITY'),
+    ('retained_balance','nexus.broker_activity_review',
+        ('review','retained_activity_review'),'ready_for_routing',
+        'REVIEW_FLAGS','RETAINED_BALANCE_ACTIVITY_AUTHORITY'),
+))
+def test_observation_and_retained_balance_authority_does_not_trust_producer_flags(
+        monkeypatch,profile,module_name,path,field,flags_name,code):
+    producer=__import__(module_name,fromlist=[flags_name])
+    result=trials._execute(profile);target=result
+    for key in path: target=target[key]
+    target[field]=True
+    monkeypatch.setattr(producer,flags_name,tuple(
+        key for key in getattr(producer,flags_name) if key!=field))
+
+    with pytest.raises(ValueError,match='^RELEASE_TRIAL_'+code+'$'):
+        trials._validate(profile,result)
+
+
+def test_observation_release_nested_schemas_do_not_trust_producer_shrinkage(
+        monkeypatch):
+    from nexus import paper_observation_review as producer
+    result=trials._execute('observation_review')
+    for review in (result['review'],result['boundary_review']):
+        review['observation_windows']['opening'].pop('completed_at')
+        review['observation_windows']['closing'].pop('completed_at')
+    monkeypatch.setattr(producer,'WINDOW_PUBLIC_KEYS',frozenset(('started_at',)))
+
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_OBSERVATION_REVIEW_WINDOWS_SCHEMA$'):
+        trials._validate('observation_review',result)
+
+
+def test_observation_release_boundary_counts_do_not_trust_producer_shrinkage(
+        monkeypatch):
+    from nexus import paper_observation_review as producer
+    result=trials._execute('observation_review')
+    for review in (result['review'],result['boundary_review']):
+        review['observation_windows'].pop('closing')
+        review['boundary_fills_by_window'].pop('closing')
+    monkeypatch.setattr(producer,'BOUNDARY_COUNTS_PUBLIC_KEYS',
+        frozenset(('opening',)))
+
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_OBSERVATION_REVIEW_WINDOWS_SCHEMA$'):
+        trials._validate('observation_review',result)
+
+
+def test_observation_release_sample_schema_does_not_trust_producer_shrinkage(
+        monkeypatch):
+    from nexus import paper_observation_review as producer
+    result=trials._execute('observation_review')
+    assert result['boundary_review']['boundary_fill_samples']
+    result['boundary_review']['boundary_fill_samples'][0].pop('activity_id')
+    monkeypatch.setattr(producer,'BOUNDARY_SAMPLE_PUBLIC_KEYS',frozenset((
+        'occurred_at','windows')))
+
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_OBSERVATION_REVIEW_BOUNDARY_SCHEMA$'):
+        trials._validate('observation_review',result)
+
+
+@pytest.mark.parametrize(('profile','module_name','paths','constant_name','value','code'),(
+    ('observation_review','nexus.paper_observation_review',
+        (('review','limitations'),('boundary_review','limitations')),
+        'LIMITATIONS','Broader observation scope.','OBSERVATION_REVIEW_SCOPE'),
+    ('observation_review','nexus.paper_observation_review',
+        (('review','change_scope'),('boundary_review','change_scope')),
+        'CHANGE_SCOPE','UNBOUNDED_CHANGE_SCOPE','OBSERVATION_REVIEW_SCOPE'),
+    ('observation_review','nexus.retained_balance_review',
+        (('review','retained_balance_review','limitations'),),
+        'LIMITATIONS','Broader nested balance scope.',
+        'OBSERVATION_REVIEW_BALANCE_BINDING'),
+    ('observation_review','nexus.retained_balance_review',
+        (('review','retained_balance_review','gross_fill_review','arithmetic_scope'),),
+        'GROSS_ARITHMETIC_SCOPE','FEES_MAY_BE_INFERRED',
+        'OBSERVATION_REVIEW_GROSS_SCOPE'),
+    ('observation_review','nexus.retained_balance_review',
+        (('review','retained_balance_review','gross_fill_review','time_scope'),),
+        'GROSS_TIME_SCOPE','DATE_ONLY_FEES_ARE_EXACT',
+        'OBSERVATION_REVIEW_GROSS_SCOPE'),
+    ('observation_review','nexus.retained_balance_review',
+        (('review','retained_balance_review','gross_fill_review','fee_scope'),),
+        'GROSS_FEE_SCOPE','ALL_FEES_ARE_LINKED',
+        'OBSERVATION_REVIEW_GROSS_SCOPE'),
+    ('observation_review','nexus.broker_activity_review',
+        (('review','retained_activity_review','limitations'),
+            ('boundary_review','retained_activity_review','limitations')),
+        'REVIEW_LIMITATIONS','Broader retained activity scope.',
+        'OBSERVATION_REVIEW_ACTIVITY_SCOPE'),
+    ('retained_balance','nexus.retained_balance_review',
+        (('review','limitations'),),'LIMITATIONS','Broader balance scope.',
+        'RETAINED_BALANCE_REVIEW_SCOPE'),
+    ('retained_balance','nexus.retained_balance_review',
+        (('review','gross_fill_review','arithmetic_scope'),),
+        'GROSS_ARITHMETIC_SCOPE','FEES_MAY_BE_INFERRED',
+        'RETAINED_BALANCE_GROSS_SCOPE'),
+    ('retained_balance','nexus.retained_balance_review',
+        (('review','gross_fill_review','time_scope'),),
+        'GROSS_TIME_SCOPE','DATE_ONLY_FEES_ARE_EXACT',
+        'RETAINED_BALANCE_GROSS_SCOPE'),
+    ('retained_balance','nexus.retained_balance_review',
+        (('review','gross_fill_review','fee_scope'),),
+        'GROSS_FEE_SCOPE','ALL_FEES_ARE_LINKED',
+        'RETAINED_BALANCE_GROSS_SCOPE'),
+    ('retained_balance','nexus.broker_activity_review',
+        (('review','retained_activity_review','limitations'),),
+        'REVIEW_LIMITATIONS','Broader retained activity scope.',
+        'RETAINED_BALANCE_ACTIVITY_SCOPE'),
+))
+def test_observation_and_retained_balance_scopes_do_not_trust_producer_constants(
+        monkeypatch,profile,module_name,paths,constant_name,value,code):
+    producer=__import__(module_name,fromlist=[constant_name])
+    result=trials._execute(profile)
+    for path in paths:
+        target=result
+        for key in path[:-1]: target=target[key]
+        target[path[-1]]=value
+    monkeypatch.setattr(producer,constant_name,value)
+
+    with pytest.raises(ValueError,match='^RELEASE_TRIAL_'+code+'$'):
+        trials._validate(profile,result)
+
+
+@pytest.mark.parametrize(('profile','module_name','review_paths','code'),(
+    ('observation_review','nexus.paper_observation_review',
+        (('review',),('boundary_review',)),'OBSERVATION_REVIEW_SCOPE'),
+    ('retained_balance','nexus.retained_balance_review',
+        (('review',),),'RETAINED_BALANCE_REVIEW_SCOPE'),
+))
+def test_observation_and_retained_balance_policy_does_not_trust_producer_constant(
+        monkeypatch,profile,module_name,review_paths,code):
+    from nexus.alpaca_paper_contract import sha
+    producer=__import__(module_name,fromlist=['POLICY'])
+    result=trials._execute(profile)
+    for path in review_paths:
+        target=result
+        for key in path: target=target[key]
+        target['policy']='nexus.broader-producer-policy.v999'
+        scope={key:target[key] for key in ('policy','account_sha256','head_sha256')}
+        if profile=='observation_review':
+            scope.update(opening_manifest_sha256=target['opening_manifest_sha256'],
+                closing_manifest_sha256=target['closing_manifest_sha256'])
+        else:
+            scope.update(opening_balances=target['opening_balances'],
+                opening_at=target['opening_at'],observed_balances=target['observed_balances'],
+                observed_at=target['observed_at'])
+        target['input_sha256']=sha(scope)
+    monkeypatch.setattr(producer,'POLICY','nexus.broader-producer-policy.v999')
+
+    with pytest.raises(ValueError,match='^RELEASE_TRIAL_'+code+'$'):
+        trials._validate(profile,result)
+
+
+def test_observation_nested_balance_policy_does_not_trust_producer_constant(
+        monkeypatch):
+    from nexus import retained_balance_review as producer
+    from nexus.alpaca_paper_contract import sha
+    result=trials._execute('observation_review')
+    target=result['review']['retained_balance_review']
+    target['policy']='nexus.broader-producer-policy.v999'
+    target['input_sha256']=sha({key:target[key] for key in (
+        'policy','account_sha256','head_sha256','opening_balances','opening_at',
+        'observed_balances','observed_at')})
+    monkeypatch.setattr(producer,'POLICY','nexus.broader-producer-policy.v999')
+
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_OBSERVATION_REVIEW_BALANCE_BINDING$'):
+        trials._validate('observation_review',result)
+
+
+def test_observation_sample_limit_does_not_trust_producer_constant(monkeypatch):
+    from nexus import paper_observation_review as producer
+    result=trials._execute('observation_review')
+    result['review']['boundary_sample_limit']=21
+    result['boundary_review']['boundary_sample_limit']=21
+    monkeypatch.setattr(producer,'MAX_SAMPLES',21)
+
+    with pytest.raises(ValueError,match='^RELEASE_TRIAL_OBSERVATION_REVIEW_SCOPE$'):
+        trials._validate('observation_review',result)
+
+
 def test_open_terms_trial_rejects_partial_totals_or_promoted_hold_authority():
     from nexus.paper_open_order_terms import fixture_report, FLAGS
     result=fixture_report();trials._validate('open_order_terms',result)
@@ -1859,6 +3402,14 @@ def test_forward_trial_coverage_cannot_promote_injected_evidence_to_market_accep
     with pytest.raises(ValueError,match='FORWARD_SCOPE'):trials._validate('forward',changed)
     changed=copy.deepcopy(result);changed['broker_connected']=1
     with pytest.raises(ValueError,match='FORWARD_AUTHORITY'):trials._validate('forward',changed)
+    changed=copy.deepcopy(result)
+    changed['recovered']['intermediate_event_policy_identity_rejected']=False
+    with pytest.raises(ValueError,match='FORWARD_RECOVERY'):
+        trials._validate('forward',changed)
+    changed=copy.deepcopy(result)
+    changed['recovered']['intermediate_event_lifecycle_rejected']=False
+    with pytest.raises(ValueError,match='FORWARD_RECOVERY'):
+        trials._validate('forward',changed)
     for name,field,value in (
         ('nominal','start_intervals',[7.0,7.0]),
         ('overrun','cycle_starts',[100.0,105.0]),
@@ -1968,6 +3519,22 @@ def test_recovery_trial_consumes_exact_restored_scope():
     for changed,code in ((dict(result,unconsumed=True),'RECOVERY_PROFILE_SCHEMA'),
         (RecoveryMapping(result),'RECOVERY_PROFILE_SCHEMA')):
         with pytest.raises(ValueError,match=code):trials._validate('recovery',changed)
+    cold=result['cold_halt_independence']
+    changed=copy.deepcopy(result);changed['cold_halt_independence']=dict(cold,unconsumed=True)
+    with pytest.raises(ValueError,match='RECOVERY_COLD_HALT_SCHEMA'):
+        trials._validate('recovery',changed)
+    for field in ('verified_halt_without_portfolio',
+            'clear_requires_portfolio_reconciliation','positive_files_unchanged',
+            'negative_files_unchanged','engagement_remained_off',
+            'missing_history_artifacts_rejected'):
+        changed=copy.deepcopy(result);changed['cold_halt_independence'][field]=False
+        with pytest.raises(ValueError,match='RECOVERY_COLD_HALT_FENCES'):
+            trials._validate('recovery',changed)
+    for field in ('broker_connected','live_orders_enabled','money_movement_enabled',
+            'automatic_start','automatic_repair','release_approved'):
+        changed=copy.deepcopy(result);changed['cold_halt_independence'][field]=True
+        with pytest.raises(ValueError,match='RECOVERY_COLD_HALT_AUTHORITY'):
+            trials._validate('recovery',changed)
     changed=copy.deepcopy(result);changed['recovered']['unconsumed']=True
     with pytest.raises(ValueError,match='RECOVERY_RESULT_SCHEMA'):trials._validate('recovery',changed)
     changed=copy.deepcopy(result);changed['recovered']=RecoveryMapping(changed['recovered'])

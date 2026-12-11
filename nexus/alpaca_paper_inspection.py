@@ -51,6 +51,26 @@ def _fail(code):
     raise PaperInspectionError(code)
 
 
+def _permission_current(check):
+    """Sample an untrusted permission binding without exposing its failure."""
+    try:
+        return check() is True
+    except Exception:
+        pass
+    raise PaperInspectionError(
+        'PAPER_INSPECTION_PERMISSION_CHECK_FAILED') from None
+
+
+def _clock_sample(wall_clock, elapsed_clock):
+    """Sample untrusted clocks without exposing callback failures."""
+    try:
+        return wall_clock(), elapsed_clock()
+    except Exception:
+        pass
+    raise PaperInspectionError(
+        'PAPER_INSPECTION_CLOCK_CHECK_FAILED') from None
+
+
 class _NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         fp.close()
@@ -265,7 +285,16 @@ class _ReadSession:
                     # provider-scope unknown. Both journals still recheck under
                     # their write locks; a later race remains conservatively
                     # retained in the provider budget.
-                    self.pacing._admit(account_state, self.evaluated_at())
+                    try:
+                        self.pacing._admit(account_state, self.evaluated_at())
+                    except ValueError as error:
+                        # This fixed local denial is safe to distinguish from
+                        # an unrelated callback/storage failure. It grants no
+                        # retry authority and is checked before provider state
+                        # can be reserved or external IO can begin.
+                        if str(error) == 'PAPER_READ_PACING_PENDING_REVIEW':
+                            _fail('PAPER_INSPECTION_PENDING_REVIEW')
+                        raise
                     self.provider_token = self.provider_budget.begin(account_id=self.pacing.account,
                         account_before_head_sha256=account_before_head, operation=self.operation,
                         admission=self.evaluated_at, ownership=self.provider_owner,
@@ -348,9 +377,9 @@ class _ReadSession:
                 self.pacing_owner.validate()
             if self.provider_owner is not None:
                 self.provider_owner.validate()
-            if self.permission_check() is not True:
+            if not _permission_current(self.permission_check):
                 _fail('PAPER_INSPECTION_PERMISSION_REVOKED')
-            current = (self.wall_clock(), self.elapsed_clock())
+            current = _clock_sample(self.wall_clock, self.elapsed_clock)
             if any(type(v) not in (int, float) or not 0 <= v <= 1e12 or not math.isfinite(v) for v in current):
                 _fail('PAPER_INSPECTION_CLOCK_INVALID')
             if self.start is None:

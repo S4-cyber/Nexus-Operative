@@ -17,11 +17,14 @@ from nexus.alpaca_paper_contract import canonical, sha
 from nexus.alpaca_paper_inspection import _uuid
 from nexus.broker_lookup_policy import clock
 from nexus.local_owner_scope import (
-    ProcessOwnerClaim, open_owner_file, owner_directory_identity,
+    ProcessOwnerClaim, close_owner_resources, open_owner_file,
+    owner_directory_identity,
     owner_directory_matches,
     owner_entry_parent_identity, owner_entry_parent_matches,
     owner_marker_valid, posix_owner_directory_safe, posix_owner_file_safe,
     prepare_owner_file)
+from nexus.process_control import (
+    preserve_process_control_after_finalization_failure)
 from nexus.sqlite_journal_guard import (
     capture_file_fingerprints, check_existing, require_file_fingerprints)
 
@@ -36,6 +39,8 @@ MIN_COOLDOWN = 60
 UNKNOWN_COOLDOWN = 86400
 ZERO = '0' * 64
 OUTCOMES = frozenset(('RESPONSE_OBSERVED', 'NOT_SENT', 'OUTCOME_UNKNOWN'))
+RECOVERABLE_UNKNOWN_OUTCOMES = frozenset(
+    ('OUTCOME_UNKNOWN', 'INTERRUPTED_UNKNOWN'))
 
 
 def _fail(code):
@@ -489,7 +494,8 @@ class PaperProviderPostBudget:
         return dict(head_sha256=ZERO, events=0, attempts=0, pending=None,
                     last_evaluated_at=0, next_allowed_at=0, review_required=False,
                     last_outcome=None, completed=[], recoveries=0,
-                    recovery_history=[], last_recovery=None)
+                    recovery_history=[], last_recovery=None,
+                    last_replaced_owner_interruption=None)
 
     @staticmethod
     def _admit(state, now):
@@ -563,6 +569,38 @@ class PaperProviderPostBudget:
                 state['last_outcome'] = 'INTERRUPTED_UNKNOWN'
                 state['next_allowed_at'] = now + UNKNOWN_COOLDOWN
                 state['review_required'] = True
+            elif body.get('kind') == 'OWNER_REPLACED_INTERRUPTED' and set(body) == {
+                    'kind','evaluated_at','token','expected_head',
+                    'retained_owner_sha256','replacement_owner_sha256',
+                    'confirm_owner_replaced','confirm_uncertainty_preserved'}:
+                now = clock(body['evaluated_at']); pending = state['pending']
+                if (body['confirm_owner_replaced'] is not True or
+                        body['confirm_uncertainty_preserved'] is not True):
+                    _fail('CONFIRMATION_REQUIRED')
+                if body['expected_head'] != previous: _fail('HEAD_DISAGREEMENT')
+                if pending is None or body['token'] != pending['token']:
+                    _fail('TOKEN_DISAGREEMENT')
+                retained = _digest(body['retained_owner_sha256'],
+                    'RETAINED_OWNER_INVALID')
+                replacement = _digest(body['replacement_owner_sha256'],
+                    'REPLACEMENT_OWNER_INVALID')
+                if retained != pending['owner_sha256']:
+                    _fail('OWNER_SCOPE_DISAGREEMENT')
+                if replacement == retained: _fail('OWNER_REPLACEMENT_REQUIRED')
+                if now < state['last_evaluated_at']: _fail('CLOCK_REGRESSION')
+                state['completed'].append(dict(**pending, after_head_sha256=digest,
+                    request_after_head_sha256=None, outcome='INTERRUPTED_UNKNOWN',
+                    actual_posts=None, completed_at=now))
+                state['pending'] = None; state['last_evaluated_at'] = now
+                state['last_outcome'] = 'INTERRUPTED_UNKNOWN'
+                state['next_allowed_at'] = now + UNKNOWN_COOLDOWN
+                state['review_required'] = True
+                state['last_replaced_owner_interruption'] = dict(
+                    token=body['token'], previous_head_sha256=previous,
+                    interruption_head_sha256=digest,
+                    retained_owner_sha256=retained,
+                    replacement_owner_sha256=replacement,
+                    interrupted_at=now)
             elif body.get('kind') == 'RECOVERY' and set(body) == {
                     'kind','policy','evaluated_at','expected_head','account_sha256',
                     'payload_sha256','client_order_sha256','blocked_attempt_head_sha256',
@@ -580,7 +618,7 @@ class PaperProviderPostBudget:
                             'blocked_attempt_head_sha256','request_resolution_head_sha256',
                             'owner_sha256'):
                     _digest(body[key], key.upper() + '_INVALID')
-                if (last['outcome'] != 'OUTCOME_UNKNOWN' or
+                if (last['outcome'] not in RECOVERABLE_UNKNOWN_OUTCOMES or
                         body['account_sha256'] != last['account_sha256'] or
                         body['payload_sha256'] != last['payload_sha256'] or
                         body['client_order_sha256'] != last['client_order_sha256'] or
@@ -599,6 +637,7 @@ class PaperProviderPostBudget:
                     payload_sha256=body['payload_sha256'],
                     client_order_sha256=body['client_order_sha256'],
                     blocked_attempt_head_sha256=last['after_head_sha256'],
+                    blocked_outcome=last['outcome'],
                     request_resolution_head_sha256=body['request_resolution_head_sha256'],
                     recovery_head_sha256=digest)
                 state['recovery_history'].append(recovery)
@@ -616,6 +655,7 @@ class PaperProviderPostBudget:
                 with _transaction(db):
                     db.execute('BEGIN'); state = self._load(db)
         completed = state.pop('completed'); state.pop('recovery_history')
+        state.pop('last_replaced_owner_interruption')
         pending = state.pop('pending')
         return dict(state, provider_sha256=self.provider_digest,
             completed_attempts=len(completed), pending_token=None if pending is None else pending['token'],
@@ -742,6 +782,33 @@ class PaperProviderPostBudget:
             ready_for_routing=False, live_orders_enabled=False,
             money_movement_enabled=False, release_approved=False)
 
+    def replaced_owner_interruption_receipt(self):
+        """Cold-replay the latest exact replaced-owner interruption.
+
+        This receipt is read-only, content-free and deliberately preserves the
+        unknown provider outcome.  It grants no retry, repair or routing
+        authority.
+        """
+        self._path_check()
+        if not self.path.exists(): _fail('INTERRUPTION_MISSING')
+        with closing(self._connect()) as db:
+            with _transaction(db):
+                db.execute('BEGIN'); state = self._load(db)
+        interruption = state['last_replaced_owner_interruption']
+        if interruption is None: _fail('INTERRUPTION_MISSING')
+        pending = state['pending']
+        return dict(interruption, head_sha256=state['head_sha256'],
+            last_evaluated_at=state['last_evaluated_at'],
+            next_allowed_at=state['next_allowed_at'],
+            review_required=state['review_required'],
+            pending_token=None if pending is None else pending['token'],
+            outcome=state['last_outcome'],
+            exact_interruption_replayed=True, read_only=True,
+            uncertainty_preserved=True, automatic_retry=False,
+            automatic_recovery=False, owner_repaired=False,
+            attempt_rearmed=False, ready_for_routing=False,
+            release_approved=False)
+
     def ownership(self):
         return _PostOwnership(self)
 
@@ -826,6 +893,57 @@ class PaperProviderPostBudget:
                     automatic_retry=False, automatic_recovery=False,
                     ready_for_routing=False, release_approved=False)
 
+    def interrupt_replaced_owner(self, token, *, expected_head,
+            confirm_owner_replaced=False, confirm_uncertainty_preserved=False,
+            admission, ownership=None):
+        """Close one abandoned tail after its owner pathname was replaced.
+
+        This is intentionally distinct from :meth:`interrupt`.  It requires
+        exact operator confirmations and records both owner identities while
+        retaining an unknown provider outcome and the full review block.
+        """
+        value = _digest(token, 'TOKEN_INVALID')
+        expected = _digest(expected_head, 'HEAD_INVALID')
+        if (confirm_owner_replaced is not True or
+                confirm_uncertainty_preserved is not True):
+            _fail('CONFIRMATION_REQUIRED')
+        if ownership is None:
+            with self.ownership() as owner:
+                return self.interrupt_replaced_owner(value,
+                    expected_head=expected,
+                    confirm_owner_replaced=True,
+                    confirm_uncertainty_preserved=True,
+                    admission=admission, ownership=owner)
+        self._owned(ownership); replacement_owner = ownership.identity()
+        with self._write_connection() as db:
+            with _transaction(db):
+                state = self._load(db); self._owned(ownership)
+                now = clock(admission()); pending = state['pending']
+                if state['head_sha256'] != expected:
+                    _fail('HEAD_DISAGREEMENT')
+                if pending is None or pending['token'] != value:
+                    _fail('TOKEN_DISAGREEMENT')
+                retained_owner = pending['owner_sha256']
+                if retained_owner == replacement_owner:
+                    _fail('OWNER_REPLACEMENT_REQUIRED')
+                body = dict(kind='OWNER_REPLACED_INTERRUPTED',
+                    evaluated_at=now, token=value, expected_head=expected,
+                    retained_owner_sha256=retained_owner,
+                    replacement_owner_sha256=replacement_owner,
+                    confirm_owner_replaced=True,
+                    confirm_uncertainty_preserved=True)
+                head = self._append(db, state['events'] + 1, body,
+                    state['head_sha256'])
+                self._load(db)
+                if clock(admission()) < now: _fail('CLOCK_REGRESSION')
+                self._owned(ownership)
+            return dict(head_sha256=head,
+                replaced_owner_interruption_recorded=True,
+                outcome='INTERRUPTED_UNKNOWN', uncertainty_preserved=True,
+                automatic_retry=False, automatic_recovery=False,
+                owner_repaired=False, attempt_rearmed=False,
+                ready_for_routing=False, release_approved=False)
+
     def recover_resolved_unknown(self, *, expected_head, expected_account_id,
             expected_payload_sha256, expected_client_order_id,
             expected_request_resolution_head, resolution_check,
@@ -850,7 +968,8 @@ class PaperProviderPostBudget:
             client_order_sha256=hashlib.sha256(expected_client_order_id.encode()).hexdigest(),
             request_resolution_head_sha256=request_head,
             recovery_state='OBSERVED_TERMINAL_RECONCILIATION_REQUIRED',
-            lookup_by_original_client_id_required=False)
+            lookup_by_original_client_id_required=False,
+            submission_attempt_marked=True)
         self._owned(ownership)
         with self._write_connection() as db:
             with _transaction(db):
@@ -861,7 +980,7 @@ class PaperProviderPostBudget:
                     _fail('RECOVERY_NOT_REQUIRED')
                 if now < state['last_evaluated_at']: _fail('CLOCK_REGRESSION')
                 last = state['completed'][-1]
-                if (last['outcome'] != 'OUTCOME_UNKNOWN' or
+                if (last['outcome'] not in RECOVERABLE_UNKNOWN_OUTCOMES or
                         proof['account_sha256'] != last['account_sha256'] or
                         proof['payload_sha256'] != last['payload_sha256'] or
                         proof['client_order_sha256'] != last['client_order_sha256'] or
@@ -947,10 +1066,14 @@ class _PostOwnership:
         self.budget._require_binding(self.budget_binding)
         self.budget._path_check(self.budget_binding[0])
         if self.path.is_symlink(): _fail('OWNER_SYMLINK')
-        if not self.process_owner.acquire():
-            _fail('OWNER_BUSY_OR_UNAVAILABLE')
+        claim_id = object()
+        acquire_state = None
         fd = None
         try:
+            acquire_state = self.process_owner.acquire(claim_id)
+            if acquire_state is not True:
+                acquire_state = False
+                _fail('OWNER_BUSY_OR_UNAVAILABLE')
             self.path.parent.mkdir(parents=True, exist_ok=True)
             self.directory_identity = owner_directory_identity(self.path.parent)
             self.entry_parent_identity = owner_entry_parent_identity(
@@ -970,19 +1093,27 @@ class _PostOwnership:
                 fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             self.fd = fd; self.validate(); self.lease = object(); return self
         except BaseException as error:
-            self.fd = None; self.directory_identity = None
-            self.entry_parent_identity = None
-            self.process_owner.release()
-            if fd is not None:
-                os.close(fd)
+            if acquire_state is False:
+                raise
+            if acquire_state is True:
+                self.fd = None; self.directory_identity = None
+                self.entry_parent_identity = None
+            cleanup_error = close_owner_resources(
+                fd, self.process_owner, claim_id)
+            if cleanup_error is not None:
+                if preserve_process_control_after_finalization_failure(
+                        error, cleanup_error):
+                    raise
+                raise cleanup_error
             if isinstance(error, OSError): _fail('OWNER_BUSY_OR_UNAVAILABLE')
             raise
 
-    def __exit__(self, *args):
+    def __exit__(self, error_type=None, active_error=None,
+            active_traceback=None):
         fd = self.fd
         if fd is None:
             return
-        exit_error = None
+        finalization_error = None
         try:
             # Keep the opened ownership lease authoritative through the
             # complete context lifetime. A replacement lock pathname could
@@ -990,16 +1121,26 @@ class _PostOwnership:
             # final durable proof but before this descriptor is released.
             self.validate()
         except BaseException as error:
-            exit_error = error
+            finalization_error = error
         finally:
             self.fd = None; self.directory_identity = None
             self.entry_parent_identity = None
             try:
                 os.close(fd)
-            except BaseException:
-                if exit_error is None:
-                    raise
+            except BaseException as error:
+                if finalization_error is None:
+                    finalization_error = error
             finally:
-                self.process_owner.release()
-        if exit_error is not None:
-            raise exit_error
+                try:
+                    self.process_owner.release()
+                except BaseException as error:
+                    if finalization_error is None:
+                        finalization_error = error
+        if finalization_error is not None:
+            if preserve_process_control_after_finalization_failure(
+                    active_error, finalization_error):
+                # Returning false lets the context-manager protocol propagate
+                # the exact active object and traceback without adding a
+                # helper or finalizer frame.
+                return False
+            raise finalization_error

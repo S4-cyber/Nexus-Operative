@@ -1,4 +1,2193 @@
 # Nexus Operative continuity instructions
+## v0.340.499 — durable post-commit recovery read-control evidence
+
+- Original-ID recovery permission, wall-clock and elapsed-clock failures now
+  have distinct production-path acceptance treatments after a `FOUND` result
+  and snapshot have committed.
+- Seven ordinary and callback-originated inspection-error cases preserve the
+  terminal request observation while retaining both read reservations under
+  exact `ORIGINAL_ID_RECOVERY` bindings. Six process-control cases remain
+  observable without undoing that terminal observation.
+- Cold replay must match request, account-pacing and provider-budget evidence.
+  A fresh attempt must receive the fixed pending-review denial before provider
+  I/O and preserve every journal byte, head, token and operation binding.
+- The exact POST/GET/SSE matrix and saved reconciliation consumer require the
+  post-commit permission and clock treatments independently of producer-owned
+  check lists.
+- No runtime recovery behavior, provider, vault, account, order, wager, funds,
+  retained market evidence, dependency, cloud resource, UI control or
+  continuous-feed path was added. This advances M8.2/M9 synthetic local
+  reconciliation and evidence integrity only.
+- Progress remains 38% exact weighted (roughly 40%, 30–45% low confidence),
+  with 0/9 stages accepted and no broker-paper, market, Windows, cloud,
+  release, trading or launch-date claim.
+- Final-code local regression passed all four exact shards with 8,142 passes
+  and four platform skips (1,989/2, 2,146/0, 2,043/1 and 1,964/1). The
+  synchronized release/recovery suite passed 686 tests. All sixteen bounded
+  profiles and independent saved-evidence verification passed against 456
+  source files /
+  `c09848f8080dead09023f7da68bfbc9a712851cb0f881728b80b3cea1d661c14`;
+  report SHA-256 is
+  `6c64d08e42e594b905b2b3712a78a158185a4b1364c41a5f695f36d936b5344f`.
+  The 180-member wheel SHA-256 is
+  `565ee0fed8718fa9a0eef375295f4690b2e581d2f52a2fb4ae0d18472e858da6`.
+  Fresh exact-head hosted security, browser, saved-evidence, regression and
+  native Windows/installer checks remain mandatory.
+
+## v0.340.498 — durable recovery read-control evidence
+
+- Original-ID recovery permission, wall-clock and elapsed-clock callback
+  failures now have distinct production-path acceptance treatments after all
+  three injected responses.
+- Ordinary and callback-originated inspection exceptions collapse to the
+  fixed private-safe permission/clock diagnostics. Every response closes;
+  `KeyboardInterrupt` and `SystemExit` remain observable.
+- Each disposable treatment retains the request lookup pending with no
+  snapshot and keeps both read reservations pending under exact
+  `ORIGINAL_ID_RECOVERY` bindings.
+- Cold replay must match request, account-pacing and provider-budget evidence.
+  A fresh attempt must receive the fixed pending-review denial before provider
+  I/O and preserve every journal byte, head, token and operation binding.
+- The exact POST/GET/SSE matrix and saved reconciliation consumer require the
+  permission and clock recovery treatments independently of producer-owned
+  check lists.
+- No runtime recovery behavior, provider, vault, account, order, wager, funds,
+  retained market evidence, dependency, cloud resource, UI control or
+  continuous-feed path was added. This advances M8.2/M9 synthetic local
+  reconciliation and evidence integrity only.
+- Progress remains 38% exact weighted (roughly 40%, 30–45% low confidence),
+  with 0/9 stages accepted and no broker-paper, market, Windows, cloud,
+  release, trading or launch-date claim.
+- Final-code local regression passed all four exact shards with 8,117 passes
+  and four platform skips (1,982/2, 2,142/0, 2,036/1 and 1,957/1). The
+  synchronized release/recovery suite passed 636 tests. All sixteen bounded
+  profiles and independent saved-evidence verification passed against 456
+  source files /
+  `8a06bee9dda84f7f2811d3c3f05ab59def89839dcf46491a7c6e0e6c55169b23`;
+  report SHA-256 is
+  `188b25fda8b833e778b27eae7503733f10fc8e9b4cbd59afd519cff24e6d84e3`.
+  The wheel contains 180 members and has SHA-256
+  `33a0274755847909c118ca034d224659aab6b9cdd2970c4796ca15030e336452`.
+  Fresh exact-head hosted security, browser, saved-evidence, regression and
+  native Windows/installer checks remain mandatory.
+
+## v0.340.497 — durable recovery callback uncertainty evidence
+
+- Original-ID recovery credential callback failures now have a distinct
+  production-path acceptance treatment for ordinary exceptions and
+  callback-originated `PaperInspectionError` values.
+- Each disposable treatment uses real temporary request, account-pacing and
+  provider-budget journals plus three injected responses. The fixed
+  `PAPER_RECOVERY_CREDENTIAL_CHECK_FAILED` diagnostic exposes no callback
+  detail, cause or context; every response closes.
+- The broker lookup remains pending with no snapshot. Both read reservations
+  remain pending with exact `ORIGINAL_ID_RECOVERY` bindings, and cold replay
+  must reproduce the request, pacing and provider evidence.
+- A fresh recovery attempt with reopened journals must receive the fixed
+  pending-review denial before injected provider I/O. The denial must preserve
+  every journal byte, head, token, event/session count and operation binding.
+- The exact POST/GET/SSE matrix exposes this treatment separately from the
+  activity-collection credential checks. The saved reconciliation consumer
+  requires the new check independently of producer-owned lists.
+- No runtime recovery behavior, provider, vault, account, order, wager, funds,
+  retained market evidence, dependency, cloud resource, UI control or
+  continuous-feed path was added. This advances M8.2/M9 synthetic local
+  reconciliation and evidence integrity only.
+- Progress remains 38% exact weighted (roughly 40%, 30–45% low confidence),
+  with 0/9 stages accepted and no broker-paper, market, Windows, cloud,
+  release, trading or launch-date claim.
+- Final-code local regression passed all four exact shards with 8,093 passes
+  and four platform skips (1,980/2, 2,133/0, 2,029/1 and 1,951/1). All sixteen
+  bounded profiles and independent saved-evidence verification passed against
+  456 source files /
+  `14868b86d007ea943bdcc3d5b68e668985393193b8c1f6eb12399b6e54b90352`;
+  report SHA-256 is
+  `90968361b7d2e52e2cb520e42dda20e0a73850f0ae43be435b055a14c1daf737`.
+  The wheel contains 180 members and has SHA-256
+  `b039e3afa63b3dbf0870aff33435e589f76074db80dfa400f04492e52fd683b0`.
+  Fresh exact-head hosted security, browser, saved-evidence, regression and
+  native Windows/installer checks remain mandatory.
+
+## v0.340.496 — fixed bounded-GET read-control callback failures
+
+- Captured wall and elapsed clock callbacks now convert every ordinary
+  exception and callback-originated `PaperInspectionError` into the fixed
+  `PAPER_INSPECTION_CLOCK_CHECK_FAILED` diagnostic without private text, cause
+  or context. `KeyboardInterrupt` and `SystemExit` remain observable.
+- A clock callback failure after the first full activity page closes blocks
+  the continuation GET. Account and provider reservations remain pending with
+  exact activity-collection bindings; matching cold replay and a fresh
+  provider-silent denial prove there is no retry or re-arm.
+- Original-ID recovery now applies the same boundary to its final credential
+  callback through `PAPER_RECOVERY_CREDENTIAL_CHECK_FAILED`; the lookup stays
+  pending and no snapshot commits after failure.
+- The exact POST/GET/SSE matrix exercises both clocks and both ordinary and
+  inspection exception classes, and the saved reconciliation consumer owns
+  the new clock-failure check independently.
+- No provider, vault, account, order, wager, funds, retained market evidence,
+  dependency, cloud resource, UI control or continuous-feed path was added.
+  This advances M8.2/M9 local read-control continuity and evidence integrity
+  only. Progress remains 38% exact weighted (roughly 40%, 30–45% low
+  confidence), with 0/9 stages accepted and no broker-paper, market, Windows,
+  cloud, release, trading or launch-date claim.
+- Final-code local regression passed all four exact shards with 8,087 passes
+  and four platform skips (1,979/2, 2,132/0, 2,029/1 and 1,947/1). All sixteen
+  bounded profiles and independent saved-evidence verification passed against
+  456 source files /
+  `eaf57fec28f06cb2e4615403afb02a6292673f23332e70494f79432bd02e2864`;
+  report SHA-256 is
+  `3b1c8ed353666bc0ceaca3862e60829052fb40b3719066e67fd18ab1eb4f7f0b`.
+  Fresh exact-head hosted security, browser, saved-evidence, regression and
+  native Windows/installer checks remain mandatory.
+
+## v0.340.495 — fixed bounded-GET permission-check failure boundary
+
+- Every bounded GET session now treats its captured permission callback as an
+  untrusted boundary. Ordinary callback exceptions and callback-originated
+  `PaperInspectionError` values become the fixed
+  `PAPER_INSPECTION_PERMISSION_CHECK_FAILED` diagnostic without private text,
+  cause or context.
+- A callback failure after the first full activity page closes suppresses the
+  collection before the continuation GET. Both account and provider
+  reservations remain pending with exact activity-collection bindings; cold
+  replay matches heads/tokens and a fresh attempt remains denied before
+  provider I/O without retry or re-arm.
+- The exact POST/GET/SSE matrix exercises both callback failure classes,
+  derives privacy from the actual caught diagnostics and requires the treatment
+  through an independent release consumer. Credential-failure privacy is also
+  derived rather than asserted as a constant.
+- No provider, vault, account, order, wager, funds, retained evidence,
+  dependency, cloud resource, UI control or continuous-feed path was added.
+  This advances M8.2/M9 local injected permission-continuity and evidence
+  integrity only. Progress remains 38% exact weighted (roughly 40%, 30–45%
+  low confidence), with 0/9 stages accepted and no broker-paper, market,
+  Windows, cloud, release, trading or launch-date claim.
+- Final-code local regression completed all four exact shards with 8,071
+  passes and four platform skips (1,976/2, 2,128/0, 2,027/1 and 1,940/1).
+  All sixteen bounded profiles and independent saved-evidence verification
+  passed against 456 source files /
+  `2ef93c3fe7392cb2e523283b17b9e0287dfe840f3ec8d3ee426127c0aa19a748`;
+  report SHA-256 is
+  `5b7552268be4c327098ca4a428a4ee08d7efde817154df2d82a56559a21b93cc`.
+  The focused red/green boundary and synchronized GET/version/roadmap suites
+  passed 67 and 244 tests respectively. Fresh exact-head hosted security,
+  browser, saved-evidence, regression and native Windows/installer results
+  remain mandatory.
+
+## v0.340.494 — fixed credential-check failure boundary
+
+- Activity collection now converts every exception from its captured,
+  untrusted credential-continuity callback into the fixed
+  `PAPER_ACTIVITY_CREDENTIAL_CHECK_FAILED` diagnostic. Callback exception text,
+  cause and context do not cross the boundary.
+- A callback backend failure after the first full activity page closes blocks
+  the continuation GET. Both account and provider reservations remain pending
+  with exact activity-collection bindings; cold replay matches heads/tokens and
+  a fresh attempt remains denied before provider I/O without automatic retry.
+- The exact transport matrix and independent release consumer require this
+  treatment alongside page-close and final-response credential changes. No
+  provider, vault, account, order, wager, funds, retained evidence, dependency,
+  cloud resource, UI control or continuous-feed path was added.
+- This advances M8.2/M9 local injected credential-continuity and evidence
+  integrity only. Progress remains 38% exact weighted (roughly 40%, 30–45% low
+  confidence), with 0/9 stages accepted and no broker-paper, market, Windows,
+  cloud, release, trading or launch-date claim.
+- Final-code local regression completed all four exact shards with 8,065
+  passes and four platform skips. All sixteen bounded profiles and independent saved-
+  evidence verification passed against 456 source files /
+  `877df5405459f10ec5821aa7cc4b35f12a12c527d4d200f4abe011acf19191fa`;
+  report SHA-256 is
+  `2985f808fb7f222592ec20b846856e18e29021fd94e0dc542276480798a555b9`.
+  The focused activity suite passed 65 tests after a red/green privacy repair.
+  The synchronized 180-member wheel imports as v0.340.494; its observed
+  SHA-256 was
+  `14bca0f885333dfa9c67acadceed4bd38b45b489065b58e6c0b4da71b5109723`.
+  Exact-head parent v0.340.493 public-security and research-safety workflows are
+  terminal-success. Fresh v0.340.494 hosted security, browser, saved-evidence,
+  regression and native Windows/installer gates remain mandatory.
+
+## v0.340.493 — pre-continuation credential continuity
+
+- Activity collection now samples the captured credential-continuity callback
+  immediately before a continuation-page GET, while retaining its final and
+  optional-retention checks as defense in depth. Generic account-read
+  checkpoints do not gain repeated vault reads.
+- A saved credential change observed after the first full activity page closes
+  suppresses the result before the continuation GET. Both account and provider
+  reservations remain pending with exact activity-collection bindings; cold
+  replay matches heads/tokens and a fresh attempt remains blocked before I/O.
+- The exact transport matrix requires both page-close and final-response
+  credential revocation treatments, and the release consumer owns the new
+  pre-next-request check independently.
+- No provider, vault, account, order, wager, funds, retained evidence, cloud,
+  dependency, UI control or continuous-feed path was added. This is local
+  M8.2/M9 injected uncertainty evidence only. Progress remains 38% exact
+  weighted (roughly 40%, 30–45% low confidence), with 0/9 stages accepted and
+  no broker-paper, release, trading or launch-date claim.
+- Final local verification completed all four exact regression shards with
+  8,061 passes and four platform skips. All sixteen bounded release profiles
+  and independent saved-evidence verification passed against 456 source files
+  / `4a8099bc59847032a06350375e60551074c02a15f7e683b7d430a8901a867da9`;
+  report SHA-256 is
+  `2d079e4d0c0ebfbbde680a4c528a90fc2c38a4add949fff33525bb523ca301ad`.
+  Focused final-source verification passed 136 tests and broader synchronized
+  release/version/roadmap verification passed 636 tests. The synchronized
+  180-member wheel imports as v0.340.493; the observed wheel SHA-256 was
+  `485a5759eaacf88c0de3a348352dc12158571c1f6455ca613b48edf75f378022`.
+  Fresh exact-head hosted security, browser, saved-evidence, regression and
+  native Windows/installer gates remain mandatory.
+
+## v0.340.492 — durable GET credential-revocation evidence
+
+- The exact offline transport matrix now runs the production activity collector
+  through a second injected GET revocation treatment using temporary
+  account/provider journals and synthetic responses only.
+- After a full activity page, an empty continuation page and the final account
+  response all close, the caller credential check reports a change. The
+  otherwise complete result is suppressed and both reservations remain
+  durably pending with exact activity-collection bindings.
+- Cold replay requires both heads and tokens to match. A fresh attempt with the
+  credential callback restored must receive the fixed pending-review denial
+  before injected opener I/O, and a second cold replay must show no journal
+  mutation or re-arm.
+- The release consumer independently requires the exact treatment and schema.
+  No credential store, provider, account, retained evidence, order, funds,
+  wager or action authority is used or added.
+- This advances M8.2/M9 local injected credential-continuity evidence only.
+  Progress remains 38% exact weighted (roughly 40%, 30–45% low confidence),
+  with 0/9 stages accepted and no broker-paper, release, trading or launch-date
+  claim.
+- Complete local regression passed 8,058 tests with four platform skips and
+  two existing dependency deprecation warnings across four exact shards. All
+  sixteen bounded profiles and independent saved-evidence verification passed
+  against the final source fingerprint. Compilation, dependency integrity,
+  deterministic roadmap equality, Portal JavaScript, all fourteen controller
+  smokes, the 41-case CI inventory, diff checks and the public-artifact audit
+  passed. The synchronized 180-member wheel imports as v0.340.492. Fresh
+  exact-head hosted security, browser, saved-evidence, regression and native
+  Windows/installer results remain mandatory.
+
+## v0.340.491 — durable GET permission-revocation evidence
+
+- The offline POST/GET/SSE uncertainty matrix now invokes the production
+  activity-collection GET path with fixed synthetic responses and temporary
+  account/provider journals.
+- Revocation after the full-page response opens closes both responses, requests
+  no next page, leaves both reservations durably pending, cold-replays exact
+  heads/tokens and blocks a fresh attempt with the fixed pending-review denial
+  before injected provider I/O. A second cold replay proves that denial did not
+  change either head, token, event/session count or operation binding.
+- The release consumer independently requires the exact new treatment and
+  schema; there is no automatic retry, provider call, credential/vault access,
+  retained market evidence or action authority.
+- This advances M8.2/M9 local injected uncertainty evidence only. Progress
+  remains 38% exact weighted (roughly 40%, 30–45% low confidence), with 0/9
+  stages accepted and no broker-paper, release, trading or launch-date claim.
+
+## v0.340.490 — strict real-loopback response evidence
+
+- Every JSON response consumed by the real-loopback release profile now passes
+  one release-consumer-owned admission boundary before endpoint-specific
+  validation.
+- The boundary caps declared and streamed bodies at 2 MiB, requires
+  `application/json` and `Cache-Control: no-store`, decodes strict UTF-8,
+  rejects duplicate keys, `NaN`/infinities, malformed or trailing JSON, and
+  container depth above 64.
+- The saved HTTP profile requires strict response admission true. Fixed
+  privacy-safe error codes retain no rejected response bytes or exception
+  details.
+- No provider, credential, account, order, wager, funds, storage, cloud,
+  dependency, UI control or continuous feed was added. This advances
+  M2/M7/M9 local release-evidence integrity only; progress remains 38% exact
+  weighted (roughly 40%, 30–45% low confidence), with 0/9 stages accepted and
+  no release, trading or launch-date prediction.
+
+## v0.340.489 — derivative release-evidence binding
+
+- The real-loopback release profile now reads the unavailable derivative/event
+  source registry and submits fixed synthetic event observations through the
+  Council and independent receipt-verification HTTP boundaries.
+- The release consumer owns exact schemas, source rows, deterministic evidence
+  and receipt hashes, and false action-authority assertions independently of
+  the producers. Extensions, status promotion, raw-observation retention, hash
+  mutation or authority promotion invalidate the profile.
+- The exercised registry performs zero provider requests. No source freshness,
+  provider schema, broker-paper, Windows/installer, sustained-market, cloud or
+  independent release gate was accepted.
+- This advances M2/M6/M9/D2 local release-evidence integrity only. Progress
+  remains 38% exact weighted (roughly 40%, 30–45% low confidence), with 0/9
+  stages accepted and no release, trading or launch-date prediction.
+
+## v0.340.488 — deterministic derivative Council receipt verification
+
+- Successful derivative/event Council reviews now carry a deterministic
+  SHA-256 over the exact normalized observations and complete review policy.
+  Equivalent source sets are order-stable; evidence or policy changes alter
+  the reference, and raw observations are not returned.
+- Added a strict no-store local verifier that reconstructs the complete Council
+  receipt from raw evidence. Altered, extended or originally unvalidated
+  receipts fail closed and cannot become Operator, paper/live order, wager,
+  funds, execution or release authority.
+- The verifier reuses the 2-MiB strict JSON boundary, is classified
+  `PUBLIC_DATA_RESEARCH` / `PUBLIC_READ_ONLY`, and adds no provider, credential,
+  account, storage, cloud or continuous-feed path.
+- This advances M2/M6/M9/D2 local evidence-handoff integrity only. Progress
+  remains 38% exact weighted (roughly 40%, 30–45% low confidence), with 0/9
+  stages accepted and no release, trading or launch-date prediction.
+
+## v0.340.487 — bounded derivative/event Council admission
+
+- Exposed the existing offline Council comparison through one local no-store
+  research endpoint. It accepts only the exact reviewed envelope, revalidates
+  two to eight raw observations and preserves explicit comparability,
+  independence, revision, confidence and correlated-exposure gates.
+- Observation, Council and replay requests now share one strict 2-MiB streamed
+  JSON boundary. Non-JSON, malformed, duplicate-key, excessive-depth and
+  declared or streamed oversized bodies fail before domain review.
+- Council output is aggregate research context only. Operator, paper/live
+  orders, event wagering, funds movement, execution and release authority stay
+  false; no provider, credential, account, storage or continuous feed was
+  added.
+- This advances M2/M6/M9/D2 local admission integrity only. Progress remains
+  38% exact weighted (roughly 40%, 30–45% low confidence), with 0/9 stages
+  accepted and no release, trading or launch-date prediction.
+
+## v0.340.486 — ingestion-time derivative/event replay admission
+
+- Added a bounded offline replay reviewer and local no-store API boundary for
+  caller-supplied raw derivative/report/event observations. The API enforces a
+  2-MiB streamed request limit before JSON decoding or per-row review and
+  rejects non-JSON, malformed and duplicate-key bodies.
+- Every row is revalidated at its recorded ingestion time. Input must be
+  monotonically available, duplicate-free, no later than the declared review
+  clock, and split into nonempty training/evaluation windows by ingestion time
+  rather than quote time. Late or revised evidence cannot be backfilled into
+  training.
+- Accepted receipts expose counts, bounds and a deterministic digest only.
+  They compute no return, probability, strategy verdict or order and keep all
+  Operator, paper/live order, event-wager, funds and release authority false.
+- This advances M2/M6/M9/D2 synthetic replay integrity only. It is not source
+  or provider acceptance, time-split performance evidence, broker-paper,
+  sustained genuine-market, native Windows/installer, cloud, profitability or
+  release acceptance. Progress remains 38% exact weighted (roughly 40%,
+  30–45% low confidence), with 0/9 stages accepted.
+
+## v0.340.485 — offline derivative and event-market evidence boundary
+
+Nexus now has an offline-only normalized review contract for supplied public
+derivative and non-sports event-market observations. Exact source/instrument
+schemas bind normalized instrument or event identity, expiry, settlement-term
+digest, quote/ingestion/release times, revision, provenance and applicable
+volume, liquidity, spread, open interest, basis, funding and volatility.
+Stale, future, crossed, wide, illiquid, missing or type-incompatible evidence
+fails closed. Event-contract prices are explicitly noisy sentiment, never
+calibrated probabilities.
+
+Council comparison requires current accepted inputs, two distinct sources,
+matching settlement terms and explicit resolution-comparability,
+source-independence, revision, confidence and correlated-exposure review. A
+passing Council result remains research-only and cannot enable Operator, paper
+or live orders, event wagering or funds movement.
+
+The Research tab adds one compact read-only source drilldown with practical
+black/bright-purple bottom-right hover help. All eight configured source
+families start UNAVAILABLE; the button performs one local GET, no provider
+request and no polling. No network adapter, credential, account, paid API,
+wager, order, funds movement, dependency, cloud write or continuous feed was
+added. Engagement stays OFF by default; limits, account checks, reducing exits,
+fail-closed behavior and the independent emergency stop are unchanged.
+
+This is local M2/M6/M9 and D2 research-boundary implementation, not provider
+or source acceptance, broker-paper, sustained genuine-market, native Windows,
+installer, cloud, performance, profitability, release approval or trading
+permission. The read-only progress baseline remains 38% exact weighted (about
+40%, 30–45% low confidence), with 0/9 accepted stages.
+
+Observed local verification passed 7,984 tests with four expected platform
+skips across the exact four-way partition (1,957/2, 2,105/0, 2,005/1 and
+1,917/1). The release/version/roadmap concentration passed 494 tests and the
+final derivative/authority focus passed 52, with the existing Starlette/httpx
+deprecation warning. All 16 bounded offline profiles and independent saved
+evidence match 456 source files at
+`9518452ecd2f0e4a818efa831140ded86c97bc95ae89c8b55f71372352fff690`;
+the report SHA-256 is
+`e938c8b8cc8712184121c25255d14c4d5e0b00cd1390a298134df6ca51d47a4b`.
+Compilation, dependency integrity, deterministic roadmap equality, all 14
+Portal controller smokes, extracted Portal syntax and all 41 CI-inventory
+checks passed. The 180-member, 962,290-byte wheel reports 0.340.485 and has
+observed SHA-256
+`faf6d12b4644c546d879cfb9ef0900887aa19a838eca2c95f85955ba718b7af1`.
+Independent review's five fail-closed findings are regression-covered,
+including a distinct aggregate-report as-of clock. Fresh exact-head hosted
+Windows, evidence, browser and security completion remains required.
+
+## v0.340.484 — command reserve and reset-acknowledgement fences
+
+Trial Readiness now requires ordinary remaining command capacity to equal the
+exact non-control remainder of total capacity after the fixed emergency
+halt/cancel/expiry reserve. A malformed recovery snapshot cannot count that
+protected reserve as ordinary trial intake and fails closed before storage or
+acceptance arithmetic.
+
+Portal emergency reset now resamples the process-external emergency latch
+after exact generation clearing and before acknowledging disengagement. A
+standalone cut published in that boundary returns
+`RESET_INTERRUPTED_BY_EMERGENCY_CUT`, suppresses the disengaged audit and
+restores both the process veto and durable halt.
+
+No provider call, credential access, retry, account access, order, fee, funds,
+cloud service, dependency, button or modifiable parameter was added.
+Engagement and optional AI remain OFF by default; limits, account checks,
+reducing exits, fail-closed behavior, the independent emergency stop, seven
+beginner-friendly tabs and black/bright-purple bottom-right hover help remain
+unchanged. Progress stays 38% exact weighted (about 40%, 30–45% low
+confidence), with 0/9 accepted stages and no broker, sustained-market, native
+Windows, cloud, release or trading permission.
+
+Observed exact local validation passed 7,921 tests with four expected platform
+skips across the four-way hosted partition (1,944/2, 2,083/0, 1,991/1 and
+1,903/1). All 16 bounded offline profiles and independent saved-evidence
+verification match 451 source files at
+`86cd48b1119b83d3e64db23b3bf10702b71188b045862568d2777baa24aefd91`;
+the saved report SHA-256 is
+`8f5747409b4e133f4e5ff05a45daf4ac41be15666d7d62cf928f1b9a91350925`.
+Compilation, dependency integrity, deterministic roadmap equality, all 14
+Portal controller smokes, extracted Portal syntax, all 41 CI-inventory checks
+and the current-tree public artifact audit passed. The isolated-imported
+177-member wheel is 950,740 bytes, reports 0.340.484 and has observed SHA-256
+`08abf5b75587c83feabdb1b3420bfdf82cf9e8a34d5c2c64726a84b22fe66f96`.
+Independent review found no Critical or Important issue. Fresh exact-head
+hosted Windows, evidence, browser and security completion remains required.
+
+## v0.340.483 — cash/buying-power stability fence
+
+The four-observation paper-reconciliation stability guard now rejects any
+supplied cash/non-marginable-buying-power divergence before window comparison
+or inner arithmetic. One divergent observation among three equal observations,
+or four mutually equal but internally divergent observations, fails closed
+with a fixed category and unchanged journals. The provider-silent fixture and
+independent release consumer require the exact negative result.
+
+Equality remains unverified supplied evidence: it does not classify a provider
+hold, prove spendable funds, attest an account or authorize routing. No provider
+call, credential access, retry, account access, order, fee, funds, cloud,
+dependency, button or modifiable parameter was added. Engagement and optional
+AI remain OFF by default; limits, account checks, reducing exits, fail-closed
+behavior, the independent emergency stop, seven beginner-friendly tabs and
+black/bright-purple bottom-right hover help remain unchanged. Progress stays
+38% exact weighted (about 40%, 30–45% low confidence), with 0/9 accepted stages
+and no broker, sustained-market, native Windows, cloud, release or trading
+permission.
+
+Observed exact local validation passed 7,919 tests with four expected platform
+skips across the four-way hosted partition (1,944/2, 2,083/0, 1,991/1 and
+1,901/1). All 16 bounded offline profiles and independent saved-evidence
+verification match 451 source files at
+`01a493d7660148acb80aa82a49dd61e5001eeaa7d1fe459c9b4bd2c6bb0b6e46`;
+the saved report SHA-256 is
+`5a2809625d4b213113ff00e10382fea57cff632c1e29cec07fa0e570c6bee4f7`.
+Compilation, dependency integrity, deterministic roadmap equality, all 14
+Portal controller smokes, extracted Portal syntax and the current-tree public
+artifact audit passed. The isolated-imported 177-member wheel is 950,336 bytes,
+reports 0.340.483 and has SHA-256
+`e8871c4f96dd659e2d2879f6eee97083deabf0fda357a2aec4f069c5236884a7`.
+Fresh exact-head hosted Windows, evidence, browser and security completion is
+required before promotion.
+
+## v0.340.482 — unavailable-position balance fence
+
+Every observation in the four-point paper-reconciliation stability guard now
+requires an exact zero unavailable-BTC difference before guard-window or
+balance arithmetic. A single nonzero observation fails closed with a fixed
+reason, leaves all journals byte-stable and cannot be hidden by three clean
+observations. The independent release consumer requires the new negative
+fixture result literally true.
+
+No provider call, credential access, retry, account access, order submission,
+fee, hold inference, funds, dependency, button or modifiable parameter was
+added. Engagement and optional AI remain OFF by default; limits, account
+checks, reducing exits, fail-closed behavior, the independent emergency stop,
+seven beginner-friendly tabs and black/bright-purple bottom-right hover help
+remain unchanged. Progress stays 38% exact weighted (about 40%, 30–45% low
+confidence), with 0/9 accepted stages and no broker, sustained-market, native
+Windows, cloud, release or trading permission.
+
+Exact-head hosted research run 47495236258 reached the real same-name
+generation-replacement regression on Windows but the test itself retained an
+unused open marker handle, so Windows denied replacement before the guard ran.
+The portable test now closes every marker handle before the real pathname
+replacement and still requires the stale generation snapshot to preserve the
+cut. Production emergency-stop code is unchanged. Fresh exact-head hosted
+completion remains required; this is not native Windows or installer
+acceptance.
+
+Observed final local validation passed 7,913 tests with four expected platform
+skips across the exact four-way partition (1,943/2, 2,082/0, 1,988/1 and
+1,900/1). All 16 bounded offline profiles and independent saved-evidence
+verification match 451 source files at
+`4b10f2815155716b686af16d6c82982387c669bf8f86c74bdac5d4a045f41911`;
+the saved report SHA-256 is
+`3fac015851c758d9c1fd8894afa4a601b1e4baeeed39427be04ecd07f285224f`.
+Compilation, dependency integrity, deterministic roadmap equality, Portal
+syntax, all 14 controllers, all 41 ordered CI-inventory checks and all 15
+exact-head gate checks passed. The isolated-imported 177-member wheel is
+949,880 bytes, reports 0.340.482 and has SHA-256
+`e8e84e0625d35c996356e6a1b06776552055261d30037f6d9dd0c3650b4be055`.
+Independent review found no remaining Critical or Important issue. Native
+Windows, installer, hosted exact-head checks and authorized broker-paper
+acceptance remain separate gates.
+
+## v0.340.481 — cross-process emergency reset generation fence
+
+Every independent emergency-cut request now publishes a distinct bounded,
+canonical sibling generation before durable halt work. Portal reset captures
+the exact generation set before resetting the journal and clears only that
+set. A standalone cut published during reset therefore survives, conflicts the
+reset, preserves the latch and process veto, and replays the durable halt.
+Malformed, replaced, excessive or incomplete generation evidence fails closed.
+
+No provider call, credential access, retry, account access, order submission,
+fee, hold, balance, funds, dependency, button or modifiable parameter was
+added. Engagement and optional AI remain OFF by default; limits, account
+checks, reducing exits, fail-closed behavior, the independent emergency stop,
+seven beginner-friendly tabs and black/bright-purple bottom-right hover help
+remain unchanged. Progress stays 38% exact weighted (about 40%, 30–45% low
+confidence), with 0/9 accepted stages and no broker, sustained-market, native
+Windows, release or trading permission.
+
+Observed final local validation passed 7,907 tests with four expected platform
+skips across the exact four-way partition. The emergency/recovery/version/
+roadmap focus passed 292 tests with one expected platform skip. All 16 bounded
+offline profiles and independent saved-evidence verification match 451 source
+files at
+`11ffb71a4ecddb3b1caffa57363b2d23359926e8566a698cab320f8761873eea`;
+the saved report SHA-256 is
+`eba5fed8d837de90d0480f93d98078cfa19081a1e4f53ed0f8d57fbdde6fc1a8`.
+Compilation, dependency integrity, deterministic roadmap equality, all 14
+Portal controllers and all 41 ordered CI-inventory checks passed. The
+isolated-imported 177-member wheel is 949,233 bytes, reports 0.340.481 and has
+SHA-256
+`267590b6abc85b617f54a43ad2c7e973aa09a5eb17f0ff8bae46435116f1d6c0`.
+Independent review found no remaining Critical or Important issue after the
+bounded-capacity, same-name replacement, saturation and retirement-boundary
+corrections.
+
+## v0.340.480 — four-shard Windows regression contract
+
+Hosted research-safety run 47465734010 completed release evidence, CI inventory
+and browser help but cancelled one of its two regression shards. The Windows
+regression matrix now retains complete collection in every job and divides
+execution across four deterministic exact-node shards. Both offline CI
+reviewers require all four new identities and reject legacy two-shard, missing,
+cancelled, skipped or failed inventories.
+
+No application behavior, provider call, credential access, retry, account
+access, order submission, fee, hold, balance, funds, dependency, button or
+modifiable parameter was added. Engagement and optional AI remain OFF by
+default; limits, account checks, reducing exits, fail-closed behavior, the
+independent emergency stop, seven beginner-friendly tabs and black/bright-
+purple bottom-right hover help remain unchanged. Progress stays 38% exact
+weighted (about 40%, 30–45% low confidence), with 0/9 accepted stages and no
+hosted-CI, native-Windows, release or trading permission.
+
+Observed local verification passed 7,901 tests / four expected platform skips
+across the four exact-node shards; all 16 bounded offline profiles independently
+reverified against 451 source files at
+`785aa17fcb8061852aae9f902a59f116cbcc76bffe01178d644721c1290cc124`.
+The saved report SHA-256 is
+`1e3d79cc7591dfe08f41d788a5e952ff2e11ce76c7a36a6762d1190bcb12c283`.
+Compilation, dependency integrity, deterministic roadmap equality, Portal
+syntax, 14 controllers and 41 CI-inventory checks passed. The 177-member wheel
+is 947,211 bytes, imports as 0.340.480 and has SHA-256
+`182b43e75c3a950eda3f43062cbeb92e76e392dfebc017c0616395678ce3beb1`.
+Independent review found and the final source corrected one stale two-shard
+roadmap sentence; no other Critical or Important finding remained.
+
+## v0.340.479 — readiness scope and release-reader identity fail closed
+
+Trial Readiness now refuses foreign-only and mixed-product retained positions
+before capacity, mandate or exit arithmetic, matching the existing BTC-only
+preflight and runner invariant. Saved release evidence, artifact manifests and
+the Windows installer result, phase and distribution readers now bind the
+initial public pathname, opened descriptor and final public pathname while
+rejecting hard links and reparse points.
+
+No provider call, credential access, retry, account access, order submission,
+fee, hold, balance, funds, dependency, button or modifiable parameter was
+added. Engagement and optional AI remain OFF by default; limits, account
+checks, reducing exits, fail-closed behavior, the independent emergency stop,
+seven beginner-friendly tabs and black/bright-purple bottom-right hover help
+remain unchanged. Progress stays 38% exact weighted (about 40%, 30–45% low
+confidence), with 0/9 accepted stages and no broker, sustained-market, native
+Windows, release or trading permission.
+
+## v0.340.478 — exact inputs, runner-aligned capacity and parent scope
+
+Supplied Alpaca activity/order evidence now requires exact built-in list
+containers, row dictionaries and row-key strings before lookup, hashing or
+normalization. Trial Readiness requires the dedicated reducing-exit intent lane
+for a retained position and includes one-time account initialization and
+portfolio linking in its immediate and total command forecasts. The emergency
+cut leases the canonical immediate parent of its data root; POSIX samples
+require both parent and root to remain effective-user-owned and non-writable by
+group/other. Windows ACL acceptance remains separate.
+
+No provider call, credential access, retry, account access, order submission,
+fee, hold, balance, funds, dependency, button or modifiable parameter was
+added. Engagement and optional AI remain OFF by default; limits, account
+checks, reducing exits, fail-closed behavior, the independent emergency stop,
+seven beginner-friendly tabs and black/bright-purple bottom-right hover help
+remain unchanged. Progress stays 38% exact weighted (about 40%, 30–45% low
+confidence), with 0/9 accepted stages and no broker, sustained-market, Windows,
+release or trading permission.
+
+## v0.340.477 — fail-closed reconciliation, capacity and root scope
+
+Opaque `REVIEW_REQUIRED` portable observations now block retained balance
+arithmetic. Trial Readiness credits current state only to the immediate cycle,
+then applies the conservative flat-state command/intent bound to every later
+observation instead of extrapolating one reducing-exit mandate. POSIX emergency-root samples
+now require effective-user ownership and reject group/other write permission;
+Windows ACL acceptance remains separate.
+
+No provider call, credential access, retry, account access, order submission,
+fee, hold, balance, funds, dependency, button or modifiable parameter was
+added. Engagement and optional AI remain OFF by default; limits, account
+checks, reducing exits, fail-closed behavior, the independent emergency stop,
+seven beginner-friendly tabs and black/bright-purple bottom-right hover help
+remain unchanged. Progress stays 38% exact weighted (about 40%, 30–45% low
+confidence), with 0/9 accepted stages and no broker, sustained-market, Windows,
+release or trading permission.
+
+## v0.340.476 — broker chronology, observation types and emergency root fail closed
+
+A retained zero-filled order snapshot now participates as the exact empty fill
+prefix. One unique first cumulative fill strictly before that snapshot adds the
+existing chronology blocker, prevents merged normalization and prevents local
+request/activity agreement even when a later terminal snapshot is valid. An
+equal or later first fill remains admissible; duplicate successor boundaries
+remain non-inferred.
+
+Portable paper observations now require exact built-in strings for every
+mapping key and consumed scalar before comparison, parsing, hashing or
+detachment. Equality/hash-forging string subclasses can no longer move
+unallowlisted private text into retained balance arithmetic. The packaged
+emergency launcher now selects but does not create its data root before
+activation, leaving the independent emergency path solely responsible for
+priority request, absent-root lease revalidation and creation.
+
+No provider call, credential access, retry, account access, order submission,
+fee, hold, balance, funds, cloud service, dependency, button or modifiable
+parameter was added. Engagement and optional AI remain OFF by default; limits,
+account checks, reducing exits, fail-closed behavior, the independent emergency
+stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover
+help remain unchanged. Progress stays 38% exact weighted (about 40%, 30–45%
+low confidence), with 0/9 accepted stages and no broker, sustained-market,
+Windows, release or trading permission.
+
+## v0.340.475 — unreviewed native telemetry is excluded
+
+Hosted v0.340.474 release-evidence run `47420600006`, job `145347788628`,
+reached the loopback application but received HTTP 500 before routing. The
+admitted FastAPI 0.165.1 native-telemetry wrapper called the resolved
+OpenTelemetry 1.46.0 keyword-only logger API positionally and raised TypeError
+before every route. Nexus has not reviewed or approved that default telemetry
+surface, so the package now admits FastAPI `>=0.110,<0.142`. A clean resolver
+selected 0.141.1 with the same Starlette 1.10.0, Uvicorn 0.55.0 and HTTPX
+0.29.0 compatibility stack, excluded native telemetry and passed the formerly
+failing real-process loopback trial.
+
+No telemetry, exporter, cloud service, retry, request, timeout or framework
+monkeypatch was added. This changes no provider call, credential, account,
+order, funds, button or modifiable parameter. Engagement and optional AI remain
+OFF by default; limits, account checks, reducing exits, fail-closed behavior,
+the independent emergency stop, seven beginner-friendly tabs and black/bright-
+purple bottom-right hover help remain unchanged. Progress stays 38% exact
+weighted (about 40%, 30–45% low confidence), with 0/9 accepted stages and no
+broker, sustained-market, Windows, release or trading permission.
+
+## v0.340.474 — Windows HTTP response status remains private but exact
+
+Hosted v0.340.473 narrowed the first loopback status failure to a non-success
+HTTP response. Reviewed standard 400–599 response codes now produce a fixed
+`HTTP_<code>` release diagnostic; nonstandard values retain the generic HTTP
+error category. No response body, headers, URL, reason text, path, exception
+text or environment data is retained.
+
+This changes no request, timeout, retry, endpoint validation or application
+behavior and does not weaken the cold-start emergency identity fence. It adds
+no provider request, credential or account access, order, funds, dependency,
+button or modifiable parameter. Engagement and optional AI remain OFF by
+default; limits, account checks, reducing exits, fail-closed behavior, seven
+beginner-friendly tabs and black/bright-purple bottom-right hover help remain
+unchanged. Progress stays 38% exact weighted (about 40%, 30–45% low confidence),
+with 0/9 accepted stages and no broker, sustained-market, Windows, release or
+trading permission.
+
+## v0.340.473 — Windows HTTP evidence failures remain private and actionable
+
+The hosted v0.340.472 Windows release-evidence job stopped at its first
+loopback status request with the generic fixed endpoint code. The release
+boundary now classifies reviewed HTTP responses, timeouts, aborted, reset and
+refused connections, URL transport failures and invalid JSON with distinct
+fixed codes. Exception text, paths, response bodies and environment data remain
+discarded. Typed release failures and unknown exceptions retain their prior
+behavior.
+
+This changes no request count, timeout, retry, endpoint validation or runtime
+behavior and does not weaken the cold-start emergency identity fence. It adds no
+provider request, credential or account access, order, funds, dependency,
+button or modifiable parameter. Engagement and optional AI remain OFF by
+default; limits, account checks, reducing exits, fail-closed behavior, seven
+beginner-friendly tabs and black/bright-purple bottom-right hover help remain
+unchanged. Progress stays 38% exact weighted (about 40%, 30–45% low confidence),
+with 0/9 accepted stages and no broker, sustained-market, Windows, release or
+trading permission.
+
+## v0.340.472 — evidence contracts and cold-start identity are fail-closed
+
+The observation-review and retained-balance release consumers now own both
+profile envelopes; the observation, retained-balance, gross-fill and shared
+retained-activity schemas; observation windows, boundary counts and samples;
+all existing false-authority sets; and fixed policy, limitations and
+arithmetic/time/fee scope text. Producer-approved schema growth or shrinkage,
+authority-list shrinkage and scope promotion now fail closed while the existing
+head, hash, account, boundary, chronology, residual and replay checks remain
+mandatory.
+
+Cold-start emergency recovery now binds journal leases to stable stat metadata
+as well as device, inode and content. A recycled device/inode is rejected when
+its captured metadata differs between the two required observations. Matching
+sampled metadata and content are not claimed to prove physical continuity on
+every filesystem.
+
+This adds no provider request, retry, credential or account access, order,
+funds, dependency, button or modifiable parameter. Engagement and optional AI
+remain OFF by default; limits, account checks, reducing exits, fail-closed
+behavior, seven beginner-friendly tabs and black/bright-purple bottom-right
+hover help remain unchanged. Progress stays 38% exact weighted (about 40%,
+30–45% low confidence), with 0/9 accepted stages and no broker,
+fee/hold/funds, sustained-market, Windows, release or trading permission.
+
+## v0.340.471 — balance release contracts are consumer-owned
+
+The balance release consumer now owns the exact 7-field envelope, 25-field
+supplied review, 15-field timestamp profile, three negative controls, complete
+review/timestamp authority denials and fixed sequential-evidence limitations.
+Producer-approved schema drift, check or authority shrinkage and limitations
+promotion now fail closed while existing accounting checks remain required.
+
+This adds no provider request, retry, credential or account access, order,
+funds, dependency, button or modifiable parameter. Engagement and optional AI
+remain OFF by default; limits, account checks, reducing exits, fail-closed
+behavior, the independent emergency stop, seven beginner-friendly tabs and
+black/bright-purple bottom-right hover help remain unchanged. Progress stays
+38% exact weighted (about 40%, 30–45% low confidence), with 0/9 accepted stages
+and no broker, fee/hold/funds, sustained-market, Windows, release or trading
+permission.
+
+## v0.340.470 — activity evidence release contracts are consumer-owned
+
+The collection, process-death activity-acceptance and composed activity
+release profiles now own their complete exact schemas, check lists, authority
+denials and fixed scope text independently of their producers. This pins the
+collection and request-derived reports, the activity-acceptance recovery
+report, and the activity envelope, retained review, request/activity link and
+accepted link. Producer-approved key growth or shrinkage, check or authority
+shrinkage and scope promotion fail closed.
+
+This adds no provider request, retry, credential or account access, order,
+funds, dependency, button or modifiable parameter. Engagement and optional AI
+remain OFF by default; limits, account checks, reducing exits, fail-closed
+behavior, the independent emergency stop, seven beginner-friendly tabs and
+black/bright-purple bottom-right hover help remain unchanged. Progress stays
+38% exact weighted (about 40%, 30–45% low confidence), with 0/9 accepted stages
+and no broker, market-realism, Windows, release or trading permission.
+
+## v0.340.469 — top-level reconciliation release schema is consumer-owned
+
+The reconciliation release consumer now owns the exact 53-key built-in source,
+check and non-authority schema plus all 20 existing component keys. Producer-
+owned `PUBLIC_FIXTURE_KEYS` growth or shrinkage cannot authorize an extra or
+missing top-level field. The existing replay, journal identity, stability and
+account/funds/routing/live/release value checks remain independently enforced.
+
+This adds no provider request, retry, credential access, account access,
+dependency, button or modifiable parameter. Engagement and optional AI remain
+OFF by default; limits, account checks, reducing exits, fail-closed behavior,
+the independent emergency stop, seven beginner-friendly tabs and black/bright-
+purple bottom-right hover help remain unchanged. Progress stays 38% exact
+weighted (about 40%, 30–45% low confidence), with 0/9 accepted stages and no
+broker, fee/funds, sustained-market, release or trading permission.
+
+## v0.340.468 — reconciliation release contracts are consumer-owned
+
+The reconciliation release consumer now owns exact built-in schemas, complete
+check lists, authority lists and fixed scope text for account evidence, exact
+account and activity responses, the combined exact response bundle and the
+POST/GET/SSE transport-uncertainty matrix. Missing or additional keys,
+dictionary subclasses, producer-owned key/check/flag drift and mutable matrix
+mode/source/limitations fail closed. Every provider, vault, stream, storage,
+account, balance, fee, hold, funds, routing, automation, live and release
+authority remains independently required false.
+
+This adds no provider request, retry, credential access, account access,
+dependency, button or modifiable parameter. Engagement and optional AI remain
+OFF by default; limits, account checks, reducing exits, fail-closed behavior,
+the independent emergency stop, seven beginner-friendly tabs and black/bright-
+purple bottom-right hover help remain unchanged. Progress stays 38% exact
+weighted (about 40%, 30–45% low confidence), with 0/9 accepted stages and no
+broker, fee/funds, sustained-market, release or trading permission.
+
+## v0.340.467 — retained provider-POST release chain is exact
+
+The reconciliation release consumer now owns exact built-in schemas for the
+retained provider-POST reconciliation, explicit fee-reference and known-fee-
+reserve reports. Missing or additional keys, dictionary subclasses and
+producer-owned public-key or authority-flag drift fail closed. Every provider,
+account, balance, fee, hold, funds, routing, automation, live and release
+authority remains independently required false.
+
+This adds no provider request, retry, credential access, account access,
+dependency, button or modifiable parameter. Engagement and optional AI remain
+OFF by default; limits, account checks, reducing exits, fail-closed behavior,
+the independent emergency stop, seven beginner-friendly tabs and black/bright-
+purple bottom-right hover help remain unchanged. Progress stays 38% exact
+weighted (about 40%, 30–45% low confidence), with 0/9 accepted stages and no
+broker, fee/funds, sustained-market, release or trading permission.
+
+## v0.340.466 — upstream Activity SSE release chain is exact
+
+The reconciliation release consumer now owns exact built-in schemas for the
+supplied link, reconnect, private cursor-store, supplied wire, explicit
+transport, checkpoint and reconnect-budget Activity SSE reports. Missing or
+additional keys, dictionary subclasses and producer-owned flag drift fail
+closed. Actual provider, vault, stream and storage access plus every account,
+routing, funds, live and release authority remain independently required false.
+
+This adds no provider request, retry, credential access, account access,
+dependency, button or modifiable parameter. Engagement and optional AI remain
+OFF by default; limits, account checks, reducing exits, fail-closed behavior,
+the independent emergency stop, seven beginner-friendly tabs and black/bright-
+purple bottom-right hover help remain unchanged. Progress stays 38% exact
+weighted (about 40%, 30–45% low confidence), with 0/9 accepted stages and no
+broker, sustained-market, release or trading permission.
+
+## v0.340.465 — installed Activity SSE release reports are exact
+
+The five mandatory installed Activity SSE reports now cross a consumer-owned
+exact-schema boundary inside the existing reconciliation release profile.
+Successful completion, failed restart, explicit retry, revoked-credential retry
+and in-flight credential rotation each require an exact built-in dictionary,
+their complete fixed check set and every fixed provider/account/routing/funds/
+live/release authority false. Missing or additional keys and dictionary
+subclasses fail before value inspection. Producer-owned authority constants can
+no longer relax the release consumer.
+
+This adds no provider request, retry, credential access, account access,
+dependency, button or modifiable parameter. Engagement and optional AI remain
+OFF by default; limits, account checks, reducing exits, fail-closed behavior,
+the independent emergency stop, seven beginner-friendly tabs and black/bright-
+purple bottom-right hover help remain unchanged. Progress stays 38% exact
+weighted (about 40%, 30–45% low confidence), with 0/9 accepted stages and no
+broker, sustained-market, release or trading permission.
+
+## v0.340.464 — sustained-trial capacity and exchange chronology fail closed
+
+Paper Trial Readiness now reports the exact retained durable exchange-admission
+count, fixed limit, remaining markers and conservative one-marker-per-policy-
+cadence window estimate alongside quote, event, session and order capacity.
+The existing read-only Portal panel independently validates those integers and
+will no longer describe a requested window as operationally roomy when the
+exchange-admission journal must stop first. The bounded HTTP release profile and
+real-browser fixtures require the same diagnostic. No capacity is reserved,
+history is never pruned and the result grants no start or execution permission.
+
+Retained quote replay also keeps an already validated fresh exchange timestamp
+consumed when later finite-price arithmetic fails. A different session cannot
+reuse that tick to manufacture a coverage interval; the rejected observation
+and cross-session disagreement remain visible. This adds no provider I/O,
+credential, account, dependency, button or modifiable parameter. Engagement
+and optional AI remain OFF by default; limits, account checks, reducing exits,
+fail-closed behavior, the independent emergency stop, seven beginner-friendly
+tabs and black/bright-purple bottom-right hover help remain unchanged. Progress
+stays 38% exact weighted (about 40%, 30–45% low confidence), with 0/9 accepted
+stages and no broker, sustained-market, release or trading permission.
+
+## v0.340.463 — local advisory primitives become mandatory release evidence
+
+The owner-pinned local-model byte preflight from PR #149 and five-role
+reference-only advisory contract from PR #150 are now composed by a separate
+disposable acceptance fixture and required inside the existing `operations`
+release profile. The fixture uses one synthetic non-model byte file and fixed
+reference digests only. It binds the exact manifest, bytes, specialist role,
+request digest, evidence scope, clock and attempts one through three. Attempt
+four, response replay across any role/model/request/scope/attempt/clock pin,
+consent loss, a halt, or a non-abstaining response during source hold fails
+closed at both request and response review. Exact directory entries, file
+identity, stable metadata and synthetic bytes remain unchanged. The release
+consumer owns an independent literal schema so producer constant drift cannot
+weaken validation. All model, advisory,
+execution, broker, paper/live-order, release and independent-verification
+authority remains false.
+
+This adds no actual model, download, inference, subprocess, dependency,
+network, provider I/O, credentials, account access, funds, durable retry
+reservation, encrypted memory, Portal control or modifiable parameter.
+Engagement and optional AI remain OFF by default; limits, account checks,
+reducing exits, fail-closed behavior, the independent emergency stop, seven
+beginner-friendly tabs and black/bright-purple bottom-right hover help remain
+unchanged. Progress remains exact 38% weighted (about 40%, 30–45% low
+confidence), with 0/9 accepted stages and no release or trading permission.
+
+## v0.340.462 — intermediate cumulative fill chronology cannot be hidden
+
+Every unambiguous intermediate order snapshot whose filled quantity has a
+unique contiguous zero-origin explicit fill prefix is now checked against the
+retained fill times. A credited prefix fill strictly later than that snapshot,
+or the first greater cumulative fill strictly earlier, adds the fixed
+`SNAPSHOT_CUMULATIVE_FILL_TIME_DISAGREEMENT` blocker. Merged normalization and
+downstream original-request agreement are withheld under policy
+`nexus.request-activity-review.v4`; a later correct terminal snapshot cannot
+erase the contradiction. Equal instants remain admissible, while missing or
+duplicate cumulative boundaries remain unevaluated rather than inventing
+coverage. Mandatory disposable fixtures preserve both journals byte-for-byte.
+
+This adds no dependency, provider I/O, Portal control or modifiable parameter.
+Engagement and optional AI remain OFF by default; limits, account checks,
+reducing exits, fail-closed behavior, the independent emergency stop, seven
+beginner-friendly tabs and black/bright-purple bottom-right hover help remain
+intact. Progress remains exact 38% weighted (about 40%, 30–45% low confidence),
+with 0/9 accepted stages and no release or trading permission. This is local
+synthetic M4/M8 reconciliation hardening, not broker/source/account/funds
+acceptance, genuine-feed sustained trials, native Windows/installer, cloud,
+profitability or independent release acceptance.
+
+## v0.340.461 — semantic verification receipt survives every review boundary
+
+The exact successful strict offline release-evidence verifier receipt is now
+retained as `release-evidence-verification.json`, included in the exact inner
+Windows artifact manifest and passed to both standalone review boundaries.
+Each reviewer independently enforces the fixed receipt schema, version,
+16-profile count, limitations and every false authority field, then requires
+its report digest and source fingerprint to equal the independently read
+`release-trial-evidence.json`. The ordinary-owner boundary also requires the
+receipt byte tuple to agree with both the inner manifest and strict distribution
+binding. Missing, malformed, duplicate-key, linked, rebound, oversized,
+substituted, authority-promoting or digest-mismatched receipts fail closed.
+The exact Windows regression failure observed on the predecessor stack was a
+20-second engine-controller Node subprocess timeout after 67 minutes of shard
+load; that smoke remains fail-closed but now has a finite 60-second bound.
+
+This adds no dependency, Portal control or modifiable parameter. Engagement and
+optional AI remain OFF by default; limits, account checks, reducing exits,
+fail-closed behavior, the independent emergency stop, seven beginner-friendly
+tabs and black/bright-purple bottom-right hover help remain intact. Progress
+remains exact 38% weighted (about 40%, 30–45% low confidence), with 0/9 accepted
+stages and no release or trading permission. This is local synthetic M1/M9
+evidence-integrity hardening, not CI attestation, signing, broker/source/account/
+funds acceptance, genuine-feed sustained trials, native Windows/installer,
+cloud, profitability or independent release acceptance.
+
+## v0.340.460 — pre-admission observations remain latched
+
+Every retained broker order observation is now compared with the checked local
+submission-admission marker during durable replay. If any observation is
+strictly earlier, one aggregate boolean remains latched through later snapshots
+and cold reopen. A later valid terminal update cannot hide the earlier
+impossible ordering: ambiguous provider-POST recovery refuses it before budget
+mutation, retained recovery-history review denies evidence created by older
+builds, and request/activity agreement publishes a fixed blocker. Equality is
+admissible, legacy untimed journals remain readable without invented timing
+credit, and no private timestamp is exposed.
+
+Mandatory disposable evidence proves both new-write and retained-legacy denial
+while preserving journals byte-for-byte. No dependency, Portal control or
+modifiable parameter changed. Engagement and optional AI remain OFF by default;
+limits, account checks, reducing exits, fail-closed behavior, the independent
+emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-
+right hover help remain intact. Progress remains exact 38% weighted (about 40%,
+30–45% low confidence), with 0/9 accepted stages and no release or trading
+permission. This is local synthetic M8 reconciliation hardening, not broker/
+source/account/funds acceptance, a genuine-feed sustained trial, native
+Windows/installer, cloud, profitability or independent release acceptance.
+
+## v0.340.459 — Windows release-evidence bytes are independently bound
+
+The CI distribution reviewer now reads the exact shipped
+`release-trial-evidence.json` through a bounded, no-follow, regular-single-link
+reader and records its byte count and SHA-256 only after matching the inner
+manifest row. The ordinary-owner reviewer independently rehashes the local file
+and requires the same tuple in both the manifest and strict distribution record.
+Both readers retain the open descriptor while proving that the final public path
+still names the same regular single-link file, and the workflow requires the
+semantic verifier receipt to name the same digest before publication. Missing,
+empty, oversized, linked, rebound, changed or substituted evidence fails closed.
+The standalone reviewers do not parse the evidence schema or copy its contents
+into review output.
+
+No dependency, Portal control or modifiable parameter changed. Engagement and
+optional AI remain OFF by default; limits, account checks, reducing exits,
+fail-closed behavior, the independent emergency stop, seven beginner-friendly
+tabs and black/bright-purple bottom-right hover help remain intact. Progress
+remains exact 38% weighted (about 40%, 30–45% low confidence), with 0/9 accepted
+stages and no release or trading permission. This is local M1/M9
+evidence-integrity hardening, not semantic evidence validation, GitHub
+attestation, native Windows or installer acceptance, broker/source/account/funds
+acceptance, a genuine-feed sustained trial, cloud deployment, profitability or
+independent release acceptance.
+
+## v0.340.458 — Windows distribution manifests are exact
+
+Both automated Windows distribution review boundaries now require exactly the
+seven files produced by the release workflow: standalone EXE, versioned
+installer, saved release-trial evidence, phase review, result review and both
+ordinary-owner review tools. The CI binding record explicitly carries complete
+manifest, release-evidence and tool membership; the later owner-profile review
+requires that strict record and the same exact set. Omission or an unexpected
+inner artifact fails closed.
+
+No workflow, dependency, Portal control or modifiable parameter changed.
+Engagement and optional AI remain OFF by default; limits, account checks,
+reducing exits, fail-closed behavior, the independent emergency stop, seven
+beginner-friendly tabs and black/bright-purple bottom-right hover help remain
+intact. Progress remains exact 38% weighted (about 40%, 30–45% low confidence),
+with 0/9 accepted stages and no release or trading permission. This is local
+M1/M9 evidence-integrity hardening, not GitHub attestation, native Windows or
+installer acceptance, broker/source/account/funds acceptance, a genuine-feed
+sustained trial, cloud deployment, profitability or independent release
+acceptance.
+
+## v0.340.457 — Windows inventory requires every release boundary
+
+The offline CI inventory reviewer now requires the Windows release job's exact
+source binding, standalone private paper-tools smoke and final exact installer
+upload-set validation exactly once, green and in workflow order. Omission,
+skip, duplication or validation after upload fails closed instead of allowing a
+green-looking exported summary to imply complete release evidence.
+
+No workflow, dependency, Portal control or modifiable parameter changed.
+Engagement and optional AI remain OFF by default; limits, account checks,
+reducing exits, fail-closed behavior, the independent emergency stop, seven
+beginner-friendly tabs and black/bright-purple bottom-right hover help remain
+intact. Progress remains exact 38% weighted (about 40%, 30–45% low confidence),
+with 0/9 accepted stages and no release or trading permission. This is local
+M1/M9 evidence-integrity hardening, not GitHub attestation, native Windows or
+installer acceptance, broker/source/account/funds acceptance, a genuine-feed
+sustained trial, cloud deployment, profitability or independent release
+acceptance.
+
+## v0.340.456 — terminal recovery respects submission admission
+
+Ambiguous provider-POST recovery now rejects a retained terminal order update
+that is strictly earlier than its durable checked submission-admission marker,
+before the provider budget can be mutated. The same exact nanosecond boundary
+applies to retained recovery-history review, so impossible evidence cannot count
+as an exact recovery after the fact. Equality and equivalent timezone offsets
+remain admissible. Legacy untimed journals remain readable but receive no
+invented timing credit.
+
+Mandatory private synthetic fixtures prove both denial paths using aggregate
+booleans only. Rejection preserves both journals, the unknown-outcome review
+latch, cooldown, history and attempt capacity. No dependency, Portal control or
+modifiable parameter changed. Engagement and optional AI remain OFF by default;
+limits, account checks, reducing exits, fail-closed behavior, the independent
+emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-
+right hover help remain intact. Progress remains exact 38% weighted (about 40%,
+30–45% low confidence), with 0/9 accepted stages and no release or trading
+permission. This is local synthetic M8 evidence, not broker/source/account/funds
+acceptance, a genuine-feed sustained trial, native Windows/installer, cloud,
+profitability or independent release acceptance.
+
+## v0.340.455 — durable cut and broker evidence ordering
+
+Emergency-cut intent now reaches the independent local latch before the
+ordinary trading-control lock can delay it. The existing SQLite halt, runner
+stop and audit remain serialized, and an intent-write failure still performs
+the required cleanup before returning a fixed fail-closed result.
+
+Original-request reconciliation now retains the validated durable submission
+admission marker and rejects fills or order snapshots that predate it with
+fixed blockers. The boundary is inclusive, preserves canonical fractional
+ordering, and keeps legacy untimed journals readable without inventing timing
+credit. Mandatory private synthetic fixtures prove both denial paths.
+
+No dependency, Portal control or modifiable parameter changed. Engagement and
+optional AI remain OFF by default; limits, account checks, reducing exits,
+fail-closed behavior, seven beginner-friendly tabs and black/bright-purple
+bottom-right hover help remain intact. Progress remains exact 38% weighted
+(about 40%, 30–45% low confidence), with 0/9 accepted stages and no release or
+trading permission. This is local synthetic M7/M8 evidence, not broker/source/
+account/funds acceptance, a genuine-feed sustained trial, native Windows/
+installer, cloud, profitability or independent release acceptance.
+
+## v0.340.454 — retained readers replay the runtime lifecycle
+
+Both retained forward readers now enforce the runner's state progression. One
+cycle-zero, quote-free `START` must occur exactly at session start. A later
+`START`, any different decision after the first `STOP` or `PAUSED`, or any
+event whose clock sample is untrusted makes the trace incomplete with fixed
+public reason codes and prevents incident-free coverage credit. Repeated
+identical terminal acknowledgements remain valid.
+
+The mandatory negative fixture coherently rewrites only a private temporary
+copy, requires both the per-session receipt and retained-window review to deny
+it, and proves the source database remains byte-identical. No dependency,
+Portal control or modifiable parameter changed. Engagement and optional AI
+remain OFF by default; limits, account checks, reducing exits, fail-closed
+behavior, independent emergency-stop operation, seven beginner-friendly tabs
+and black/bright-purple bottom-right hover help remain intact. Progress remains
+exact 38% weighted (about 40%, 30–45% low confidence), with 0/9 accepted stages
+and no release or trading permission.
+
+This is local synthetic M7.2 reconciliation evidence, not broker/source/
+account/funds acceptance, a genuine-feed sustained trial, native Windows/
+installer, cloud, profitability or independent release acceptance.
+
+## v0.340.453 — every durable event keeps its admitted policy identity
+
+Every retained lifecycle, scheduler and outcome event is now compared with
+the admitted session product, policy identifier and policy digest. A
+self-consistent rehash can no longer hide an intermediate disagreement: the
+session trace becomes incomplete with the fixed
+`DURABLE_EVENT_POLICY_DISAGREEMENT` reason, and retained-window review denies
+the evidence before coverage credit.
+
+The mandatory negative fixture rewrites only a private temporary copy,
+requires the fixed denial and proves the source database remains
+byte-identical. No dependency, Portal control or modifiable parameter
+changed. Engagement and optional AI remain OFF by default; limits, account
+checks, reducing exits, fail-closed behavior, independent emergency-stop
+operation, seven beginner-friendly tabs and black/bright-purple bottom-right
+hover help remain intact. Progress remains exact 38% weighted (about 40%,
+30–45% low confidence), with 0/9 accepted stages and no release or trading
+permission.
+
+This is local synthetic M7.2 evidence, not broker/source/account/funds
+acceptance, a genuine-feed sustained trial, native Windows/installer, cloud,
+profitability or independent release acceptance.
+
+## v0.340.452 — intermediate snapshot notional stays exact
+
+A correct terminal average can no longer conceal an earlier retained order
+snapshot whose cumulative quantity and average contradict the explicit fills
+retained through that exact quantity boundary. The review compares only a
+zero-origin contiguous fill prefix ending at the snapshot quantity; it never
+infers a missing prefix, fill price, fee, event order or broker state.
+
+A proven mismatch publishes the fixed aggregate disagreement, identifies the
+order as revised, withholds merged normalization and blocks downstream
+original-request agreement while leaving both journals byte-identical.
+Mandatory disposable evidence exercises both review layers without exposing
+raw identifiers, times, quantities or prices. No dependency, Portal control
+or modifiable parameter changed. Engagement and optional AI remain OFF by
+default; limits, account checks, reducing exits, fail-closed behavior, the
+independent emergency stop, seven beginner-friendly tabs and black/bright-
+purple bottom-right hover help remain intact. Progress remains exact 38%
+weighted (about 40%, 30–45% low confidence), with 0/9 accepted stages and no
+release or trading permission.
+
+This is local synthetic reconciliation evidence, not broker source/account/
+funds acceptance, a genuine-feed sustained trial, native Windows/installer,
+cloud, profitability or independent release acceptance.
+
+## v0.340.451 — missing order history cannot mask retained evidence
+
+Cold startup now describes the primary order journal as absent only while the
+exact storage root stays pinned, the unfinished-rotation marker and all
+supported SQLite sidecars remain absent, and the primary leaf remains absent
+on both sides of the final emergency-intent sample. A retained rollback, WAL
+or shared-memory sidecar, a rotation marker, or a journal appearing during
+that sample fails closed before publication and requests the independent
+runner cut.
+
+The missing-history path remains read-only: it does not initialize, repair,
+delete or reinterpret any retained file. Focused regressions preserve every
+artifact byte-for-byte, prove no primary journal is created, retain a genuine
+empty first launch, and cross a real prepared halted journal into the final
+sample. Mandatory disposable recovery evidence exercises all four retained
+artifact classes. No dependency, Portal control or modifiable parameter
+changed. Engagement and optional AI remain OFF by default; limits, account
+checks, reducing exits, fail-closed behavior, the independent emergency stop,
+seven beginner-friendly tabs and black/bright-purple bottom-right hover help
+remain intact. Progress remains exact 38% weighted (about 40%, 30–45% low
+confidence), with 0/9 accepted stages and no release or trading permission.
+
+Complete local and hosted exact-head verification must remain recorded as
+evidence, not inferred from this version number. This is local synthetic
+fault coverage, not physical-power-loss, broker/account/funds,
+realistic-market, sustained-trial, native ordinary-profile Windows/installer,
+cloud or independent release acceptance.
+
+## v0.340.450 — cursor durability denial stays exact
+
+The explicit Activity SSE reconnect coordinator now preserves the cursor
+store's fixed `COMMIT_DURABILITY_UNCERTAIN` diagnostic after an acknowledged
+SQLite commit whose exact main-file flush fails. After its existing cursor and
+budget store-binding proofs, it returns that exact built-in denial before
+sampling the outcome clock, replaying a checkpoint binding or finishing the
+reconnect budget. Ordinary post-commit lost acknowledgements retain their
+existing fixed reconnect-budget diagnostic and explicit no-network recovery.
+
+A real-main-file `os.fsync` fault regression and the mandatory disposable
+release fixture prove one injected paper-data GET, one failed cursor flush,
+zero post-failure outcome-clock/checkpoint-replay/budget-finish calls, a
+pending first-attempt reservation and cache-visible cursor bytes that are not
+described as durable or reconciled. This grants no retry, repair, re-arm,
+provider, credential, account, funds, routing, live, money-movement or release
+authority. No dependency, Portal control or modifiable parameter changed.
+Engagement and optional AI remain OFF by default; limits, account checks,
+reducing exits, fail-closed behavior, the independent emergency stop, seven
+beginner-friendly tabs and black/bright-purple bottom-right hover help remain
+intact. Progress remains exact 38% weighted (about 40%, 30–45% low
+confidence), with 0/9 accepted stages and no release or trading permission.
+
+Observed local verification on the exact v0.340.450 source passed 7,478 tests
+with four skips; the synchronized release/version/roadmap/Windows-workflow
+focus passed 120 with two skips. All sixteen bounded offline profiles
+independently reverified against the 443-file source fingerprint
+`ae08c6322bd9c5de05e7fd7ed3c7e3e06a239ef77cb96a2013d1848efbc64ea2`;
+the report SHA-256 is
+`bbcbf6e8389a42ac6f904cbb9cab8954a00fd515bde423e54372b92b4f192fcf`.
+Compilation, dependency integrity, deterministic roadmap equality, diff checks
+and all 35 CI-inventory checks passed. The 173-member wheel reports
+v0.340.450, is 919,509 bytes and has SHA-256
+`cb346740c94d449cff5e336f3eb29d7f062ee0e1f3348c7f627d6e3f15b5dafd`.
+These local synthetic/offline results do not establish hosted CI, native
+Windows/installer, broker-paper, genuine-market or release acceptance.
+
+## v0.340.449 — cold-recovery evidence closes owned handles
+
+The disposable cross-WAL recovery fixture now names and closes its owned
+SQLite connection before the isolated evidence directory is released. A
+regression captures that real connection and requires it to reject later use,
+preventing Windows file-handle retention from masking the intended recovery
+result or blocking temporary-directory cleanup. The late journal-image
+replacement seam keeps its real POSIX mutation and uses the equivalent
+identity-change denial on Windows, where replacing an opened SQLite file is
+itself rejected by the operating system.
+
+This repairs portable evidence execution without weakening runtime startup,
+journal-image or emergency-cut checks. It adds no dependency and grants no
+provider, credential, account, funds, routing, live, money-movement or release
+authority. No Portal control or modifiable parameter changed. Engagement and
+optional AI remain OFF by default; limits, account checks, reducing exits,
+fail-closed behavior, the independent emergency stop, seven beginner-friendly
+tabs and black/bright-purple bottom-right hover help remain intact. Progress
+remains exact 38% weighted (about 40%, 30–45% low confidence), with 0/9
+accepted stages and no release or trading permission.
+
+## v0.340.448 — cold startup rejects crossed observations
+
+Portal startup now requires two matching observations before it can publish
+CLEAR or VERIFIED. Each observation fences the storage root, samples the
+independent intent inside that fence, binds the exact regular single-link
+journal and its bounded image to SQLite's read transaction, and rechecks the
+image after replay. A missing first-launch root must remain absent across both
+observations. Root replacement and same-inode CLEAR/HALT transitions therefore
+remain stopped and UNCONFIRMED instead of publishing a stale decision. Startup
+also rejects WAL mode and rollback/WAL/shared-memory sidecars; publication runs
+inside the reviewed DELETE-mode read transaction.
+
+Disposable evidence exercises root retargeting plus both semantic transition
+directions. A stable committed halt remains portfolio-independent; a stable
+clear journal still requires linked reconciliation. This is same-host local
+safety evidence, not broker, funds, realistic-market, sustained-trial,
+native-Windows, cloud or release acceptance. No Portal control or editable
+parameter changed. Engagement and optional AI remain OFF by default; limits,
+account checks, reducing exits, fail-closed behavior, seven beginner-friendly
+tabs and black/bright-purple bottom-right hover help remain intact. Progress
+remains exact 38% weighted (about 40%, 30–45% low confidence), with 0/9
+accepted stages and no release or trading permission.
+
+## v0.340.447 — cold startup preserves independent halt confirmation
+
+A fresh Portal now binds its startup decision to the exact journal identity
+sampled before opening one guarded read-only replay. A bounded image hash from
+that inode must match SQLite's opened read transaction before replay. An exact committed halt is adopted as VERIFIED
+Non-regular paths and runtimes without the required image-verification capability fail closed.
+without opening the portfolio, so portfolio corruption or contention cannot
+delay or downgrade the independent stop. If the journal is not halted, startup
+reconciles the linked portfolio against that same replay before it can report
+CLEAR; denial, pre-open replacement or later journal identity drift remains halted, UNCONFIRMED and fail
+closed.
+
+Mandatory fresh-process controls corrupt isolated synthetic portfolios after a
+halted and a clear journal respectively. They require the halted case to remain
+VERIFIED, the clear case to remain UNCONFIRMED, every retained file to remain
+byte-identical and all external authority flags to remain false. This proves a
+local safety boundary only, not portfolio integrity, provider/account/funds,
+native-Windows, realistic-market, sustained-trial or release acceptance. No
+Portal control or editable parameter changed. Engagement and optional AI remain
+OFF by default; limits, account checks, reducing exits, fail-closed behavior,
+seven beginner-friendly tabs and black/bright-purple bottom-right hover help
+remain intact. Progress remains exact 38% weighted (about 40%, 30–45% low
+confidence), with 0/9 accepted stages and no trading permission.
+
+## v0.340.446 — retained fee references cover every accepted fill
+
+The private known-fee reserve review now requires every accepted fill in the
+selected retained activity history to have at least one explicit fee reference.
+A reference attached to another execution on the same order cannot satisfy the
+missing fill. Multiple positive referenced fee records for one fill remain
+additive; absence is never treated as zero or as complete fee coverage.
+
+The synthetic positive path retains two fills and two half-USD references while
+preserving the existing one-USD debit. A mandatory exact-schema negative control
+retains only one reference and must fail before reserve arithmetic is accepted.
+Public evidence exposes aggregate booleans only. This does not attest provider
+identity, reference semantics, posting time, completeness, holds, settlement,
+spendable funds, account reconciliation or profitability. No Portal control or
+editable parameter changed. Engagement and optional AI remain OFF by default;
+limits, account checks, reducing exits, fail-closed behavior, the independent
+emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right
+hover help remain intact. Progress remains exact 38% weighted (about 40%,
+30–45% low confidence), with 0/9 accepted stages and no trading permission.
+
+## v0.340.445 — order terms in disconnected fee projection
+
+Direct projection now requires normalized requested quantity and limit price.
+It rejects a contradictory fill quantity, status or average price. A linked
+execution beyond the order limit is excluded from quantities, notional and
+balances; its fee is not admitted or counted toward fee coverage. Offsetting
+executions cannot hide the violation. Missing-term legacy REST snapshots stay
+readable for replay but are not admissible to direct projection.
+
+One mandatory boolean in the exact balance evidence schema exercises both
+paths on supplied fixtures. This is local consistency only, with no provider,
+credential, account, order, funds, routing, cloud, live or release authority.
+No Portal control changed. Engagement and optional AI remain OFF by default;
+limits, account checks, reducing exits, fail-closed behavior, the independent
+emergency stop, seven beginner-friendly tabs and black/bright-purple
+bottom-right hover help remain intact. Progress remains exact 38% weighted
+(about 40%, 30–45% low confidence), with 0/9 accepted stages.
+
+## v0.340.444 POST terminal commit-durability boundary
+
+The explicit single-attempt paper POST now propagates the exact SQLite
+`PAPER_PROVIDER_POST_BUDGET_COMMIT_DURABILITY_UNCERTAIN` diagnostic from
+terminal `RESPONSE_OBSERVED` completion before cold completion-receipt replay.
+A cache-visible terminal row cannot turn a failed main-file flush into a
+successful local acknowledgement. The already-issued single POST and retained
+response are preserved; no retry, second finish, rollback, repair, re-arm,
+capacity reclaim or cooldown change is attempted. Ordinary opaque lost
+acknowledgements still use exact cold replay.
+
+Mandatory disposable pacing evidence proves the exact denial, one injected
+POST, one terminal finish and zero completion-receipt reads. The built-in
+exact-key transport report publishes only an allowlisted boolean for the
+treatment; every external authority flag remains false. No Portal control or
+editable parameter changed. Engagement and optional AI remain OFF by default;
+limits, account checks, reducing exits, fail-closed behavior, the independent
+emergency stop, seven beginner-friendly tabs and black/bright-purple
+bottom-right hover help remain intact. This is local storage-boundary evidence,
+not physical-power-loss, broker/account, genuine-market, sustained-trial,
+native-Windows, cloud or release acceptance. Progress remains exact 38%
+weighted (displayed about 40%, 30–45% low confidence), with 0/9 stages
+accepted and no trading permission.
+
+## v0.340.443 GET recovery commit-durability boundary
+
+Provider-wide and account-scoped GET review recovery now distinguish ordinary
+lost acknowledgements from the exact SQLite
+`COMMIT_DURABILITY_UNCERTAIN` diagnostics. A failed main-journal flush is
+propagated before fingerprint capture or recovery-receipt replay, so
+cache-visible pages cannot produce a successful recovery acknowledgement. No
+retry, rollback, capacity reclaim or cooldown change is attempted. Ordinary
+opaque acknowledgement loss retains exact cold replay.
+
+Both recovery CLIs map ordinary failures, bare or native nested process-control
+signals, including `SystemExit(0)`, to fixed content-free status 2 while
+unrelated `BaseException` values remain observable. Mandatory pacing evidence
+requires built-in dictionaries with exact public key sets for both recovery
+scopes; extra, missing and subclassed schemas fail closed. Transport-matrix
+evidence covers both fail-closed treatments using isolated per-call subclasses.
+Every external authority remains false. No Portal control or editable parameter changed.
+Engagement and optional AI remain OFF by default; limits, account checks,
+reducing exits, fail-closed behavior, the independent emergency stop, seven
+beginner-friendly tabs and black/bright-purple bottom-right hover help remain
+intact. This is local storage-boundary evidence, not physical-power-loss,
+broker, genuine-market, sustained-trial, native-Windows, cloud or release
+acceptance. Progress remains exact 38% weighted (displayed about 40%, 30-45%
+low-confidence), with 0/9 stages accepted and no trading permission.
+
+## v0.340.442 final emergency-cut crossed observation
+
+The standalone local-paper emergency stop no longer treats final journal inode
+continuity as sufficient current halt evidence. Its final canonical latch
+sample is crossed with one bounded read-only semantic replay of the exact
+halted journal and a closing canonical-latch sample, bracketed by the pinned
+data root. A same-inode reset/clear during that boundary therefore yields
+`UNCONFIRMED` instead of stale `VERIFIED`; fingerprint rejection re-samples the
+canonical latch so its public field cannot remain stale. Directory-resolution
+loops during closing identity checks also fail closed as ordinary observation
+faults. The command still performs no reset, second halt mutation or mutation
+retry.
+
+Mandatory exact-schema HTTP evidence performs one disposable local cut and a
+separate reset/clear at the crossed fingerprint boundary. It requires one halt
+command, a cold halted replay, the canonical latch and stale-evidence
+rejection, while keeping every external authority flag false. No Portal control or editable
+parameter changed. Engagement and optional AI remain OFF by default; limits,
+account checks, reducing exits, fail-closed behavior, the independent emergency
+stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover
+help remain intact. This is local truthfulness evidence, not broker,
+genuine-market, sustained-trial, native-Windows, cloud or release acceptance.
+Progress remains exact 38% weighted (displayed about 40%, 30-45%
+low-confidence), with 0/9 stages accepted and no trading permission.
+
+## v0.340.441 bounded Windows crash-drill child ceiling
+
+The three disposable abrupt-termination call sites in the forward-runner drill
+now share the same finite per-child 180-second ceiling as its other child
+processes. One call site launches two phases, so a full run makes four bounded
+crash-child launches. This addresses the
+observed PR #140 Windows timeout without retrying a crash treatment or changing
+its injected exit, durable review, or fail-closed result. The bound remains
+finite and is evidence infrastructure only; exact-head Windows CI is still
+required.
+
+No Portal control or editable parameter changed. Engagement and optional AI
+remain OFF by default; limits, account checks, reducing exits, fail-closed
+behavior, independent emergency stop, seven beginner-friendly tabs and
+black/bright-purple bottom-right hover help remain intact. This creates no
+provider, credential, account, order, funds, trading, cloud or release
+authority and closes no accepted stage. Progress remains exact 38% weighted
+(displayed about 40%, 30-45% low-confidence), with 0/9 stages accepted.
+
+## v0.340.440 owner-acquisition cleanup hardening
+
+Provider POST, provider-read, account-read and Activity SSE cursor ownership
+now share a bounded acquisition-cleanup primitive. If an interrupt or process
+exit lands immediately after the process-local claim is published, that claim
+is released. After acquisition captures an OS descriptor, cleanup attempts its
+close before releasing the process claim, attempts both actions exactly once and
+retains the first cleanup failure. An exact bare or native nested-grouped
+process-control signal remains the raised value, with cleanup failure chained
+as its cause.
+
+Mandatory exact-schema pacing evidence exercises all four production owner
+types in disposable local storage. It performs no provider, vault, credential,
+account, order, funds, trading or cloud action and every authority flag remains
+false. No Portal button or editable parameter changed. Engagement and optional
+AI remain OFF by default; limits, account checks, reducing exits, fail-closed
+behavior, the independent emergency stop, seven beginner-friendly tabs and
+black/bright-purple bottom-right hover help remain unchanged. This is local
+failure-boundary evidence, not broker, realistic-market, sustained-trial,
+native-Windows, cloud or release acceptance. Progress remains exact 38%
+weighted (displayed about 40%, 30-45% low-confidence), with 0/9 stages accepted
+and no trading permission.
+
+## v0.340.439 emergency CLI process-control failure mapping
+
+The standalone emergency-stop command and installed launcher now convert
+ordinary failures, `KeyboardInterrupt`, `SystemExit` including code zero and
+native nested process-control groups to the exact fixed status-2 failure. An
+unconfirmed emergency command can no longer look successful because an
+internal boundary raised `SystemExit(0)`. Unrelated `BaseException` values
+remain observable instead of being broadly swallowed.
+
+Mandatory synthetic HTTP-profile evidence exercises both CLI boundaries with
+no cut, data-root creation, desktop, network, credential, provider, funds or
+trading action. The internal independent latch and durable-halt operation is
+unchanged. No Portal button or editable parameter changed. Engagement and
+optional AI remain OFF by default; limits, account checks, reducing exits,
+fail-closed behavior, the independent stop, seven beginner-friendly tabs and
+black/bright-purple bottom-right hover help remain unchanged. This is local
+failure-reporting evidence, not proof that a failed cut completed or broker,
+market, sustained-trial, native-Windows, cloud or release acceptance. Progress
+remains exact 38% weighted (displayed about 40%, 30-45% low-confidence), with
+0/9 stages accepted and no trading permission.
+
+## v0.340.438 owner-finalization process-control precedence
+
+Provider POST ownership finalization now preserves the exact original
+`KeyboardInterrupt`, `SystemExit` or native nested process-control group when
+the opened owner marker is simultaneously corrupted. Final validation,
+descriptor close and process-owner release still run, and the fixed owner-file
+failure is chained as the explicit cause. Ordinary active failures still yield
+to the fail-closed finalization failure.
+
+Mandatory disposable interruption and resolved-unknown recovery evidence
+composes that secondary fault across each covered write and cold-receipt
+boundary, using isolated per-call subclasses and publishing no private path,
+identity or exception detail. No Portal button or editable parameter changed.
+Engagement and optional AI remain OFF by default; limits, account checks,
+reducing exits, fail-closed behavior, independent emergency stop, seven
+beginner-friendly tabs and black/bright-purple bottom-right hover help remain
+unchanged. This is local synthetic failure-boundary evidence, not broker,
+account, source, realistic-market, native-Windows, cloud or release acceptance.
+Progress remains exact 38% weighted (displayed about 40%, 30–45%
+low-confidence), with 0/9 stages accepted and no trading permission.
+
+## v0.340.437 POST durability and interruption boundaries
+
+Paper submission now propagates the exact provider-budget or request-marker
+commit-durability denial before any provider POST instead of treating the
+cache-visible append as an ordinary lost acknowledgement. Resolved-unknown
+recovery and replaced-owner interruption propagate the same fixed denial.
+
+Replaced-owner interruption also preserves original bare or nested-grouped
+`KeyboardInterrupt` and `SystemExit` values before or after its durable append
+and during either cold receipt read. Ordinary `ExceptionGroup` acknowledgement
+loss retains exact cold replay. Mandatory disposable evidence uses isolated
+per-call subclasses, binds native group support and publishes no exception
+text or private identity. Simultaneous owner-file corruption plus injected
+process control remains an uncomposed secondary-fault case.
+
+No Portal button or editable parameter changed. Engagement and optional AI
+remain OFF by default; limits, account checks, reducing exits, fail-closed
+behavior, independent emergency stop, seven beginner-friendly tabs and
+black/bright-purple bottom-right hover help remain unchanged. This is local
+synthetic failure-boundary evidence, not broker/account/source, genuine-market,
+sustained-trial, native-Windows, cloud or release acceptance. Progress remains
+exact 38% weighted (displayed about 40%, 30–45% low-confidence), with 0/9
+stages accepted and no trading permission.
+
+## v0.340.436 nested recovery process-control groups
+
+Resolved-unknown paper POST recovery now iteratively recognizes
+`KeyboardInterrupt` and `SystemExit` inside native Python 3.11+ nested
+`BaseExceptionGroup` values. The original group remains observable before or
+after the durable append and during either cold receipt read. The CLI converts
+the group to the same fixed nonzero failure as a bare process-control signal,
+while ordinary `ExceptionGroup` failures retain exact cold acknowledgement
+replay. Python 3.10 remains import-compatible.
+
+Mandatory disposable evidence uses isolated per-call budget subclasses,
+records whether the runtime supports native groups, preserves the durable
+single recovery event and publishes no exception text or private identity. No
+Portal button or editable parameter changed. Engagement and optional AI remain
+OFF by default; limits, account checks, reducing exits, fail-closed behavior,
+independent emergency stop, seven beginner-friendly tabs and black/bright-
+purple bottom-right hover help remain unchanged. This is synthetic local
+failure-boundary evidence, not broker/account/source, genuine-market,
+sustained-trial, native-Windows, cloud or release acceptance. Progress remains
+exact 38% weighted (displayed about 40%, 30–45% low-confidence), with 0/9
+stages accepted and no trading permission.
+
+## v0.340.435 late pre-open Activity SSE safety
+
+The bounded one-attempt paper Activity SSE transport now resamples permission,
+the independent emergency stop, credentials and its trusted timeout after the
+cursor-owner lease is acquired. The existing crossed durable cursor/budget
+proof remains the final local check before provider open. A control change
+while lease acquisition blocks therefore produces zero GETs.
+
+The reconnect coordinator retains that single failed attempt as
+`REVIEW_REQUIRED` / `NONRETRYABLE_FAILURE`, with no cursor advance, automatic
+retry, sleep or backoff. Mandatory disposable release evidence covers late
+permission revocation, stop assertion, credential rotation and under-lease
+time-budget expiry. The extra
+in-lease callback sample is also bound into the uncertainty-matrix fixture.
+
+No Portal button or editable parameter changed. Engagement and optional AI
+remain OFF by default; limits, account checks, reducing exits, fail-closed
+behavior, independent emergency stop, seven beginner-friendly tabs and
+black/bright-purple bottom-right hover help remain unchanged. This is
+synthetic local failure-window evidence, not broker/account/source,
+genuine-market, sustained-trial, native-Windows, cloud or release acceptance.
+Progress remains exact 38% weighted (displayed about 40%, 30–45%
+low-confidence), with 0/9 stages accepted and no trading permission.
+
+
+## v0.340.434 recovery process-control isolation
+
+Resolved-unknown paper POST recovery now preserves `KeyboardInterrupt` and
+`SystemExit` before its append, after a completed durable append and during
+both cold receipt reads. The command-line wrapper catches either signal and
+returns the fixed nonzero recovery failure instead of allowing a bare
+`SystemExit` to terminate with an apparent success status.
+
+Mandatory recovery evidence no longer replaces methods on the process-global
+provider-budget class. Each exceptional treatment uses an isolated local
+subclass supplied only to the private fixture composition, so concurrent
+profile generation cannot restore another worker's wrapper or leave a wrapper
+installed. Bounded concurrent regressions require every report to pass and the
+production class methods to remain identical.
+
+The durable recovery remains conservative: no provider request, retry, request
+re-arm, capacity reclaim, cooldown reduction, account reconciliation, routing,
+funding, live, cloud or release authority is added. No Portal button or editable
+parameter changed. Engagement and optional AI remain OFF by default; limits,
+account checks, reducing exits, fail-closed behavior, independent emergency
+stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover
+help remain unchanged. This is synthetic local failure-boundary evidence, not
+broker-paper or sustained-market acceptance. Progress remains exact 38%
+weighted (displayed about 40%, 30–45% low-confidence), with 0/9 stages accepted.
+
+
+## v0.340.433 interrupted POST terminal recovery
+
+An `INTERRUPTED_UNKNOWN` paper-provider POST can now clear only its
+shared-local review latch after the retained request journal proves a marked
+submission and a terminal observation for the exact original client order ID.
+The append-only recovery binds the exact account, payload, client digest,
+blocked attempt head, blocked outcome and request-resolution head. It never
+retries or rearms the request, reclaims attempt capacity, shortens the full-day
+cooldown or rewrites history.
+
+Independent POST-history and accepted-activity reviews require that same exact
+blocked-outcome binding. An unrecovered interruption, duplicate recovery,
+outcome mismatch, nonterminal request or missing/mismatched accepted activity
+continues to require review. The disposable replaced-owner fixture now proves
+the complete interruption → terminal observation → recovery path with no
+provider or vault access.
+
+The two previously failing Windows tests now account for Windows denying
+replacement of an open private output and for its lack of POSIX mode-bit
+semantics; production create-only, identity, size, fsync and fail-closed checks
+are unchanged. No Portal button or editable parameter was added. Engagement
+and optional AI remain OFF by default; limits, account checks, reducing exits,
+fail-closed behavior, independent emergency stop, seven beginner-friendly
+tabs and black/bright-purple bottom-right hover help remain unchanged.
+
+This is synthetic shared-local reconciliation evidence, not broker-paper
+acceptance, provider/account/source attestation, sustained market realism,
+native-Windows acceptance, cloud readiness, profitability, release approval or
+trading permission. The roadmap estimate remains exact 38% weighted (displayed
+about 40%, 30–45% low-confidence), with 0/9 stages independently accepted.
+
+
+## v0.340.432 exact Windows phase evidence binding
+
+The Windows phase reviewer now binds the exact raw `installer-phases.jsonl`
+byte count and SHA-256. Result review binds the exact
+`installer-phase-review.json` bytes and carries the raw-log identity forward.
+The workflow ships and manifests that phase review; distribution and
+ordinary-user owner-profile review independently recheck its exact bytes,
+manifest entry and raw-log lineage. A semantically equivalent substituted
+phase review now fails closed.
+
+The raw JSONL remains separate diagnostic evidence and is not added to the
+public distribution. This closes a CI evidence-integrity gap only; it is not
+clean-machine, native-window, ordinary-user, power-loss, signing,
+broker/account/source, genuine-market, sustained-trial or release acceptance.
+No Portal button or editable parameter was added. Engagement and optional AI
+remain OFF by default; limits, account checks, reducing exits, fail-closed
+behavior, independent emergency stop, seven beginner-friendly tabs and
+black/bright-purple bottom-right hover help remain unchanged. The roadmap
+estimate remains exact 38% weighted (displayed about 40%, 30–45%
+low-confidence), with 0/9 stages independently accepted and no release or
+trading permission.
+
+
+## v0.340.431 installed executable identity binding
+
+The Windows installer smoke now hashes the exact standalone executable and
+requires both the first installed and reinstalled `NexusOperative.exe` to have
+the same SHA-256. It rechecks the standalone source after uninstall. Closed
+result evidence preserves all three equal digests, distribution review binds
+the public `NexusOperative.exe` manifest entry to that identity, and the
+ordinary-user owner-profile reviewer rechecks the full chain. Missing,
+changed, promoted or mismatched fields fail closed.
+
+This is exact CI artifact identity, not clean-machine, native-window,
+ordinary-user, power-loss, signing, broker/account/source, genuine-market,
+sustained-trial or release acceptance. No Portal button or editable parameter
+was added. Engagement and optional AI remain OFF by default; limits, account
+checks, reducing exits, fail-closed behavior, independent emergency stop,
+seven beginner-friendly tabs and black/bright-purple bottom-right hover help
+remain unchanged. The roadmap estimate remains exact 38% weighted (displayed
+about 40%, 30–45% low-confidence), with 0/9 stages independently accepted and
+no release or trading permission.
+
+
+## v0.340.430 replaced-owner POST interruption
+
+A pending paper POST reservation whose retained local owner marker identity was
+replaced now has one distinct, bounded reconciliation path. Ordinary
+interruption remains strict. The standalone operator command requires the exact
+pending token and chain head, proves the current and retained owner digests
+differ, requires explicit owner-replacement and uncertainty-preservation
+confirmations, appends at most one hash-chained interruption, and accepts a lost
+local acknowledgement only through two stable cold receipts under the
+replacement lease and exact journal identity.
+
+The private receipt is create-only and reserved before the journal append. It
+uses full-write, file-identity, size and durability checks; a failed receipt
+write can be retried only by cold-replaying the exact already-recorded token
+and previous head without another event. The Windows/source desktop allowlist
+exposes this bounded command as `--paper-tool post-interruption` without
+starting the UI, connecting a broker or reading credentials.
+
+The attempt becomes `INTERRUPTED_UNKNOWN` with unknown POST count, no
+request-after head, a full-day cooldown and review required. It cannot retry,
+re-arm, repair the owner or grant routing authority. Mandatory offline evidence
+also requires exact asset flag types, a final provider-owner reproof before
+POST, zero POST after owner loss and exact replaced-owner lost-ack replay.
+
+These are local injected fail-closed controls, not broker/account/source,
+genuine-market, sustained-trial, native Windows, installer, funding, live,
+cloud or release acceptance. No Portal button or editable parameter was added.
+Engagement and optional AI remain OFF by default; limits, account checks,
+reducing exits, fail-closed behavior, independent emergency stop, seven
+beginner-friendly tabs and black/bright-purple bottom-right hover help remain
+unchanged. The roadmap estimate remains exact 38% weighted (displayed about
+40%, 30–45% low-confidence), with 0/9 stages independently accepted and no
+release or trading permission.
+
+
+## v0.340.429 execution-boundary authority
+
+The standalone emergency command now attempts and rechecks its independent
+durable latch even when the selected order-journal leaf is a symlink. The order
+gateway still refuses that unsafe leaf before SQLite mutation, while a running
+paper loop adopts the latch and stops before an in-flight quote can submit.
+
+The explicit one-shot Alpaca paper POST boundary now requires exact JSON text,
+boolean and numeric asset field types, so numeric lookalikes cannot satisfy
+eligibility. After the final credential sample and inside the serialized
+request guard, the original local provider-budget ownership lease is re-proved
+before the independent stop and provider opener. Late owner loss performs zero
+POSTs and leaves the lookup-only request plus pending local budget for explicit
+review, without owner reacquisition, repair, automatic retry or re-arming.
+
+These are local injected fail-closed controls, not broker/account/source,
+genuine-market, sustained-trial, native Windows, installer, funding, live,
+cloud or release acceptance. No Portal button or editable parameter was added.
+Engagement and optional AI remain OFF by default; limits, account checks,
+reducing exits, fail-closed behavior, independent emergency stop, seven
+beginner-friendly tabs and black/bright-purple bottom-right hover help remain
+unchanged. The roadmap estimate remains exact 38% weighted (displayed about
+40%, 30–45% low-confidence), with 0/9 stages independently accepted and no
+release or trading permission.
+
+Local verification passed the complete deterministic regression at 7,172
+tests with four expected platform skips and the existing Starlette/httpx
+deprecation warning. The focused execution-boundary suite passed 196 tests;
+the release/version/roadmap/evidence/workflow focus passed 227 with two
+platform skips; and independent review passed 207 without finding a safety
+bypass. All 16/16 bounded offline profiles revalidated against 437 source
+inputs at
+`0f2b3e654394bccb3eb943e92869a1593d9730fe2a9f0aa6b6128a4eea3e6efb`;
+the saved report SHA-256 is
+`09f24be14ccbd7ec5c3bceb08702449a72a962696af966880e6d575890d6bf74`.
+Compilation, dependency integrity, deterministic roadmap equality, Portal
+JavaScript syntax and all 35 CI-inventory checks passed. A clean isolated wheel
+install reported v0.340.429 with no broken requirements; the 170-member wheel
+SHA-256 is
+`bab75fd3680b73be9366f928ed39d80859afb482dd8f95a7197dc0df53afc0db`.
+These local and synthetic checks do not replace fresh exact-source hosted
+security, Windows-regression, browser/help, installer, broker-paper account or
+sustained-market acceptance.
+
+
+
+## v0.340.428 paper open-order admission fence
+
+The explicit one-shot Alpaca paper POST boundary now samples the fixed
+open-orders endpoint at initial preflight, repeated pre-reservation review and
+final post-reservation review. Each response must be an exact bounded,
+account-consistent empty collection. An initial or repeated-preflight order
+fails before either durable attempt reservation. A post-reservation order
+retains the lookup-only request marker, closes the shared local provider budget
+as NOT_SENT with zero actual POSTs and cannot re-arm automatically.
+
+Reported terms are deliberately not converted into available capacity. The
+three reads are sequential, not atomic provider snapshots, provider hold
+reconciliation or spendable-funds proof. This is local injected fail-closed
+evidence, not broker/account/source, genuine-market, sustained-trial, native
+Windows, funding, live, cloud or release acceptance. No Portal button or
+editable parameter was added. Engagement and optional AI remain OFF by
+default; limits, account checks, reducing exits, fail-closed behavior,
+independent emergency stop, seven beginner-friendly tabs and black/bright-
+purple bottom-right hover help remain unchanged. The roadmap estimate remains
+exact 38% weighted (displayed about 40%, 30–45% low-confidence), with 0/9
+stages independently accepted and no release or trading permission.
+
+
+## v0.340.427 order-journal leaf identity
+
+Every mutable order journal is now bound to one regular, single-link public
+leaf and its exact SQLite main attachment. Safe first creation uses an
+exclusive no-follow open. Existing symlink and hardlink aliases refuse before
+schema or command mutation, and the retained leaf is sampled after replay,
+before each command and immediately before commit. A public-path replacement
+therefore rolls back instead of acknowledging a command on retired evidence.
+The standalone emergency cut also cannot mutate a hardlinked external journal.
+
+Hosted predecessor run `45936468426` exposed two POSIX-only open-SQLite
+replacement fixtures on Windows. They now skip only where Windows itself
+denies the fixture mutation; the production guard remains exercised by its
+portable alias tests and exact-source hosted regression is still mandatory.
+
+Cancellation, expiry and emergency halt remain journal-only safety writes and
+do not gain a portfolio dependency. This is sampled local filesystem integrity,
+not an administrator-proof or continuously atomic lease, broker/account/source
+acceptance, genuine-market or sustained-trial acceptance, native Windows,
+funding, live, cloud or release approval. No Portal control or editable
+parameter was added. Engagement and optional AI remain OFF by default; limits,
+account checks, reducing exits, fail-closed behavior, seven beginner-friendly
+tabs and black/bright-purple bottom-right hover help remain unchanged. The
+read-only roadmap estimate stays exact 38% weighted (displayed about 40%,
+30–45% low-confidence), with 0/9 stages independently accepted and no release
+or trading permission.
+
+
+## v0.340.426 storage-boundary truthfulness
+
+Ordinary linked-portfolio writes now reject symlink, non-regular and hardlinked
+public leaves before attachment, require the exact resolved SQLite attachment,
+and sample the original single-link file identity through schema, comparison,
+fill mutation and immediately before commit. An observed public-leaf
+replacement after attachment therefore fails closed. Cancellation, expiry and independent emergency halt remain
+journal-only and do not attach the portfolio.
+
+Clipped retained-trial coverage now includes every accepted interval support
+endpoint in event, incident and modeled-execution reconciliation accounting. A
+BUY or SELL immediately outside the requested timestamps can no longer supply
+coverage while disappearing from the incident fence. The standalone emergency
+command also rechecks the exact initially sampled latch after its single durable
+halt attempt; concurrent clear or replacement keeps the halt but invalidates
+`VERIFIED` ordering evidence without retrying or undoing the stop.
+
+These are local fail-closed integrity improvements, not broker, account, source,
+genuine-market, sustained-trial, native Windows, funding, live, cloud or release
+acceptance. No Portal control or editable parameter was added. Engagement and
+optional AI remain OFF by default; limits, account checks, reducing exits,
+fail-closed behavior, seven beginner-friendly tabs and black/bright-purple
+bottom-right hover help remain unchanged. The read-only roadmap estimate stays
+exact 38% weighted (displayed about 40%, 30–45% low-confidence), with 0/9 stages
+independently accepted and no release or trading permission.
+
+
+## v0.340.425 durable reconciliation truthfulness
+
+Linked order and portfolio recovery now compare every retained fill by exact
+order/event identity, action, product, quantity, price and fee in addition to
+the aggregate account snapshot. Missing, extra, renamed, duplicate or unequal
+fills fail cold recovery, session snapshots and ordinary linked mutation before
+new side effects. Retained linked lifecycle fills without priced execution
+evidence also fail replay. Cancellation, expiry and the independent emergency
+halt no longer attach the portfolio for safety-only writes, and halt
+confirmation cold-replays only the exact journal, so portfolio disagreement or
+unavailability cannot make these protective actions dependent on accounting.
+
+Retained exchange-admission rows without their session head now report explicit
+integrity failure instead of appearing as legacy absence. Cold feed recovery
+also rejects admission rows whose session is missing, and canonical non-object
+admission payloads now produce bounded integrity failure. The forward-trial
+evidence snapshot digest also includes the already bounded and rechecked main
+database SHA-256, so retained-byte changes that alter diagnostics alter the
+digest without a second read. These are local integrity fences, not broker,
+account, source, genuine-market, sustained-trial, native Windows, funding, live,
+cloud or release acceptance. No Portal control or editable parameter was added.
+Engagement and optional AI remain OFF by default; limits, account checks,
+reducing exits, fail-closed behavior, seven beginner-friendly tabs and
+black/bright-purple bottom-right hover help remain unchanged. The read-only
+roadmap estimate remains exact 38% weighted (displayed about 40%, 30–45%
+low-confidence), with 0/9 stages independently accepted and no release or
+trading permission.
+
+Local verification completed 16/16 bounded offline profiles and independent
+saved-evidence revalidation against 437 source inputs at
+`9c8f7dd73605c2e7a8f0a75fdbc74a85aa608efa208af4751d909f60c33ea6ce`;
+the saved report SHA-256 is
+`2d8120335c430b67e2c87892241790d502061e5f017094aca2fdd71d2de41f0f`.
+The six affected modules passed 295 tests, and the final lock-independence
+focus passed three tests. The complete deterministic shards passed 3,564 and
+3,571 tests respectively, with four total expected platform skips and the
+existing Starlette/httpx deprecation warning. Compilation, dependency
+integrity, deterministic roadmap output, Portal syntax, 14 Node controllers
+and all 35 CI-inventory checks passed. A clean wheel install reported
+v0.340.425; its 170-member SHA-256 is
+`7d8e816f25cd2cb3ddd96dde9dd0848750b7e2a660e7cb920a7d47a7dd19375c`.
+These local and synthetic checks do not replace exact-source hosted Windows,
+installer, browser or security gates.
+
+
+## v0.340.424 reducing-exit and authority truthfulness fences
+
+Direct paper-ledger reducing SELL admission now owns SQLite's writer reservation
+before reading ledger or position state, then revalidates the same captured
+public quote immediately before accounting mutation. Competing exits cannot
+both credit one position. If the quote expires during the ledger audit, the
+transaction rolls back without changing cash, position, event history or the
+ledger seal. The protected check performs no provider I/O, refetch or retry.
+A fresh quote still permits the reducing exit, including while the independent
+emergency cut restricts new entry.
+
+The read-only admission-authority inventory now validates each source
+declaration against one exact reviewed contract for its ID, scope, routes,
+default, gates, automatic-start/resume flags and reducing-exit semantics.
+Duplicate route ownership fails closed, and top-level default and automatic
+claims are derived only from validated rows. Saved offline release evidence
+must reproduce those same exact current public authority rows before it can
+reverify. This grants no authority and is
+not broker, account, source, genuine-market, sustained-trial, native Windows,
+funding, live, cloud or release acceptance. No Portal button or editable
+parameter was added. Engagement and optional AI remain OFF by default; limits,
+account checks, fail-closed behavior, seven beginner-friendly tabs and
+black/bright-purple bottom-right hover help remain unchanged. The read-only
+roadmap estimate remains exact 38% weighted (displayed about 40%, 30–45%
+low-confidence), with 0/9 stages independently accepted and no release or
+trading permission.
+
+
+## v0.340.423 explicit Trial Readiness reconciliation composition
+
+Trial Readiness can now consume one explicitly supplied, privacy-safe local
+forward-trial reconciliation bundle. The bundle shares one canonical same-root,
+distinct-path fence with retained history, durable orders, linked portfolio and
+the owner marker. Existing non-owner files are identity/fingerprint sampled
+before and after the composite review, while the owner marker stays protected by
+its retained lease. The bundle's dedicated 8 MiB limit is enforced at preflight,
+initial sampling and final verification.
+
+A bundle without retained history, or one paired with a custom order gateway
+that cannot expose its durable journal path, fails closed. Omitting the bundle
+preserves the existing unreconciled-modeled-execution blocker. An exact bundle
+can bind locally modeled BUY/SELL events, but it cannot attest source, broker,
+account, funds, market realism, sustained operation, live readiness or release
+acceptance. No Portal button, editable field, query parameter or automatic
+private-evidence discovery was added. Engagement and optional AI remain OFF by
+default; limits, account checks, reducing exits, fail-closed behavior and the
+independent emergency stop remain intact. Seven beginner-friendly tabs and
+black/bright-purple bottom-right hover help remain unchanged. The read-only
+roadmap estimate remains exact 38% weighted (displayed about 40%, 30–45%
+low-confidence), with 0/9 stages independently accepted and no release or
+trading permission.
+
+
+## v0.340.422 final emergency journal identity fence
+
+The standalone local-paper emergency command now performs one final read-only
+comparison against the exact public journal identity captured before its cold
+replays, then rechecks the data-root identity. If the replayed journal is
+replaced or becomes unobservable while the original root remains pinned, or
+the root is displaced during that final journal observation,
+durable confirmation is cleared and the command returns `UNCONFIRMED`. It does
+not issue another halt, reset, retry or writer lock. Existing displaced-root
+history remains visible but cannot produce `VERIFIED`.
+
+A real disposable SQLite regression swaps in a separately initialized,
+unhalted zero-command journal during the final latch sample and verifies the
+replacement remains unmodified. This is sampled offline local emergency
+evidence, not an atomic cross-process lease, native Windows/installer,
+broker-paper, sustained-trial, funding, cloud, live or release acceptance.
+Engagement and optional AI remain OFF by default; limits, account checks,
+reducing exits, fail-closed behavior and the independent emergency stop remain
+intact. No button or editable parameter was added, so seven beginner-friendly
+tabs and black/bright-purple bottom-right hover help remain unchanged. The
+read-only roadmap estimate remains exact 38% weighted (displayed about 40%,
+30–45% low-confidence), with 0/9 stages independently accepted and no release
+or trading permission.
+
+## v0.340.421 optional Windows artifact birth time
+
+Exact development-branch Windows run `45807905265` first failed artifact
+verification and then cascaded through other artifact consumers. The run did
+not retain field-level stat observations, so its exact metadata cause remains
+unverified. Local reproduction identified a matching compatibility failure:
+Python documents `st_birthtime_ns` as optional, while the verifier required a
+compatible path/open-descriptor pair. Windows cross-source identity now keeps
+device, file index, size, modification time and link count mandatory, compares
+birth time only when both samples expose exact integers, and rejects malformed
+exposed or unequal available values.
+
+The initial pathname observation is retained separately and every later path
+sample must preserve same-source metadata and any available birth time. Same-
+source descriptor stability, regular-file and single-link checks, retained
+handles, directory pinning and both complete SHA-256 passes remain strict.
+Deterministic component regressions model path birth time present and
+descriptor birth time absent while their cross-source ctime meanings differ,
+plus pathname-only metadata changes after open. The runtime dependency floor
+also moves from the advisory-
+affected `cryptography` 47.x resolution to the 50.x line. Nexus uses AES-GCM
+and scrypt; focused compatibility tests and a clean dependency audit are
+required. This is local compatibility evidence pending an exact hosted
+Windows pass, not Windows/installer acceptance, signing, provenance,
+independent security clearance, broker/
+account/source or sustained-trial acceptance, performance, profitability,
+funding, cloud or release approval. Engagement and optional AI remain OFF by
+default; limits, account checks, reducing exits, fail-closed behavior and the
+independent emergency stop remain intact. No button or editable parameter was
+added, so seven beginner-friendly tabs and black/bright-purple bottom-right
+hover help remain unchanged. The read-only roadmap estimate remains exact 38%
+weighted (displayed about 40%, 30–45% low-confidence), with 0/9 stages
+independently accepted and no release or trading permission.
+
+## v0.340.420 final direct paper BUY emergency fence
+
+Direct paper-portfolio BUY admission now samples the independently writable
+durable emergency latch both before and after exact captured-quote
+revalidation. The first sample preserves emergency refusal priority when both
+the cut and quote refusal are already present. The final sample is the last
+fallible guard before the first accounting read or mutation, so a cut asserted
+during quote validation rolls back without a position, cash delta, position
+event or seal. The protected checks perform no market fetch or retry; tier-OFF
+ordering remains intact and reducing SELL exits remain available.
+
+A deterministic regression asserts the durable cut from inside the second
+exact-quote validation and requires the initialization-only ledger to remain.
+This is bounded same-host fail-closed ordering, not distributed atomicity,
+provider/account/source or broker acceptance, genuine-market or sustained-
+trial acceptance, performance, profitability, funding, cloud, Windows/
+installer or release approval. Engagement and optional AI remain OFF by
+default; limits, account checks, fail-closed behavior and exits remain intact.
+No button or editable parameter was added, so the seven beginner-friendly tabs
+and black/bright-purple bottom-right hover help remain unchanged. The read-only
+roadmap estimate remains exact 38% weighted (displayed about 40%, 30–45% low-
+confidence), with 0/9 stages independently accepted and no release or trading
+permission.
+
+## v0.340.419 direct paper BUY post-wait quote freshness
+
+Direct paper-portfolio BUY admission now revalidates the exact captured
+read-only public quote after acquiring its portfolio and settings writer
+reservations, verifying the exact ledger and sampling the independent emergency
+latch. Only the post-wait validated ask enters quantity and cash accounting. A
+quote that was fresh at route admission but ages beyond the existing ten-second
+limit during contention now refuses and rolls back without a position, cash
+delta, position event or seal. The protected check performs no second market
+fetch and no retry; emergency refusal remains higher priority, tier-OFF ordering
+remains intact, and reducing SELL exits remain available.
+
+A deterministic synthetic-clock regression advances the quote during the
+protected ledger audit and requires the initialization-only ledger to remain.
+This is bounded local freshness enforcement, not provider/account/source
+acceptance, genuine-market or sustained-trial acceptance, performance,
+profitability, funding, cloud, Windows/installer or release approval.
+Engagement and optional AI remain OFF by default; limits, account checks,
+fail-closed behavior and exits remain intact. No button or editable parameter
+was added, so the seven beginner-friendly tabs and black/bright-purple
+bottom-right hover help remain unchanged. The read-only roadmap estimate
+remains exact 38% weighted (displayed about 40%, 30–45% low-confidence), with
+0/9 stages independently accepted and no release or trading permission.
+
+## v0.340.418 direct paper BUY emergency-latch checkpoint
+
+Direct paper-portfolio BUY admission now resamples the independently writable
+durable emergency latch after acquiring its portfolio and settings writer
+reservations and verifying the exact ledger, but before the first accounting
+mutation. A standalone cut asserted while the BUY waits therefore refuses the
+entry and rolls back without a new position, cash delta, position event or
+seal. The latch takes neither database guard, the v0.340.417 tier-OFF ordering
+remains intact, and reducing SELL exits remain available.
+
+A threaded real-SQLite regression forces the cut after both writers are held.
+This is one bounded same-host stop sample, not atomic distributed coordination,
+broker/account/source acceptance, genuine-market or sustained-trial acceptance,
+performance, profitability, funding, cloud, Windows/installer or release
+approval. Engagement and optional AI remain OFF by default; limits, account
+checks, fail-closed behavior and exits remain intact. No button or editable
+parameter was added, so the seven beginner-friendly tabs and black/bright-
+purple bottom-right hover help remain unchanged. The read-only roadmap estimate
+remains exact 38% weighted (displayed about 40%, 30–45% low-confidence), with
+0/9 stages independently accepted and no release or trading permission.
+
+## v0.340.417 direct paper BUY tier-OFF commit fence
+
+The direct paper-portfolio BUY path now carries its selected tier into the
+durable ledger transaction. After the portfolio writer reservation and exact
+ledger-governor audit, it acquires the same bounded settings-database writer
+reservation used by linked fills. An OFF or cap change that commits first is
+therefore observed and refuses the position. If the BUY owns both writer
+reservations first, OFF cannot acknowledge until the position, cash delta,
+position event and transaction seal commit atomically. The route's earlier
+permission check remains only a fail-fast preflight; the in-transaction guard
+is authoritative.
+
+Two threaded real-SQLite regressions force both orderings and verify the
+resulting durable portfolio plus final OFF state. The linked gateway fence from
+v0.340.416 remains intact, while reducing SELL exits and the independent
+emergency latch do not acquire the tier guard. This is cooperating local
+transaction ordering, not broker/account/source acceptance, genuine-market or
+sustained-trial acceptance, distributed coordination, performance,
+profitability, funding, cloud, Windows/installer or release approval.
+Engagement and optional AI remain OFF by default; limits, account checks,
+fail-closed behavior and exits remain intact. No button or editable parameter
+was added, so the seven beginner-friendly tabs and black/bright-purple
+bottom-right hover help remain unchanged. The read-only roadmap estimate
+remains exact 38% weighted (displayed about 40%, 30–45% low-confidence), with
+0/9 stages independently accepted and no release or trading permission.
+
+
+
+## v0.340.416 tier-OFF durable BUY commit fence
+
+A linked durable BUY fill now holds a bounded SQLite writer reservation on the
+paper settings database from its authoritative tier/cap snapshot through the
+order-journal and attached-portfolio commit. An OFF or cap change that commits
+first is observed and refuses the BUY without a new position. A BUY that wins
+the reservation commits both durable stores before OFF can acknowledge. Cold
+replay verifies both order and linked-portfolio outcomes, and subsequent BUYs
+remain refused after OFF.
+
+The guard applies only to non-idempotent linked BUY fills. Reducing SELL exits
+and the independent emergency latch do not acquire it. This is cooperating
+same-settings-database transaction ordering, not broker/account/source
+acceptance, genuine-market or sustained-trial acceptance, distributed
+coordination, performance, profitability, funding, cloud, Windows/installer or
+release approval. Engagement and optional AI remain OFF by default; limits,
+account checks, fail-closed behavior and exits remain intact. No button or
+editable parameter was added, so the seven beginner-friendly tabs and
+black/bright-purple bottom-right hover help remain unchanged. The read-only
+roadmap estimate remains exact 38% weighted (displayed about 40%, 30–45%
+low-confidence), with 0/9 stages independently accepted and no release or
+trading permission.
+
+
+
+## v0.340.415 Windows artifact stat coherence
+
+Hosted Windows run 45807797630 exposed 92 false artifact-integrity rejections
+because CPython can report path-based `stat().st_ctime_ns` as file creation
+time while descriptor-based `fstat().st_ctime_ns` reports metadata change
+time for the same NTFS file. Distribution verification now separates
+same-source stability from path-to-handle identity. Descriptor samples still
+bind device, file index, size, modification time, change time and link count.
+Only the cross-source Windows comparison substitutes `st_birthtime_ns` for
+the incompatible ctime field, while preserving device, file index, size,
+modification time, link count, retained handles and two complete SHA-256
+passes. Synthetic regressions reject changes to every retained compatibility
+field.
+
+This is offline distribution-integrity and hosted-Windows compatibility
+hardening, not native installer/profile/ACL/power-loss acceptance, signing,
+provenance, broker/account/source acceptance, genuine-market or sustained-trial
+acceptance, performance, profitability, funding, cloud or release approval.
+Engagement and optional AI remain OFF by default; limits, account checks,
+reducing exits, fail-closed behavior and independent emergency-stop access are
+unchanged. No button or editable parameter was added, so the seven tabs and
+black/bright-purple bottom-right hover help remain unchanged. The read-only
+roadmap estimate remains exact 38% weighted (displayed about 40%, 30–45%
+low-confidence), with 0/9 stages independently accepted and no release or
+trading permission.
+
+
+## v0.340.414 typed paper-POST transport fence
+
+The disconnected single-attempt Alpaca paper boundary now requires an
+OFF-by-default, one-shot typed local credential/permission lease. Opaque caller
+callbacks finish before that lease and the marked request's SQLite writer-
+exclusion snapshot are acquired. Cooperating local credential/permission
+revocation and request-head writers therefore linearize before or after
+synchronous opener entry instead of racing between ordered callbacks. The
+independent emergency stop shares neither guard and is sampled last; a durable
+cut observed before opener entry consumes the authorization and request as
+`NOT_SENT` with zero POSTs and cannot re-arm automatically. Threaded release
+regressions make these local ordering guarantees mandatory.
+
+The final edge uses an explicitly confirmed canonical owner runtime/order path,
+not a path inferred from broker evidence storage. After opaque callbacks it
+rechecks both originally pinned store identities, exact reservation state and a
+callback-free trusted monotonic deadline before reading that bound durable stop.
+
+This is cooperating local linearization plus a sampled stop, not atomic or
+distributed broker coordination. Provider-side credential revocation,
+non-cooperating writers, other hosts and a stop asserted after the last sample
+are not atomically excluded. It is not broker/account/source, genuine-market,
+sustained-trial, performance, profitability, funding, cloud, Windows/installer
+or release acceptance. Engagement and optional AI remain OFF by default;
+limits, account checks, reducing exits, fail-closed behavior and the independent
+emergency-stop path remain unchanged. No button or editable parameter was
+added, so the seven beginner-friendly tabs and black/bright-purple bottom-right
+hover help remain unchanged. The read-only roadmap estimate stays exact 38%
+weighted (displayed about 40%, 30–45% low-confidence), with 0/9 stages
+independently accepted and no release or trading permission.
+
 ## v0.340.413 durable final-halt reserve
 
 Durable order admission now preserves one final appendable command slot for

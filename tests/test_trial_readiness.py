@@ -1,4 +1,5 @@
 """Installed-API coverage diagnostics are not a trial pass or permission."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -9,7 +10,9 @@ import pytest
 from fastapi.testclient import TestClient
 from nexus import trial_readiness as ready
 from nexus import forward_trial_review as trial
-from test_forward_trial_review import database,rewrite_first_outcome_decision,START
+from nexus.forward_trial_reconciliation import MAX_BUNDLE_BYTES
+from test_forward_trial_review import (database,rewrite_first_outcome_decision,
+    write_reconciliation_bundle,START)
 
 
 def snapshot(path,owner=None):
@@ -34,6 +37,11 @@ def test_absent_history_forecasts_quote_room_without_creating_anything(tmp_path)
     assert report['status']=='NO_RETAINED_HISTORY' and report['review'] is None and not path.parent.exists()
     cap=report['quote_capacity'];assert cap['estimated_additional_observations']==51841 and cap['room_for_additional_requested_window']
     event_cap=report['event_capacity'];assert event_cap['estimated_additional_events']==103685 and event_cap['room_for_additional_requested_window']
+    admission_cap=report['exchange_admission_capacity']
+    assert admission_cap['retained']==0
+    assert admission_cap['remaining']==admission_cap['limit']
+    assert admission_cap['estimated_additional_admissions']==51841
+    assert admission_cap['room_for_additional_requested_window']
     sessions=report['session_capacity'];assert sessions['retained']==0 and sessions['remaining']==sessions['limit'] and sessions['room_for_additional_session']
     orders=report['order_capacity']
     assert not orders['journal_present'] and orders['next_cycle_reserve_clear']
@@ -41,7 +49,9 @@ def test_absent_history_forecasts_quote_room_without_creating_anything(tmp_path)
     assert orders['control_commands_reserved']==orders['required_control_command_reserve']==1001
     assert orders['emergency_control_reserve_clear']
     assert orders['commands_per_cycle_upper_bound']==12 and orders['intents_per_cycle_upper_bound']==2
-    assert orders['estimated_upper_bound_commands']==51841*12 and not orders['room_for_conservative_requested_window']
+    assert orders['next_cycle_commands_required']==14
+    assert orders['estimated_upper_bound_commands']==51841*12+2
+    assert not orders['room_for_conservative_requested_window']
     owner=report['local_owner_quiescence']
     assert owner['checked'] and owner['state']=='OWNER_PATH_ABSENCE_BOUND'
     assert owner['retained_history_requires_owner_lock'] and not owner['owner_file_created']
@@ -74,9 +84,34 @@ def test_retained_injected_history_remains_review_and_file_bytes_unchanged(tmp_p
     assert report['review']['injected_observations']==3 and not report['review']['declared_coverage_target_met']
     assert report['review']['retained_sessions']==1 and report['session_capacity']['retained']==1
     assert report['quote_capacity']['retained']==3 and report['quote_capacity']['remaining']==99997
+    admission_cap=report['exchange_admission_capacity']
+    assert admission_cap['retained']==0
+    assert admission_cap['remaining']==admission_cap['limit']
     assert snapshot(tmp_path)==before
     assert report['local_owner_quiescence']['state']=='LOCAL_OWNER_LEASE_HELD_DURING_REVIEW'
     assert all(report[k] is False and report['review'][k] is False for k in trial.FLAGS)
+
+
+def test_exchange_admission_capacity_tracks_retained_markers_and_blocks_false_room(
+        tmp_path,monkeypatch):
+    monkeypatch.setattr(ready.forward_evidence,'ADMISSION_LIMIT',2)
+    path=database(tmp_path,monkeypatch,[([(0,True)],trial.PUBLIC,'STOPPED')],
+        admissions=True)
+    from nexus.forward_ownership import ForwardOwnership
+    owner=ForwardOwnership(tmp_path);owner.acquire();owner.release()
+    before=snapshot(tmp_path)
+
+    report=ready.build(path,hours=1,now=START+3600)
+
+    capacity=report['exchange_admission_capacity']
+    assert capacity==dict(retained=1,limit=2,remaining=1,
+        estimated_additional_admissions=721,
+        room_for_additional_requested_window=False,
+        scope=('One durable exchange-admission marker per estimated policy-cadence '
+            'observation; no reservation, source attestation, uptime, execution or '
+            'automatic pruning.'))
+    assert report['quote_capacity']['room_for_additional_requested_window']
+    assert snapshot(tmp_path)==before
 
 
 def test_readiness_preserves_unreconciled_modeled_execution_blocker_without_order_journal(
@@ -101,6 +136,227 @@ def test_readiness_preserves_unreconciled_modeled_execution_blocker_without_orde
     assert report['order_capacity']['journal_present'] is False
     assert not (tmp_path/'order_lifecycle.sqlite3').exists()
     assert snapshot(tmp_path)==before
+
+
+def test_explicit_reconciliation_bundle_binds_modeled_execution_without_authority(
+        tmp_path,monkeypatch):
+    monkeypatch.setattr(trial,'MINIMUM_SECONDS',3600)
+    points=[(i,True) for i in range(0,3601,5)]
+    path=database(tmp_path,monkeypatch,[(points,trial.PUBLIC,'STOPPED')],
+        admissions=True)
+    rewrite_first_outcome_decision(path,'BUY')
+    bundle_path=tmp_path/'trial-reconciliation.json'
+    write_reconciliation_bundle(path,bundle_path)
+    from nexus.forward_ownership import ForwardOwnership
+    owner=ForwardOwnership(tmp_path);owner.acquire();owner.release()
+    before=snapshot(tmp_path)
+
+    report=ready.build(path,hours=1,now=START+3600,
+        reconciliation_bundle=bundle_path)
+
+    review=report['review']
+    assert review['modeled_execution_events_in_window']==1
+    assert review['bundle_bound_modeled_execution_events_in_window']==1
+    assert review['unreconciled_modeled_execution_events_in_window']==0
+    assert review['reconciliation_bundle_sha256']==hashlib.sha256(
+        bundle_path.read_bytes()).hexdigest()
+    assert 'MODELED_EXECUTION_LOCAL_BUNDLE_NOT_BOUND' not in review[
+        'review_reasons']
+    assert review['operational_incidents_present'] is False
+    assert review['incident_free_coverage_target_met'] is True
+    assert all(report[key] is False and review[key] is False
+        for key in trial.FLAGS)
+    assert snapshot(tmp_path)==before
+
+
+def test_reconciliation_bundle_replacement_during_capacity_review_fails_closed(
+        tmp_path,monkeypatch):
+    points=[(i,True) for i in range(0,6)]
+    path=database(tmp_path,monkeypatch,[(points,trial.PUBLIC,'STOPPED')],
+        admissions=True)
+    rewrite_first_outcome_decision(path,'SELL')
+    bundle_path=tmp_path/'trial-reconciliation.json'
+    write_reconciliation_bundle(path,bundle_path)
+    raw=bundle_path.read_bytes()
+    from nexus.forward_ownership import ForwardOwnership
+    owner=ForwardOwnership(tmp_path);owner.acquire();owner.release()
+    from nexus.durable_orders import DurableOrderGateway
+    original=DurableOrderGateway.recovery_report
+    def replace_bundle_after_retained_review(self):
+        result=original(self)
+        bundle_path.rename(tmp_path/'retired-reconciliation.json')
+        bundle_path.write_bytes(raw)
+        return result
+    monkeypatch.setattr(DurableOrderGateway,'recovery_report',
+        replace_bundle_after_retained_review)
+
+    with pytest.raises(ValueError,
+            match='^TRIAL_READINESS_FILE_SET_CHANGED$'):
+        ready.build(path,hours=1,now=START+3600,
+            reconciliation_bundle=bundle_path)
+
+
+def test_reconciliation_bundle_without_retained_history_is_not_credited(
+        tmp_path):
+    root=tmp_path/'unused';root.mkdir()
+    path=root/'paper_forward.sqlite3'
+    bundle_path=root/'trial-reconciliation.json'
+    bundle_path.write_bytes(b'{}')
+    before=snapshot(root)
+
+    with pytest.raises(ValueError,
+            match='^TRIAL_READINESS_BUNDLE_WITHOUT_HISTORY$'):
+        ready.build(path,hours=1,now=START+3600,
+            reconciliation_bundle=bundle_path)
+    assert snapshot(root)==before
+
+
+def test_oversized_reconciliation_bundle_is_rejected_before_composite_hashing(
+        tmp_path,monkeypatch):
+    path=database(tmp_path,monkeypatch,[([(0,True)],trial.PUBLIC,'STOPPED')],
+        admissions=True)
+    rewrite_first_outcome_decision(path,'BUY')
+    bundle_path=tmp_path/'trial-reconciliation.json'
+    bundle_path.write_bytes(b'x'*(MAX_BUNDLE_BYTES+1))
+    from nexus.forward_ownership import ForwardOwnership
+    owner=ForwardOwnership(tmp_path);owner.acquire();owner.release()
+    before=snapshot(tmp_path)
+
+    with pytest.raises(ValueError,
+            match='^TRIAL_READINESS_RECONCILIATION_BUNDLE_CAP$'):
+        ready.build(path,hours=1,now=START+3600,
+            reconciliation_bundle=bundle_path)
+    assert snapshot(tmp_path)==before
+
+
+def test_reconciliation_bundle_growth_after_preflight_keeps_readiness_cap(
+        tmp_path,monkeypatch):
+    path=database(tmp_path,monkeypatch,[([(0,True)],trial.PUBLIC,'STOPPED')],
+        admissions=True)
+    rewrite_first_outcome_decision(path,'BUY')
+    bundle_path=tmp_path/'trial-reconciliation.json'
+    write_reconciliation_bundle(path,bundle_path)
+    from nexus.forward_ownership import ForwardOwnership
+    owner=ForwardOwnership(tmp_path);owner.acquire();owner.release()
+    original=ready.check_existing
+    preflight_complete=False
+    def grow_after_preflight(candidate,maximum,prefix,**kwargs):
+        nonlocal preflight_complete
+        result=original(candidate,maximum,prefix,**kwargs)
+        if Path(candidate)==bundle_path and maximum==MAX_BUNDLE_BYTES and not preflight_complete:
+            preflight_complete=True
+            bundle_path.write_bytes(b'x'*(MAX_BUNDLE_BYTES+1))
+        return result
+    review_called=False
+    def reject_review(*args,**kwargs):
+        nonlocal review_called
+        review_called=True
+        raise AssertionError('oversized bundle reached semantic review')
+    monkeypatch.setattr(ready,'check_existing',grow_after_preflight)
+    monkeypatch.setattr(trial,'review',reject_review)
+
+    with pytest.raises(ValueError,
+            match='^TRIAL_READINESS_RECONCILIATION_BUNDLE_CAP$'):
+        ready.build(path,hours=1,now=START+3600,
+            reconciliation_bundle=bundle_path)
+    assert preflight_complete and not review_called
+
+
+def test_bundle_path_position_survives_windows_owner_normalization(
+        tmp_path,monkeypatch):
+    root=tmp_path/'unused';root.mkdir()
+    path=root/'paper_forward.sqlite3'
+    bundle_path=root/'trial-reconciliation.json';bundle_path.write_bytes(b'{}')
+    owner=root/'paper_forward.owner.lock'
+    normalized_owner=root/'PAPER_FORWARD.OWNER.LOCK'
+    original_resolve=Path.resolve
+    def windows_style_resolve(self,*args,**kwargs):
+        if self==owner:return normalized_owner
+        return original_resolve(self,*args,**kwargs)
+    observed={}
+    from contextlib import contextmanager
+    @contextmanager
+    def capture_scope(scope_root,paths,*,owner_index=None,history_index=0,
+            maximum_bytes=None,cap_codes=None):
+        observed.update(paths=paths,owner_index=owner_index,
+            maximum_bytes=maximum_bytes,cap_codes=cap_codes)
+        yield 'OWNER_PATH_ABSENCE_BOUND'
+    monkeypatch.setattr(Path,'resolve',windows_style_resolve)
+    monkeypatch.setattr(ready,'_readiness_scope',capture_scope)
+
+    with pytest.raises(ValueError,
+            match='^TRIAL_READINESS_BUNDLE_WITHOUT_HISTORY$'):
+        ready.build(path,hours=1,now=START+3600,
+            reconciliation_bundle=bundle_path)
+    assert observed['owner_index']==3
+    assert observed['paths'][3]==normalized_owner
+    assert observed['paths'][4]==bundle_path
+    assert observed['maximum_bytes'][4]==MAX_BUNDLE_BYTES
+    assert observed['cap_codes'][4]=='RECONCILIATION_BUNDLE_CAP'
+
+
+def test_bundle_requires_path_bound_order_gateway(tmp_path):
+    class Gateway:
+        def recovery_report(self):
+            raise AssertionError('unbound custom gateway must not be reviewed')
+    root=tmp_path/'unused';root.mkdir()
+    bundle_path=root/'trial-reconciliation.json';bundle_path.write_bytes(b'{}')
+
+    with pytest.raises(ValueError,match=(
+            '^TRIAL_READINESS_RECONCILIATION_REQUIRES_PATH_BOUND_GATEWAY$')):
+        ready.build(root/'paper_forward.sqlite3',hours=1,now=START+3600,
+            order_gateway=Gateway(),reconciliation_bundle=bundle_path)
+
+
+def test_reconciliation_bundle_cannot_resolve_outside_trial_root(
+        tmp_path,monkeypatch):
+    root=tmp_path/'trial';root.mkdir()
+    path=database(root,monkeypatch,[([(0,True)],trial.PUBLIC,'STOPPED')],
+        admissions=True)
+    rewrite_first_outcome_decision(path,'BUY')
+    external=tmp_path/'external';external.mkdir()
+    external_bundle=external/'trial-reconciliation.json'
+    write_reconciliation_bundle(path,external_bundle)
+    linked_bundle=root/'trial-reconciliation.json'
+    try:linked_bundle.symlink_to(external_bundle)
+    except OSError:pytest.skip('local filesystem cannot create file symlink')
+    from nexus.forward_ownership import ForwardOwnership
+    owner=ForwardOwnership(root);owner.acquire();owner.release()
+    review_called=False
+    original=trial.review
+    def observe_review(*args,**kwargs):
+        nonlocal review_called
+        review_called=True
+        return original(*args,**kwargs)
+    monkeypatch.setattr(trial,'review',observe_review)
+
+    with pytest.raises(ValueError,
+            match='^TRIAL_READINESS_STORAGE_ROOT_MISMATCH$'):
+        ready.build(path,hours=1,now=START+3600,
+            reconciliation_bundle=linked_bundle)
+    assert not review_called
+
+
+def test_order_gateway_path_cannot_resolve_outside_trial_root(tmp_path):
+    root=tmp_path/'trial';root.mkdir()
+    external=tmp_path/'external';external.mkdir()
+    external_order=external/'order_lifecycle.sqlite3'
+    linked_order=root/'order_lifecycle.sqlite3'
+    try:linked_order.symlink_to(external_order)
+    except OSError:pytest.skip('local filesystem cannot create file symlink')
+    recovery_called=False
+    class Gateway:
+        def _path(self):return linked_order
+        def recovery_report(self):
+            nonlocal recovery_called
+            recovery_called=True
+            raise AssertionError('outside-root journal reached recovery')
+
+    with pytest.raises(ValueError,
+            match='^TRIAL_READINESS_STORAGE_ROOT_MISMATCH$'):
+        ready.build(root/'paper_forward.sqlite3',hours=1,now=START+3600,
+            order_gateway=Gateway())
+    assert not recovery_called
 
 
 def test_retained_review_never_reopens_owner_marker_through_generic_guard(tmp_path,monkeypatch):
@@ -182,12 +438,148 @@ def test_order_capacity_snapshot_is_read_only_and_uses_retained_position_reserve
                 ordinary_intents_remaining=3,exit_intent_reserve_active=True,
                 exit_intents_remaining=1,
                 total_commands_remaining=1021,control_commands_reserved=1001,
-                lifecycle_intake_allowed=True),execution_account=dict(account=dict(positions={'BTC-USD':'fixture'})))
+                lifecycle_intake_allowed=True),execution_account=dict(
+                    initialized=True,account=dict(positions={'BTC-USD':'fixture'})),
+                portfolio_reconciled=True)
     report=ready.build(tmp_path/'unused'/'paper_forward.sqlite3',hours=1,now=START+3600,order_gateway=Gateway())
     capacity=report['order_capacity']
-    assert capacity['retained_position'] and capacity['commands_per_cycle_upper_bound']==4
-    assert capacity['intents_per_cycle_upper_bound']==1 and capacity['next_cycle_reserve_clear']
+    assert capacity['retained_position'] and capacity['commands_per_cycle_upper_bound']==12
+    assert capacity['intents_per_cycle_upper_bound']==2
+    assert capacity['next_cycle_commands_required']==4
+    assert capacity['next_cycle_intents_required']==1
+    assert capacity['next_cycle_reserve_clear']
     assert not capacity['room_for_conservative_requested_window'] and not (tmp_path/'unused').exists()
+
+
+@pytest.mark.parametrize('positions',[
+    {'ETH-USD':dict(quantity='1',entry='100')},
+    {
+        'BTC-USD':dict(quantity='1',entry='100'),
+        'ETH-USD':dict(quantity='1',entry='100'),
+    },
+])
+def test_foreign_retained_position_cannot_receive_trial_capacity(
+        tmp_path,positions):
+    class Gateway:
+        def recovery_report(self):
+            return dict(journal_present=True,orders=[],capacity=dict(
+                ordinary_commands_remaining=20,intents_remaining=4,
+                intent_count=96,intent_limit=100,ordinary_intent_limit=99,
+                ordinary_intents_remaining=3,exit_intent_reserve_active=True,
+                exit_intents_remaining=1,total_commands_remaining=1021,
+                control_commands_reserved=1001,lifecycle_intake_allowed=True),
+                execution_account=dict(initialized=True,account=dict(
+                    positions=positions)),portfolio_reconciled=True)
+
+    with pytest.raises(ValueError,
+            match='^TRIAL_READINESS_BTC_ONLY_ACCOUNT_REQUIRED$'):
+        ready.build(tmp_path/'unused'/'paper_forward.sqlite3',hours=1,
+            now=START+3600,order_gateway=Gateway())
+
+    assert not (tmp_path/'unused').exists()
+
+
+def test_existing_exit_mandate_cannot_zero_multi_cycle_intent_bound(tmp_path):
+    mandate=dict(id='exit',product='BTC-USD',side='SELL',provider='nexus_local_paper',
+        tier='terrestrial',status='SIMULATED_ACK_ONLY',
+        intent_scope='POSITION_REDUCING_EXIT',expected_position_quantity='1',
+        reduction_quantity='1',notional='200',sent_to_broker=False,
+        live_orders_enabled=False)
+    position=dict(quantity='1',entry='100')
+    class Gateway:
+        def recovery_report(self):
+            return dict(journal_present=True,orders=[mandate],capacity=dict(
+                ordinary_commands_remaining=8999,intents_remaining=0,
+                intent_count=1000,intent_limit=1000,ordinary_intent_limit=999,
+                ordinary_intents_remaining=0,exit_intent_reserve_active=True,
+                exit_intents_remaining=0,total_commands_remaining=10000,
+                control_commands_reserved=1001,lifecycle_intake_allowed=True),
+                execution_account=dict(initialized=True,account=dict(
+                    positions={'BTC-USD':position})),portfolio_reconciled=True)
+
+    report=ready.build(tmp_path/'unused'/'paper_forward.sqlite3',hours=1,
+        now=START+3600,order_gateway=Gateway())
+
+    capacity=report['order_capacity']
+    assert capacity['retained_position']
+    assert capacity['estimated_cycle_observations'] > 1
+    assert capacity['next_cycle_commands_required']==4
+    assert capacity['next_cycle_intents_required']==0
+    assert capacity['estimated_upper_bound_intents'] > 0
+    assert capacity['estimated_upper_bound_commands']==(
+        4+(capacity['estimated_cycle_observations']-1)*12)
+    assert capacity['estimated_upper_bound_intents']==(
+        (capacity['estimated_cycle_observations']-1)*2)
+    assert capacity['next_cycle_reserve_clear']
+    assert not capacity['room_for_conservative_requested_window']
+    assert not (tmp_path/'unused').exists()
+
+
+def test_retained_position_requires_dedicated_exit_intent_capacity(tmp_path):
+    position=dict(quantity='1',entry='100')
+    class Gateway:
+        def recovery_report(self):
+            return dict(journal_present=True,orders=[],capacity=dict(
+                ordinary_commands_remaining=4,intents_remaining=4,
+                intent_count=96,intent_limit=100,ordinary_intent_limit=100,
+                ordinary_intents_remaining=4,exit_intent_reserve_active=False,
+                exit_intents_remaining=0,total_commands_remaining=1005,
+                control_commands_reserved=1001,lifecycle_intake_allowed=True),
+                execution_account=dict(initialized=True,account=dict(
+                    positions={'BTC-USD':position})),portfolio_reconciled=True)
+
+    report=ready.build(tmp_path/'unused'/'paper_forward.sqlite3',hours=1,
+        now=START+3600,order_gateway=Gateway())
+
+    capacity=report['order_capacity']
+    assert capacity['next_cycle_commands_required']==4
+    assert capacity['next_cycle_intents_required']==1
+    assert not capacity['next_cycle_reserve_clear']
+    assert not (tmp_path/'unused').exists()
+
+
+def test_first_start_capacity_includes_one_time_account_setup_commands(tmp_path):
+    class Gateway:
+        def recovery_report(self):
+            return dict(journal_present=False,orders=[],capacity=dict(
+                ordinary_commands_remaining=12,intents_remaining=4,
+                intent_count=96,intent_limit=100,ordinary_intent_limit=100,
+                ordinary_intents_remaining=4,exit_intent_reserve_active=False,
+                exit_intents_remaining=0,total_commands_remaining=1013,
+                control_commands_reserved=1001,lifecycle_intake_allowed=True),
+                execution_account=dict(initialized=False,account=None),
+                portfolio_reconciled=False)
+
+    report=ready.build(tmp_path/'unused'/'paper_forward.sqlite3',hours=1,
+        now=START+3600,order_gateway=Gateway())
+
+    capacity=report['order_capacity']
+    assert capacity['next_cycle_commands_required']==14
+    assert capacity['estimated_upper_bound_commands']==(
+        14+(capacity['estimated_cycle_observations']-1)*12)
+    assert not capacity['next_cycle_reserve_clear']
+    assert not (tmp_path/'unused').exists()
+
+
+@pytest.mark.parametrize(('initialized','reconciled'),(
+    (1,False),(False,0),(None,False),(False,None)))
+def test_account_setup_capacity_flags_require_exact_booleans(
+        tmp_path,initialized,reconciled):
+    class Gateway:
+        def recovery_report(self):
+            return dict(journal_present=False,orders=[],capacity=dict(
+                ordinary_commands_remaining=20,intents_remaining=4,
+                intent_count=96,intent_limit=100,ordinary_intent_limit=100,
+                ordinary_intents_remaining=4,exit_intent_reserve_active=False,
+                exit_intents_remaining=0,total_commands_remaining=1021,
+                control_commands_reserved=1001,lifecycle_intake_allowed=True),
+                execution_account=dict(initialized=initialized,account=None),
+                portfolio_reconciled=reconciled)
+    with pytest.raises(ValueError,
+            match='^TRIAL_READINESS_ORDER_CAPACITY_INVALID$'):
+        ready.build(tmp_path/'unused'/'paper_forward.sqlite3',hours=1,
+            now=START+3600,order_gateway=Gateway())
+    assert not (tmp_path/'unused').exists()
 
 
 def test_depleted_control_reserve_blocks_trial_capacity_without_io(tmp_path):
@@ -198,7 +590,8 @@ def test_depleted_control_reserve_blocks_trial_capacity_without_io(tmp_path):
                 intent_count=96,intent_limit=100,ordinary_intent_limit=100,
                 exit_intent_reserve_active=False,exit_intents_remaining=0,
                 total_commands_remaining=1000,control_commands_reserved=1000,
-                lifecycle_intake_allowed=True),execution_account=dict(account=None))
+                lifecycle_intake_allowed=True),execution_account=dict(
+                    initialized=False,account=None),portfolio_reconciled=False)
     report=ready.build(tmp_path/'unused'/'paper_forward.sqlite3',hours=1,
         now=START+3600,order_gateway=Gateway())
     capacity=report['order_capacity']
@@ -206,6 +599,26 @@ def test_depleted_control_reserve_blocks_trial_capacity_without_io(tmp_path):
     assert not capacity['emergency_control_reserve_clear']
     assert not capacity['next_cycle_reserve_clear']
     assert not capacity['room_for_conservative_requested_window']
+    assert not (tmp_path/'unused').exists()
+
+
+def test_ordinary_command_capacity_must_exclude_control_reserve(tmp_path):
+    class Gateway:
+        def recovery_report(self):
+            return dict(journal_present=False,orders=[],capacity=dict(
+                ordinary_commands_remaining=20,intents_remaining=4,
+                ordinary_intents_remaining=4,
+                intent_count=96,intent_limit=100,ordinary_intent_limit=100,
+                exit_intent_reserve_active=False,exit_intents_remaining=0,
+                total_commands_remaining=1001,control_commands_reserved=1001,
+                lifecycle_intake_allowed=True),execution_account=dict(
+                    initialized=False,account=None),portfolio_reconciled=False)
+
+    with pytest.raises(ValueError,
+            match='^TRIAL_READINESS_ORDER_CAPACITY_INVALID$'):
+        ready.build(tmp_path/'unused'/'paper_forward.sqlite3',hours=1,
+            now=START+3600,order_gateway=Gateway())
+
     assert not (tmp_path/'unused').exists()
 
 
@@ -223,7 +636,8 @@ def test_invalid_control_capacity_schema_fails_closed_without_io(tmp_path,capaci
     class Gateway:
         def recovery_report(self):
             return dict(journal_present=False,capacity=capacity,
-                execution_account=dict(account=None))
+                execution_account=dict(initialized=False,account=None),
+                portfolio_reconciled=False)
     with pytest.raises(ValueError,match='^TRIAL_READINESS_ORDER_CAPACITY_INVALID$'):
         ready.build(tmp_path/'unused'/'paper_forward.sqlite3',hours=1,
             now=START+3600,order_gateway=Gateway())
@@ -241,7 +655,8 @@ def test_late_forward_history_appearance_invalidates_absent_review(tmp_path):
                 exit_intent_reserve_active=False,exit_intents_remaining=0,
                 total_commands_remaining=1021,control_commands_reserved=1001,
                 lifecycle_intake_allowed=True),
-                execution_account=dict(account=None))
+                execution_account=dict(initialized=False,account=None),
+                portfolio_reconciled=False)
     with pytest.raises(ValueError,match='^TRIAL_READINESS_FILE_SET_CHANGED$'):
         ready.build(path,hours=1,now=START+3600,order_gateway=Gateway())
 
@@ -291,7 +706,8 @@ def test_late_storage_root_replacement_invalidates_composite_result(tmp_path):
                 exit_intent_reserve_active=False,exit_intents_remaining=0,
                 total_commands_remaining=1021,control_commands_reserved=1001,
                 lifecycle_intake_allowed=True),
-                execution_account=dict(account=None))
+                execution_account=dict(initialized=False,account=None),
+                portfolio_reconciled=False)
     with pytest.raises(ValueError,match='^TRIAL_READINESS_STORAGE_ROOT_CHANGED$'):
         ready.build(path,hours=1,now=START+3600,order_gateway=Gateway())
 

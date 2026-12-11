@@ -1,4 +1,5 @@
 """Single-attempt injected tests for the bounded Activity SSE transport."""
+from contextlib import contextmanager
 import io
 import json
 from email.message import Message
@@ -447,6 +448,55 @@ def test_initial_safety_vetoes_are_network_silent(option, value, code):
     ('stop', 'EMERGENCY_STOP_ACTIVE'),
     ('credential', 'CREDENTIALS_CHANGED'),
 ])
+def test_guard_acquisition_safety_vetoes_are_network_silent(failure, code):
+    opener = Opener()
+    state = {'permission': True, 'stop': False, 'credential': True}
+
+    @contextmanager
+    def acquire_guard_then_revoke():
+        state[failure] = failure == 'stop'
+        yield
+
+    with pytest.raises(subject.ActivitySSETransportError, match=code):
+        subject._collect_once(KEY, SECRET, expected_account_id=ACCOUNT,
+            since_id=CURSOR, confirm_read_only_paper=True, opener=opener,
+            wall_clock=lambda: 1000, elapsed_clock=lambda: 50,
+            permission_check=lambda: state['permission'],
+            emergency_stop_check=lambda: state['stop'],
+            credential_check=lambda: state['credential'],
+            pre_open_guard=acquire_guard_then_revoke,
+            pre_open_check=lambda: True)
+    assert not opener.requests
+
+
+def test_guard_acquisition_time_budget_is_network_silent():
+    opener = Opener()
+    wall = iter((1000, 1020))
+    elapsed = iter((50, 70))
+
+    @contextmanager
+    def acquire_guard_after_budget_expires():
+        yield
+
+    with pytest.raises(subject.ActivitySSETransportError,
+            match='TIME_BUDGET'):
+        subject._collect_once(KEY, SECRET, expected_account_id=ACCOUNT,
+            since_id=CURSOR, confirm_read_only_paper=True, opener=opener,
+            wall_clock=lambda: next(wall),
+            elapsed_clock=lambda: next(elapsed),
+            permission_check=lambda: True,
+            emergency_stop_check=lambda: False,
+            credential_check=lambda: True,
+            pre_open_guard=acquire_guard_after_budget_expires,
+            pre_open_check=lambda: True)
+    assert not opener.requests
+
+
+@pytest.mark.parametrize(('failure','code'), [
+    ('permission', 'PERMISSION_REVOKED'),
+    ('stop', 'EMERGENCY_STOP_ACTIVE'),
+    ('credential', 'CREDENTIALS_CHANGED'),
+])
 def test_midstream_safety_veto_discards_partial_segment(failure, code):
     response = Response(chunk_size=17); opener = Opener(response)
     state = {'calls': 0}
@@ -506,6 +556,8 @@ def test_fixture_is_deterministic_aggregate_only_and_non_authoritative():
     assert all(result[key] for key in ('exact_single_get',
         'fixed_activity_target', 'fixed_stream_headers',
         'bounded_segment_reviewed', 'injected_response_closed',
+        'late_pre_open_safety_vetoes_network_silent',
+        'late_pre_open_time_budget_network_silent',
         'no_identifier_or_credential_echo', 'no_automatic_continuation',
         'output_never_authoritative'))
     assert result['injected_get_requests'] == 1

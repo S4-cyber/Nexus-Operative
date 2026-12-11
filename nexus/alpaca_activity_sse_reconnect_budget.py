@@ -15,9 +15,9 @@ import time
 
 from nexus import alpaca_activity_sse_checkpoint as checkpoint
 from nexus.alpaca_activity_sse_cursor_store import (
-    FLAGS as CURSOR_FLAGS, MAX_CHECKPOINTS,
+    FLAGS as CURSOR_FLAGS, MAX_CHECKPOINTS, COMMIT_DURABILITY_UNCERTAIN,
     MAX_DATABASE_BYTES as MAX_CURSOR_DATABASE_BYTES,
-    ActivitySSECursorStore)
+    ActivitySSECursorCommitDurabilityError, ActivitySSECursorStore)
 from nexus.alpaca_activity_sse_review import ULID
 from nexus.alpaca_activity_sse_transport import ActivitySSETransportError
 from nexus.alpaca_paper_contract import canonical, sha
@@ -115,6 +115,12 @@ class ActivitySSEReconnectBudgetError(ValueError):
 def _fail(code):
     raise ActivitySSEReconnectBudgetError(
         'ALPACA_ACTIVITY_SSE_RECONNECT_BUDGET_' + code) from None
+
+
+def _cursor_commit_durability_uncertain(error: BaseException) -> bool:
+    """Recognize only the cursor store's fixed post-COMMIT flush denial."""
+    return (type(error) is ActivitySSECursorCommitDurabilityError and
+        error.args == (COMMIT_DURABILITY_UNCERTAIN,))
 
 
 def _database_busy(error):
@@ -2310,6 +2316,12 @@ def collect_and_checkpoint_due(api_key, api_secret, *, expected_account_id,
             # The durable BEGIN no longer grants this caller authority.  Do
             # not overwrite a concurrent result or infer a retryable outcome.
             _fail('RESERVATION_STATE_UNCERTAIN')
+        if _cursor_commit_durability_uncertain(error):
+            # The cursor transaction committed, but its exact main-file flush
+            # was not acknowledged.  A replay cannot prove that failed flush
+            # durable, so preserve the store diagnostic and pending budget
+            # without sampling clocks, reading the checkpoint, or finishing.
+            raise
         try:
             completed_at = _outcome_time(result_clock, evaluated_at)
         except ActivitySSEReconnectBudgetError:
@@ -3633,9 +3645,61 @@ def fixture_report():
                 evaluated_at=8001, confirm_outcome_uncertain=True,
                 confirm_no_retry=True)
         uncertain_state = uncertain_budget.inspect()
+        cursor_durability_cursor = ActivitySSECursorStore(
+            root / 'cursor-durability-cursor.sqlite3', account)
+        cursor_durability_budget = ActivitySSEReconnectBudget(
+            root / 'cursor-durability-budget.sqlite3', account)
+        cursor_durability_opener = Opener(raw)
+        cursor_durability_original_binding = \
+            cursor_durability_cursor.latest_checkpoint_binding
+        cursor_durability_original_finish = cursor_durability_budget.finish
+        cursor_durability_samples = dict(
+            flush=0, clock=0, binding=0, finish=0)
+        original_fsync = durability.os.fsync
+        def fail_cursor_durability_main(descriptor):
+            if cursor_durability_cursor.path.exists():
+                opened = os.fstat(descriptor)
+                observed = cursor_durability_cursor.path.stat()
+                if ((opened.st_dev, opened.st_ino) ==
+                        (observed.st_dev, observed.st_ino)):
+                    cursor_durability_samples['flush'] += 1
+                    raise OSError(
+                        'injected private cursor main-file flush failure')
+            return original_fsync(descriptor)
+        def sample_cursor_durability_clock():
+            cursor_durability_samples['clock'] += 1
+            return 8500
+        def sample_cursor_durability_binding():
+            cursor_durability_samples['binding'] += 1
+            return cursor_durability_original_binding()
+        def sample_cursor_durability_finish(*args, **kwargs):
+            cursor_durability_samples['finish'] += 1
+            return cursor_durability_original_finish(*args, **kwargs)
+        cursor_durability_cursor.latest_checkpoint_binding = \
+            sample_cursor_durability_binding
+        cursor_durability_budget.finish = sample_cursor_durability_finish
+        durability.os.fsync = fail_cursor_durability_main
+        cursor_durability_error = None
+        cursor_durability_error_type = None
+        try:
+            collect_and_checkpoint_due('fixture_key_only_123',
+                'fixture_secret_only_123', expected_budget_head=ZERO,
+                evaluated_at=8500, opener=cursor_durability_opener,
+                **dict(common, cursor_store=cursor_durability_cursor,
+                    reconnect_budget=cursor_durability_budget,
+                    wall_clock=lambda: 8500,
+                    outcome_clock=sample_cursor_durability_clock))
+        except ValueError as error:
+            cursor_durability_error = str(error)
+            cursor_durability_error_type = type(error)
+        finally:
+            durability.os.fsync = original_fsync
+        cursor_durability_cursor_state = \
+            cursor_durability_cursor.inspect()
+        cursor_durability_budget_state = \
+            cursor_durability_budget.inspect()
         durability_budget = ActivitySSEReconnectBudget(
             root / 'durability-budget.sqlite3', account)
-        original_fsync = durability.os.fsync
         flush_failed = False
         def fail_exact_main(descriptor):
             nonlocal flush_failed
@@ -3724,6 +3788,22 @@ def fixture_report():
                 replayed_timeout['attempts'] == 1 and
                 replayed_timeout['last_outcome'] == 'RETRY_REQUIRED' and
                 len(first.requests) == 1,
+            cursor_commit_durability_diagnostic_preserved=
+                cursor_durability_error_type is
+                    ActivitySSECursorCommitDurabilityError and
+                cursor_durability_error ==
+                    COMMIT_DURABILITY_UNCERTAIN and
+                cursor_durability_samples == dict(
+                    flush=1, clock=0, binding=0, finish=0) and
+                len(cursor_durability_opener.requests) == 1 and
+                cursor_durability_cursor_state['initialized'] and
+                cursor_durability_cursor_state['current_event_id'] ==
+                    later_fee['event_id'] and
+                cursor_durability_budget_state['attempts'] == 1 and
+                cursor_durability_budget_state['pending_token'] ==
+                    cursor_durability_budget_state['head_sha256'] and
+                cursor_durability_budget_state['last_outcome'] is None and
+                not cursor_durability_budget_state['completed'],
             reservation_commit_durability_replays_exactly=
                 flush_failed and durability_code ==
                     'ALPACA_ACTIVITY_SSE_RECONNECT_BUDGET_'
@@ -3759,7 +3839,10 @@ def fixture_report():
             control_callback_cursor_advance_blocks_before_provider_request=
                 cursor_control_code is not None and
                 cursor_control_code.endswith('CURSOR_HEAD_CHANGED') and
-                cursor_control_samples == [True, True] and
+                # The caller admission sample plus both transport checkpoints
+                # must all remain observable after the cursor changes during
+                # the second callback; none may progress to provider IO.
+                cursor_control_samples == [True, True, True] and
                 not cursor_control_opener.requests and
                 cursor_control_retained['head_sha256'] !=
                     cursor_control_first['head_sha256'] and

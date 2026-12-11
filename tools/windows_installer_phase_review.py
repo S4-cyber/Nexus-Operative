@@ -38,6 +38,10 @@ RECORD_KEYS = {
 SOURCE_COMMIT = re.compile(r"[0-9a-f]{40}")
 INSTALLER_SHA256 = re.compile(r"[0-9a-f]{64}")
 VERSION = re.compile(r"0\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)")
+PHASE_LIMITATIONS = (
+    "Successful CI phase-sequence review only. Timestamps and process results are runner-generated "
+    "evidence, not clean-machine, native-window, ordinary-user, broker, market, funds or release acceptance."
+)
 
 
 class PhaseEvidenceError(ValueError):
@@ -154,6 +158,8 @@ def verify(raw, *, expected_version, expected_source_commit, expected_installer_
         "source_commit": expected_source_commit,
         "installer_sha256": expected_installer_sha256,
         "session_id": session_id,
+        "raw_phase_bytes": len(raw),
+        "raw_phase_sha256": hashlib.sha256(raw).hexdigest(),
         "exact_source_bound": True,
         "installer_digest_bound": True,
         "single_session_bound": True,
@@ -167,58 +173,105 @@ def verify(raw, *, expected_version, expected_source_commit, expected_installer_
         "live_orders_enabled": False,
         "money_movement_enabled": False,
         "release_approved": False,
-        "limitations": (
-            "Successful CI phase-sequence review only. Timestamps and process results are runner-generated "
-            "evidence, not clean-machine, native-window, ordinary-user, broker, market, funds or release acceptance."
-        ),
+        "limitations": PHASE_LIMITATIONS,
     }
+
+
+def _read_flags(host=None):
+    host = os.name if host is None else host
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0)
+    if host != "nt":
+        flags |= getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    return flags
 
 
 def _read(path):
     path = Path(path)
-    if path.is_symlink():
+    try:
+        observed = path.lstat()
+    except OSError:
+        raise PhaseEvidenceError("file") from None
+    reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+    if (stat.S_ISLNK(observed.st_mode)
+            or bool(getattr(observed, "st_file_attributes", 0) & reparse_flag)
+            or not stat.S_ISREG(observed.st_mode) or observed.st_nlink != 1
+            or observed.st_size > MAX_BYTES):
         raise PhaseEvidenceError("file")
-    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
-    with os.fdopen(os.open(path, flags), "rb") as stream:
-        before = os.fstat(stream.fileno())
-        if (not stat.S_ISREG(before.st_mode) or before.st_nlink != 1
-                or before.st_size > MAX_BYTES):
-            raise PhaseEvidenceError("file")
-        raw = stream.read(MAX_BYTES + 1)
-        after = os.fstat(stream.fileno())
+    flags = _read_flags()
+    descriptor_validated = False
+    try:
+        with os.fdopen(os.open(path, flags), "rb") as stream:
+            before = os.fstat(stream.fileno())
+            if (not stat.S_ISREG(before.st_mode) or before.st_nlink != 1
+                    or (observed.st_dev, observed.st_ino) != (before.st_dev, before.st_ino)
+                    or before.st_size > MAX_BYTES):
+                raise PhaseEvidenceError("file")
+            descriptor_validated = True
+            raw = stream.read(MAX_BYTES + 1)
+            after = os.fstat(stream.fileno())
+            final = path.lstat()
+    except PhaseEvidenceError:
+        raise
+    except (OSError, TypeError, ValueError):
+        message = "file changed" if descriptor_validated else "file"
+        raise PhaseEvidenceError(message) from None
     fields = ("st_dev", "st_ino", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
-    if any(getattr(before, field) != getattr(after, field) for field in fields):
+    if (len(raw) != before.st_size
+            or not stat.S_ISREG(final.st_mode) or final.st_nlink != 1
+            or bool(getattr(final, "st_file_attributes", 0) & reparse_flag)
+            or any(getattr(before, field) != getattr(after, field) for field in fields)
+            or any(getattr(observed, field) != getattr(final, field) for field in fields)
+            or (final.st_dev, final.st_ino) != (after.st_dev, after.st_ino)):
         raise PhaseEvidenceError("file changed")
     return raw
 
 
 def _installer_digest(path):
     path = Path(path)
-    if path.is_symlink():
+    try:
+        observed = path.lstat()
+    except OSError:
+        raise PhaseEvidenceError("installer file") from None
+    reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+    if (stat.S_ISLNK(observed.st_mode)
+            or bool(getattr(observed, "st_file_attributes", 0) & reparse_flag)
+            or not stat.S_ISREG(observed.st_mode) or observed.st_nlink != 1
+            or not 1 <= observed.st_size <= MAX_INSTALLER_BYTES):
         raise PhaseEvidenceError("installer file")
-    observed = path.lstat()
-    if not stat.S_ISREG(observed.st_mode) or observed.st_nlink != 1 or not 1 <= observed.st_size <= MAX_INSTALLER_BYTES:
-        raise PhaseEvidenceError("installer file")
-    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    flags = _read_flags()
     digest = hashlib.sha256()
     total = 0
-    with os.fdopen(os.open(path, flags), "rb") as stream:
-        before = os.fstat(stream.fileno())
-        if (not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or
-                (observed.st_dev,observed.st_ino)!=(before.st_dev,before.st_ino) or
-                not 1 <= before.st_size <= MAX_INSTALLER_BYTES):
-            raise PhaseEvidenceError("installer file")
-        while True:
-            chunk = stream.read(1024 * 1024)
-            if not chunk:
-                break
-            total += len(chunk)
-            if total > MAX_INSTALLER_BYTES:
-                raise PhaseEvidenceError("installer size")
-            digest.update(chunk)
-        after = os.fstat(stream.fileno())
+    descriptor_validated = False
+    try:
+        with os.fdopen(os.open(path, flags), "rb") as stream:
+            before = os.fstat(stream.fileno())
+            if (not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or
+                    (observed.st_dev,observed.st_ino)!=(before.st_dev,before.st_ino) or
+                    not 1 <= before.st_size <= MAX_INSTALLER_BYTES):
+                raise PhaseEvidenceError("installer file")
+            descriptor_validated = True
+            while True:
+                chunk = stream.read(1024 * 1024)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > MAX_INSTALLER_BYTES:
+                    raise PhaseEvidenceError("installer size")
+                digest.update(chunk)
+            after = os.fstat(stream.fileno())
+            final = path.lstat()
+    except PhaseEvidenceError:
+        raise
+    except (OSError, TypeError, ValueError):
+        message = "installer changed" if descriptor_validated else "installer file"
+        raise PhaseEvidenceError(message) from None
     fields = ("st_dev", "st_ino", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
-    if total != before.st_size or any(getattr(before, field) != getattr(after, field) for field in fields):
+    if (total != before.st_size
+            or not stat.S_ISREG(final.st_mode) or final.st_nlink != 1
+            or bool(getattr(final, "st_file_attributes", 0) & reparse_flag)
+            or any(getattr(before, field) != getattr(after, field) for field in fields)
+            or any(getattr(observed, field) != getattr(final, field) for field in fields)
+            or (final.st_dev, final.st_ino) != (after.st_dev, after.st_ino)):
         raise PhaseEvidenceError("installer changed")
     return digest.hexdigest()
 

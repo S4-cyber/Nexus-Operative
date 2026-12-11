@@ -44,6 +44,25 @@ def test_no_root_authority_claim_can_pass(report,flag):
     with pytest.raises(ValueError,match='RELEASE_EVIDENCE_AUTHORITY'):evidence.verify(encoded(report))
 
 
+@pytest.mark.parametrize(('row_index','field','value'),[
+    (0,'scope','BROKER_LIVE'),
+    (0,'routes',[{'method':'POST','path':'/api/funding/transfer'}]),
+    (0,'default','ON'),
+    (0,'gates',['NONE']),
+    (0,'reducing_exit_available_during_cut',True),
+    (0,'automatic_resume',0),
+    (0,'learned_policy_promotion',0),
+    (0,'broker_connected',0),
+    (0,'reducing_exit_available_during_cut',0),
+    (2,'reducing_exit_available_during_cut',1),
+])
+def test_saved_authority_declarations_must_match_current_source_contract(
+        report,row_index,field,value):
+    report['profiles']['http']['authority_inventory']['authorities'][row_index][field]=value
+    with pytest.raises(ValueError,match='RELEASE_EVIDENCE_PROFILE_FAILED'):
+        evidence.verify(encoded(report))
+
+
 @pytest.mark.parametrize('change,code',[
     ('version','VERSION'),('source','SOURCE_MISMATCH'),('missing','PROFILES'),('extra','PROFILES'),
     ('nested','PROFILE_FAILED'),('passed','RESULT'),('fingerprint_bool','FINGERPRINT'),('unknown','SHAPE'),
@@ -61,6 +80,20 @@ def test_stale_incomplete_or_falsely_successful_evidence_is_rejected(report,chan
     if change=='timing_huge':report['elapsed_seconds']['forward']=10**400
     if change=='metadata':report['environment']['private-extra']='do not echo'
     with pytest.raises(ValueError,match='RELEASE_EVIDENCE_'+code):evidence.verify(encoded(report))
+
+
+def test_saved_recovery_component_rejects_unknown_private_key(report):
+    report['profiles']['pacing']['resolved_unknown_post_recovery'][
+        'private_extension']='do not retain'
+    with pytest.raises(ValueError,match='RELEASE_EVIDENCE_PROFILE_FAILED'):
+        evidence.verify(encoded(report))
+
+
+def test_saved_emergency_final_cross_check_is_mandatory(report):
+    report['profiles']['http']['emergency_final_cross_check'][
+        'single_halt_command']=False
+    with pytest.raises(ValueError,match='RELEASE_EVIDENCE_PROFILE_FAILED'):
+        evidence.verify(encoded(report))
 
 
 @pytest.mark.parametrize('raw',[b'',b'{}',b'[]',b'{"passed":true,"passed":false}',b'{"x":NaN}',b'{"x":1e999}',b'\xff',b'['*2000+b']'*2000])
@@ -108,3 +141,54 @@ def test_report_file_must_be_bounded_regular_and_not_a_leaf_symlink(tmp_path,mon
         with pytest.raises(ValueError,match='RELEASE_EVIDENCE_FILE'):evidence._read(link)
         fifo=tmp_path/'fifo';os.mkfifo(fifo)
         with pytest.raises(ValueError,match='RELEASE_EVIDENCE_FILE'):evidence._read(fifo)
+
+
+def test_report_file_hardlink_is_rejected(tmp_path):
+    path=tmp_path/'report.json';path.write_bytes(b'{}')
+    os.link(path,tmp_path/'retained-report.json')
+    with pytest.raises(ValueError,match='^RELEASE_EVIDENCE_FILE$'):
+        evidence._read(path)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows denies renaming the open parent")
+def test_report_parent_replacement_during_read_is_rejected(tmp_path,monkeypatch):
+    root=tmp_path/'public';root.mkdir();path=root/'report.json'
+    path.write_bytes(b'reviewed report')
+    retired=tmp_path/'retired';real_fstat=evidence.os.fstat;swapped=False
+    def replace_parent(descriptor):
+        nonlocal swapped
+        observed=real_fstat(descriptor)
+        if not swapped:
+            swapped=True;root.rename(retired);root.mkdir()
+            path.write_bytes(b'unreviewed replacement')
+        return observed
+    monkeypatch.setattr(evidence.os,'fstat',replace_parent)
+    with pytest.raises(ValueError,match='^RELEASE_EVIDENCE_FILE_CHANGED$'):
+        evidence._read(path)
+    assert path.read_bytes()==b'unreviewed replacement'
+
+
+def test_report_final_public_identity_change_is_rejected(tmp_path, monkeypatch):
+    path = tmp_path / "report.json"
+    path.write_bytes(b"reviewed report")
+    real_lstat = type(path).lstat
+    calls = 0
+
+    class ChangedStat:
+        def __init__(self, original):
+            self.original = original
+
+        def __getattr__(self, name):
+            if name == "st_ino":
+                return self.original.st_ino + 1
+            return getattr(self.original, name)
+
+    def changed_final_identity(self):
+        nonlocal calls
+        observed = real_lstat(self)
+        calls += 1
+        return ChangedStat(observed) if calls == 2 else observed
+
+    monkeypatch.setattr(type(path), "lstat", changed_final_identity)
+    with pytest.raises(ValueError, match="^RELEASE_EVIDENCE_FILE_CHANGED$"):
+        evidence._read(path)

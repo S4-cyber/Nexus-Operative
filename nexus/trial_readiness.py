@@ -10,6 +10,7 @@ from nexus import forward_trial_review as trial,forward_evidence,forward_event_e
 from nexus.durable_orders import DurableOrderGateway
 from nexus.execution_capacity import CONTROL_RESERVE,resumable_exit_mandate
 from nexus.forward_ownership import ForwardOwnership
+from nexus.forward_trial_reconciliation import MAX_BUNDLE_BYTES
 from nexus.paper_forward import SESSION_LIMIT
 from nexus.paper_policy import POLICY
 from nexus.sqlite_journal_guard import (capture_file_fingerprints,
@@ -29,7 +30,8 @@ class _ReadinessFiles:
     generations and also binds absence: a file that appears during review is
     a changed result, not still "no retained history".
     """
-    def __init__(self,root,paths,*,identity_only_indexes=()):
+    def __init__(self,root,paths,*,identity_only_indexes=(),
+            maximum_bytes=None,cap_codes=None):
         self.configured_root=Path(root)
         try:observed=self.configured_root.lstat()
         except FileNotFoundError:
@@ -47,9 +49,22 @@ class _ReadinessFiles:
                 self._fail('STORAGE_ROOT_CHANGED')
             self.root_observed=observed;self.root=resolved
         self.paths=tuple(Path(path) for path in paths)
+        self.maximum_bytes=(tuple(maximum_bytes) if maximum_bytes is not None
+            else (MAX_FILE_BYTES,)*len(self.paths))
+        self.cap_codes=(tuple(cap_codes) if cap_codes is not None else
+            ('DATABASE_CAP',)*len(self.paths))
+        if (len(self.maximum_bytes)!=len(self.paths) or
+                len(self.cap_codes)!=len(self.paths) or
+                any(type(limit) is not int or limit<=0
+                    for limit in self.maximum_bytes) or
+                any(type(code) is not str or not code for code in self.cap_codes)):
+            self._fail('FILE_SCOPE_INVALID')
         identity_only=frozenset(identity_only_indexes)
         self.identity_only=identity_only
-        self.present=tuple(self._present(path,identity_only=index in identity_only)
+        self.present=tuple(self._present(path,
+            maximum=self.maximum_bytes[index],
+            cap_code=self.cap_codes[index],
+            identity_only=index in identity_only)
             for index,path in enumerate(self.paths))
         # The owner marker is validated through the descriptor that holds its
         # byte-range lock.  Windows denies a second handle while that lock is
@@ -69,8 +84,11 @@ class _ReadinessFiles:
         self.fingerprinted=tuple(path for index,(path,present) in
             enumerate(zip(self.paths,self.present))
             if present and index not in identity_only)
+        self.fingerprint_limits=tuple(limit for index,(limit,present) in
+            enumerate(zip(self.maximum_bytes,self.present))
+            if present and index not in identity_only)
         self.fingerprints=(capture_file_fingerprints(self.fingerprinted,
-            (MAX_FILE_BYTES,)*len(self.fingerprinted),FILE_PREFIX)
+            self.fingerprint_limits,FILE_PREFIX)
             if self.fingerprinted else ())
 
     @staticmethod
@@ -83,7 +101,7 @@ class _ReadinessFiles:
         except OSError:_ReadinessFiles._fail('FILE_SET_UNAVAILABLE')
         _ReadinessFiles._fail('SQLITE_SIDECAR_REVIEW_REQUIRED')
 
-    def _present(self,path,*,identity_only=False):
+    def _present(self,path,*,maximum,cap_code,identity_only=False):
         self._rollback_clear(path)
         if identity_only:
             for suffix in ('-wal','-shm'):
@@ -96,10 +114,10 @@ class _ReadinessFiles:
             except OSError:self._fail('FILE_UNAVAILABLE')
             if (stat.S_ISLNK(observed.st_mode) or
                     not stat.S_ISREG(observed.st_mode) or
-                    observed.st_nlink!=1 or observed.st_size>MAX_FILE_BYTES):
+                    observed.st_nlink!=1 or observed.st_size>maximum):
                 self._fail('FILE_UNAVAILABLE')
             return True
-        return check_existing(path,MAX_FILE_BYTES,FILE_PREFIX)
+        return check_existing(path,maximum,FILE_PREFIX,cap_code=cap_code)
 
     def require_current(self):
         try:current=self.configured_root.lstat()
@@ -112,6 +130,8 @@ class _ReadinessFiles:
                     not os.path.samestat(self.root_observed,current)):
                 self._fail('STORAGE_ROOT_CHANGED')
         try:present=tuple(self._present(path,
+            maximum=self.maximum_bytes[index],
+            cap_code=self.cap_codes[index],
             identity_only=index in self.identity_only)
             for index,path in enumerate(self.paths))
         except ValueError:self._fail('FILE_SET_CHANGED')
@@ -121,7 +141,7 @@ class _ReadinessFiles:
                 require_file_identities(self.existing,self.identities,FILE_PREFIX)
                 if self.fingerprinted:
                     require_file_fingerprints(self.fingerprinted,
-                        (MAX_FILE_BYTES,)*len(self.fingerprinted),
+                        self.fingerprint_limits,
                         self.fingerprints,FILE_PREFIX)
             except ValueError:self._fail('FILE_SET_CHANGED')
 
@@ -133,9 +153,11 @@ class _ReadinessFiles:
 
 
 @contextmanager
-def _readiness_scope(root,paths,*,owner_index=None,history_index=0):
+def _readiness_scope(root,paths,*,owner_index=None,history_index=0,
+        maximum_bytes=None,cap_codes=None):
     binding=_ReadinessFiles(root,paths,
-        identity_only_indexes=(() if owner_index is None else (owner_index,)))
+        identity_only_indexes=(() if owner_index is None else (owner_index,)),
+        maximum_bytes=maximum_bytes,cap_codes=cap_codes)
     owner_present=owner_index is not None and binding.present[owner_index]
     history_present=binding.present[history_index]
     if owner_index is not None and history_present and not owner_present:
@@ -160,41 +182,74 @@ def _readiness_scope(root,paths,*,owner_index=None,history_index=0):
             binding.require_current();_ReadinessFiles._fail('OWNER_REVIEW_REQUIRED')
         raise
 
-def build(path,*,hours=72,now=None,order_gateway=None):
+def build(path,*,hours=72,now=None,order_gateway=None,
+        reconciliation_bundle=None):
     if type(hours) is not int or hours not in HOURS:raise ValueError('INVALID_TRIAL_WINDOW')
     now=time.time() if now is None else now
     if type(now) not in (int,float) or not math.isfinite(now) or not 7*86400<now<253402300799:
         raise ValueError('INVALID_TRIAL_CLOCK')
     path=Path(path);root=path.parent
+    try:canonical_root=root.resolve()
+    except (OSError,RuntimeError):
+        raise ValueError(FILE_PREFIX+'STORAGE_ROOT_MISMATCH') from None
+    bundle_path=(None if reconciliation_bundle is None else
+        Path(reconciliation_bundle))
+    if (bundle_path is not None and
+            bundle_path.parent.resolve()!=canonical_root):
+        raise ValueError(FILE_PREFIX+'STORAGE_ROOT_MISMATCH')
     order_path=root/'order_lifecycle.sqlite3'
     gateway=order_gateway or DurableOrderGateway(order_path)
     gateway_path=getattr(gateway,'_path',None)
     owner_index=None
     if callable(gateway_path):
         order_path=Path(gateway_path())
-        if order_path.parent.resolve()!=root.resolve():
+        if order_path.parent.resolve()!=canonical_root:
             raise ValueError(FILE_PREFIX+'STORAGE_ROOT_MISMATCH')
-        paths=tuple(check_path_set(
-            (path,order_path,root/'paper_portfolio.sqlite3',
-             root/'paper_forward.owner.lock'),FILE_PREFIX))
+        configured=(path,order_path,root/'paper_portfolio.sqlite3',
+            root/'paper_forward.owner.lock')
+        if bundle_path is not None:configured=(*configured,bundle_path)
+        paths=tuple(check_path_set(configured,FILE_PREFIX))
+        if any(candidate.parent!=canonical_root for candidate in paths):
+            raise ValueError(FILE_PREFIX+'STORAGE_ROOT_MISMATCH')
         # check_path_set preserves the reviewed order while resolving every
         # pathname.  Do not search that canonical tuple with the original
         # lexical owner path: Windows may normalize drive spelling, case or a
         # reparse alias during resolve(), making an equivalent path compare
-        # differently.  The fourth checked path is the owner path by
-        # construction, and binding by position keeps it inside the same
-        # four-path fence without another normalization boundary.
+        # differently.  The fourth checked path is always the owner path by
+        # construction; an optional fifth path is the reconciliation bundle.
+        # Binding by position keeps both inside the reviewed set without
+        # another normalization boundary.
         owner_index=3
         path=paths[0]
-    else:paths=(path,)
-    with _readiness_scope(root,paths,owner_index=owner_index) as owner_state:
+        if bundle_path is not None:bundle_path=paths[4]
+    elif bundle_path is None:paths=(path,)
+    else:
+        raise ValueError(FILE_PREFIX+
+            'RECONCILIATION_REQUIRES_PATH_BOUND_GATEWAY')
+    bundle_index=None
+    if bundle_path is not None:
+        bundle_index=4
+        check_existing(bundle_path,MAX_BUNDLE_BYTES,FILE_PREFIX,
+            cap_code='RECONCILIATION_BUNDLE_CAP')
+    maximum_bytes=[MAX_FILE_BYTES]*len(paths)
+    cap_codes=['DATABASE_CAP']*len(paths)
+    if bundle_index is not None:
+        maximum_bytes[bundle_index]=MAX_BUNDLE_BYTES
+        cap_codes[bundle_index]='RECONCILIATION_BUNDLE_CAP'
+    with _readiness_scope(root,paths,owner_index=owner_index,
+            maximum_bytes=maximum_bytes,cap_codes=cap_codes) as owner_state:
         end=int(now);seconds=hours*3600
         utc=lambda value:datetime.fromtimestamp(value,timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
         after,until=utc(end-seconds),utc(end)
         present=trial.existing_history(path)
-        review=trial.review(path,after=after,until=until) if present else None
+        if bundle_path is not None and not present:
+            raise ValueError(FILE_PREFIX+'BUNDLE_WITHOUT_HISTORY')
+        review=(trial.review(path,after=after,until=until,
+            reconciliation_bundle=bundle_path) if present else None)
         retained=review['retained_observations'] if review else 0
         retained_events=review['retained_event_records'] if review else 0
+        retained_admissions=(review['retained_exchange_admissions']
+            if review else 0)
         sessions=review['retained_sessions'] if review else 0
         remaining=max(0,forward_evidence.LIMIT-retained)
         needed=math.ceil(seconds/POLICY['interval_seconds'])+1
@@ -202,6 +257,9 @@ def build(path,*,hours=72,now=None,order_gateway=None):
         orders=gateway.recovery_report()
         try:
             capacity=orders['capacity']
+            execution_account=orders['execution_account']
+            account_initialized=execution_account['initialized']
+            portfolio_reconciled=orders['portfolio_reconciled']
             intent_count=capacity['intent_count']
             intent_limit=capacity['intent_limit']
             ordinary_intent_limit=capacity['ordinary_intent_limit']
@@ -221,24 +279,42 @@ def build(path,*,hours=72,now=None,order_gateway=None):
                  exit_intents_remaining,total_remaining,
                  control_reserved)) or
                 type(lifecycle_allowed) is not bool or type(exit_reserve_active) is not bool or
+                type(account_initialized) is not bool or
+                type(portfolio_reconciled) is not bool or
                 control_reserved!=min(CONTROL_RESERVE,total_remaining) or
+                ordinary_remaining!=max(0,total_remaining-CONTROL_RESERVE) or
                 intent_count>intent_limit or intents_remaining!=intent_limit-intent_count or
                 ordinary_intent_limit!=intent_limit-(1 if exit_reserve_active else 0) or
                 ordinary_intents_remaining!=max(0,ordinary_intent_limit-intent_count) or
                 exit_intents_remaining!=intents_remaining-ordinary_intents_remaining):
             raise ValueError(FILE_PREFIX+'ORDER_CAPACITY_INVALID')
         emergency_reserve_clear=(control_reserved==CONTROL_RESERVE)
-        account=orders['execution_account']['account'] or {}
-        retained_position=bool(account.get('positions'))
-        exit_mandate=resumable_exit_mandate(orders.get('orders',[]),account.get('positions',{}))
-        # Mirror the runner's per-cycle admission reserve. This deliberately assumes
-        # every cycle could need the larger entry/exit budget; it is a bound, not a
-        # strategy forecast or a reason to delete retained history.
-        writes_per_cycle=4 if retained_position else 12
-        intents_per_cycle=0 if retained_position and exit_mandate is not None else (1 if retained_position else 2)
-        forecast_commands=needed*writes_per_cycle
-        forecast_intents=needed*intents_per_cycle
-        next_intent_reserve_clear=((exit_intents_remaining>=1 or exit_mandate is not None) if retained_position else
+        account=execution_account['account']
+        if account is None:account={}
+        if type(account) is not dict or type(account.get('positions',{})) is not dict:
+            raise ValueError(FILE_PREFIX+'ORDER_CAPACITY_INVALID')
+        positions=account.get('positions',{})
+        if any(type(product) is not str or product!=POLICY['product']
+                for product in positions):
+            raise ValueError(FILE_PREFIX+'BTC_ONLY_ACCOUNT_REQUIRED')
+        retained_position=bool(positions)
+        exit_mandate=resumable_exit_mandate(
+            orders.get('orders',[]),positions)
+        # Credit current state only to the immediate cycle. Every later cycle gets
+        # the larger flat-state entry/exit bound because the present position or
+        # reducing mandate cannot reserve capacity after that exit completes.
+        setup_writes=(int(not account_initialized)+
+            int(not portfolio_reconciled))
+        next_writes=(4 if retained_position else 12)+setup_writes
+        next_intents=(0 if retained_position and exit_mandate is not None else
+            1 if retained_position else 2)
+        writes_per_cycle=12
+        intents_per_cycle=2
+        later_cycles=max(0,needed-1)
+        forecast_commands=next_writes+later_cycles*writes_per_cycle
+        forecast_intents=next_intents+later_cycles*intents_per_cycle
+        next_intent_reserve_clear=(True if next_intents==0 else
+            exit_intents_remaining>=1 if retained_position else
             ordinary_intents_remaining>=1 and exit_intents_remaining>=1
             if exit_reserve_active else intents_remaining>=2)
         return dict(mode='READ_ONLY_PAPER_TRIAL_READINESS',read_only=True,
@@ -253,6 +329,13 @@ def build(path,*,hours=72,now=None,order_gateway=None):
             estimated_additional_events=needed_events,
             room_for_additional_requested_window=forward_event_evidence.LIMIT-retained_events>=needed_events,
             scope='Conservative START, outcome, scheduler-overrun and terminal event-row estimate only; no reservation, uptime, disk-space, incident-free-trial or execution guarantee. Durable event evidence is never pruned automatically.'),
+        exchange_admission_capacity=dict(retained=retained_admissions,
+            limit=forward_evidence.ADMISSION_LIMIT,
+            remaining=max(0,forward_evidence.ADMISSION_LIMIT-retained_admissions),
+            estimated_additional_admissions=needed,
+            room_for_additional_requested_window=(
+                forward_evidence.ADMISSION_LIMIT-retained_admissions>=needed),
+            scope='One durable exchange-admission marker per estimated policy-cadence observation; no reservation, source attestation, uptime, execution or automatic pruning.'),
         session_capacity=dict(retained=sessions,limit=SESSION_LIMIT,remaining=max(0,SESSION_LIMIT-sessions),
             additional_sessions_required=1,room_for_additional_session=sessions<SESSION_LIMIT,
             scope='One additional local session record only; no ownership, uptime, cleanup or automatic-start guarantee.'),
@@ -266,9 +349,11 @@ def build(path,*,hours=72,now=None,order_gateway=None):
             required_control_command_reserve=CONTROL_RESERVE,
             emergency_control_reserve_clear=emergency_reserve_clear,
             commands_per_cycle_upper_bound=writes_per_cycle,intents_per_cycle_upper_bound=intents_per_cycle,
+            next_cycle_commands_required=next_writes,
+            next_cycle_intents_required=next_intents,
             estimated_cycle_observations=needed,estimated_upper_bound_commands=forecast_commands,
             estimated_upper_bound_intents=forecast_intents,
-            next_cycle_reserve_clear=(ordinary_remaining>=writes_per_cycle and
+            next_cycle_reserve_clear=(ordinary_remaining>=next_writes and
                 next_intent_reserve_clear and lifecycle_allowed and
                 emergency_reserve_clear),
             room_for_conservative_requested_window=(ordinary_remaining>=forecast_commands and

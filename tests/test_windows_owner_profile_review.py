@@ -1,6 +1,9 @@
+import errno
 import hashlib
 import json
+import os
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -12,6 +15,17 @@ ROOT = Path(__file__).resolve().parents[1]
 VERSION = "0.340.108"
 SOURCE = "a" * 40
 SESSION = "12345678-1234-4234-8234-123456789abc"
+RECEIPT_LIMITATIONS = (
+    "Supplied report consistency and current-source match only. Hashes do not attest execution, "
+    "CI identity or authenticity. No tests rerun, provider/Windows/market acceptance, funds, "
+    "deployment or release approval. Independent evidence and owner approval remain required."
+)
+RECEIPT_FLAGS = (
+    "production_release_ready", "release_approved", "real_market_realism_authenticated",
+    "actual_broker_acceptance", "sustained_forward_acceptance", "native_windows_acceptance",
+    "live_orders_enabled", "money_movement_enabled",
+)
+SOURCE_FINGERPRINT = {"files": 445, "sha256": "f" * 64}
 
 
 def _sha(path):
@@ -25,17 +39,56 @@ def fixture(tmp_path):
     executable = tmp_path / "NexusOperative.exe"
     probe_tool = tmp_path / review.PROBE_NAME
     reviewer_tool = tmp_path / review.REVIEWER_NAME
+    release_evidence = tmp_path / "release-trial-evidence.json"
     installer.write_bytes(b"installer")
     executable.write_bytes(b"installed executable")
     probe_tool.write_bytes((ROOT / "tools/windows_owner_profile_probe.ps1").read_bytes())
     reviewer_tool.write_bytes((ROOT / "tools/windows_owner_profile_review.py").read_bytes())
+    release_evidence.write_text(json.dumps({
+        "source_fingerprint": SOURCE_FINGERPRINT,
+    }, sort_keys=True), encoding="utf-8")
     installer_info, executable_info = _sha(installer), _sha(executable)
     probe_info, reviewer_info = _sha(probe_tool), _sha(reviewer_tool)
+    release_info = _sha(release_evidence)
+    verification_receipt = tmp_path / "release-evidence-verification.json"
+    receipt = {
+        "mode": "VERIFIED_OFFLINE_EVIDENCE_ONLY", "version": VERSION, "passed": True,
+        "source_fingerprint": dict(SOURCE_FINGERPRINT),
+        "profiles_verified": 16, "report_sha256": release_info[1],
+        **{key: False for key in RECEIPT_FLAGS},
+        "limitations": RECEIPT_LIMITATIONS,
+    }
+    verification_receipt.write_text(json.dumps(receipt, sort_keys=True), encoding="utf-8")
+    receipt_info = _sha(verification_receipt)
+    phase_review = {
+        "mode": "VERIFIED_INSTALLER_PHASE_EVIDENCE", "passed": True,
+        "phases_verified": 10, "records_verified": 20, "version": VERSION,
+        "source_commit": SOURCE, "installer_sha256": installer_info[1],
+        "session_id": SESSION, "raw_phase_bytes": 456, "raw_phase_sha256": "e" * 64,
+        "exact_source_bound": True, "installer_digest_bound": True,
+        "single_session_bound": True, "sequence_complete": True,
+        "timeouts_respected": True, "maximum_root_process_timeout_seconds": 300,
+        "output_drain_timeout_seconds": 10, "maximum_observed_duration_seconds": 1.25,
+        "native_windows_acceptance": False, "actual_broker_acceptance": False,
+        "live_orders_enabled": False, "money_movement_enabled": False,
+        "release_approved": False, "limitations": review.PHASE_LIMITATIONS,
+    }
+    phase_review_path = tmp_path / review.PHASE_REVIEW_NAME
+    phase_review_path.write_text(json.dumps(phase_review, sort_keys=True), encoding="utf-8")
+    phase_review_raw = phase_review_path.read_bytes()
+    phase_review_info = (len(phase_review_raw), hashlib.sha256(phase_review_raw).hexdigest())
     installer_result = {
         "mode": "VERIFIED_INSTALLER_RESULT_EVIDENCE", "version": VERSION,
         "source_commit": SOURCE, "installer_sha256": installer_info[1],
+        "standalone_executable_sha256": executable_info[1],
+        "installed_executable_sha256": executable_info[1],
+        "reinstalled_executable_sha256": executable_info[1],
         "session_id": SESSION, "raw_result_bytes": 123,
         "raw_result_sha256": "c" * 64, "maximum_root_process_timeout_seconds": 300,
+        "phase_review_bytes": phase_review_info[0],
+        "phase_review_sha256": phase_review_info[1],
+        "raw_phase_bytes": phase_review["raw_phase_bytes"],
+        "raw_phase_sha256": phase_review["raw_phase_sha256"],
         "output_drain_timeout_seconds": 10,
         "limitations": review.INSTALLER_RESULT_LIMITATIONS,
         **{key: True for key in review.INSTALLER_RESULT_TRUE},
@@ -52,14 +105,38 @@ def fixture(tmp_path):
         "installer_result_session_id": SESSION,
         "installer_result_review_bytes": installer_result_info[0],
         "installer_result_review_sha256": installer_result_info[1],
+        "phase_review_bytes": phase_review_info[0],
+        "phase_review_sha256": phase_review_info[1],
+        "raw_phase_bytes": phase_review["raw_phase_bytes"],
+        "raw_phase_sha256": phase_review["raw_phase_sha256"],
+        "phase_review_bound": True, "phase_review_manifest_bound": True,
+        "raw_phase_evidence_bound": True,
+        "standalone_executable_sha256": executable_info[1],
         "phase_evidence_bound": True, "installer_result_review_bound": True,
         "installer_result_semantics_bound": True, "artifact_manifest_bound": True,
+        "standalone_executable_manifest_bound": True,
+        "installed_executable_manifest_bound": True,
+        "reinstalled_executable_manifest_bound": True,
+        "complete_artifact_manifest_bound": True,
+        "release_trial_evidence_manifest_bound": True,
+        "release_trial_evidence_bytes": release_info[0],
+        "release_trial_evidence_sha256": release_info[1],
+        "release_trial_evidence_file_bound": True,
+        "release_evidence_verification_bytes": receipt_info[0],
+        "release_evidence_verification_sha256": receipt_info[1],
+        "release_evidence_verification_semantics_bound": True,
+        "release_evidence_verification_manifest_bound": True,
+        "release_evidence_verification_file_bound": True,
+        "probe_tool_manifest_bound": True,
+        "review_tool_manifest_bound": True,
         "final_installer_rehashed": True, "native_windows_acceptance": False,
         "actual_broker_acceptance": False, "live_orders_enabled": False,
         "money_movement_enabled": False, "release_approved": False, "limitations": "fixture",
     }
     artifact = manifest(
-        [installer, executable, probe_tool, reviewer_tool, installer_result_path], VERSION, SOURCE)
+        [installer, executable, release_evidence, verification_receipt,
+         probe_tool, reviewer_tool, phase_review_path,
+         installer_result_path], VERSION, SOURCE)
     artifact_raw = json.dumps(artifact, sort_keys=True).encode("utf-8")
     binding_raw = json.dumps(binding, sort_keys=True).encode("utf-8")
     envelope = {
@@ -86,18 +163,27 @@ def fixture(tmp_path):
         "limitations": review.PROBE_LIMITATIONS,
     }
     return (probe, binding, artifact, probe_info, reviewer_info, probe_tool, reviewer_tool,
-            envelope, artifact_raw, binding_raw, installer_result, installer_result_raw)
+            envelope, artifact_raw, binding_raw, installer_result, installer_result_raw,
+            phase_review, phase_review_raw, phase_review_path,
+            release_evidence, release_info, receipt, verification_receipt, receipt_info)
 
 
 def verify(parts):
     (probe, binding, artifact, probe_info, reviewer_info, _, _, envelope,
-     artifact_raw, binding_raw, installer_result, installer_result_raw) = parts
-    return review.verify(probe, binding, installer_result, artifact, envelope,
+     artifact_raw, binding_raw, installer_result, installer_result_raw,
+     phase_review, phase_review_raw, _, _, release_info,
+     receipt, _, receipt_info) = parts
+    return review.verify(probe, binding, installer_result, phase_review, artifact, envelope,
         artifact_manifest_raw=artifact_raw, distribution_binding_raw=binding_raw,
-        installer_result_raw=installer_result_raw,
+        installer_result_raw=installer_result_raw, phase_review_raw=phase_review_raw,
         expected_version=VERSION, expected_source_commit=SOURCE,
         probe_tool=probe_info, reviewer_tool=reviewer_info,
-        executing_reviewer_tool=reviewer_info)
+        executing_reviewer_tool=reviewer_info,
+        release_trial_evidence=release_info,
+        release_trial_evidence_source_fingerprint=SOURCE_FINGERPRINT,
+        release_evidence_verification=receipt,
+        release_evidence_verification_raw=parts[18].read_bytes(),
+        release_evidence_verification_info=receipt_info)
 
 
 def test_exact_owner_profile_probe_is_bound_without_promoting_authority(tmp_path):
@@ -112,11 +198,75 @@ def test_exact_owner_profile_probe_is_bound_without_promoting_authority(tmp_path
     assert result["distribution_binding_file_bound"]
     assert result["installer_result_review_bound"] and result["installer_result_semantics_bound"]
     assert result["installed_executable_bound"] and result["probe_tool_manifest_bound"]
+    assert result["installer_execution_identity_chain_bound"] is True
+    assert result["phase_review_artifact_bound"] is True
+    assert result["raw_phase_evidence_bound"] is True
     assert result["review_tool_manifest_bound"] and result["executing_reviewer_bound"]
+    assert result["complete_artifact_manifest_bound"] is True
+    assert result["release_trial_evidence_manifest_bound"] is True
+    assert result["release_trial_evidence_file_bound"] is True
+    assert result["release_evidence_verification_semantics_bound"] is True
+    assert result["release_evidence_verification_manifest_bound"] is True
+    assert result["release_evidence_verification_file_bound"] is True
     assert result["private_paths_retained"] is False
     assert all(result[key] is False for key in (
         "native_windows_acceptance", "actual_broker_acceptance", "live_orders_enabled",
         "money_movement_enabled", "release_approved"))
+
+
+def test_owner_rejects_receipt_report_disagreement_or_promoted_authority(tmp_path):
+    parts = list(fixture(tmp_path))
+    parts[17]["report_sha256"] = "b" * 64
+    parts[18].write_text(json.dumps(parts[17], sort_keys=True), encoding="utf-8")
+    parts[19] = _sha(parts[18])
+    with pytest.raises(review.OwnerProfileReviewError, match="verification receipt binding"):
+        verify(parts)
+
+
+def test_owner_rejects_receipt_source_fingerprint_disagreement(tmp_path):
+    parts = list(fixture(tmp_path))
+    parts[17]["source_fingerprint"] = {"files": 445, "sha256": "e" * 64}
+    parts[18].write_text(json.dumps(parts[17], sort_keys=True), encoding="utf-8")
+    parts[19] = _sha(parts[18])
+    with pytest.raises(review.OwnerProfileReviewError, match="verification receipt binding"):
+        verify(parts)
+
+    parts = list(fixture(tmp_path / "authority"))
+    parts[17]["release_approved"] = True
+    parts[18].write_text(json.dumps(parts[17], sort_keys=True), encoding="utf-8")
+    parts[19] = _sha(parts[18])
+    with pytest.raises(review.OwnerProfileReviewError, match="verification receipt binding"):
+        verify(parts)
+
+
+def test_owner_receipt_parsed_value_must_match_retained_bytes(tmp_path):
+    parts = list(fixture(tmp_path))
+    parts[17]["source_fingerprint"]["files"] += 1
+    with pytest.raises(review.OwnerProfileReviewError,
+            match="verification receipt bytes"):
+        verify(parts)
+
+def test_owner_requires_manifest_bound_phase_review(tmp_path):
+    parts = fixture(tmp_path)
+    parts[2]["artifacts"] = [entry for entry in parts[2]["artifacts"]
+        if entry["name"] != review.PHASE_REVIEW_NAME]
+    with pytest.raises(review.OwnerProfileReviewError, match="manifest tool binding"):
+        verify(parts)
+
+
+@pytest.mark.parametrize("duration", (float("nan"), float("inf"), float("-inf")))
+def test_owner_rejects_nonfinite_phase_duration(tmp_path, duration):
+    parts = fixture(tmp_path)
+    parts[12]["maximum_observed_duration_seconds"] = duration
+    with pytest.raises(review.OwnerProfileReviewError, match="phase review binding"):
+        verify(parts)
+
+
+def test_owner_json_loader_rejects_overflow_float(tmp_path):
+    path = tmp_path / "overflow.json"
+    path.write_text('{"duration":1e999}', encoding="utf-8")
+    with pytest.raises(review.OwnerProfileReviewError, match="json"):
+        review._load_json_raw(path)
 
 
 @pytest.mark.parametrize(("target", "key", "value"), (
@@ -134,6 +284,13 @@ def test_exact_owner_profile_probe_is_bound_without_promoting_authority(tmp_path
     ("binding", "installer_result_review_sha256", "b" * 64),
     ("binding", "release_approved", True),
     ("binding", "installer_sha256", "b" * 64),
+    ("binding", "standalone_executable_sha256", "b" * 64),
+    ("binding", "installed_executable_manifest_bound", False),
+    ("binding", "complete_artifact_manifest_bound", False),
+    ("binding", "release_trial_evidence_manifest_bound", False),
+    ("binding", "release_trial_evidence_file_bound", False),
+    ("binding", "probe_tool_manifest_bound", False),
+    ("binding", "review_tool_manifest_bound", False),
     ("manifest", "release_approved", True),
     ("manifest", "source_commit", "b" * 40),
 ))
@@ -142,6 +299,22 @@ def test_stale_private_or_promoted_evidence_is_rejected(tmp_path, target, key, v
     subject = {"probe": parts[0], "binding": parts[1], "manifest": parts[2]}[target]
     subject[key] = value
     with pytest.raises(review.OwnerProfileReviewError):
+        verify(parts)
+
+
+@pytest.mark.parametrize("key", (
+    "complete_artifact_manifest_bound",
+    "release_trial_evidence_manifest_bound",
+    "release_trial_evidence_file_bound",
+    "release_trial_evidence_bytes",
+    "release_trial_evidence_sha256",
+    "probe_tool_manifest_bound",
+    "review_tool_manifest_bound",
+))
+def test_distribution_binding_requires_explicit_completeness_fields(tmp_path, key):
+    parts = fixture(tmp_path)
+    del parts[1][key]
+    with pytest.raises(review.OwnerProfileReviewError, match="binding shape"):
         verify(parts)
 
 
@@ -155,17 +328,52 @@ def test_missing_or_changed_manifest_tools_are_rejected(tmp_path):
     changed = list(parts[3])
     changed[1] = "b" * 64
     with pytest.raises(review.OwnerProfileReviewError):
-        review.verify(parts[0], parts[1], parts[10], parts[2], parts[7],
+        review.verify(parts[0], parts[1], parts[10], parts[12], parts[2], parts[7],
             artifact_manifest_raw=parts[8], distribution_binding_raw=parts[9],
-            installer_result_raw=parts[11],
+            installer_result_raw=parts[11], phase_review_raw=parts[13],
             expected_version=VERSION, expected_source_commit=SOURCE,
             probe_tool=tuple(changed), reviewer_tool=parts[4],
-            executing_reviewer_tool=parts[4])
+            executing_reviewer_tool=parts[4],
+            release_trial_evidence=parts[16],
+            release_trial_evidence_source_fingerprint=SOURCE_FINGERPRINT,
+            release_evidence_verification=parts[17],
+            release_evidence_verification_raw=parts[18].read_bytes(),
+            release_evidence_verification_info=parts[19])
+
+
+def test_owner_review_requires_exact_complete_inner_manifest(tmp_path):
+    parts = fixture(tmp_path)
+    parts[2]["artifacts"] = [
+        row for row in parts[2]["artifacts"]
+        if row["name"] != "release-trial-evidence.json"
+    ]
+    with pytest.raises(review.OwnerProfileReviewError, match="manifest membership"):
+        verify(parts)
+
+    parts = fixture(tmp_path / "wrong-name")
+    for row in parts[2]["artifacts"]:
+        if row["name"] == "release-trial-evidence.json":
+            row["name"] = "unexpected.txt"
+            break
+    with pytest.raises(review.OwnerProfileReviewError, match="manifest membership"):
+        verify(parts)
+
+    parts = fixture(tmp_path / "unexpected")
+    parts[2]["artifacts"].append({
+        "name": "unexpected.txt", "bytes": 1, "sha256": "f" * 64,
+    })
+    with pytest.raises(review.OwnerProfileReviewError, match="manifest membership"):
+        verify(parts)
 
 
 def test_installer_result_semantics_and_manifest_binding_are_required(tmp_path):
     parts = fixture(tmp_path)
     parts[10]["first_run_paper_defaults"] = False
+    with pytest.raises(review.OwnerProfileReviewError, match="installer result"):
+        verify(parts)
+
+    parts = fixture(tmp_path / "digest-mismatch")
+    parts[10]["reinstalled_executable_sha256"] = "b" * 64
     with pytest.raises(review.OwnerProfileReviewError, match="installer result"):
         verify(parts)
 
@@ -190,12 +398,146 @@ def test_executing_reviewer_must_match_manifest_bound_shipped_reviewer(tmp_path)
     parts=fixture(tmp_path)
     changed=(parts[4][0]+1,'b'*64)
     with pytest.raises(review.OwnerProfileReviewError,match='executing reviewer binding'):
-        review.verify(parts[0],parts[1],parts[10],parts[2],parts[7],
+        review.verify(parts[0],parts[1],parts[10],parts[12],parts[2],parts[7],
             artifact_manifest_raw=parts[8],distribution_binding_raw=parts[9],
-            installer_result_raw=parts[11],
+            installer_result_raw=parts[11],phase_review_raw=parts[13],
             expected_version=VERSION,expected_source_commit=SOURCE,
             probe_tool=parts[3],reviewer_tool=parts[4],
-            executing_reviewer_tool=changed)
+            executing_reviewer_tool=changed,
+            release_trial_evidence=parts[16],
+            release_trial_evidence_source_fingerprint=SOURCE_FINGERPRINT,
+            release_evidence_verification=parts[17],
+            release_evidence_verification_raw=parts[18].read_bytes(),
+            release_evidence_verification_info=parts[19])
+
+
+def test_owner_rejects_release_evidence_not_matching_binding_or_manifest(tmp_path):
+    parts = fixture(tmp_path)
+    changed = (parts[16][0], "b" * 64)
+    with pytest.raises(review.OwnerProfileReviewError,
+            match="verification receipt binding"):
+        review.verify(parts[0], parts[1], parts[10], parts[12], parts[2], parts[7],
+            artifact_manifest_raw=parts[8], distribution_binding_raw=parts[9],
+            installer_result_raw=parts[11], phase_review_raw=parts[13],
+            expected_version=VERSION, expected_source_commit=SOURCE,
+            probe_tool=parts[3], reviewer_tool=parts[4],
+            executing_reviewer_tool=parts[4], release_trial_evidence=changed,
+            release_trial_evidence_source_fingerprint=SOURCE_FINGERPRINT,
+            release_evidence_verification=parts[17],
+            release_evidence_verification_raw=parts[18].read_bytes(),
+            release_evidence_verification_info=parts[19])
+
+    parts = fixture(tmp_path / "binding")
+    parts[1]["release_trial_evidence_sha256"] = "b" * 64
+    with pytest.raises(review.OwnerProfileReviewError,
+            match="release evidence binding"):
+        verify(parts)
+
+
+def test_owner_release_evidence_reader_returns_exact_fingerprint_and_rejects_duplicates(tmp_path):
+    target = tmp_path / review.RELEASE_TRIAL_EVIDENCE_NAME
+    target.write_text(json.dumps({"source_fingerprint": SOURCE_FINGERPRINT}), encoding="utf-8")
+    info, fingerprint = review._release_evidence(target)
+    assert info == _sha(target)
+    assert fingerprint == SOURCE_FINGERPRINT
+
+    target.write_text(
+        '{"source_fingerprint":{"files":445,"sha256":"' + "f" * 64
+        + '"},"source_fingerprint":{"files":445,"sha256":"' + "e" * 64 + '"}}',
+        encoding="utf-8",
+    )
+    with pytest.raises(review.OwnerProfileReviewError, match="release evidence json"):
+        review._release_evidence(target)
+
+    parts = fixture(tmp_path / "manifest")
+    row = next(entry for entry in parts[2]["artifacts"]
+        if entry["name"] == review.RELEASE_TRIAL_EVIDENCE_NAME)
+    row["bytes"] += 1
+    with pytest.raises(review.OwnerProfileReviewError,
+            match="release evidence binding"):
+        verify(parts)
+
+
+@pytest.mark.parametrize("kind", ("empty", "symlink", "hardlink", "oversized"))
+def test_owner_release_evidence_reader_rejects_unsafe_files(tmp_path, kind):
+    target = tmp_path / review.RELEASE_TRIAL_EVIDENCE_NAME
+    if kind == "empty":
+        target.write_bytes(b"")
+    elif kind == "symlink":
+        real = tmp_path / "real-release-evidence.json"
+        real.write_bytes(b"{}")
+        try:
+            target.symlink_to(real)
+        except OSError as exc:
+            if (exc.errno in {errno.EPERM, errno.EACCES, errno.ENOTSUP}
+                    or getattr(exc, "winerror", None) == 1314):
+                pytest.skip("symlink creation is unavailable")
+            raise
+    elif kind == "hardlink":
+        target.write_bytes(b"{}")
+        os.link(target, tmp_path / "release-evidence-alias.json")
+    else:
+        target.write_bytes(b"x" * (review.MAX_RELEASE_EVIDENCE_BYTES + 1))
+    with pytest.raises(review.OwnerProfileReviewError, match="file"):
+        review._read_bytes(target, review.MAX_RELEASE_EVIDENCE_BYTES)
+
+
+def test_owner_reader_rejects_path_rebinding(tmp_path, monkeypatch):
+    target = tmp_path / review.RELEASE_TRIAL_EVIDENCE_NAME
+    target.write_bytes(b"{}")
+    original_lstat = review.Path.lstat
+    samples = 0
+
+    def rebound_lstat(path):
+        nonlocal samples
+        observed = original_lstat(path)
+        if path == target:
+            samples += 1
+            if samples > 1:
+                return SimpleNamespace(
+                    st_mode=observed.st_mode, st_dev=observed.st_dev,
+                    st_ino=observed.st_ino + 1, st_nlink=observed.st_nlink,
+                    st_size=observed.st_size, st_mtime_ns=observed.st_mtime_ns,
+                    st_ctime_ns=observed.st_ctime_ns,
+                    st_file_attributes=getattr(observed, "st_file_attributes", 0),
+                )
+        return observed
+
+    monkeypatch.setattr(review.Path, "lstat", rebound_lstat)
+    with pytest.raises(review.OwnerProfileReviewError, match="file changed"):
+        review._read_bytes(target, review.MAX_RELEASE_EVIDENCE_BYTES)
+
+
+def test_owner_reader_rejects_fifo_before_open(tmp_path, monkeypatch):
+    if not hasattr(os, "mkfifo"):
+        pytest.skip("FIFO fixture requires POSIX")
+    target = tmp_path / review.RELEASE_TRIAL_EVIDENCE_NAME
+    os.mkfifo(target)
+
+    def must_not_open(*_args, **_kwargs):
+        raise AssertionError("non-regular input reached open")
+
+    monkeypatch.setattr(review.os, "open", must_not_open)
+    with pytest.raises(review.OwnerProfileReviewError, match="file"):
+        review._read_bytes(target, review.MAX_RELEASE_EVIDENCE_BYTES)
+
+
+@pytest.mark.parametrize("kind", ("wrong-name", "duplicate", "hardlink", "oversized"))
+def test_owner_verification_receipt_reader_is_named_bounded_and_unambiguous(tmp_path, kind):
+    name = "unexpected.json" if kind == "wrong-name" else review.RELEASE_EVIDENCE_VERIFICATION_NAME
+    target = tmp_path / name
+    if kind == "duplicate":
+        target.write_bytes(b'{"passed":true,"passed":false}')
+    elif kind == "hardlink":
+        target.write_bytes(b"{}")
+        os.link(target, tmp_path / "receipt-alias.json")
+    elif kind == "oversized":
+        target.write_bytes(b"x" * (review.MAX_JSON_BYTES + 1))
+    else:
+        target.write_bytes(b"{}")
+    with pytest.raises(review.OwnerProfileReviewError,
+            match="verification receipt (file|json)"):
+        review._release_evidence_verification(target)
 
 
 @pytest.mark.parametrize("target", ["binding", "manifest"])
@@ -226,7 +568,9 @@ def test_probe_timestamp_session_and_exact_shape_are_strict(tmp_path):
 def test_cli_refuses_duplicate_json_and_output_overwrite(tmp_path, monkeypatch, capsys):
     parts = fixture(tmp_path)
     (probe, binding, artifact, _, _, probe_tool, reviewer_tool, envelope,
-     artifact_raw, binding_raw, installer_result, installer_result_raw) = parts
+     artifact_raw, binding_raw, installer_result, installer_result_raw,
+     phase_review, phase_review_raw, phase_review_path,
+     release_evidence, _, _, verification_receipt, _) = parts
     probe_path = tmp_path / "probe.json"
     binding_path = tmp_path / "binding.json"
     manifest_path = tmp_path / "manifest.json"
@@ -238,10 +582,14 @@ def test_cli_refuses_duplicate_json_and_output_overwrite(tmp_path, monkeypatch, 
     manifest_path.write_bytes(artifact_raw)
     envelope_path.write_text(json.dumps(envelope), encoding="utf-8")
     installer_result_path.write_bytes(installer_result_raw)
+    phase_review_path.write_bytes(phase_review_raw)
     monkeypatch.setattr("sys.argv", ["owner-review", "--probe", str(probe_path),
         "--distribution-binding", str(binding_path), "--artifact-manifest", str(manifest_path),
         "--installer-result-review", str(installer_result_path),
+        "--phase-review", str(phase_review_path),
         "--distribution-envelope", str(envelope_path),
+        "--release-trial-evidence", str(release_evidence),
+        "--release-evidence-verification", str(verification_receipt),
         "--probe-tool", str(probe_tool), "--review-tool", str(reviewer_tool), "--expected-version", VERSION,
         "--expected-source-commit", SOURCE, "--output", str(output)])
     assert review.main() == 0
@@ -254,16 +602,53 @@ def test_cli_refuses_duplicate_json_and_output_overwrite(tmp_path, monkeypatch, 
     assert review.main() == 1
 
 
+@pytest.mark.parametrize("missing", ("release-trial-evidence", "release-evidence-verification"))
+def test_cli_requires_release_evidence_arguments(tmp_path, monkeypatch, missing):
+    parts = fixture(tmp_path)
+    (probe, _, _, _, _, probe_tool, reviewer_tool, envelope,
+     artifact_raw, binding_raw, _, installer_result_raw,
+     _, phase_review_raw, phase_review_path, release_evidence, _, _, verification_receipt, _) = parts
+    probe_path = tmp_path / "probe.json"
+    binding_path = tmp_path / "binding.json"
+    manifest_path = tmp_path / "manifest.json"
+    envelope_path = tmp_path / "distribution-envelope.json"
+    installer_result_path = tmp_path / review.INSTALLER_RESULT_REVIEW_NAME
+    probe_path.write_text(json.dumps(probe), encoding="utf-8")
+    binding_path.write_bytes(binding_raw)
+    manifest_path.write_bytes(artifact_raw)
+    envelope_path.write_text(json.dumps(envelope), encoding="utf-8")
+    installer_result_path.write_bytes(installer_result_raw)
+    phase_review_path.write_bytes(phase_review_raw)
+    argv = ["owner-review", "--probe", str(probe_path),
+        "--distribution-binding", str(binding_path), "--artifact-manifest", str(manifest_path),
+        "--installer-result-review", str(installer_result_path),
+        "--phase-review", str(phase_review_path),
+        "--distribution-envelope", str(envelope_path),
+        "--probe-tool", str(probe_tool), "--review-tool", str(reviewer_tool),
+        "--expected-version", VERSION, "--expected-source-commit", SOURCE,
+        "--output", str(tmp_path / "review.json")]
+    if missing != "release-trial-evidence":
+        argv.extend(["--release-trial-evidence", str(release_evidence)])
+    if missing != "release-evidence-verification":
+        argv.extend(["--release-evidence-verification", str(verification_receipt)])
+    monkeypatch.setattr("sys.argv", argv)
+    with pytest.raises(SystemExit) as exc:
+        review.main()
+    assert exc.value.code == 2
+
+
 def test_cli_rejects_different_executing_reviewer_copy(tmp_path,monkeypatch,capsys):
     parts=fixture(tmp_path)
     (probe,binding,artifact,_,_,probe_tool,reviewer_tool,envelope,artifact_raw,binding_raw,
-     installer_result,installer_result_raw)=parts
+     installer_result,installer_result_raw,phase_review,phase_review_raw,phase_review_path,
+     release_evidence,_,_,verification_receipt,_)=parts
     probe_path=tmp_path/'probe.json';probe_path.write_text(json.dumps(probe),encoding='utf-8')
     binding_path=tmp_path/'binding.json';binding_path.write_bytes(binding_raw)
     manifest_path=tmp_path/'manifest.json';manifest_path.write_bytes(artifact_raw)
     envelope_path=tmp_path/'distribution-envelope.json';envelope_path.write_text(json.dumps(envelope),encoding='utf-8')
     installer_result_path=tmp_path/review.INSTALLER_RESULT_REVIEW_NAME
     installer_result_path.write_bytes(installer_result_raw)
+    phase_review_path.write_bytes(phase_review_raw)
     modified_dir=tmp_path/'executing';modified_dir.mkdir()
     modified=modified_dir/review.REVIEWER_NAME
     modified.write_bytes(reviewer_tool.read_bytes()+b'\n# different executing reviewer\n')
@@ -272,7 +657,11 @@ def test_cli_rejects_different_executing_reviewer_copy(tmp_path,monkeypatch,caps
     monkeypatch.setattr('sys.argv',['owner-review','--probe',str(probe_path),
         '--distribution-binding',str(binding_path),'--artifact-manifest',str(manifest_path),
         '--installer-result-review',str(installer_result_path),
-        '--distribution-envelope',str(envelope_path),'--probe-tool',str(probe_tool),
+        '--phase-review',str(phase_review_path),
+        '--distribution-envelope',str(envelope_path),
+        '--release-trial-evidence',str(release_evidence),
+        '--release-evidence-verification',str(verification_receipt),
+        '--probe-tool',str(probe_tool),
         '--review-tool',str(reviewer_tool),'--expected-version',VERSION,
         '--expected-source-commit',SOURCE,'--output',str(output)])
     assert review.main()==1 and not output.exists()

@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.413'
+REVISION = '0.340.499'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -275,6 +275,51 @@ DELIVERY_STAGES = tuple((dict(stage,
     if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; provider-wide and account-scoped GET review recovery '
+        'now propagate exact SQLite commit-durability uncertainty before any '
+        'cold receipt replay, so cache-visible pages after a failed flush '
+        'cannot produce a successful recovery acknowledgement; ordinary '
+        'opaque lost acknowledgements retain exact replay, and mandatory '
+        'disposable pacing plus transport-matrix evidence binds both '
+        'fail-closed treatments without provider access, retry or authority; '
+        'both operator CLIs map bare and nested process-control to fixed status '
+        '2, and each saved component requires an exact built-in public schema'
+        if item.id in ('M8','M9') else ''), item.remaining)
+    for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Provider-wide and account-scoped GET '
+        'recovery now distinguishes an ordinary lost acknowledgement from '
+        'exact commit-durability uncertainty. A failed main-journal flush '
+        'stops before receipt replay, retry, rollback or success publication; '
+        'ordinary durable lost acknowledgements remain replayable. Mandatory '
+        'disposable evidence uses isolated per-call subclasses and keeps every '
+        'external authority false. Both operator CLIs prevent SystemExit(0) '
+        'from reporting apparent success, and saved recovery components reject '
+        'extra, missing or subclassed schemas. This is local storage-boundary evidence, '
+        'not broker/account, native power-loss or release acceptance.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; both standalone emergency-stop CLI boundaries now '
+        'map ordinary and bare/native-nested process-control failures to one '
+        'fixed nonzero result, so SystemExit(0) cannot report an unconfirmed '
+        'cut as success while unrelated BaseException values remain observable'
+        if item.id=='M7' else ''),item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' The installed independent emergency-stop '
+        'command and its launcher now convert SystemExit(0), nonzero exits, '
+        'interrupts and native nested process-control groups to one fixed '
+        'status-2 failure without exposing exception text. Unrelated base '
+        'exceptions still propagate and the internal latch/halt operation is '
+        'unchanged. Mandatory synthetic evidence proves both boundaries with '
+        'all external and release authority false. This is CLI failure '
+        'reporting, not proof that a failed cut completed or native-Windows, '
+        'broker, market, cloud or release acceptance.')
+    if stage['id']=='D1' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; linked durable paper accounts now protect one slot inside the existing fixed intent-ID limit from ordinary intake, while an internal replayable reducing-exit command may consume that slot only after binding an exact current product, quantity and expected position; cold replay, duplicate conflict, ordinary-route denial and account-change fences preserve the total cap' if item.id=='M5' else
         '; the paper-forward runner now admits entries only when both the ordinary-ID slice and the protected reducing-exit slice are available, and binds every reserved SELL to the exact reconciled holding before its modeled fill; public simulation requests cannot consume or invoke that exit slice' if item.id=='M7' else ''),
     item.remaining) for item in MILESTONES)
@@ -284,12 +329,41 @@ DELIVERY_STAGES = tuple((dict(stage,
     if stage['id']=='D3' else stage) for stage in DELIVERY_STAGES)
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; composite Trial Readiness now accepts one explicitly supplied local reconciliation bundle only with a path-bound order gateway, binds it with history, order, portfolio and owner paths under one same-root distinct-path identity/fingerprint fence, preserves its dedicated 8 MiB cap across composition and rejects a bundle without retained history; exact locally bound modeled executions may clear only the unbound-local-bundle incident while every external authority remains false' if item.id in ('M4','M7','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Explicit offline Trial Readiness composition can now bind modeled BUY/SELL events to one exact local reconciliation bundle under the same history/order/portfolio/owner file-set fence. The bundle is never discovered automatically, keeps an 8 MiB limit through every sample, requires retained history and a path-bound gateway, and grants no source, broker, account, funds, sustained-market, live or release authority. This is local evidence composition, not accepted broker-paper or sustained-trial evidence.')
+    if stage['id']=='D3' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; persisted counterfactual broker-intent reconciliation now brackets its exact request-head check with two fresh durable session-order replays, requires both to equal the reviewed non-halted order snapshot, and leaves the order journal unlocked so an emergency halt can proceed independently and invalidate the result' if item.id in ('M4','M8') else ''),
     item.remaining) for item in MILESTONES)
 
 DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + (' Persisted counterfactual broker-intent reconciliation now requires the reviewed non-halted order snapshot to survive fresh durable replay before and after the exact request-head check. No order-journal lock spans reconciliation, so an emergency halt remains independent and makes the retained review stale. This is bounded sequential local reconciliation evidence; the plan remains unsendable and no provider, account, funds, routing or release authority is granted.' if stage['id'] in ('D3','D4') else ''))
     if stage['id'] in ('D3','D4') else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; an interrupted paper POST can now clear only its '
+        'shared-local review latch after the retained request journal proves '
+        'a marked submission and terminal observation for the exact original '
+        'client ID; the append-only recovery binds the exact interrupted '
+        'attempt and outcome, preserves cooldown and consumed capacity, and '
+        'independent history/activity reviews keep unrecovered or mismatched '
+        'interruptions blocked' if item.id=='M8' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + (' Exact terminal original-ID evidence can '
+        'now reconcile an INTERRUPTED_UNKNOWN local POST tail without retry, '
+        'request re-arm, attempt-capacity reclaim, cooldown shortening or '
+        'history rewrite. History and accepted-activity composition require '
+        'the same blocked-outcome binding; unrecovered and mismatched tails '
+        'remain review blockers. This is synthetic shared-local evidence, '
+        'not provider identity, account/source, broker-wide coordination, '
+        'funds or routing acceptance.' if stage['id']=='D4' else ''))
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; the provider-POST reconciliation boundary now validates the retained observation\'s shared gross-balance and activity subreviews, binds both account/activity heads to the outer observation, replays the gross-balance scope hash and rejects nested authority promotion or removed replay/arithmetic assurances' if item.id == 'M8' else ''),
@@ -956,7 +1030,7 @@ NEXT = (
     'Accept the explicit halted replacement install/recovery/rollback flow on private native Windows volumes and ordinary-user profiles, including power-loss interruption at each replacement boundary; then run multi-epoch long-run capacity and cost tests. Live capacity can now be reclaimed only after an exact source archive, candidate and separate recovery copy are verified, while source history remains preserved externally.',
     'Validate the opt-in BTC paper runner across sustained public feeds, outages and restart; integrate broader research-backed admission.',
     'Validate sustained local candidate refresh and independent walk-forward/cost evidence and reviewed optional local-weight runtime upgrades; never promote learned output automatically.',
-    'Accept the internal single-attempt paper submission boundary, shared-local provider POST budget and exact terminal original-ID recovery against an authorized account; add separately scoped saved write credentials, broker-wide/distributed POST coordination and explicit operator controls only after review, then reconcile real fills, fees, holds and funds before any strategy route or policy promotion.',
+    'Accept the internal single-attempt paper submission boundary, shared-local provider POST budget and exact terminal original-ID recovery, including the now-bounded interrupted-attempt path, against an authorized account; add separately scoped saved write credentials, broker-wide/distributed POST coordination and explicit operator controls only after review, then reconcile real fills, fees, holds and funds before any strategy route or policy promotion.',
     'Validate the explicit Windows paper credential/read controls in a real authorized paper account and review scoped-secret lifecycle; accept the journal-bound original-ID recovery coordinator against authorized paper data, then accept the bounded activity collector against authorized paper data, validate bounded local retention and implement authenticated source coverage and verified fee associations/timing, broker-wide pacing and cash/position/hold reconciliation before provider-paper routing; finish forward, packaging and independent release acceptance.',
     'Validate Found Markets on sustained real public feeds, missing data, outages and shared-IP budgets; add licensed/authorized asset connectors, leakage-free walk-forward cost evidence, calibrated forecasts, portfolio diversification and governed policy integration before any discovery-to-order route.',
     'Expand markets incrementally through verified data, legal eligibility, cost and paper-evidence gates.',
@@ -1177,7 +1251,7 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.remaining) for item in MILESTONES)
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
-    item.evidence + ('; the Windows complete-regression pull-request lane now uses two deterministic exact-node pytest execution shards while retaining full collection in each job; exact-head and step-inventory reviewers require both named shards green, so cancellation, omission, skip or failure of either shard remains release-blocking rather than being mistaken for complete regression' if item.id=='M9' else ''),
+    item.evidence + ('; the Windows complete-regression pull-request lane now uses four deterministic exact-node pytest execution shards while retaining full collection in each job; exact-head and step-inventory reviewers require all four named shards green, so cancellation, omission, skip or failure of any shard remains release-blocking rather than being mistaken for complete regression' if item.id=='M9' else ''),
     item.remaining) for item in MILESTONES)
 
 DELIVERY_STAGES = tuple((dict(stage,
@@ -1185,7 +1259,7 @@ DELIVERY_STAGES = tuple((dict(stage,
     if stage['id']=='D9' else stage) for stage in DELIVERY_STAGES)
 
 DELIVERY_STAGES = tuple((dict(stage,
-    progress=stage['progress'] + ' The complete Windows regression pull-request lane is deterministically split across two exact-node execution shards after full collection in each job; both exact names and their complete checkout/compile/test step sequences are mandatory in offline inventory review, and either shard missing or non-green remains a denial. This reduces per-job timeout exposure without reducing collected test scope, but hosted success, native Windows application behavior and independent release approval remain separate.')
+    progress=stage['progress'] + ' The complete Windows regression pull-request lane is deterministically split across four exact-node execution shards after full collection in each job; all four exact names and their complete checkout/compile/test step sequences are mandatory in offline inventory review, and any shard missing or non-green remains a denial. This reduces per-job timeout exposure without reducing collected test scope, but hosted success, native Windows application behavior and independent release approval remain separate.')
     if stage['id']=='D9' else stage) for stage in DELIVERY_STAGES)
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
@@ -1429,8 +1503,549 @@ DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + ' Durable paper state changes now fail closed before consuming the final active-epoch or retained-history slot while still running. A penultimate-slot reset can be followed by a final durable halt; the last slot cannot be spent on another unhalted mutation, and diagnostics direct the operator to emergency halt. This is bounded local capacity and restart safety, not native storage-fault, sustained operation, broker-paper or release acceptance.')
     if stage['id']=='D3' else stage) for stage in DELIVERY_STAGES)
 
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; distribution artifact verification now separates same-source metadata stability from Windows path-to-descriptor identity: descriptor samples retain strict change-time checks, while cross-source NTFS comparisons use creation time and still bind device, file index, size, modification time, link count and two complete digest passes' if item.id in ('M1','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Windows artifact verification no longer compares path creation time with descriptor change time as though both were the same CPython field. Same-source descriptor checks remain strict; cross-source identity keeps device, file index, size, modification time, link count, creation time when available and two full digests. This repairs a hosted Windows false rejection without weakening release authority or claiming native installer acceptance.')
+    if stage['id']=='D8' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; linked durable BUY fills and direct paper-ledger BUY commits now hold one settings-database writer reservation from their authoritative tier/cap snapshot through their atomic durable commit, so a tier OFF or cap change either commits first and refuses the fill or waits to acknowledge until the admitted position commits; reducing exits and the independent emergency latch do not share the guard' if item.id in ('M3','M4') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Linked durable BUY admission and direct paper-ledger BUY commits now share a bounded settings writer reservation with their durable position commit. Tier OFF or cap changes that win first are observed and refuse the position; changes that lose wait until the admitted BUY commits. Reducing exits and the independent emergency latch remain outside the guard. This is local transaction ordering, not broker, genuine-market, sustained-trial or release acceptance.')
+    if stage['id']=='D3' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; direct paper-ledger BUY admission now resamples the independently writable durable emergency latch after its portfolio and settings writer reservations and exact ledger audit but before the first accounting mutation, so a cut asserted during that wait rolls back without a position or ledger event' if item.id in ('M3','M4') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Direct paper-ledger BUY admission now samples the independently writable durable emergency latch again after both database writer reservations and ledger verification, before any accounting mutation. A standalone cut asserted while the BUY waits therefore refuses and rolls back the local entry. This is one bounded same-host sample, not distributed atomicity, broker acceptance or release approval.')
+    if stage['id']=='D3' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; direct paper-ledger BUY admission now revalidates the exact captured public quote after its portfolio and settings writer reservations and emergency-latch sample, using only the post-wait validated ask for accounting, so a quote that ages beyond the existing ten-second limit during contention rolls back without a position or ledger event and without any refetch or retry' if item.id in ('M3','M4','M7') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Direct paper-ledger BUY admission now revalidates the same captured read-only public quote after both durable writer reservations and the emergency-latch sample, immediately before accounting mutation. A quote that ages out during contention refuses and rolls back without network I/O, retry, position or ledger event. This is bounded local freshness enforcement, not provider/source acceptance, genuine-market realism, sustained-trial acceptance or release approval.')
+    if stage['id']=='D3' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; direct paper-ledger BUY admission now resamples the independently writable durable emergency latch again after exact captured-quote revalidation and immediately before its first accounting read or mutation, so a cut asserted during quote validation rolls back without a position, cash delta or ledger event while an already-active cut still outranks quote refusal' if item.id in ('M3','M4','M7') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Direct paper-ledger BUY admission now samples the independent emergency latch both before and after exact captured-quote revalidation. The final sample is the last fallible guard before accounting, while the earlier sample preserves emergency priority when both cut and quote refusal are already present. This is bounded same-host fail-closed ordering, not distributed atomicity, broker, sustained-trial or release acceptance.')
+    if stage['id']=='D3' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; Windows cross-source distribution identity now treats birth time as optional exactly as Python documents: device, file index, size, modification time and link count remain mandatory, matching available integer birth times are compared, malformed exposed values reject, and same-source metadata plus two complete digest passes remain strict' if item.id in ('M1','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Windows path-to-descriptor artifact identity no longer rejects a stable file solely because optional birth-time metadata is unavailable on one sample. Initial pathname observations are retained and later pathname metadata must match independently; mandatory file identity, same-source descriptor stability, retained handles and two full digests remain strict, while malformed or unequal available birth times reject. This addresses a compatibility failure reproduced from the hosted error family without claiming its unlogged field-level cause or native Windows/installer acceptance.')
+    if stage['id']=='D8' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; the runtime dependency floor now requires cryptography 50.x after the former 47.x cap resolved to a package with current audit advisories; the project uses only AES-GCM and scrypt surfaces covered by focused compatibility tests, while the upper major-version bound remains explicit' if item.id in ('M1','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' The cryptography runtime range now requires the audited 50.x line instead of permitting the advisory-affected 47.x resolution. Existing AES-GCM and scrypt compatibility coverage remains mandatory; this dependency remediation is not an independent security review or release acceptance.')
+    if stage['id']=='D8' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; the standalone local-paper emergency command now rechecks the exact public journal identity after its final latch and data-root observations, then rechecks the root identity; journal mismatch on a pinned root clears durable confirmation, while root displacement during that observation preserves only historical durable evidence, without another halt, reset or retry' if item.id in ('M3','M4','M7') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Standalone emergency-stop verification now retains durable confirmation only while the public journal still names the exact file cold-replayed before final result construction, with the data root sampled again after that journal observation. Replacement or observation denial on the still-pinned root returns UNCONFIRMED; displacement during the journal sample preserves its existing historical durable flag but clears current latch/root authority and cannot verify. These are bounded read-only local identity samples, not an atomic cross-process lease, native Windows, broker-paper, sustained-trial or release acceptance.')
+    if stage['id']=='D3' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; direct paper-ledger reducing SELL admission now owns SQLite\'s writer reservation before reading ledger or position state and revalidates the same captured public quote immediately before accounting mutation, so competing exits cannot credit one position twice and a quote that expires during the ledger audit rolls back without a cash, position, event or seal change and without provider I/O, refetch or retry' if item.id in ('M3','M4','M7') else
+    '; the read-only admission-authority inventory now validates every source declaration against one exact reviewed ID/scope/route/default/gate/reducing-exit contract, rejects duplicate route ownership, requires automatic start/resume to remain false and derives published default/automatic claims from only those validated rows; saved offline release evidence must reproduce those same exact public authority rows before it can reverify' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + (' Direct local-paper reducing exits now hold SQLite\'s writer reservation before their ledger and position snapshot, then revalidate the exact captured quote at the final boundary before accounting mutation. Competing exits cannot both credit one position; expiry during the audit refuses and rolls back without network I/O or retry. A fresh quote still permits the reducing exit and the independent emergency cut does not become an entry-only veto.' if stage['id']=='D3' else
+    ' The read-only authority report now fails closed unless every declared authority exactly matches the reviewed source contract, including route ownership, gates and reducing-exit semantics; duplicate route ownership rejects explicitly, top-level default/automatic claims are derived from validated rows, and saved offline release evidence must reproduce the exact current public rows. This grants no authority and is not independent acceptance.' if stage['id']=='D9' else ''))
+    if stage['id'] in ('D3','D9') else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; linked durable order replay now compares every retained execution to the linked portfolio fill by exact order/event identity, action, product, quantity, price and fee before ordinary mutation and after each applied fill; linked lifecycle fills without priced execution evidence fail replay, while safety-only cancel, expiry and emergency-halt writes do not attach the portfolio and halt confirmation cold-replays only the exact journal' if item.id=='M4' else
+        '; retained exchange-admission rows without their session head now fail integrity review instead of appearing as legacy absence, cold feed recovery rejects admissions whose session is missing, canonical non-object payloads produce bounded integrity failure, and the forward-trial evidence snapshot digest includes the already bounded and rechecked main-database SHA-256 so diagnostic-changing retained-byte mutations change the published digest without another read' if item.id=='M7' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + (' Linked local-paper reconciliation now requires exact durable fill identity and content across the order and portfolio stores before ordinary mutation, not merely equal aggregate cash and positions. Unpriced linked lifecycle fills fail cold replay. Emergency halt, cancellation and expiry remain journal-only safety writes, and halt confirmation does not depend on portfolio availability or agreement. This is local integrity evidence, not broker/account acceptance.' if stage['id']=='D3' else
+        ' Retained forward-trial review now distinguishes truly absent legacy exchange-admission evidence from retained rows whose head is missing, and its evidence digest binds the exact already-guarded database bytes. This closes local diagnostic truthfulness gaps without authenticating the source, market realism, uptime or sustained acceptance.'))
+    if stage['id'] in ('D3','D8') else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; the internal one-shot Alpaca paper POST boundary now '
+        'requires three sequential bounded, account-consistent empty '
+        'reported-open-order samples: initial and repeated pre-reservation '
+        'reads fail before durable attempt state, while a post-reservation '
+        'appearance retains the lookup-only marker, closes the local provider '
+        'budget as NOT_SENT and never dispatches; reported terms are not '
+        'treated as provider hold or spendable-funds proof' if item.id=='M8'
+        else ''),item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + (' The internal paper-only POST boundary now '
+        'requires empty bounded open-order collections at initial, repeated '
+        'pre-reservation and final post-reservation samples. A later reported '
+        'order refuses before POST and cannot re-arm a retained attempt. This '
+        'is a sequential fail-closed admission fence, not provider hold, '
+        'account or spendable-funds acceptance.' if stage['id']=='D4' else ''))
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; the standalone emergency command now attempts and '
+        'rechecks its independent durable latch even when the selected order '
+        'journal leaf is a symlink, while the journal gateway still refuses '
+        'that unsafe leaf before SQLite mutation' if item.id=='M7' else
+        '; the internal one-shot Alpaca paper POST boundary now requires exact '
+        'JSON text, boolean and numeric asset field types and re-proves the '
+        'original provider-budget ownership lease inside the final serialized '
+        'request guard after credential resampling; a replaced owner marker '
+        'cannot enter the provider opener and leaves the lookup-only request '
+        'plus pending local budget for explicit review; a separately confirmed '
+        'replaced-owner interruption now closes that exact tail as permanent '
+        'unknown outcome with a full-day cooldown, cold receipt replay and no '
+        'retry, owner repair or request re-arm' if item.id=='M8' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + (' The standalone emergency command no longer '
+        'lets an unsafe order-journal symlink suppress the independent stop '
+        'latch. The latch is durably attempted first and adopted by the running '
+        'paper loop, while journal mutation remains refused. This is bounded '
+        'same-host emergency independence, not native Windows, broker or '
+        'sustained-trial acceptance.' if stage['id']=='D3' else
+        ' The explicit paper-only POST boundary rejects numeric lookalikes for '
+        'asset booleans and re-proves its original local provider owner inside '
+        'the final serialized guard after credential resampling. Late owner '
+        'loss performs zero POSTs and cannot reacquire, repair or re-arm the '
+        'attempt automatically. A distinct operator-confirmed replaced-owner '
+        'event can now retain the attempt as INTERRUPTED_UNKNOWN under full-day '
+        'review, including lost local acknowledgement replay, without provider '
+        'or credential access. This is local injected fail-closed evidence, '
+        'not provider identity, authorized-account or broker acceptance.' if
+        stage['id']=='D4' else '')) if stage['id'] in ('D3','D4') else stage)
+    for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; the Windows installer smoke now hashes the exact standalone executable before installation, requires both the first installed and reinstalled executable hashes to match it, rechecks the standalone source after uninstall and carries the three equal digests through strict reviewed result evidence; distribution review then requires the public NexusOperative.exe manifest entry to match that digest, and owner-profile review rechecks the complete installer execution-identity chain' if item.id in ('M1','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; the Windows phase reviewer now binds the exact raw phase-log byte count and SHA-256, result review binds the exact phase-review artifact and carries raw-log lineage forward, and distribution plus owner-profile review require the shipped phase review to match its manifest entry byte-for-byte' if item.id in ('M1','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Windows CI now fails closed unless the standalone executable, first installed executable and reinstalled executable have one exact SHA-256 identity, the standalone source remains unchanged through the smoke, and the reviewed artifact manifest binds NexusOperative.exe to that identity. The ordinary-user owner-profile reviewer independently rechecks the resulting closed evidence chain. This is exact CI artifact identity, not clean-machine, native-window, ordinary-user, power-loss, signing or release acceptance.')
+    if stage['id']=='D8' else stage) for stage in DELIVERY_STAGES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Windows CI also binds the exact raw phase-log identity into the phase review, the exact phase-review bytes into result evidence, and the shipped phase review into the distribution manifest and ordinary-user review chain. Semantically equivalent artifact substitution fails closed. This remains CI evidence integrity, not clean-machine, native-window, ordinary-user, power-loss, signing or release acceptance.')
+    if stage['id']=='D8' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; resolved-unknown POST recovery now preserves '
+        'KeyboardInterrupt and SystemExit before and after its durable append '
+        'and during receipt replay, while the CLI maps both signals to one '
+        'fixed nonzero failure; mandatory evidence uses per-call budget '
+        'subclasses instead of process-global monkeypatches and remains stable '
+        'under bounded concurrent generation' if item.id=='M8' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Resolved-unknown POST recovery no longer '
+        'collapses process-control signals into ordinary durable-state '
+        'uncertainty. KeyboardInterrupt and SystemExit remain observable at '
+        'each internal boundary, while the command-line wrapper converts '
+        'either into one fixed failure exit. Its mandatory fixture uses '
+        'isolated per-call subclasses and produces stable evidence under '
+        'bounded concurrency without changing global recovery methods. This '
+        'is local failure-boundary evidence, not provider/account acceptance '
+        'or routing authority.') if stage['id']=='D4' else stage)
+    for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; the bounded Activity SSE transport now resamples '
+        'permission, independent emergency stop, credentials and timeout '
+        'after acquiring the cursor-owner lease, so a control change while '
+        'lease acquisition blocks remains network-silent; mandatory release '
+        'evidence covers all three late vetoes plus under-lease time-budget '
+        'expiry, and the reconnect budget '
+        'retains its single failed attempt without retry or backoff' if
+        item.id=='M8' else ''), item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' The one-attempt paper Activity SSE path '
+        'now refreshes permission, the independent stop, credentials and its '
+        'bounded timeout while the exact cursor-owner lease is held. A '
+        'revocation during lease acquisition performs zero provider GETs; '
+        'the reconnect coordinator retains the one attempt as '
+        'NONRETRYABLE_FAILURE with no automatic retry, sleep or backoff. '
+        'Mandatory disposable evidence covers permission, stop, credential '
+        'and time-budget changes. This is synthetic local failure-window '
+        'evidence, not '
+        'provider/account/source, sustained-market or release acceptance.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; explicit provider-budget and request-marker commit '
+        'durability uncertainty now stops before any provider POST instead '
+        'of entering lost-acknowledgement replay; the same exact denial '
+        'propagates through resolved-unknown recovery and replaced-owner '
+        'interruption; interruption also preserves bare or nested-grouped '
+        'KeyboardInterrupt and SystemExit across its write and receipt '
+        'boundaries while ordinary ExceptionGroup acknowledgement loss '
+        'retains exact cold replay' if item.id=='M8' else ''), item.remaining)
+    for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Commit-durability uncertainty in the '
+        'provider POST reservation or request marker now fails closed before '
+        'network access and cannot be mistaken for a retryable lost '
+        'acknowledgement. Resolved-unknown recovery and replaced-owner '
+        'interruption propagate that same denial. Interruption re-raises '
+        'original bare or grouped process-control signals at every durable '
+        'write/receipt boundary while ordinary grouped storage failures keep '
+        'exact cold replay. Mandatory disposable evidence uses isolated '
+        'per-call subclasses and publishes no exception text. This is local '
+        'failure-boundary evidence, not provider/account acceptance or '
+        'routing authority.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; provider POST ownership finalization now preserves '
+        'the exact original bare or nested-grouped process-control signal '
+        'when the owner marker is simultaneously corrupted, while always '
+        'performing owner validation, descriptor close and process-owner '
+        'release and retaining the fixed owner failure as the explicit cause; '
+        'ordinary failures remain subordinate to fail-closed finalization, '
+        'and disposable interruption/recovery evidence composes every covered '
+        'write and receipt boundary without provider access or authority'
+        if item.id=='M8' else ''), item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Provider POST ownership finalization now '
+        'keeps the exact operator interrupt or exit signal observable even '
+        'when the owner marker is corrupted at the same boundary. Cleanup and '
+        'validation still complete and the owner failure is chained as the '
+        'cause; ordinary errors remain fail closed. Synthetic interruption '
+        'and resolved-unknown recovery evidence covers bare and native nested '
+        'groups at each write/receipt seam. This is local secondary-fault '
+        'evidence, not broker/account or sustained-market acceptance.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; all four broker-paper local owner acquisitions now '
+        'release a process claim even when publication is interrupted, attempt '
+        'a captured descriptor close before releasing the process claim, attempt '
+        'both cleanup actions after either failure and preserve an exact bare '
+        'or nested-grouped process-control signal with the first cleanup '
+        'failure retained as its cause; mandatory exact-schema disposable '
+        'evidence covers provider POST, provider read, account read and '
+        'Activity SSE cursor ownership without provider or credential access'
+        if item.id=='M8' else ''), item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Provider POST, provider-read, account-read '
+        'and Activity SSE cursor acquisition now share one bounded teardown '
+        'primitive. Interrupted claim publication no longer strands a local '
+        'owner, and post-lock failure attempts descriptor close before releasing '
+        'the process claim while attempting both exactly once. Original bare '
+        'or nested process-control remains observable with cleanup failure '
+        'chained as its cause. Exact-schema disposable evidence grants no '
+        'provider, credentials, routing, funds, live or release authority. '
+        'This is local ownership-failure evidence, not broker-paper or '
+        'native-Windows acceptance.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; cold Portal startup now replays the order journal alone '
+        'before linked accounting and immediately adopts an exact committed '
+        'halt, so a corrupt or unavailable portfolio cannot delay or downgrade '
+        'the independent stop; one image-bound journal replay tied to the caller-sampled leaf identity now spans '
+        'that decision and conditional linked reconciliation, so a non-halted '
+        'journal cannot reach CLEAR through a temporary leaf replacement and denial remains '
+        'UNCONFIRMED and fail closed; mandatory fresh-process evidence proves '
+        'both cases without repair, retry, provider access or retained-byte '
+        'mutation' if item.id in ('M3','M4','M7','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Cold startup now uses one image-bound read-only order-journal replay '
+        'bound to the caller-sampled leaf identity, preserving the independent stop through '
+        'portfolio corruption or unavailability while binding any clear result '
+        'to linked reconciliation against that same replay. Failure remains stopped and '
+        'UNCONFIRMED. Disposable fresh-process controls are byte-stable and '
+        'grant no provider, account, funds, live or release authority. This is '
+        'local same-host safety evidence, not native-Windows or sustained-trial '
+        'acceptance.') if stage['id']=='D3' else stage)
+    for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; emergency-cut intent now reaches its independent local latch before ordinary trading-control lock acquisition, while the SQLite halt, runner stop and audit remain serialized and fail closed' if item.id=='M7' else
+        '; original-request reconciliation now preserves the validated durable submission-admission marker and rejects retained fills or order snapshots earlier than that lower bound while legacy untimed history remains readable without invented timing credit; ambiguous provider-POST recovery and retained recovery-history review now apply that same exact nanosecond lower bound before granting recovery evidence credit' if item.id=='M8' else ''),
+    item.remaining) for item in MILESTONES)
+
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.413 reserves the final durable order-journal slot for emergency halt whenever a state-changing command would otherwise leave the gateway running. The invariant applies independently to the active epoch and retained history, runs before linked-ledger side effects, preserves no-op replay and halted archival behavior, and still permits a penultimate-slot reset followed by a final durable halt. Read-only capacity diagnostics expose the final halt reserve and recommend emergency halt. This is bounded local capacity and restart-safety hardening, not native storage-fault acceptance, broker/account/source acceptance, genuine-market or sustained-trial acceptance, performance, profitability, funding, cloud, native Windows/installer or release approval. Runtime engagement and optional AI remain OFF by default; limits, account checks, reducing exits, fail-closed behavior and independent emergency-stop access remain unchanged. No button or editable parameter was added; seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation remains about 40% with an exact weighted index of 38% (30-45%, low confidence), with 0/9 major stages fully accepted."
+CURRENT_HARDENING = "v0.340.499 extends durable original-ID recovery evidence through permission and wall/elapsed clock loss after a FOUND result and snapshot have committed. Seven ordinary and inspection-exception cases prove the terminal request observation survives while both account-pacing and provider-budget reservations remain pending with exact ORIGINAL_ID_RECOVERY bindings. Six process-control cases remain observable without undoing the terminal observation. Cold replay must match all three journals; a fresh attempt must be denied before provider I/O without changing any journal byte, head, token or operation binding. The exact POST/GET/SSE matrix exposes post-commit permission and clock treatments separately, and the saved reconciliation consumer requires both independently of producer check lists. No runtime recovery behavior, provider, vault, account, order, wager, funds, retained market evidence, cloud, dependency, UI control or continuous-feed path was added. This is M8.2/M9 synthetic local reconciliation and release-evidence hardening only, not provider/account, broker-paper, sustained genuine-market, native Windows/installer, cloud or independent release acceptance. Runtime engagement remains OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; original-ID recovery post-commit read-control evidence now proves a terminal FOUND observation and snapshot survive permission revocation plus ordinary and inspection-exception permission/wall/elapsed callback failures after result commit while both ORIGINAL_ID_RECOVERY reservations remain pending; exact cold replay and a fresh provider-silent denial preserve all three journals without retry or re-arm, and process-control signals remain observable' if item.id=='M8' else
+        '; the exact POST/GET/SSE matrix and saved reconciliation consumer independently require post-result-commit permission and clock continuity, including terminal request observation, pending exact-bound read reservations, matching three-journal replay and provider-silent retry denial with every external authority false' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Original-ID recovery now has synthetic post-result-commit evidence for permission and wall/elapsed clock loss. The terminal FOUND snapshot remains durable, both exact-bound read reservations remain pending, cold replay matches all three journals and a fresh attempt is denied before provider I/O. This is local reconciliation continuity evidence, not authenticated provider/account, broker-paper or release acceptance.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; the offline transport uncertainty matrix now exercises the production activity GET path with an injected permission revocation after a full-page response opens, retaining both account pacing and provider-budget reservations for exact cold replay while a fresh attempt receives the fixed pending-review denial before provider I/O; post-attempt replay requires unchanged heads, tokens, event/session counts and operation bindings, and no automatic retry is granted' if item.id=='M8' else
+        '; the saved reconciliation profile independently requires exact-schema GET permission-revocation evidence, durable pending account/provider reservations, matching cold heads/tokens, a fixed provider-silent pending-review denial and post-attempt state preservation without promoting any external authority' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; a second production activity-collection GET treatment now revokes the caller credential check only after the final account response, suppresses the otherwise complete result, retains both account/provider reservations and proves a restored-callback retry is provider-silent and journal-byte-stable' if item.id=='M8' else
+        '; the saved reconciliation profile independently requires the exact credential-revocation treatment, closed response set, pending operations, cold heads/tokens and post-denial state preservation with every external authority false' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Injected credential revocation after the final activity-collection account response now suppresses the completed result while retaining both durable GET reservations. Cold replay and a restored-callback retry prove no provider request, journal rewrite or automatic re-arm. This is synthetic local credential-continuity evidence, not vault, provider, account, broker-paper or release acceptance.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; captured bounded-GET wall/elapsed clock callback failures and original-ID recovery credential callback failures now cross fixed privacy-safe diagnostics while process-control signals remain observable; activity continuation and recovery outcome paths fail closed without a new GET, retry, snapshot or re-arm' if item.id=='M8' else
+        '; the exact POST/GET/SSE matrix exercises wall and elapsed failures from both ordinary and inspection exception classes after a closed full page, retains both read reservations for matching cold replay and requires the provider-silent denial through an independent saved-evidence consumer' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Captured bounded-GET clock callbacks and original-ID recovery credential checks now have fixed privacy-safe failure boundaries. Injected clock failures close the first full activity page, suppress continuation, retain both durable read reservations and deny retry before provider I/O; recovery callback failure preserves the pending lookup without a snapshot. This is synthetic local read-control continuity evidence, not authenticated provider/account, broker-paper or release acceptance.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; original-ID recovery credential callback failures now run through a disposable three-journal production-path treatment for both ordinary and inspection exception classes, retaining the pending lookup without a snapshot and both ORIGINAL_ID_RECOVERY read reservations for exact cold replay while a fresh attempt is denied before provider I/O without changing any journal bytes' if item.id=='M8' else
+        '; the exact transport matrix and saved reconciliation consumer independently require the original-ID recovery credential-failure treatment, including closed responses, matching request/pacing/provider evidence, provider-silent retry denial and false external authority' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Original-ID recovery credential callback failure now has durable synthetic evidence across request, account-pacing and provider-budget journals. Cold replay and a fresh denied attempt preserve every journal byte and pending ORIGINAL_ID_RECOVERY binding without provider I/O, retry or re-arm. This is local acceptance evidence, not authenticated broker-paper or release acceptance.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; original-ID recovery permission and wall/elapsed clock callback failures now have disposable three-journal treatments after all three injected responses, retaining the pending lookup without a snapshot and both exact ORIGINAL_ID_RECOVERY reservations while process-control signals remain observable' if item.id=='M8' else
+        '; the exact transport matrix and saved reconciliation consumer independently require both recovery read-control treatments, matching request/pacing/provider cold replay, provider-silent retry denial and unchanged journal bytes without promoting external authority' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Original-ID recovery permission and wall/elapsed clock callback failures now have durable synthetic evidence across request, account-pacing and provider-budget journals. Fixed diagnostics close all responses; process-control signals remain observable. Cold replay and a fresh denied attempt preserve every journal byte and pending ORIGINAL_ID_RECOVERY binding without provider I/O, retry or re-arm. This is local acceptance evidence, not authenticated broker-paper or release acceptance.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; an offline exact-schema derivative/event observation reviewer now normalizes supplied source, instrument/event identity, expiry, settlement digest, quote/ingestion/release clocks, revision, provenance and applicable quote/liquidity/open-interest/basis/funding/volatility fields; stale, future, crossed, wide, illiquid, missing or type-incompatible evidence fails closed, while eight public-source families remain unavailable until a separately authorized adapter supplies reviewable data' if item.id=='M2' else
+        '; a deterministic Council bundle review now requires current accepted inputs, distinct sources, matching settlement terms and explicit resolution-comparability, source-independence, revision, confidence and correlated-exposure review; event-contract prices remain noisy sentiment and neither a normalized record nor Council result can become an Operator signal, wager or order' if item.id=='M6' else
+        '; the Research tab exposes one read-only derivative/event source-status drilldown with practical black/bright-purple hover help, no polling and zero provider calls; synthetic fixtures cover fail-closed status and preserve every financial/action authority false' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' A read-only derivative and non-sports event-market research contract now validates supplied synthetic observations and Council comparability without a provider adapter, continuous feed or execution path. Eight public-source families are visible as unavailable by default. Event prices remain uncalibrated sentiment and no research result grants Operator, wager, paper/live order or funds authority.')
+    if stage['id']=='D2' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; zero-origin retained order snapshots now enter exact-prefix fill chronology, so one unique first fill strictly before a claimed zero snapshot blocks merged normalization and local request/activity agreement while equal boundaries and duplicate successors remain non-inferred' if item.id in ('M4','M8') else
+        '; the packaged emergency launcher now leaves an absent selected data root untouched until the independent emergency activation path requests priority, revalidates its leased ancestor and creates the root' if item.id=='M7' else
+        '; exact built-in portable-observation strings and packaged absent-root emergency launch ordering now fail closed under direct regression coverage without granting any external authority' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; portable paper observations now reject polymorphic mapping keys and string scalars before comparison, parsing, hashing, detachment or retained arithmetic' if item.id in ('M4','M8') else ''),
+    item.remaining) for item in MILESTONES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; offline CI inventory now requires the Windows release job exact-source binding, standalone private paper-tools smoke and final exact installer upload-set validation exactly once, green and in workflow order, so omission, skip, duplication or late validation cannot masquerade as complete release evidence' if item.id in ('M1','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; both Windows distribution review boundaries now require the exact seven-file inner artifact manifest and explicitly bind the saved release evidence plus both owner-profile tools, so a self-consistent subset or unexpected addition cannot imply a complete distribution' if item.id in ('M1','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; both standalone Windows review boundaries now independently hash the exact bounded release-trial-evidence file and require its byte tuple to match the strict inner manifest and distribution-binding record' if item.id in ('M1','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; retained broker order replay now latches any observation strictly before its checked submission admission, so later terminal evidence cannot hide impossible ordering from provider-POST recovery, retained recovery-history review or request/activity agreement; legacy untimed history remains readable without timing credit' if item.id=='M8' else ''),
+    item.remaining) for item in MILESTONES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; the strict release-evidence semantic-verification receipt is now retained as an exact eighth inner Windows artifact, independently schema-validated by both distribution review boundaries and bound to the separately rehashed saved report digest while every authority remains false' if item.id in ('M1','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; exact-prefix intermediate order snapshots now reject retained fill chronology that places a credited prefix fill strictly later or the next greater cumulative fill strictly earlier, while equality, missing prefixes and duplicate boundaries remain non-inferred' if item.id=='M4' else
+        '; request/activity reconciliation now propagates the fixed intermediate cumulative-fill chronology blocker under policy nexus.request-activity-review.v4, withholding original-request agreement without exposing private timestamps or identifiers' if item.id=='M8' else ''),
+    item.remaining) for item in MILESTONES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; a disposable acceptance composition now binds one owner-style pinned synthetic model manifest and exact bytes to all five fixed reference-only specialist scopes and attempts one through three, while attempt four, consent loss, halt and non-abstaining source hold fail closed' if item.id=='M6' else
+        '; local advisory acceptance now publishes fixed reference-only checks and counts with every execution and paper/live-order authority false, without loading a model or connecting a broker' if item.id=='M8' else
+        '; the existing sixteen-profile release evidence now requires the exact local advisory acceptance schema, checks, counts, limitations and false authority inside operations' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; retained quote review now keeps every structurally valid fresh exchange timestamp consumed through later caught price-arithmetic failure, preventing rejected ticks from being recycled across sessions into declared coverage' if item.id=='M2' else
+        '; Trial Readiness now reports exact retained, fixed-limit, remaining and conservative requested-window durable exchange-admission capacity alongside quote, event, session and order capacity without reserving or pruning history' if item.id in ('M5','M7') else
+        '; the bounded HTTP release profile and Portal/browser consumers now require the same exchange-admission capacity arithmetic while every start, market, broker, funds, live and release authority remains false' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; the five installed Activity SSE completion, failure, explicit-retry, revoked-retry and in-flight-rotation fixtures now cross an independent exact-schema release boundary that pins every check and non-authority field without trusting producer-owned constants' if item.id=='M8' else
+        '; the existing sixteen-profile release evidence rejects missing, additional or polymorphic installed Activity SSE reports and independently requires every provider, account, routing, funds, live and release authority false' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; the full upstream Activity SSE chain now crosses consumer-owned exact schemas for supplied links, reconnect, private cursor storage, supplied wire, explicit transport, checkpoint and reconnect budget, with producer flag drift unable to remove a required false authority' if item.id=='M8' else
+        '; the reconciliation release consumer rejects missing, additional or polymorphic upstream Activity SSE reports and independently denies provider, stream, storage, account, routing, funds, live and release authority' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; the retained provider-POST reconciliation, fee-reference and known-fee-reserve chain now crosses consumer-owned exact schemas whose fixed checks and false authority cannot be relaxed by producer key or flag drift' if item.id in ('M4','M8') else
+        '; the reconciliation release consumer rejects producer-relaxed schemas and authority for the full retained provider-POST fee chain while preserving every external authority false' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Trial Readiness now includes the durable exchange-admission journal in its conservative requested-window capacity result, and retained replay cannot recycle a structurally valid rejected exchange timestamp across sessions. This remains local diagnostic integrity, not source attestation, sustained genuine-feed acceptance, provider/account acceptance or trading permission.')
+    if stage['id']=='D3' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; four-observation paper reconciliation stability now rejects any normalized nonzero unavailable BTC balance before window comparison or inner arithmetic, with a provider-silent negative fixture and an independent release-consumer schema/truth requirement' if item.id in ('M4','M8','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Four-observation paper reconciliation stability now requires every normalized unavailable-BTC difference to be zero before positive local stability evidence can be produced. A provider-silent fixture and the independent release consumer require the exact fail-closed rejection. This does not identify a provider hold, verify spendable funds, attest an account, or grant routing, trading or release authority.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Installed Activity SSE completion and recovery fixtures now require exact consumer-owned release schemas with all authority false. This remains injected offline evidence, not stream entitlement, genuine delivery, provider/account acceptance or sustained operation.')
+    if stage['id']=='D3' else stage) for stage in DELIVERY_STAGES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' The upstream Activity SSE release chain now rejects schema drift and independently pins provider, stream and storage authority false through checkpoint and reconnect-budget review. This remains injected offline evidence, not stream entitlement, genuine delivery, provider/account acceptance or sustained operation.')
+    if stage['id']=='D3' else stage) for stage in DELIVERY_STAGES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Retained provider-POST reconciliation, fee-reference and known-fee-reserve reports now cross exact consumer-owned release schemas and independently deny provider/account/balance/fee/funds/routing authority. This remains synthetic local evidence, not authenticated provider source, verified fee associations, reconciled spendable funds or connected-paper acceptance.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + (
+        '; Trial Readiness now includes one-time account initialization and portfolio-link commands in the immediate and total capacity forecasts, and a retained position without an exact resumable mandate requires its dedicated reducing-exit intent lane' if item.id in ('M3','M5','M7') else
+        '; supplied Alpaca activity/order evidence rejects polymorphic containers and equality-forging row keys before lookup, digest or reconciliation, while the emergency cut binds the canonical immediate-parent identity and POSIX owner/mode scope around the root' if item.id in ('M4','M8') else
+        '; release evidence retains every external authority false while exact broker-input types, runner-aligned capacity and emergency parent scope fail closed' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Trial Readiness now budgets one-time account setup and requires the dedicated reducing-exit intent lane for a retained position, matching actual local preflight admission. This remains a conservative local estimate, not a reservation or genuine-feed sustained-trial acceptance.')
+    if stage['id']=='D3' else dict(stage,
+    progress=stage['progress'] + ' Supplied Alpaca activity/order inputs now require exact built-in containers and keys before retained reconciliation, and the POSIX emergency cut binds same-user non-peer-writable immediate-parent plus root scope. This remains local synthetic evidence, not authenticated broker/account or native Windows acceptance.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + (
+        '; Trial Readiness credits current state only to the immediate cycle, then applies the conservative flat-state command and intent bound to every later sustained-window observation so one reducing-exit mandate cannot manufacture future capacity' if item.id in ('M3','M7') else
+        '; opaque portable observation review warnings now block retained balance arithmetic, and POSIX emergency verification binds effective-user ownership plus non-writable group/other root mode at every sample' if item.id in ('M4','M8') else
+        '; release evidence retains every external authority false while the reconciliation, sustained-capacity and POSIX emergency-root acceptance boundaries fail closed' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Sustained-window diagnostics now credit current state only to the immediate cycle and budget conservative flat-state command and identifier demand for every later observation rather than extrapolating one reducing-exit mandate. This remains local capacity arithmetic, not a reservation, genuine-feed trial or acceptance.')
+    if stage['id']=='D3' else dict(stage,
+    progress=stage['progress'] + ' Opaque account warnings cannot enter retained balance arithmetic, and POSIX emergency verification now binds same-user non-writable-peer root scope. This remains local synthetic evidence, not broker/account or native Windows acceptance.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + (
+        '; Trial Readiness refuses foreign-only and mixed-product retained positions before capacity, mandate or exit arithmetic, matching the existing BTC-only preflight and runner invariant' if item.id in ('M3','M5','M7') else
+        '; saved release evidence, artifact manifests and Windows installer result, phase and distribution readers bind initial public path, opened descriptor and final public path while rejecting hard links and reparse points' if item.id in ('M8','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Trial Readiness now refuses foreign-only and mixed-product retained positions before local capacity, mandate or exit arithmetic. This matches the BTC-only preflight and runner invariant but is not broker/account or sustained-trial acceptance.')
+    if stage['id']=='D3' else dict(stage,
+    progress=stage['progress'] + ' Release-evidence, artifact-manifest and Windows installer readers now bind the initial public path, opened descriptor and final public path while rejecting hard links and reparse points. This is local evidence-integrity hardening, not native Windows/installer or release acceptance.')
+    if stage['id'] in ('D8','D9') else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + (
+        '; hosted research-safety run 47465734010 completed release-evidence, CI-inventory and browser-help jobs but cancelled one two-way regression shard; the Windows regression matrix now uses four deterministic exact-node execution shards and both offline CI reviewers require all four while rejecting the legacy pair' if item.id in ('M1','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' After one of two hosted Windows regression shards was cancelled, the complete collected suite is divided across four deterministic exact-node execution jobs. Both offline CI evidence contracts require every new shard and reject the legacy two-shard set. Fresh exact-head hosted completion remains required; this is capacity and evidence-contract hardening, not native Windows or release acceptance.')
+    if stage['id']=='D9' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; every independent emergency-cut request now publishes a distinct bounded canonical sibling generation before durable halt work, while Portal reset captures the exact pre-reset generation set and refuses to clear a concurrently published standalone cut; changed, malformed, excessive or incomplete generation evidence preserves the latch, process veto and durable halt' if item.id in ('M3','M7','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Independent emergency requests now carry distinct bounded local generations. A Portal reset removes only the exact generation set observed before durable reset work; a standalone request published during reset survives, conflicts the reset and restores the local veto and durable halt. This is local cross-process stop hardening, not distributed, native-Windows, broker-paper or sustained-trial acceptance.')
+    if stage['id']=='D3' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; exact-head hosted run 47495236258 exposed a Windows-only test-harness error before the same-name generation-replacement assertion: the test held an unnecessary non-delete-shared marker handle; the portable regression now closes every marker handle before real pathname replacement and still requires the stale generation snapshot to preserve the cut' if item.id in ('M1','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Exact-head hosted run 47495236258 found a Windows test-harness portability failure before the emergency-generation replacement guard executed. The regression now performs the same real pathname replacement with no unnecessary open marker handle and still requires the stale snapshot to fail closed. Fresh exact-head hosted completion remains required; this is test portability, not native Windows application, installer or release acceptance.')
+    if stage['id']=='D9' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; four-observation paper reconciliation stability now rejects any supplied cash/non-marginable-buying-power divergence before window comparison or inner arithmetic, including one divergent observation among three otherwise equal observations; the provider-silent fixture and independent release consumer require the fixed fail-closed result' if item.id in ('M4','M8','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Four-observation paper reconciliation stability now requires supplied cash to equal supplied non-marginable buying power before positive local stability evidence can be produced. One divergent observation or four equally divergent observations fail closed before window and balance arithmetic, and rejection leaves journals unchanged. Equality remains unverified local evidence: it does not classify provider holds, prove spendable funds, attest an account, or grant routing, trading or release authority.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; Trial Readiness now requires reported ordinary command capacity to equal total remaining commands after the fixed emergency-control reserve, rejecting inconsistent snapshots before they can claim immediate or sustained-window intake room' if item.id in ('M3','M5','M9') else
+        '; Portal emergency reset now resamples the independent process-external cut latch after exact generation clearing and before acknowledgement, so a standalone cut in that boundary conflicts the reset, suppresses disengaged audit and restores the runner plus durable halt' if item.id=='M7' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Trial Readiness now rejects a recovery snapshot that lets ordinary intake overlap the fixed emergency-control reserve. Emergency reset also resamples the process-external latch after generation clear and before acknowledgement; a standalone cut at that boundary wins with conflict and durable re-halt. These are local fail-closed capacity and reset-linearization controls, not sustained-market, distributed-stop, native-Windows, broker-paper or release acceptance.')
+    if stage['id']=='D3' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; bounded derivative/event offline replay now revalidates raw observations at recorded ingestion time, requires monotonic availability order, rejects duplicates and post-review records, and enforces nonempty ingestion-time training/evaluation windows with a deterministic content receipt while retaining zero provider requests and all action authority false' if item.id in ('M2','M6','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Derivative and event observations now have a bounded offline replay-admission receipt split by recorded ingestion time rather than quote time. Late-arriving or revised information cannot be backfilled into training, and accepted input produces no return, probability, strategy verdict or execution permission. This is synthetic replay-integrity evidence, not calibrated performance, provider/source acceptance or future-profit prediction.')
+    if stage['id']=='D2' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; the shared bounded-GET session now converts every ordinary failure from its captured permission callback into one fixed permission-check diagnostic without private exception text, cause or context; activity continuation fails before another GET while both durable read reservations remain pending for exact cold replay and a provider-silent retry denial' if item.id=='M8' else
+        '; the exact POST/GET/SSE matrix independently exercises both ordinary and inspection-exception permission callback failures, derives diagnostic privacy from the caught errors and requires pending account/provider reservations, matching cold heads/tokens and no retry or re-arm' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Every bounded GET permission callback now has a fixed privacy-safe failure boundary. Injected activity continuation failures close the response, suppress the result, retain both durable read reservations and deny a fresh attempt before provider I/O. This is synthetic local permission-continuity evidence, not authenticated provider/account, broker-paper or release acceptance.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 
 def markdown():

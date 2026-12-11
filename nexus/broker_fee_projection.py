@@ -77,24 +77,36 @@ def unique(rows,limit,key,normalize):
     return result,duplicates
 
 
-def order_record(raw):
+def _price_violates_limit(side,price,limit):
+    return price>limit if side=='buy' else price<limit
+
+
+def order_record(raw,*,require_terms=False):
+    """Keep retained REST snapshots readable; direct projection requires terms."""
+    side=raw.get('side');status=raw.get('status')
     if (type(raw.get('symbol')) is not str or
-            type(raw.get('side')) is not str or
-            type(raw.get('status')) is not str or
+            type(side) is not str or type(status) is not str or
             raw.get('symbol')!='BTC/USD' or
-            raw.get('side') not in ('buy','sell') or
-            raw.get('status') not in STATUSES):
+            side not in ('buy','sell') or status not in STATUSES):
         raise ValueError('BROKER_PROJECTION_ORDER_SCOPE')
+    if require_terms and ('requested_quantity' not in raw or 'limit_price' not in raw):
+        raise ValueError('INVALID_BROKER_PROJECTION_RECORD')
     requested=(projection_number(raw['requested_quantity'])
         if 'requested_quantity' in raw else None)
     limit=(projection_number(raw['limit_price']) if 'limit_price' in raw else None)
     qty=projection_number(raw['filled_quantity'],zero=True)
+    if require_terms and qty>requested:raise ValueError('BROKER_CUMULATIVE_OVERFILL')
     average=projection_number(raw['average_fill_price']) if qty else None
+    if require_terms and average is not None and _price_violates_limit(side,average,limit):
+        raise ValueError('BROKER_FILL_LIMIT_DISAGREEMENT')
     if not qty and raw.get('average_fill_price') is not None and projection_number(raw['average_fill_price'],zero=True)!=0:raise ValueError('BROKER_AVERAGE_WITHOUT_FILL')
-    if raw['status'] in ('accepted','pending_new','new','rejected') and qty:raise ValueError('BROKER_STATUS_QUANTITY_DISAGREEMENT')
-    if raw['status'] in ('filled','partially_filled') and not qty:raise ValueError('BROKER_STATUS_QUANTITY_DISAGREEMENT')
+    if (status in ('accepted','pending_new','new','rejected') and qty or
+            status in ('filled','partially_filled') and not qty or
+            require_terms and (status=='filled' and qty!=requested or
+                               status=='partially_filled' and qty>=requested)):
+        raise ValueError('BROKER_STATUS_QUANTITY_DISAGREEMENT')
     result=dict(broker_order_id=broker_id(raw['broker_order_id']),client_order_id=identifier(raw['client_order_id']),
-                side=raw['side'],status=raw['status'],filled_quantity=text(qty),
+                side=side,status=status,filled_quantity=text(qty),
                 average_fill_price=text(average) if average is not None else None,
                 updated_at=timestamp(raw['updated_at']).isoformat())
     if requested is not None:result['requested_quantity']=text(requested)
@@ -133,7 +145,8 @@ def _project(orders,executions,fees,*,opening_balances,opening_at,observed_balan
     if end<start:raise ValueError('BROKER_PROJECTION_INTERVAL_REGRESSION')
     # Keep the raw record normalizers available to the separate nanosecond REST
     # adapter. Enforce this narrower profile only at the projection boundary.
-    orders,order_duplicates=unique(orders,MAX_ORDERS,'broker_order_id',_timed_record(order_record,'updated_at'))
+    orders,order_duplicates=unique(orders,MAX_ORDERS,'broker_order_id',
+        _timed_record(lambda raw:order_record(raw,require_terms=True),'updated_at'))
     executions,execution_duplicates=unique(executions,MAX_EXECUTIONS,'execution_id',_timed_record(execution_record,'occurred_at'))
     fees,fee_duplicates=unique(fees,MAX_FEES,'activity_id',_timed_record(fee_record,'occurred_at'))
     reasons=[];totals=defaultdict(Decimal);quantities=defaultdict(Decimal);notionals=defaultdict(Decimal);fee_links=set()
@@ -146,9 +159,13 @@ def _project(orders,executions,fees,*,opening_balances,opening_at,observed_balan
             oid=execution['broker_order_id'];order=orders.get(oid);at=timestamp(execution['occurred_at'])
             if order is None or order['client_order_id']!=execution['client_order_id'] or order['side'].upper()!=execution['side']:
                 reasons.append('EXECUTION_ORDER_LINK_DISAGREEMENT');continue
-            if not start<at<=end or timestamp(order['updated_at'])<at:
-                reasons.append('EXECUTION_TIME_OUTSIDE_RECONCILIATION_WINDOW');continue
-            qty=number(execution['quantity']);gross=qty*number(execution['price']);sign=1 if execution['side']=='BUY' else -1
+            in_window=start<at<=end and at<=timestamp(order['updated_at'])
+            if not in_window:reasons.append('EXECUTION_TIME_OUTSIDE_RECONCILIATION_WINDOW')
+            price=number(execution['price'])
+            if _price_violates_limit(order['side'],price,number(order['limit_price'])):
+                reasons.append('EXECUTION_LIMIT_PRICE_DISAGREEMENT');continue
+            if not in_window:continue
+            qty=number(execution['quantity']);gross=qty*price;sign=1 if execution['side']=='BUY' else -1
             admitted_executions.add(execution['execution_id'])
             quantities[oid]+=qty;notionals[oid]+=gross
             projected['BTC']+=sign*qty;projected['USD']-=sign*gross

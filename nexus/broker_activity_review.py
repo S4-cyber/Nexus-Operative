@@ -3,6 +3,8 @@
 Reported snapshot times select diagnostic observations, never trading authority.
 Requested creation windows are not observed execution/fee coverage.
 """
+from decimal import localcontext
+
 from nexus import alpaca_activity_normalizer as adapter
 from nexus.alpaca_paper_contract import TERMINAL, number, sha
 from nexus.broker_activity_store import BrokerActivityStore, _raw
@@ -20,12 +22,80 @@ REVIEW_PUBLIC_KEYS=frozenset(('mode','status','read_only','account_sha256',
     'collection_observation_review','requested_window_review','review_reasons',
     'source','limitations',*REVIEW_FLAGS))
 FIXTURE_CHECKS=('passed','isolated_temporary_storage',
-    'contradictory_fill_remainder_rejected')
+    'contradictory_fill_remainder_rejected',
+    'intermediate_snapshot_notional_rejected',
+    'intermediate_snapshot_fill_time_rejected',
+    'intermediate_snapshot_prefix_after_time_rejected',
+    'intermediate_snapshot_successor_before_time_rejected',
+    'chronology_journals_unchanged')
 FIXTURE_FLAGS=('application_accounts_changed','broker_connected',
     'live_orders_enabled','release_approved')
 PUBLIC_FIXTURE_KEYS=frozenset(('mode','source','review',*FIXTURE_CHECKS,
     *FIXTURE_FLAGS))
 REVIEW_LIMITATIONS='Retained supplied observations only. Latest reported order time is not an atomic broker snapshot or verified event order. Equal-time conflicts and quantity/terminal revisions require review. Requested-window unions/gaps describe collection intent, not received-page completeness, boundary inclusion, execution/fee coverage or source attestation. No guessed fee links, posting times, fills, holdings, spending or resume permission.'
+
+
+def _snapshot_fill_boundary(order, fills):
+    """Return one exact zero-origin prefix and a unique next cumulative fill."""
+    quantity = number(order['filled_quantity'], zero=True)
+    if ((not quantity and order['average_fill_price'] is not None) or
+            (quantity and order['average_fill_price'] is None)):
+        return None
+    with localcontext() as context:
+        context.prec = 80
+        previous = number('0', zero=True)
+        prefix = []
+        successor_index = None
+        for index, fill in enumerate(fills):
+            cumulative = number(fill['cumulative_quantity'])
+            if cumulative > quantity:
+                successor_index = index
+                break
+            fill_quantity = number(fill['quantity'])
+            if cumulative != previous + fill_quantity:
+                return None
+            prefix.append(fill)
+            previous = cumulative
+        if previous != quantity:
+            return None
+        next_fill = None
+        if successor_index is not None:
+            candidate = fills[successor_index]
+            successor_quantity = number(candidate['cumulative_quantity'])
+            duplicate = (successor_index + 1 < len(fills) and
+                number(fills[successor_index + 1]['cumulative_quantity']) ==
+                successor_quantity)
+            if not duplicate:
+                next_fill = candidate
+        return prefix, next_fill
+
+
+def _snapshot_average_disagrees(order, fills):
+    """Compare notional only at an exact explicit-fill prefix boundary."""
+    quantity = number(order['filled_quantity'], zero=True)
+    if not quantity:
+        return False
+    boundary = _snapshot_fill_boundary(order, fills)
+    if boundary is None:
+        return False
+    prefix, _ = boundary
+    notional = number('0', zero=True)
+    with localcontext() as context:
+        context.prec = 80
+        for fill in prefix:
+            notional += number(fill['quantity']) * number(fill['price'])
+        return notional != quantity * number(order['average_fill_price'])
+
+
+def _snapshot_fill_time_disagrees(order, fills):
+    """Compare strict chronology only at an exact cumulative boundary."""
+    boundary = _snapshot_fill_boundary(order, fills)
+    if boundary is None:
+        return False
+    prefix, next_fill = boundary
+    snapshot_time = order['updated_at']
+    return (any(fill['occurred_at'] > snapshot_time for fill in prefix) or
+        (next_fill is not None and next_fill['occurred_at'] < snapshot_time))
 
 
 def review(store):
@@ -38,7 +108,12 @@ def review(store):
 def _review_snapshot(retained, *, account):
     """Internal reuse of one already replay-validated, account-bound snapshot."""
     reasons = {'ACTIVITY_COVERAGE_UNVERIFIED', 'FEE_LINK_AND_TIMING_UNVERIFIED'}
-    snapshots = {}; windows = set(); versions = 0
+    snapshots = {}; windows = set(); versions = 0; fills = {}
+    for activity in retained['normalized_activities']:
+        if activity['kind'] == 'FILL':
+            fills.setdefault(activity['broker_order_id'], []).append(activity)
+    for timeline in fills.values():
+        timeline.sort(key=lambda row: number(row['cumulative_quantity']))
     for receipt in retained['receipts'].values():
         windows.add((receipt['after'], receipt['until']))
         for order in receipt['orders']:
@@ -61,6 +136,13 @@ def _review_snapshot(retained, *, account):
         sequence = [next(iter(timeline[at].values())) for at in sorted(timeline)]
         previous = None
         for order in sequence:
+            order_fills = fills.get(oid, ())
+            if _snapshot_average_disagrees(order, order_fills):
+                reasons.add('SNAPSHOT_CUMULATIVE_FILL_AVERAGE_DISAGREEMENT')
+                regressed.append(oid)
+            if _snapshot_fill_time_disagrees(order, order_fills):
+                reasons.add('SNAPSHOT_CUMULATIVE_FILL_TIME_DISAGREEMENT')
+                regressed.append(oid)
             if previous is not None:
                 if number(order['filled_quantity'], zero=True) < number(previous['filled_quantity'], zero=True):
                     reasons.add('SNAPSHOT_FILLED_QUANTITY_REGRESSION'); regressed.append(oid)
@@ -154,8 +236,63 @@ def fixture_report():
         rejected = ('FILL_TYPE_REMAINDER_DISAGREEMENT' in
             contradiction['review_reasons'] and
             contradiction['broker_account_reconciled'] is False)
+        intermediate = BrokerActivityStore(
+            Path(temporary)/'intermediate-snapshot-activities.db',
+            'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')
+        intermediate.retain([first],
+            [dict(initial_order, average_fill_price='84')], **scope)
+        intermediate.retain([second] + rows[1:], orders, **scope)
+        intermediate_review = intermediate.review()
+        intermediate_rejected = (
+            'SNAPSHOT_CUMULATIVE_FILL_AVERAGE_DISAGREEMENT' in
+            intermediate_review['review_reasons'] and
+            intermediate_review['normalization_evaluated'] is False and
+            intermediate_review['broker_account_reconciled'] is False)
+        def chronology_case(name, first_time, second_time, snapshot_time,
+                            terminal_time):
+            chronology = BrokerActivityStore(
+                Path(temporary)/name,
+                'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')
+            chronology.retain(
+                [dict(first, transaction_time=first_time)],
+                [dict(initial_order, updated_at=snapshot_time)], **scope)
+            terminal_orders = [dict(orders[0], updated_at=terminal_time),
+                *orders[1:]]
+            chronology.retain(
+                [dict(second, transaction_time=second_time)] + rows[1:],
+                terminal_orders, **scope)
+            before = chronology.path.read_bytes()
+            result = chronology.review()
+            unchanged = chronology.path.read_bytes() == before
+            rejected = (
+                'SNAPSHOT_CUMULATIVE_FILL_TIME_DISAGREEMENT' in
+                result['review_reasons'] and
+                result['normalization_evaluated'] is False and
+                result['broker_account_reconciled'] is False)
+            return rejected, unchanged
+        successor_before_rejected, successor_before_unchanged = chronology_case(
+            'intermediate-snapshot-successor-before.db',
+            '2026-10-17T18:00:00.000000001Z',
+            '2026-10-17T18:00:00.000000002Z',
+            '2026-10-17T18:00:00.000000003Z',
+            '2026-10-17T18:00:00.000000004Z')
+        prefix_after_rejected, prefix_after_unchanged = chronology_case(
+            'intermediate-snapshot-prefix-after.db',
+            '2026-10-17T18:00:00.000000003Z',
+            '2026-10-17T18:00:00.000000004Z',
+            '2026-10-17T18:00:00.000000002Z',
+            '2026-10-17T18:00:00.000000005Z')
+        chronology_journals_unchanged = (
+            successor_before_unchanged and prefix_after_unchanged)
+        chronology_rejected = (successor_before_rejected and
+            prefix_after_rejected and chronology_journals_unchanged)
     return dict(mode='DISPOSABLE_MERGED_ACTIVITY_REVIEW', passed=True, source='FIXED_SYNTHETIC_REST_EXAMPLE',
                 review=report, isolated_temporary_storage=True,
                 contradictory_fill_remainder_rejected=rejected,
+                intermediate_snapshot_notional_rejected=intermediate_rejected,
+                intermediate_snapshot_fill_time_rejected=chronology_rejected,
+                intermediate_snapshot_prefix_after_time_rejected=prefix_after_rejected,
+                intermediate_snapshot_successor_before_time_rejected=successor_before_rejected,
+                chronology_journals_unchanged=chronology_journals_unchanged,
                 application_accounts_changed=False,
                 broker_connected=False, live_orders_enabled=False, release_approved=False)

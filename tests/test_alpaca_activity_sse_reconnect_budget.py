@@ -1,7 +1,9 @@
 """Durable caller-driven Activity SSE reconnect budget tests."""
 import copy
+from contextlib import contextmanager
 import io
 import json
+import os
 import sqlite3
 from email.message import Message
 from urllib.error import HTTPError
@@ -11,7 +13,9 @@ import pytest
 from nexus import alpaca_activity_sse_reconnect_budget as subject
 from nexus import alpaca_activity_sse_transport as transport
 from nexus import alpaca_activity_sse_wire_review as wire
-from nexus.alpaca_activity_sse_cursor_store import ZERO, ActivitySSECursorStore
+from nexus import sqlite_journal_guard as durability
+from nexus.alpaca_activity_sse_cursor_store import (
+    ZERO, ActivitySSECursorCommitDurabilityError, ActivitySSECursorStore)
 from nexus.alpaca_activity_sse_review import _event
 from nexus.alpaca_paper_contract import canonical, sha
 
@@ -881,7 +885,7 @@ def test_control_callback_cursor_advance_at_preopen_blocks_provider_io(
             permission_check=permission)
     assert str(raised.value) == \
         'ALPACA_ACTIVITY_SSE_RECONNECT_BUDGET_CURSOR_HEAD_CHANGED'
-    assert samples == [True, True]
+    assert samples == [True, True, True]
     assert not opener.requests
     assert cursor.inspect()['head_sha256'] != first['head_sha256']
     state = budget.inspect()
@@ -1007,6 +1011,43 @@ def test_preheld_cursor_owner_blocks_request_and_requires_review(tmp_path):
     assert retained['attempts'] == 1
     assert retained['last_outcome'] == 'REVIEW_REQUIRED'
     assert retained['last_detail_code'] == 'NONRETRYABLE_FAILURE'
+
+
+@pytest.mark.parametrize(('failure','code'), [
+    ('permission', 'PERMISSION_REVOKED'),
+    ('stop', 'EMERGENCY_STOP_ACTIVE'),
+    ('credential', 'CREDENTIALS_CHANGED'),
+])
+def test_guard_acquisition_safety_veto_is_network_silent_and_retained(
+        tmp_path, failure, code):
+    cursor, budget = stores(tmp_path)
+    opener = Opener([b'private provider response'])
+    state = {'permission': True, 'stop': False, 'credential': True}
+    original_ownership = cursor.ownership
+
+    @contextmanager
+    def acquire_owner_then_revoke():
+        with original_ownership() as owner:
+            state[failure] = failure == 'stop'
+            yield owner
+
+    cursor.ownership = acquire_owner_then_revoke
+    with pytest.raises(transport.ActivitySSETransportError, match=code):
+        call(tmp_path, opener, stores=(cursor, budget),
+            permission_check=lambda: state['permission'],
+            emergency_stop_check=lambda: state['stop'],
+            credential_check=lambda: state['credential'])
+
+    assert not opener.requests
+    assert cursor.inspect()['head_sha256'] == ZERO
+    retained = subject.ActivitySSEReconnectBudget(
+        budget.path, ACCOUNT).inspect()
+    assert retained['attempts'] == 1
+    assert retained['pending_token'] is None
+    assert retained['last_outcome'] == 'REVIEW_REQUIRED'
+    assert retained['last_detail_code'] == 'NONRETRYABLE_FAILURE'
+    assert retained['last_applied_backoff_seconds'] == 0
+    assert not retained['automatic_retry'] and not retained['automatic_sleep']
 
 
 def test_owner_release_failure_closes_open_response_and_requires_review(
@@ -2376,6 +2417,100 @@ def test_lost_checkpoint_ack_with_valid_clock_uses_no_network_recovery(
     assert recovered['pending_checkpoint_reconciled']
     assert not recovered['provider_request_performed']
     assert len(opener.requests) == 1 and budget.inspect()['completed']
+
+
+def test_matching_durability_text_without_cursor_error_type_closes_result(
+        tmp_path, monkeypatch):
+    _, raw = segments()
+    cursor, budget = stores(tmp_path)
+    opener = Opener([raw])
+    original_finish = budget.finish
+    samples = {'clock': 0, 'finish': 0}
+
+    def imitate_cursor_diagnostic(*args, **kwargs):
+        raise ValueError(
+            'ALPACA_ACTIVITY_SSE_CURSOR_STORE_COMMIT_DURABILITY_UNCERTAIN')
+
+    def outcome_clock():
+        samples['clock'] += 1
+        return 1000
+
+    def finish(*args, **kwargs):
+        samples['finish'] += 1
+        return original_finish(*args, **kwargs)
+
+    monkeypatch.setattr(subject.checkpoint, 'collect_and_checkpoint_once',
+        imitate_cursor_diagnostic)
+    monkeypatch.setattr(budget, 'finish', finish)
+    with pytest.raises(ValueError, match=(
+            '^ALPACA_ACTIVITY_SSE_CURSOR_STORE_'
+            'COMMIT_DURABILITY_UNCERTAIN$')):
+        call(tmp_path, opener, stores=(cursor, budget),
+            outcome_clock=outcome_clock)
+
+    state = budget.inspect()
+    assert samples == {'clock': 1, 'finish': 1}
+    assert not opener.requests and not cursor.path.exists()
+    assert state['attempts'] == 1 and state['pending_token'] is None
+    assert state['last_outcome'] == 'REVIEW_REQUIRED'
+    assert state['last_detail_code'] == 'NONRETRYABLE_FAILURE'
+
+
+def test_cursor_commit_flush_failure_preserves_exact_diagnostic_without_recovery_reads(
+        tmp_path, monkeypatch):
+    _, raw = segments()
+    cursor, budget = stores(tmp_path)
+    opener = Opener([raw])
+    original_fsync = durability.os.fsync
+    original_binding = cursor.latest_checkpoint_binding
+    original_finish = budget.finish
+    samples = {'flush': 0, 'clock': 0, 'binding': 0, 'finish': 0}
+
+    def fail_cursor_main_flush(descriptor):
+        if cursor.path.exists():
+            opened = os.fstat(descriptor)
+            observed = cursor.path.stat()
+            if ((opened.st_dev, opened.st_ino) ==
+                    (observed.st_dev, observed.st_ino)):
+                samples['flush'] += 1
+                raise OSError('injected private cursor main-file flush failure')
+        return original_fsync(descriptor)
+
+    def outcome_clock():
+        samples['clock'] += 1
+        return 1000
+
+    def latest_checkpoint_binding():
+        samples['binding'] += 1
+        return original_binding()
+
+    def finish(*args, **kwargs):
+        samples['finish'] += 1
+        return original_finish(*args, **kwargs)
+
+    monkeypatch.setattr(durability.os, 'fsync', fail_cursor_main_flush)
+    monkeypatch.setattr(cursor, 'latest_checkpoint_binding',
+        latest_checkpoint_binding)
+    monkeypatch.setattr(budget, 'finish', finish)
+    with pytest.raises(ValueError) as raised:
+        call(tmp_path, opener, stores=(cursor, budget),
+            outcome_clock=outcome_clock)
+    monkeypatch.setattr(durability.os, 'fsync', original_fsync)
+
+    assert type(raised.value) is ActivitySSECursorCommitDurabilityError
+    assert str(raised.value) == \
+        'ALPACA_ACTIVITY_SSE_CURSOR_STORE_COMMIT_DURABILITY_UNCERTAIN'
+    assert len(opener.requests) == 1
+    assert samples == {'flush': 1, 'clock': 0, 'binding': 0, 'finish': 0}
+    cursor_state = cursor.inspect()
+    budget_state = budget.inspect()
+    assert cursor_state['initialized']
+    assert cursor_state['current_event_id'] == \
+        '01K00000000000000000000004'
+    assert budget_state['attempts'] == 1
+    assert budget_state['pending_token'] == budget_state['head_sha256']
+    assert budget_state['last_outcome'] is None
+    assert not budget_state['completed']
 
 
 @pytest.mark.parametrize('store_name', ('cursor', 'budget'))

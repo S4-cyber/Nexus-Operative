@@ -143,7 +143,10 @@ def test_storage_failure_keeps_local_cut_and_research_running(rig,monkeypatch):
 def test_actual_engine_throttle_ui_controller():
     node=shutil.which('node')
     if not node:pytest.skip('Node required')
-    result=subprocess.run([node,str(Path(__file__).resolve().parents[1]/'tools/engine_controls_smoke.cjs')],capture_output=True,text=True,timeout=20)
+    # The complete Windows shard can leave the two-core hosted runner heavily
+    # contended after an hour. Keep this subprocess bounded while allowing the
+    # exact controller smoke the same finite startup headroom as other CI work.
+    result=subprocess.run([node,str(Path(__file__).resolve().parents[1]/'tools/engine_controls_smoke.cjs')],capture_output=True,text=True,timeout=60)
     assert result.returncode==0,result.stderr
 
 

@@ -11,7 +11,7 @@ import threading
 
 
 _PROCESS_OWNER_GUARD = threading.Lock()
-_PROCESS_OWNER_KEYS = set()
+_PROCESS_OWNER_KEYS = {}
 
 
 class ProcessOwnerClaim:
@@ -27,25 +27,68 @@ class ProcessOwnerClaim:
     def __init__(self, path):
         self.path = Path(path).resolve()
         self.key = None
+        self.claim_id = None
 
-    def acquire(self):
+    def acquire(self, claim_id=None):
         key = (os.getpid(), os.path.normcase(str(self.path)))
+        claim_id = self if claim_id is None else claim_id
         with _PROCESS_OWNER_GUARD:
             if self.key is not None or key in _PROCESS_OWNER_KEYS:
                 return False
-            # Assign before publishing so asynchronous cleanup can always
-            # discard the right key, including around the set mutation.
+            # Bind an attempt-local identity before publication so an
+            # interrupted caller can discard only its own claim. This also
+            # prevents a busy concurrent call on the same claim object from
+            # releasing the winner's in-flight claim.
+            self.claim_id = claim_id
             self.key = key
-            _PROCESS_OWNER_KEYS.add(key)
+            _PROCESS_OWNER_KEYS[key] = (self, claim_id)
         return True
 
-    def release(self):
-        key = self.key
-        if key is None:
-            return
+    def release(self, expected_claim=None):
         with _PROCESS_OWNER_GUARD:
-            _PROCESS_OWNER_KEYS.discard(key)
-        self.key = None
+            if (expected_claim is not None and
+                    self.claim_id is not expected_claim):
+                return False
+            key = self.key
+            if key is None:
+                self.claim_id = None
+                return False
+            # Another claim object can publish the same normalized path if an
+            # interruption landed before this attempt reached the registry.
+            # Never discard a registry entry owned by a different attempt.
+            registered = _PROCESS_OWNER_KEYS.get(key)
+            if (registered is not None and registered[0] is self and
+                    registered[1] is self.claim_id):
+                del _PROCESS_OWNER_KEYS[key]
+            self.key = None
+            self.claim_id = None
+        return True
+
+
+def close_owner_resources(descriptor, process_owner, expected_claim=None):
+    """Attempt one descriptor close then one process-claim release.
+
+    Return the first cleanup failure so the acquisition boundary can apply its
+    exception-precedence policy. Neither action is retried because an error can
+    occur after the resource was already released.
+    """
+    cleanup_error = None
+    try:
+        try:
+            if descriptor is not None:
+                os.close(descriptor)
+        except BaseException as error:
+            cleanup_error = error
+    finally:
+        try:
+            if expected_claim is None:
+                process_owner.release()
+            else:
+                process_owner.release(expected_claim)
+        except BaseException as error:
+            if cleanup_error is None:
+                cleanup_error = error
+    return cleanup_error
 
 
 def posix_owner_file_safe(info):

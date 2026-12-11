@@ -1,4 +1,5 @@
 """Desktop launcher; research simulation only."""
+import builtins
 import os
 import sys
 import socket
@@ -10,9 +11,25 @@ from pathlib import Path
 def installation_root():
     return Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[1]
 
+def _selected_data_root(root):
+    """Select the configured data pathname without resolving or creating it."""
+    return Path(os.environ.get("NEXUS_PORTABLE_DATA", str(
+        (Path(os.environ.get("LOCALAPPDATA", str(root))) /
+         "NexusOperative" / "storage")
+        if getattr(sys, "frozen", False) and os.name == "nt"
+        else (root / "storage")))).expanduser()
+
+
+def _select_emergency_data_root():
+    """Leave root identity resolution and creation to emergency activation."""
+    data = _selected_data_root(installation_root())
+    os.environ.setdefault('NEXUS_PORTABLE_DATA', str(data))
+    return data
+
+
 def configure(root=None):
     root = Path(root or installation_root()).resolve()
-    data = Path(os.environ.get("NEXUS_PORTABLE_DATA", str((Path(os.environ.get("LOCALAPPDATA", str(root))) / "NexusOperative" / "storage") if getattr(sys, "frozen", False) and os.name == "nt" else (root / "storage")))).expanduser().resolve()
+    data = _selected_data_root(root).resolve()
     data.mkdir(parents=True, exist_ok=True)
     os.environ.setdefault('NEXUS_PORTABLE_DATA', str(data))
     for key, filename in [("NEXUS_AUDIT_PATH", "audit.sqlite3"), ("NEXUS_RESERVE_PATH", "reserve.sqlite3"), ("NEXUS_STRATEGY_MEMORY_PATH", "strategy_memory.sqlite3")]:
@@ -52,6 +69,7 @@ PAPER_TOOLS={
     'account-review':'nexus.paper_account_evidence_review',
     'observation-crypto':'nexus.encrypted_observation',
     'order-offload':'nexus.order_offload',
+    'post-interruption':'nexus.paper_provider_post_interruption',
     'quality-review':'nexus.paper_execution_quality_review',
     'provider-results':'nexus.paper_provider_result_tool',
     'provider-recovery':'nexus.paper_provider_budget_recovery',
@@ -88,6 +106,33 @@ def _paper_tool(args):
     finally:sys.argv=saved
 
 
+def _contains_process_control(error):
+    """Classify process control without depending on an installed Nexus module."""
+    group_type=getattr(builtins,'BaseExceptionGroup',None)
+    pending=[error]
+    while pending:
+        current=pending.pop()
+        if isinstance(current,(KeyboardInterrupt,SystemExit)):
+            return True
+        if group_type is not None and isinstance(current,group_type):
+            pending.extend(current.exceptions)
+    return False
+
+
+def _run_emergency_stop(configure_operation):
+    """Run the installed emergency entry behind one fixed failure boundary."""
+    try:
+        configure_operation()
+        from nexus.emergency_cut_tool import main as emergency_stop
+        return emergency_stop()
+    except BaseException as error:
+        if not (isinstance(error,Exception) or
+                _contains_process_control(error)):
+            raise
+        print('NEXUS_EMERGENCY_STOP_FAILED')
+        return 2
+
+
 def main(argv=None):
     args=list(sys.argv[1:] if argv is None else argv)
     if args:
@@ -97,13 +142,7 @@ def main(argv=None):
             root=installation_root()
             if str(root) not in sys.path:sys.path.insert(0,str(root))
         if args==['--emergency-stop']:
-            try:
-                configure()
-                from nexus.emergency_cut_tool import main as emergency_stop
-                return emergency_stop()
-            except (Exception,KeyboardInterrupt):
-                print('NEXUS_EMERGENCY_STOP_FAILED')
-                return 2
+            return _run_emergency_stop(_select_emergency_data_root)
         return _paper_tool(args)
     root, data = configure()
     if str(root) not in sys.path:

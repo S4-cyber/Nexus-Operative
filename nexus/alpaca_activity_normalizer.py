@@ -71,14 +71,14 @@ def _debit(value):
 
 
 def _budget(rows):
-    if not isinstance(rows, list) or len(rows) > MAX_ACTIVITIES: _fail('INPUT_CAP')
+    if type(rows) is not list or len(rows) > MAX_ACTIVITIES: _fail('INPUT_CAP')
     total = 0
     # Bound/validate all fields, including discarded private descriptions, before
     # normalization. Reject nested/unbounded input instead of copying/hashing it.
     for row in rows:
-        if not isinstance(row, dict) or len(row) > MAX_ROW_FIELDS: _fail('ROW_INVALID')
+        if type(row) is not dict or len(row) > MAX_ROW_FIELDS: _fail('ROW_INVALID')
         for key, value in row.items():
-            if not isinstance(key, str) or len(key) > 64: _fail('ROW_INVALID')
+            if type(key) is not str or len(key) > 64: _fail('ROW_INVALID')
             if value is not None and type(value) not in (str, int, float, bool, Decimal): _fail('ROW_INVALID')
             if isinstance(value, (int, float, Decimal)) and not isinstance(value, bool):
                 # Very large ints must not reach expensive string conversion.

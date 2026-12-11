@@ -271,6 +271,12 @@ class PaperForwardRunner:
             raise ValueError('FORWARD_RETAINED_FEED_BASELINE_INVALID')
         sessions=db.execute(
             'SELECT id,started_at,state FROM sessions ORDER BY started_at,id').fetchall()
+        if admission_names:
+            retained_sessions={row[0] for row in db.execute(
+                'SELECT session FROM forward_exchange_admissions UNION '
+                'SELECT session FROM forward_exchange_admission_heads')}
+            if not retained_sessions.issubset({row[0] for row in sessions}):
+                raise ValueError('FORWARD_RETAINED_FEED_BASELINE_INVALID')
         for session,started_at,state in sessions:
             evidence=forward_evidence.review(db,session)
             if not evidence['integrity_ok']:
@@ -1010,7 +1016,8 @@ class PaperForwardRunner:
         admission_checked=forward_evidence.crosscheck_exchange_admissions(
             admissions,quotes,session[2],policy['policy_sha256'])
         event_summary,event_reasons=reconcile_forward_session(session=session_id,
-            started_at=session[0],updated_at=session[1],state=session[2],counts=counts,
+            started_at=session[0],updated_at=session[1],state=session[2],policy=policy,
+            counts=counts,
             last=last,quotes=quotes,events=events,order_snapshot=order_snapshot,
             final_order_snapshot=final_order_snapshot,cut_evidence=cut_evidence)
         terminal=forward_sessions.binding_reasons(last,session[2],session_id,policy,

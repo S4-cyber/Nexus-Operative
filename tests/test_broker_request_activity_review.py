@@ -13,9 +13,19 @@ from test_alpaca_paper_contract import plan,response
 START='2026-10-17T00:00:00Z';END='2026-10-18T00:00:00Z'
 
 
-def stores(tmp_path,side='BUY',prices=('98','100'),leaves=('1','0')):
+def stores(tmp_path,side='BUY',prices=('98','100'),leaves=('1','0'),*,
+        submission_admission=None,pre_submission_observation=None):
     j=BrokerRequestJournal(tmp_path/'requests.sqlite3',ACCOUNT);s=BrokerActivityStore(tmp_path/'activities.sqlite3',ACCOUNT)
-    p=plan(side,limit_price='100' if side=='BUY' else '98');j.prepare(p);j.mark_submission_uncertain('nx_fixture')
+    p=plan(side,limit_price='100' if side=='BUY' else '98');j.prepare(p)
+    if submission_admission is None:
+        j.mark_submission_uncertain('nx_fixture')
+    else:
+        j.begin_submission_checked('nx_fixture',expected_head=j.recovery()['head_sha256'],
+            expected_payload_sha256=p['payload_sha256'],admission=lambda:submission_admission)
+    if pre_submission_observation is not None:
+        j.observe('nx_fixture',response(1,side=side.lower(),
+            limit_price=p['payload']['limit_price'],status='new',filled_qty='0',
+            filled_avg_price=None,updated_at=pre_submission_observation))
     avg=str((Decimal(prices[0])+Decimal(prices[1]))/2)
     raw=response(2,side=side.lower(),limit_price=p['payload']['limit_price'],status='filled',filled_qty='2',filled_avg_price=avg)
     j.observe('nx_fixture',raw);order=j.recovery()['requests'][0]['snapshot']
@@ -47,6 +57,75 @@ def test_acceptable_average_cannot_hide_an_individual_limit_violation(tmp_path,s
     assert s.review()['review_reasons']==['ACTIVITY_COVERAGE_UNVERIFIED','FEE_LINK_AND_TIMING_UNVERIFIED']
     r=review(j,s);assert not r['local_request_activity_agreement']
     assert r['agreement_blockers']==['INDIVIDUAL_FILL_LIMIT_DISAGREEMENT']
+
+
+def test_intermediate_snapshot_notional_conflict_blocks_request_agreement(tmp_path):
+    j, s, _, order = stores(tmp_path)
+    intermediate = dict(
+        order, status='partially_filled', filled_quantity='1',
+        average_fill_price='97', updated_at='2026-10-17T18:00:01+00:00')
+    s.retain([], [intermediate], after=START, until=END)
+    before = {path.name: path.read_bytes() for path in tmp_path.iterdir()}
+    result = review(j, s)
+    assert not result['local_request_activity_agreement']
+    assert result['agreement_blockers'] == [
+        'MERGED_ACTIVITY_NORMALIZATION_UNAVAILABLE',
+        'SNAPSHOT_CUMULATIVE_FILL_AVERAGE_DISAGREEMENT']
+    assert result['broker_account_reconciled'] is False
+    assert before == {path.name: path.read_bytes() for path in tmp_path.iterdir()}
+
+
+def test_intermediate_snapshot_fill_time_conflict_blocks_request_agreement(
+        tmp_path):
+    j, _, rows, order = stores(tmp_path/'source')
+    rows[0]['transaction_time'] = '2026-10-17T18:00:01.000000001Z'
+    rows[1]['transaction_time'] = '2026-10-17T18:00:01.000000002Z'
+    intermediate = dict(
+        order, status='partially_filled', filled_quantity='1',
+        average_fill_price='98',
+        updated_at='2026-10-17T18:00:01.000000003Z')
+    activity = BrokerActivityStore(tmp_path/'activities.sqlite3', ACCOUNT)
+    activity.retain([rows[0]], [intermediate], after=START, until=END)
+    activity.retain([rows[1]], [order], after=START, until=END)
+    paths = tuple(sorted(tmp_path.rglob('*.sqlite3')))
+    before = {
+        path.relative_to(tmp_path): path.read_bytes() for path in paths}
+    assert len(before) == 3
+
+    result = review(j, activity)
+
+    assert not result['local_request_activity_agreement']
+    assert result['agreement_blockers'] == [
+        'MERGED_ACTIVITY_NORMALIZATION_UNAVAILABLE',
+        'SNAPSHOT_CUMULATIVE_FILL_TIME_DISAGREEMENT']
+    assert result['broker_account_reconciled'] is False
+    assert before == {
+        path.relative_to(tmp_path): path.read_bytes() for path in paths}
+
+
+def test_late_zero_fill_snapshot_blocks_request_agreement(tmp_path):
+    journal, _, rows, order = stores(tmp_path/'source')
+    rows[0]['transaction_time'] = '2026-10-17T18:00:01.000000001Z'
+    rows[1]['transaction_time'] = '2026-10-17T18:00:01.000000003Z'
+    zero = dict(
+        order, status='new', filled_quantity='0', average_fill_price=None,
+        updated_at='2026-10-17T18:00:01.000000002Z')
+    activity = BrokerActivityStore(tmp_path/'activities.sqlite3', ACCOUNT)
+    activity.retain([], [zero], after=START, until=END)
+    activity.retain(rows, [order], after=START, until=END)
+    paths = tuple(sorted(tmp_path.rglob('*.sqlite3')))
+    before = {
+        path.relative_to(tmp_path): path.read_bytes() for path in paths}
+
+    result = review(journal, activity)
+
+    assert not result['local_request_activity_agreement']
+    assert result['agreement_blockers'] == [
+        'MERGED_ACTIVITY_NORMALIZATION_UNAVAILABLE',
+        'SNAPSHOT_CUMULATIVE_FILL_TIME_DISAGREEMENT']
+    assert result['broker_account_reconciled'] is False
+    assert before == {
+        path.relative_to(tmp_path): path.read_bytes() for path in paths}
 
 
 def test_consistent_activity_leaves_must_still_match_original_quantity(tmp_path):
@@ -135,7 +214,48 @@ def test_canonically_equivalent_terms_agree_across_all_activity_snapshots(tmp_pa
 def test_request_activity_policy_identifies_all_snapshot_term_review(tmp_path):
     j,s,_,_=stores(tmp_path)
     result=review(j,s)
-    assert result['policy']=='nexus.request-activity-review.v2'
+    assert result['policy']=='nexus.request-activity-review.v4'
+
+
+def test_fill_and_snapshot_before_submission_admission_are_rejected(tmp_path):
+    j,s,_,_=stores(tmp_path,submission_admission=1792263600)
+    result=review(j,s)
+    assert not result['local_request_activity_agreement']
+    assert result['agreement_blockers']==[
+        'FILL_BEFORE_SUBMISSION_ADMISSION',
+        'ORDER_SNAPSHOT_BEFORE_SUBMISSION_ADMISSION',
+        'REQUEST_OBSERVATION_BEFORE_SUBMISSION_ADMISSION',
+    ]
+    assert result['request_reviews'][0]['submission_admission_bound'] is True
+
+
+def test_earlier_request_observation_cannot_be_hidden_by_later_activity(tmp_path):
+    j,s,_,_=stores(tmp_path,submission_admission=1792260001,
+        pre_submission_observation='2026-10-17T18:00:00.999999999Z')
+    result=review(j,s)
+    assert result['agreement_blockers']==[
+        'REQUEST_OBSERVATION_BEFORE_SUBMISSION_ADMISSION']
+    assert result['request_reviews'][0][
+        'pre_submission_observation_detected'] is True
+
+
+def test_submission_admission_boundary_is_inclusive(tmp_path):
+    j,s,_,_=stores(tmp_path,submission_admission=1792260001)
+    result=review(j,s)
+    assert result['local_request_activity_agreement']
+    assert result['agreement_blockers']==[]
+    assert result['request_reviews'][0]['submission_admission_bound'] is True
+
+
+@pytest.mark.parametrize(('instant','admission','before'),[
+    ('2026-10-17T18:00:01+00:00',1792260001,False),
+    ('2026-10-17T18:00:01.000000001+00:00',1792260001,False),
+    ('2026-10-17T18:00:01.499999999+00:00',1792260001.5,True),
+    ('2026-10-17T18:00:01.500000001+00:00',1792260001.5,False),
+])
+def test_submission_admission_comparison_preserves_fractional_order(
+        instant,admission,before):
+    assert module._before_submission(instant,admission) is before
 
 
 def test_incomplete_explicit_fills_are_not_inferred_from_request_average(tmp_path):
@@ -175,7 +295,13 @@ def test_distinct_replay_matches_complete_primary_review(tmp_path):
 
 
 def test_disposable_release_fixture():
-    r=module.fixture_report();assert r['passed'] and r['offsetting_bad_price_detected'] and r['journals_unchanged']
+    r=module.fixture_report();assert r['passed'] and r['offsetting_bad_price_detected']
+    assert r['intermediate_snapshot_notional_rejected'] and r['pre_submission_activity_rejected']
+    assert r['intermediate_snapshot_fill_time_rejected']
+    assert r['intermediate_snapshot_prefix_after_time_rejected']
+    assert r['intermediate_snapshot_successor_before_time_rejected']
+    assert r['chronology_journals_unchanged']
+    assert r['journals_unchanged']
     assert all(r[k] is False for k in module.FLAGS)
 
 

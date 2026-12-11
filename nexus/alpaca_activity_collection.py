@@ -22,6 +22,16 @@ def _fail(code):
     transport._fail('PAPER_ACTIVITY_' + code)
 
 
+def _credential_current(check):
+    """Sample an untrusted credential binding without exposing its failure."""
+    try:
+        return check() is True
+    except Exception:
+        pass
+    raise transport.PaperInspectionError(
+        'PAPER_ACTIVITY_CREDENTIAL_CHECK_FAILED') from None
+
+
 def _window(after, until):
     values = []
     for value in (after, until):
@@ -114,6 +124,8 @@ def collect_activities(api_key, api_secret, orders, *, expected_account_id, afte
         rows = []; page_counts = []; page_observations = []; seen = set(); cursor = None; end_observed = False
         report = None
         for _ in range(PAGE_LIMIT):
+            if cursor is not None and not _credential_current(credential_check):
+                _fail('CREDENTIALS_CHANGED')
             requested = session.evaluated_at()
             page = session.get(activity_url(after, until, cursor))
             received = session.evaluated_at()
@@ -134,7 +146,7 @@ def collect_activities(api_key, api_secret, orders, *, expected_account_id, afte
                 break
         after_account = transport._account(session.get(transport.URLS[0]))
         if before != after_account: _fail('ACCOUNT_CHANGED_DURING_READ')
-        if credential_check() is not True: _fail('CREDENTIALS_CHANGED')
+        if not _credential_current(credential_check): _fail('CREDENTIALS_CHANGED')
         completed = session.evaluated_at()
         from nexus.activity_collection_evidence import SCHEMA, validate
         observation = dict(schema=SCHEMA, declared_transport='INJECTED_UNATTESTED' if session.injected else 'PAPER_HTTPS_READS',
@@ -144,7 +156,7 @@ def collect_activities(api_key, api_secret, orders, *, expected_account_id, afte
         if activity_store is not None:
             def admission():
                 session.checkpoint()
-                return credential_check() is True
+                return _credential_current(credential_check)
             retention = activity_store.retain(rows, frozen_orders, after=after, until=until, admission=admission,
                                               collection_observation=observation)
             # A post-commit fault may lose the return, never the retained receipt.

@@ -1732,6 +1732,69 @@ def test_activity_release_rejects_promoted_authority(
         trials._validate('activity',result)
 
 
+@pytest.mark.parametrize('path',(
+    ('review','activity_normalization','broker_account_reconciled'),
+    ('review','activity_normalization','broker_connected'),
+    ('review','activity_normalization','fee_coverage_complete'),
+    ('review','activity_normalization','ledger_applied'),
+    ('review','activity_normalization','live_orders_enabled'),
+    ('review','activity_normalization','ready_for_routing'),
+    ('review','activity_normalization','spendable_funds_verified'),
+    ('review','collection_observation_review','activity_coverage_verified'),
+    ('review','collection_observation_review','automatic_continuation'),
+    ('review','collection_observation_review','source_attested'),
+    ('review','requested_window_review','boundary_semantics_verified'),
+))
+def test_activity_release_rejects_every_nested_offline_authority_promotion(
+        activity_release_result,path):
+    result=copy.deepcopy(activity_release_result);target=result
+    for key in path[:-1]:target=target[key]
+    target[path[-1]]=True
+
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_UNEXPECTED_NESTED_AUTHORITY$'):
+        trials._validate('activity',result)
+
+
+def test_nested_authority_invariant_is_consumer_owned(
+        activity_release_result,monkeypatch):
+    import nexus.broker_activity_review as producer
+    result=copy.deepcopy(activity_release_result)
+    result['review']['activity_normalization']['live_orders_enabled']=True
+    monkeypatch.setattr(producer,'REVIEW_FLAGS',tuple(
+        key for key in producer.REVIEW_FLAGS if key!='live_orders_enabled'))
+
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_UNEXPECTED_NESTED_AUTHORITY$'):
+        trials._validate('activity',result)
+
+
+@pytest.mark.parametrize('value',(1,0,None,'false'))
+def test_nested_authority_invariant_requires_exact_false(
+        activity_release_result,value):
+    result=copy.deepcopy(activity_release_result)
+    result['review']['activity_normalization']['live_orders_enabled']=value
+
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_UNEXPECTED_NESTED_AUTHORITY$'):
+        trials._validate('activity',result)
+
+
+def test_nested_authority_walk_is_cycle_safe_and_rejects_container_subclasses():
+    cyclic={'live_orders_enabled':True};cyclic['cycle']=[cyclic]
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_UNEXPECTED_NESTED_AUTHORITY$'):
+        trials._require_no_nested_offline_authority(cyclic)
+
+    class MappingSubclass(dict):
+        def items(self):raise AssertionError('must not invoke polymorphic items')
+
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_UNEXPECTED_NESTED_CONTAINER$'):
+        trials._require_no_nested_offline_authority(
+            {'nested':MappingSubclass(live_orders_enabled=True)})
+
+
 def test_activity_review_scope_does_not_trust_producer_limitations(
         activity_release_result,monkeypatch):
     import nexus.broker_activity_review as producer

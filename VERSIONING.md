@@ -1,4 +1,38 @@
 # Nexus Operative versioning and launch gates
+## v0.340.507
+
+`0.340.507` closes a saved-evidence authority gap. After every profile-specific
+check, the release consumer now performs an iterative, identity-bounded walk of
+exact built-in dictionaries and lists. Eleven offline-only authority field
+classes must remain the exact `False` singleton wherever nested. Producer flag
+constants cannot weaken the consumer-owned denial, and container subclasses are
+rejected without invoking polymorphic traversal.
+
+Red tests proved 54 nested false-to-true authority promotions were accepted
+across activity, balance, retained-balance and observation-review results, and
+a forged saved report could reverify. All 54 now fail closed; six non-authority
+diagnostic booleans retain their existing profile semantics. Focused regression
+passes 14 cases and the complete release-trial/evidence modules pass 484 tests
+with one existing Starlette/httpx deprecation warning; four post-review exact-
+value cases also pass. Four exact local shards pass 8,202 tests with four
+expected platform skips. The Windows/installer/Portal source-contract slice
+passes 372 tests with two expected skips; controller, CI-inventory, exact-head,
+compile, dependency, Portal syntax, wheel and current-tree public-artifact
+checks also pass. All 16 bounded profiles were regenerated after these durable
+notes and independently verified locally. Fresh exact-head hosted security,
+browser/help, saved evidence and all four Windows shards remain required;
+native installer and ordinary-user Windows acceptance remain separate gates.
+
+No provider/account or credential access, retry, reset, order, wager, funds
+movement, dependency, cloud resource, button or modifiable parameter was added.
+Engagement and money movement remain OFF; limits, account checks, fail-closed
+exits, seven beginner tabs and black/bright-purple bottom-right hover help are
+unchanged. This is prerelease M9 local evidence-integrity work, not production
+feed cadence, broker-paper, sustained genuine-market, native-Windows, cloud or
+release acceptance. Progress remains 38% exact weighted (roughly 40%, 30–45%
+low confidence), with 0/9 stages accepted and no release, trading permission,
+profitability or launch-date claim.
+
 ## v0.340.506
 
 `0.340.506` closes a standalone emergency-stop ordering gap. Best-effort

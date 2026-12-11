@@ -331,6 +331,12 @@ SAFE_FAILURE_CODE = re.compile(r'RELEASE_TRIAL_[A-Z0-9_]+\Z')
 CHILD_FAILURE_LINE = re.compile(
     r'^nexus\.release_trials\.ReleaseTrialError: (RELEASE_TRIAL_[A-Z0-9_]+)$',
     re.MULTILINE)
+NESTED_OFFLINE_AUTHORITY_FIELDS = frozenset((
+    'activity_coverage_verified','automatic_continuation',
+    'boundary_semantics_verified','broker_account_reconciled',
+    'broker_connected','fee_coverage_complete','ledger_applied',
+    'live_orders_enabled','ready_for_routing','source_attested',
+    'spendable_funds_verified'))
 
 
 class ReleaseTrialError(ValueError):
@@ -339,6 +345,31 @@ class ReleaseTrialError(ValueError):
 
 def _require(condition, code):
     if not condition: raise ReleaseTrialError('RELEASE_TRIAL_' + code)
+
+
+def _require_no_nested_offline_authority(value):
+    """Reject offline authority promotion without trusting producer constants."""
+    pending=[value];seen=set()
+    while pending:
+        current=pending.pop()
+        if isinstance(current,(dict,list)) and type(current) not in (dict,list):
+            _require(False,'UNEXPECTED_NESTED_CONTAINER')
+        if type(current) not in (dict,list):
+            continue
+        identity=id(current)
+        if identity in seen:
+            continue
+        seen.add(identity)
+        if type(current) is dict:
+            for key,item in current.items():
+                if key in NESTED_OFFLINE_AUTHORITY_FIELDS:
+                    _require(item is False,'UNEXPECTED_NESTED_AUTHORITY')
+                if isinstance(item,(dict,list)):
+                    pending.append(item)
+        else:
+            for item in current:
+                if isinstance(item,(dict,list)):
+                    pending.append(item)
 
 
 def _safe_failure_code(error):
@@ -4570,6 +4601,7 @@ def _validate(profile, result):
             'RECOVERY_EVIDENCE_BINDING')
     for name in ('broker_connected', 'live_orders_enabled', 'release_approved', 'application_accounts_changed'):
         if name in result: _require(result[name] is False, 'UNEXPECTED_AUTHORITY')
+    _require_no_nested_offline_authority(result)
 
 
 def source_digest(root):

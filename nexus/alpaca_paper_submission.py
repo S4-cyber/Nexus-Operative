@@ -26,7 +26,8 @@ from nexus import alpaca_paper_inspection as inspection
 from nexus import emergency_intent
 from nexus.broker_request_journal import BrokerRequestJournal
 from nexus.paper_provider_post_budget import PaperProviderPostBudget
-from nexus.process_control import raise_if_nonrecoverable_acknowledgement
+from nexus.process_control import (preserve_process_control_after_finalization_failure,
+    raise_if_nonrecoverable_acknowledgement)
 from nexus.sqlite_journal_guard import (capture_file_identities, check_path_set,
     require_file_identities)
 
@@ -1038,7 +1039,7 @@ def submit_once(journal, client_order_id, api_key, api_secret, *,
                 expected_previous_head=marker_head,
                 expected_payload_sha256=expected_payload_sha256)
             observation_head = observed['head_sha256']
-        except BaseException:
+        except BaseException as active_error:
             outcome = 'OUTCOME_UNKNOWN' if session.post_attempted else 'NOT_SENT'
             # The active reservation guarantees at least one prior successful
             # checkpoint.  A safety closure must use that last trusted wall
@@ -1057,11 +1058,17 @@ def submit_once(journal, client_order_id, api_key, api_secret, *,
                     actual_posts=int(session.post_attempted),
                     admission=lambda: closure_admitted_at,
                     ownership=owner)
-            except BaseException:
+            except BaseException as completion_error:
                 # A commit acknowledgement can be lost while preserving the
                 # failure that caused this safety closure.  Trust neither the
-                # return value nor the raised detail; prove the exact row below.
-                pass
+                # return value nor ordinary raised detail; prove the exact row
+                # below.  Process control and explicit durability uncertainty
+                # are not lost acknowledgements.  An already-active operator
+                # signal keeps priority over a later finalization failure.
+                if preserve_process_control_after_finalization_failure(
+                        active_error,completion_error):
+                    raise active_error.with_traceback(active_error.__traceback__)
+                raise_if_nonrecoverable_acknowledgement(completion_error)
             _post_budget_completion_head(bound_budget, token=token,
                 expected_account_id=expected_account_id,
                 client_order_id=client_order_id,
@@ -1980,6 +1987,140 @@ def _fixture_report():
             _post_budget_completion_head=original_completion_head
             PaperProviderPostBudget.finish=original_finish
 
+        safety_closure_completion_process_control_preserved=True
+        for outcome in ('NOT_SENT','OUTCOME_UNKNOWN'):
+            for signal_kind in (KeyboardInterrupt,SystemExit):
+                name='closure-signal-'+outcome.lower()+'-'+signal_kind.__name__.lower()
+                signal_journal,signal_selected=prepared(root/name)
+                signal_budget=PaperProviderPostBudget(
+                    root/(name+'-post-budget.sqlite3'))
+                signal_opener=Opener(signal_journal,
+                    fail=outcome=='OUTCOME_UNKNOWN')
+                signal=signal_kind('fixture terminal safety closure control')
+                signal_path=signal_budget.path.resolve()
+                def finish_then_signal(self,*args,**kwargs):
+                    result=original_finish(self,*args,**kwargs)
+                    if (self.path==signal_path and
+                            kwargs.get('outcome')==outcome):
+                        raise signal
+                    return result
+                def stop_after_marker():
+                    return signal_journal.recovery()['requests'][0][
+                        'submission_attempt_marked']
+                PaperProviderPostBudget.finish=finish_then_signal
+                observed=None
+                try:
+                    selected_options=options(signal_selected,signal_opener,
+                        signal_budget)
+                    if outcome=='NOT_SENT':
+                        selected_options['emergency_stop_check']=stop_after_marker
+                    submit_once(signal_journal,'nx_submit_fixture',key,secret,
+                        **selected_options)
+                except BaseException as error:
+                    observed=error
+                finally:
+                    PaperProviderPostBudget.finish=original_finish
+                signal_history=signal_budget.history()
+                safety_closure_completion_process_control_preserved &= (
+                    observed is signal and len(signal_history)==1
+                    and signal_history[0]['outcome']==outcome
+                    and signal_history[0]['actual_posts']==
+                        (outcome=='OUTCOME_UNKNOWN')
+                    and sum(request.get_method()=='POST'
+                        for request in signal_opener.requests)==
+                        (outcome=='OUTCOME_UNKNOWN'))
+
+        safety_closure_commit_durability_stops_before_replay=True
+        for outcome in ('NOT_SENT','OUTCOME_UNKNOWN'):
+            name='closure-durability-'+outcome.lower()
+            durability_journal,durability_selected=prepared(root/name)
+            durability_budget=PaperProviderPostBudget(
+                root/(name+'-post-budget.sqlite3'))
+            durability_opener=Opener(durability_journal,
+                fail=outcome=='OUTCOME_UNKNOWN')
+            durability_path=durability_budget.path.resolve()
+            durability_denial=ValueError(
+                'PAPER_PROVIDER_POST_BUDGET_COMMIT_DURABILITY_UNCERTAIN')
+            durability_completion_reads=0
+            def uncertain_closure_finish(self,*args,**kwargs):
+                result=original_finish(self,*args,**kwargs)
+                if (self.path==durability_path and
+                        kwargs.get('outcome')==outcome):
+                    raise durability_denial
+                return result
+            def count_closure_completion(post_budget,*args,**kwargs):
+                nonlocal durability_completion_reads
+                if post_budget.path==durability_path:
+                    durability_completion_reads+=1
+                return original_completion_head(post_budget,*args,**kwargs)
+            def stop_after_marker():
+                return durability_journal.recovery()['requests'][0][
+                    'submission_attempt_marked']
+            observed=None
+            try:
+                PaperProviderPostBudget.finish=uncertain_closure_finish
+                _post_budget_completion_head=count_closure_completion
+                selected_options=options(durability_selected,
+                    durability_opener,durability_budget)
+                if outcome=='NOT_SENT':
+                    selected_options['emergency_stop_check']=stop_after_marker
+                submit_once(durability_journal,'nx_submit_fixture',key,secret,
+                    **selected_options)
+            except BaseException as error:
+                observed=error
+            finally:
+                _post_budget_completion_head=original_completion_head
+                PaperProviderPostBudget.finish=original_finish
+            durability_history=durability_budget.history()
+            safety_closure_commit_durability_stops_before_replay &= (
+                observed is durability_denial and
+                durability_completion_reads==0 and
+                len(durability_history)==1 and
+                durability_history[0]['outcome']==outcome and
+                durability_history[0]['actual_posts']==
+                    (outcome=='OUTCOME_UNKNOWN'))
+
+        active_process_control_survives_safety_closure_failure=True
+        original_guard=BrokerRequestJournal.locked_request_snapshot
+        for signal_kind in (KeyboardInterrupt,SystemExit):
+            name='closure-active-'+signal_kind.__name__.lower()
+            active_journal,active_selected=prepared(root/name)
+            active_budget=PaperProviderPostBudget(
+                root/(name+'-post-budget.sqlite3'))
+            active_opener=Opener(active_journal)
+            active_path=active_budget.path.resolve()
+            active_signal=signal_kind('fixture active transport control')
+            closure_failure=RuntimeError('fixture closure storage failure')
+            @contextmanager
+            def signaled_guard(self,*args,**kwargs):
+                with original_guard(self,*args,**kwargs) as read:
+                    yield read
+                    if self.path==active_journal.path:
+                        raise active_signal
+            def failed_closure(self,*args,**kwargs):
+                if self.path==active_path:
+                    raise closure_failure
+                return original_finish(self,*args,**kwargs)
+            observed=None
+            try:
+                BrokerRequestJournal.locked_request_snapshot=signaled_guard
+                PaperProviderPostBudget.finish=failed_closure
+                submit_once(active_journal,'nx_submit_fixture',key,secret,
+                    **options(active_selected,active_opener,active_budget))
+            except BaseException as error:
+                observed=error
+            finally:
+                PaperProviderPostBudget.finish=original_finish
+                BrokerRequestJournal.locked_request_snapshot=original_guard
+            active_state=active_budget.inspect()
+            active_process_control_survives_safety_closure_failure &= (
+                observed is active_signal and
+                active_signal.__cause__ is closure_failure and
+                active_state['pending_token'] is not None and
+                active_budget.history()==() and
+                sum(request.get_method()=='POST'
+                    for request in active_opener.requests)==1)
+
         checks=dict(marker_committed_before_post=opener.marker_before_post,
             exactly_one_post=sum(request.get_method()=='POST' for request in opener.requests)==1,
             account_and_position_capacity_resampled=
@@ -2036,6 +2177,12 @@ def _fixture_report():
                 request_marker_commit_durability_stops_before_post,
             response_budget_completion_commit_durability_stops_before_replay=
                 response_budget_completion_commit_durability_stops_before_replay,
+            safety_closure_completion_process_control_preserved=
+                safety_closure_completion_process_control_preserved,
+            safety_closure_commit_durability_stops_before_replay=
+                safety_closure_commit_durability_stops_before_replay,
+            active_process_control_survives_safety_closure_failure=
+                active_process_control_survives_safety_closure_failure,
             response_observation_cold_replayed=
                 result['response_observation_cold_replayed'] is True and
                 result['journal']['exact_response_observation_replayed'] is True,

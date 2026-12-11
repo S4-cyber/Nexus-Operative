@@ -1,4 +1,40 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.502 — paper-POST safety-closure process control
+
+Closed an exception-priority seam in terminal paper-POST safety closure. A
+`KeyboardInterrupt` or `SystemExit` raised after durable provider-budget
+completion now remains the exact observable signal for both NOT_SENT and
+OUTCOME_UNKNOWN outcomes. Exact commit-durability uncertainty stops before
+cold completion replay, and an already-active operator signal survives a later
+uncommitted finalization failure with that failure retained as its cause.
+
+Eight focused production-path treatments cover both signals, both closure
+outcomes and both finalization boundaries. Three independently consumed saved
+transport checks prevent producer-owned check lists from hiding a regression.
+Ordinary opaque lost-ack recovery is unchanged.
+
+This is bounded M7/M8/M9 offline development validation, not continuous
+production-feed cadence or authenticated broker-paper, genuine-market,
+native-Windows, cloud or release acceptance. No provider/account access,
+orders, wagering, funds movement, dependency, UI control or retry authority
+was added. Seven beginner tabs and black/bright-purple bottom-right hover help
+are unchanged; engagement and money movement remain OFF by default.
+
+Final-code regression passed four exact shards: 1,994/2 skips, 2,150/0,
+2,048/1 and 1,971/1 (8,163 passed, four platform skips). The synchronized
+submission/matrix/release scope passed 641 tests. All sixteen bounded profiles
+and independent saved-evidence verification passed against 456 source files /
+`074a3634ab4e5a264268662d124155214f3d931dabe47b8aa466722c300dd3f3`;
+report SHA-256 is
+`9a291f448ca88ba209e684f656a891d0bc2853936c98ef021ac6231e503ba657`.
+Windows/installer/Portal contracts passed 275 tests with two platform skips;
+all 14 Node controllers, Portal syntax and 41 CI-inventory checks passed. The
+180-member v0.340.502 wheel SHA-256 is
+`6ba1466a900df2e8a7b61e0431c8b422aecf52850cd213b71163baaccf390ae0`.
+The 1,415-path artifact audit and changed-line high-confidence scan found zero
+findings. Fresh exact-head hosted security, browser, saved-evidence, regression
+and native Windows/installer validation remain mandatory.
+
 ## v0.340.501 — durable original-ID completion acknowledgement replay
 
 Closed a local reconciliation seam where account-pacing or provider-budget

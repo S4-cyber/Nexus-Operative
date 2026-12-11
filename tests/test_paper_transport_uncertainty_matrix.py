@@ -39,6 +39,11 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
         'pre_submission_observation_rejected',
     } <= matrix.POST_RECOVERY_KEYS
     assert {
+        'safety_closure_completion_process_control_preserved',
+        'safety_closure_commit_durability_stops_before_replay',
+        'active_process_control_survives_safety_closure_failure',
+    } <= matrix.POST_TRANSPORT_KEYS
+    assert {
         'write_process_control_preserved',
         'receipt_process_control_preserved',
         'process_control_groups_supported',
@@ -139,6 +144,9 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
     (1,'provider_budget_commit_durability_stops_before_post'),
     (1,'request_marker_commit_durability_stops_before_post'),
     (1,'response_budget_completion_commit_durability_stops_before_replay'),
+    (1,'safety_closure_completion_process_control_preserved'),
+    (1,'safety_closure_commit_durability_stops_before_replay'),
+    (1,'active_process_control_survives_safety_closure_failure'),
     (1,'typed_local_transport_authorization_consumed'),
     (1,'pre_post_journal_writer_exclusion'),
     (1,'explicit_emergency_stop_binding'),

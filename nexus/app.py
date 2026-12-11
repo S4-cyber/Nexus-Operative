@@ -104,7 +104,7 @@ async def application_lifespan(application):
             if lifecycle_executor is not None:
                 lifecycle_executor.shutdown(wait=True,cancel_futures=False)
 
-app = FastAPI(title="Nexus Operative", version="0.340.499",lifespan=application_lifespan)
+app = FastAPI(title="Nexus Operative", version="0.340.500",lifespan=application_lifespan)
 from nexus.local_http_boundary import LocalHTTPBoundary
 app.add_middleware(LocalHTTPBoundary)
 _started = time.monotonic()
@@ -435,7 +435,7 @@ def status():
     with _cut_lock:
         halted=_halted;pending=bool(_cut_pending)
         cut_state='CLEAR' if not halted else 'PENDING' if pending else 'VERIFIED' if _cut_confirmed else 'UNCONFIRMED'
-    return {"version":"0.340.499", "mode":"SYNTHETIC_PAPER_ONLY", "portal_enabled":not _paused,
+    return {"version":"0.340.500", "mode":"SYNTHETIC_PAPER_ONLY", "portal_enabled":not _paused,
       "halted":halted, "emergency_cut_pending":pending,"emergency_cut_state":cut_state,
       "broker_connected":False,"bank_connected":False,
       "live_orders_enabled":False, "money_movement_enabled":False, "ai_connected":False}
@@ -1246,6 +1246,22 @@ async def halt():
 class HaltResetConfirmation(BaseModel):
     confirm_reset: bool
 
+def _restore_halt_after_unacknowledged_reset():
+    """Best-effort restore every stop barrier before reset failure escapes."""
+    global _halted,_cut_confirmed,_cut_epoch
+    with _cut_lock:
+        _halted=True
+        _cut_confirmed=False
+        _cut_epoch+=1
+        paper_forward_runner.request_cut()
+    try:
+        try:
+            with _emergency_intent_lock:
+                emergency_intent.persist(research_order_gateway._path())
+        finally:research_order_gateway.emergency_halt()
+    except (ValueError,OSError,sqlite3.Error,RuntimeError):
+        pass
+
 def _complete_halt_reset(epoch):
     global _halted,_cut_confirmed,_cut_epoch
     with _trading_control_lock:
@@ -1283,14 +1299,18 @@ def _complete_halt_reset(epoch):
             # intent before its directory sync fails. Re-establish both durable
             # barriers before reporting the reset as unconfirmed. Each operation
             # is attempted even if the other fails; the process-local cut remains.
-            try:
-                try:
-                    with _emergency_intent_lock:
-                        emergency_intent.persist(research_order_gateway._path())
-                finally:research_order_gateway.emergency_halt()
-            except (ValueError,OSError,sqlite3.Error,RuntimeError):
-                pass
+            _restore_halt_after_unacknowledged_reset()
             raise HTTPException(status_code=503,detail="HALT_RESET_STORAGE_UNAVAILABLE")
+        except BaseException:
+            # Process-control signals remain observable, but never after an
+            # unacknowledged reset has silently removed durable stop barriers.
+            try:
+                _restore_halt_after_unacknowledged_reset()
+            except BaseException:
+                # A restoration failure must not replace the original signal;
+                # the process-local veto was installed before durable writes.
+                pass
+            raise
         with _cut_lock:
             interrupted=(epoch!=_cut_epoch or bool(_cut_pending) or
                 not clear_current)
@@ -1313,19 +1333,14 @@ def _complete_halt_reset(epoch):
             # A reset is not acknowledged unless its audit boundary commits.
             # Restore the independent process veto first, then attempt both
             # durable barriers even if either restoration fails.
-            with _cut_lock:
-                _halted=True
-                _cut_confirmed=False
-                _cut_epoch+=1
-                paper_forward_runner.request_cut()
-            try:
-                try:
-                    with _emergency_intent_lock:
-                        emergency_intent.persist(research_order_gateway._path())
-                finally:research_order_gateway.emergency_halt()
-            except (ValueError,OSError,sqlite3.Error,RuntimeError):
-                pass
+            _restore_halt_after_unacknowledged_reset()
             raise HTTPException(status_code=503,detail="HALT_RESET_AUDIT_UNAVAILABLE")
+        except BaseException:
+            try:
+                _restore_halt_after_unacknowledged_reset()
+            except BaseException:
+                pass
+            raise
         return status()
 
 @app.post("/api/simulate/halt/reset")

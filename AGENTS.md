@@ -1,4 +1,39 @@
 # Nexus Operative continuity instructions
+## v0.340.500 — fail-closed emergency-reset process control
+
+- Portal reset now restores every local stop barrier before propagating a
+  `KeyboardInterrupt` or `SystemExit` raised after generation clear or from
+  the final disengaged-audit boundary.
+- The process halt and runner veto are restored before fallible storage work;
+  the independent intent latch and durable order halt are then re-established.
+  Cleanup failure cannot replace the original process-control signal.
+- Four synthetic treatments cover both signal types at both boundaries and
+  require exact exception-object preservation, disabled forward state,
+  process-external intent and cold durable halt replay.
+- Ordinary reset storage and audit failures share the restoration helper and
+  retain their fixed privacy-safe HTTP diagnostics.
+- No provider, account, order, wager, funds, dependency, cloud resource, UI
+  control or continuous-feed path was added. This advances M7/M9 local
+  emergency-stop safety only.
+- Progress remains 38% exact weighted (roughly 40%, 30–45% low confidence),
+  with 0/9 stages accepted and no broker-paper, market, Windows, cloud,
+  release, trading or launch-date claim.
+- Final-code local regression passed all four exact shards with 8,146 passes
+  and four platform skips (1,990/2, 2,146/0, 2,043/1 and 1,967/1). The
+  emergency/roadmap/version scope passed 104 with one platform skip; the
+  broader emergency-control scope passed 92 with one platform skip.
+- All sixteen bounded profiles and independent saved-evidence verification
+  passed against 456 source files /
+  `5f8bae2801e37303f2da32c06d92fc47d2f8c9578701b4ab870a3205379ce818`;
+  report SHA-256 is
+  `56104b9f08c0232b19e51ef3ff97c264c804095f9c98f3efe131987c23a3d56b`.
+  The 180-member wheel SHA-256 is
+  `1f6cfb0c3cd49a16554d34882aac87c8d84758acfa15af46a384afef94b2d2b6`.
+  Windows/installer/Portal contracts passed 246 tests with two platform skips;
+  all 14 Node controllers, the Portal syntax check and 41 CI-inventory checks
+  passed. Fresh exact-head hosted security, browser, saved-evidence,
+  regression and native Windows/installer checks remain mandatory.
+
 ## v0.340.499 — durable post-commit recovery read-control evidence
 
 - Original-ID recovery permission, wall-clock and elapsed-clock failures now

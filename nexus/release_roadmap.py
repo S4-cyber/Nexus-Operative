@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.499'
+REVISION = '0.340.500'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1801,7 +1801,7 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.remaining) for item in MILESTONES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.499 extends durable original-ID recovery evidence through permission and wall/elapsed clock loss after a FOUND result and snapshot have committed. Seven ordinary and inspection-exception cases prove the terminal request observation survives while both account-pacing and provider-budget reservations remain pending with exact ORIGINAL_ID_RECOVERY bindings. Six process-control cases remain observable without undoing the terminal observation. Cold replay must match all three journals; a fresh attempt must be denied before provider I/O without changing any journal byte, head, token or operation binding. The exact POST/GET/SSE matrix exposes post-commit permission and clock treatments separately, and the saved reconciliation consumer requires both independently of producer check lists. No runtime recovery behavior, provider, vault, account, order, wager, funds, retained market evidence, cloud, dependency, UI control or continuous-feed path was added. This is M8.2/M9 synthetic local reconciliation and release-evidence hardening only, not provider/account, broker-paper, sustained genuine-market, native Windows/installer, cloud or independent release acceptance. Runtime engagement remains OFF by default; limits, account checks, reducing exits, fail-closed behavior, the independent emergency stop, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release or trading permission."
+CURRENT_HARDENING = "v0.340.500 closes an emergency-reset fail-open seam. If process-control interrupts the generation-clear or post-reset audit boundary after durable stop state was removed, the original KeyboardInterrupt or SystemExit remains exactly observable only after the process halt, independent runner veto, process-external intent latch and durable order halt are re-established. Ordinary storage and audit failures share the same restoration helper and fixed public diagnostics. Four synthetic process-control treatments cover both boundaries and cold durable replay. This is M7/M9 local fail-closed emergency-stop hardening, not native Windows, distributed-stop, broker-paper, sustained genuine-market, cloud or independent release acceptance. Runtime engagement remains OFF by default; limits, account checks, reducing exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; original-ID recovery post-commit read-control evidence now proves a terminal FOUND observation and snapshot survive permission revocation plus ordinary and inspection-exception permission/wall/elapsed callback failures after result commit while both ORIGINAL_ID_RECOVERY reservations remain pending; exact cold replay and a fresh provider-silent denial preserve all three journals without retry or re-arm, and process-control signals remain observable' if item.id=='M8' else
@@ -2045,6 +2045,15 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
 DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + ' Every bounded GET permission callback now has a fixed privacy-safe failure boundary. Injected activity continuation failures close the response, suppress the result, retain both durable read reservations and deny a fresh attempt before provider I/O. This is synthetic local permission-continuity evidence, not authenticated provider/account, broker-paper or release acceptance.')
     if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; Portal emergency reset now restores the process halt, independent runner veto, process-external intent latch and durable order halt before propagating KeyboardInterrupt or SystemExit from either post-unlink generation clearing or the disengaged-audit boundary; ordinary storage and audit failures use the same restoration boundary while exact process-control identity remains observable' if item.id=='M7' else
+        '; four synthetic reset interruption treatments require both process-control types at both post-commit boundaries, exact exception-object preservation, disabled forward state and cold durable halt replay without granting distributed-stop, native-Windows, trading or release authority' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Emergency reset now fails closed when process control arrives after generation clear or after all stop barriers were cleared but before audit acknowledgement. The original signal remains observable only after the process veto, independent latch and durable halt are restored. This is synthetic same-host safety evidence, not native-Windows, distributed-stop, sustained-operation or release acceptance.')
+    if stage['id']=='D3' else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 

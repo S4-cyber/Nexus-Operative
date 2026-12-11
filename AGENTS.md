@@ -1,4 +1,38 @@
 # Nexus Operative continuity instructions
+## v0.340.495 — fixed bounded-GET permission-check failure boundary
+
+- Every bounded GET session now treats its captured permission callback as an
+  untrusted boundary. Ordinary callback exceptions and callback-originated
+  `PaperInspectionError` values become the fixed
+  `PAPER_INSPECTION_PERMISSION_CHECK_FAILED` diagnostic without private text,
+  cause or context.
+- A callback failure after the first full activity page closes suppresses the
+  collection before the continuation GET. Both account and provider
+  reservations remain pending with exact activity-collection bindings; cold
+  replay matches heads/tokens and a fresh attempt remains denied before
+  provider I/O without retry or re-arm.
+- The exact POST/GET/SSE matrix exercises both callback failure classes,
+  derives privacy from the actual caught diagnostics and requires the treatment
+  through an independent release consumer. Credential-failure privacy is also
+  derived rather than asserted as a constant.
+- No provider, vault, account, order, wager, funds, retained evidence,
+  dependency, cloud resource, UI control or continuous-feed path was added.
+  This advances M8.2/M9 local injected permission-continuity and evidence
+  integrity only. Progress remains 38% exact weighted (roughly 40%, 30–45%
+  low confidence), with 0/9 stages accepted and no broker-paper, market,
+  Windows, cloud, release, trading or launch-date claim.
+- Final-code local regression completed all four exact shards with 8,071
+  passes and four platform skips (1,976/2, 2,128/0, 2,027/1 and 1,940/1).
+  All sixteen bounded profiles and independent saved-evidence verification
+  passed against 456 source files /
+  `2ef93c3fe7392cb2e523283b17b9e0287dfe840f3ec8d3ee426127c0aa19a748`;
+  report SHA-256 is
+  `5b7552268be4c327098ca4a428a4ee08d7efde817154df2d82a56559a21b93cc`.
+  The focused red/green boundary and synchronized GET/version/roadmap suites
+  passed 67 and 244 tests respectively. Fresh exact-head hosted security,
+  browser, saved-evidence, regression and native Windows/installer results
+  remain mandatory.
+
 ## v0.340.494 — fixed credential-check failure boundary
 
 - Activity collection now converts every exception from its captured,

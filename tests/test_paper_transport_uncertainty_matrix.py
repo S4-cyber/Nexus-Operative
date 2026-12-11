@@ -53,6 +53,8 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
     assert components[5]['source'] == matrix.GET_REVOCATION_SOURCE
     assert all(components[5][key] is True for key in (
         'passed', 'permission_revoked_after_page_response',
+        'permission_check_failure_blocks_continuation_get',
+        'collection_result_suppressed',
         'second_activity_page_not_requested', 'all_responses_closed',
         'account_pacing_pending', 'provider_budget_pending',
         'pending_operations_bound', 'cold_replay_heads_match',
@@ -137,6 +139,8 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
     (4,'emergency_stop_retires_pending_without_external_access'),
     (4,'checkpoint_reconciliation_replay_is_byte_stable'),
     (5,'permission_revoked_after_page_response'),
+    (5,'permission_check_failure_blocks_continuation_get'),
+    (5,'collection_result_suppressed'),
     (5,'account_pacing_pending'),
     (5,'provider_budget_pending'),
     (5,'cold_replay_tokens_match'),

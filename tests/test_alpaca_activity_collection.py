@@ -209,6 +209,28 @@ def test_clock_discontinuity_and_revocation_discard_after_page_response():
         assert len(opener.requests) == 2 and opener.responses[-1].closed
 
 
+@pytest.mark.parametrize('failure', (
+    RuntimeError('private permission backend detail'),
+    transport.PaperInspectionError('private inspection backend detail'),
+))
+def test_permission_check_failure_after_page_close_is_fixed_and_blocks_next_get(failure):
+    opener = Opener([account(), page(), [], account()])
+
+    def permission_current():
+        if len(opener.responses) >= 2 and opener.responses[1].closed:
+            raise failure
+        return True
+
+    with pytest.raises(transport.PaperInspectionError) as caught:
+        collect(opener, permission_check=permission_current)
+
+    assert str(caught.value) == 'PAPER_INSPECTION_PERMISSION_CHECK_FAILED'
+    assert caught.value.__context__ is None
+    assert caught.value.__cause__ is None
+    assert len(opener.requests) == 2
+    assert all(response.closed for response in opener.responses)
+
+
 def test_final_credential_check_failure_never_returns_collected_rows():
     with pytest.raises(transport.PaperInspectionError, match='CREDENTIALS_CHANGED'):
         collect(credential_check=lambda: False)

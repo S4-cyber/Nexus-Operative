@@ -1,4 +1,39 @@
 # Nexus Operative versioning and launch gates
+## v0.340.495
+
+Converts every ordinary exception from the captured bounded-GET permission callback into
+the fixed `PAPER_INSPECTION_PERMISSION_CHECK_FAILED` diagnostic. Callback
+exception text, cause and context do not cross the boundary. A backend failure
+observed after the first full activity page closes suppresses the collection
+before the continuation GET. Process-control exceptions remain observable.
+
+The exact-schema transport matrix keeps account and provider reservations
+pending with exact activity-collection bindings, cold-replays matching heads
+and tokens, and blocks a fresh attempt before provider I/O without journal
+mutation or automatic retry. It exercises ordinary and inspection-exception
+callback failures, derives permission and credential diagnostic privacy from
+the actual errors, and the saved reconciliation consumer independently
+requires the permission-failure treatment.
+
+No vault, provider, account, retained evidence, order, funds, wager, cloud,
+dependency, UI control or continuous feed is accessed or added. This is local
+M8.2/M9 permission-continuity evidence, not provider/account or broker-paper
+acceptance, sustained genuine-market evidence, native Windows/installer
+acceptance, cloud readiness or profitability. Version 0.340.495 remains
+prerelease with 0/9 accepted stages and no owner release approval.
+
+Final-code local regression completed four exact shards with 8,071 passes and
+four platform skips (1,976/2, 2,128/0, 2,027/1 and 1,940/1). All sixteen
+bounded profiles and independent saved-evidence verification passed against
+456 source files /
+`2ef93c3fe7392cb2e523283b17b9e0287dfe840f3ec8d3ee426127c0aa19a748`;
+report SHA-256 is
+`5b7552268be4c327098ca4a428a4ee08d7efde817154df2d82a56559a21b93cc`.
+The focused red/green boundary and synchronized GET/version/roadmap suites
+passed 67 and 244 tests respectively. Fresh exact-head hosted security,
+browser, saved-evidence, regression and native Windows/installer results remain
+mandatory.
+
 ## v0.340.494
 
 Converts every exception from the captured activity credential-continuity

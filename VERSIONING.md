@@ -1,4 +1,37 @@
 # Nexus Operative versioning and launch gates
+## v0.340.503
+
+`0.340.503` adds privacy-safe component provenance to the composite
+reconciliation release trial. Ordinary fixture exceptions become one static
+boundary code with no retained cause, context, path or payload.
+`KeyboardInterrupt` and `SystemExit` retain exact object identity.
+
+This candidate responds to the observed v0.340.502 hosted Windows generic
+child failure. It does not claim the underlying platform failure is resolved.
+Fixture order, schemas, validators, authority flags and runtime broker behavior
+are unchanged. This is M9 local evidence-integrity hardening and grants no
+provider/account/order/funds/wager/cloud/feed or release authority.
+
+The exact weighted implementation estimate remains 38% (roughly 40%, 30–45%
+low-confidence range); 0/9 major stages are accepted. Version number and test
+volume are not release approval, trading permission or a launch-date forecast.
+
+TDD observed three missing-boundary failures, then four focused passes. The
+complete release-trial module passed 412 tests and the affected transport scope
+passed 221. Final local regression passed four exact shards: 1,994/2 skips,
+2,152/0, 2,048/1 and 1,973/1 (8,167 passed, four platform skips). All sixteen
+bounded profiles and saved-evidence verification passed for 456 source files
+with SHA-256
+`54f2456cc4b9c68a656027b02de902ec1daaa63f99330a415bce79ae25513024`;
+report SHA-256 is
+`6ea0c1a0fcade884256fc00cd624c3f6d548904ed8badb00199077dc2266bb4c`.
+Windows/installer/Portal contracts passed 243 tests with two platform skips;
+14 Node controllers, Portal syntax and 41 CI-inventory checks passed. The
+180-member wheel reports v0.340.503 and has SHA-256
+`0b58068a2da199b35685e405c0d3de0f5a487d86a51311955a349e98eee55e69`.
+The 1,416-path audit and changed-file high-confidence scan found zero findings.
+Exact-head hosted Windows evidence remains required.
+
 ## v0.340.502
 
 `0.340.502` preserves process control across the paper-POST terminal safety

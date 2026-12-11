@@ -754,6 +754,67 @@ def test_release_trial_failure_diagnostics_allow_only_fixed_codes():
         assert trials._safe_failure_code(error) == 'RELEASE_TRIAL_INTERNAL_ERROR'
 
 
+def test_fixture_boundary_replaces_private_exception_with_static_code():
+    private_error = OSError('C:/private/account.sqlite3 SECRET_MUST_NOT_ESCAPE')
+
+    def fail():
+        raise private_error
+
+    with pytest.raises(trials.ReleaseTrialError,
+            match='^RELEASE_TRIAL_RECONCILIATION_ACCEPTANCE_TRANSPORT_MATRIX_FIXTURE$') as error:
+        trials._fixture_boundary(
+            'RECONCILIATION_ACCEPTANCE_TRANSPORT_MATRIX_FIXTURE', fail)
+    assert 'PRIVATE' not in str(error.value)
+    assert 'SECRET' not in str(error.value)
+    assert error.value.__cause__ is None
+    assert error.value.__context__ is None
+
+
+@pytest.mark.parametrize('signal_type', [KeyboardInterrupt, SystemExit])
+def test_fixture_boundary_preserves_process_control(signal_type):
+    signal = signal_type('exact process control object')
+
+    def stop():
+        raise signal
+
+    with pytest.raises(signal_type) as observed:
+        trials._fixture_boundary(
+            'RECONCILIATION_ACCEPTANCE_TRANSPORT_MATRIX_FIXTURE', stop)
+    assert observed.value is signal
+
+
+def test_reconciliation_execute_reports_exact_failing_fixture_boundary(monkeypatch):
+    from nexus import paper_account_evidence_review
+    from nexus import paper_account_response_review
+    from nexus import paper_activity_response_review
+    from nexus import paper_provider_post_fee_reference_review
+    from nexus import paper_provider_post_known_fee_reserve_review
+    from nexus import paper_provider_post_reconciliation_review
+    from nexus import paper_reconciliation_acceptance
+    from nexus import paper_response_bundle_review
+    from nexus import paper_transport_uncertainty_matrix
+
+    for module in (paper_reconciliation_acceptance,
+                   paper_account_evidence_review,
+                   paper_account_response_review,
+                   paper_activity_response_review,
+                   paper_response_bundle_review,
+                   paper_provider_post_reconciliation_review,
+                   paper_provider_post_fee_reference_review,
+                   paper_provider_post_known_fee_reserve_review):
+        monkeypatch.setattr(module, 'fixture_report', lambda: {})
+
+    def fail():
+        raise OSError('D:/private/retained-evidence.sqlite3')
+
+    monkeypatch.setattr(paper_transport_uncertainty_matrix, 'fixture_report', fail)
+    with pytest.raises(trials.ReleaseTrialError,
+            match='^RELEASE_TRIAL_RECONCILIATION_ACCEPTANCE_TRANSPORT_MATRIX_FIXTURE$') as error:
+        trials._execute('reconciliation_acceptance')
+    assert error.value.__cause__ is None
+    assert error.value.__context__ is None
+
+
 def test_release_trial_timeout_is_profile_specific_and_sanitized(monkeypatch):
     def timeout(*args, **kwargs):
         raise subprocess.TimeoutExpired(args[0], kwargs['timeout'], stderr='SECRET_MUST_NOT_ESCAPE')
@@ -1097,6 +1158,14 @@ def test_single_attempt_submission_fixture_proves_terminal_durability_denial():
     from nexus.alpaca_paper_submission import fixture_report
 
     report=fixture_report()
+    non_checks={
+        'source','passed','actual_provider_access','actual_vault_access',
+        'broker_account_reconciled','spendable_funds_verified',
+        'ready_for_routing','live_orders_enabled','money_movement_enabled',
+        'release_approved',
+    }
+    assert sorted(key for key,value in report.items()
+                  if key not in non_checks and value is not True)==[]
     assert report['passed'] is True
     assert report[
         'response_budget_completion_commit_durability_stops_before_replay'] is True

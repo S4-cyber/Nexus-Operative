@@ -1,4 +1,39 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.503 — privacy-safe reconciliation fixture provenance
+
+The hosted v0.340.502 Windows release-evidence job reached the composite
+reconciliation profile and returned only the generic fixed child-failure code.
+The exact parent had passed that profile on the same runner family, while the
+new tree continued to pass locally. The release runner now wraps each ordinary
+fixture invocation with its own static code, retaining no private exception
+cause or context. Operator process-control exceptions continue to propagate as
+the exact original objects.
+
+This is bounded M9 diagnostic development validation. It does not assert that
+the underlying hosted-Windows failure is fixed, and it is not continuous
+production-feed cadence or authenticated broker-paper, genuine-market,
+native-Windows, cloud or release acceptance. No provider/account access,
+orders, wagering, funds movement, dependency, UI control or retry authority
+was added. Seven beginner tabs and black/bright-purple bottom-right hover help
+are unchanged; engagement and money movement remain OFF by default.
+
+TDD observed three missing-boundary failures, then four focused passes. The
+complete release-trial test module passed 412 tests and the affected
+transport/submission scope passed 221. Four exact shards passed with 1,994/2
+skips, 2,152/0, 2,048/1 and 1,973/1 (8,167 passed, four platform skips). All
+sixteen bounded profiles and saved-evidence verification passed against 456
+source files /
+`54f2456cc4b9c68a656027b02de902ec1daaa63f99330a415bce79ae25513024`;
+report SHA-256 is
+`6ea0c1a0fcade884256fc00cd624c3f6d548904ed8badb00199077dc2266bb4c`.
+Windows/installer/Portal contracts passed 243 tests with two platform skips;
+all 14 Node controllers, Portal syntax and 41 CI-inventory checks passed.
+Security-policy regressions passed 215 tests with two platform skips. The
+180-member v0.340.503 wheel SHA-256 is
+`0b58068a2da199b35685e405c0d3de0f5a487d86a51311955a349e98eee55e69`.
+The 1,416-path candidate audit and changed-file high-confidence scan found zero
+findings. Fresh exact-head hosted Windows evidence is still required.
+
 ## v0.340.502 — paper-POST safety-closure process control
 
 Closed an exception-priority seam in terminal paper-POST safety closure. A

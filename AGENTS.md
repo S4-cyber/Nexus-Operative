@@ -1,4 +1,41 @@
 # Nexus Operative continuity instructions
+## v0.340.503 — privacy-safe reconciliation fixture provenance
+
+- The composite reconciliation release profile now assigns every ordinary
+  fixture failure one static component boundary. Public CI can identify the
+  failing fixture without exposing exception text, retained paths or payloads.
+- The boundary retains neither the source exception as `__cause__` nor
+  `__context__`. `KeyboardInterrupt` and `SystemExit` remain the exact original
+  objects and are not collapsed into diagnostics.
+- This responds to the observed v0.340.502 hosted Windows evidence failure
+  `RELEASE_TRIAL_RECONCILIATION_ACCEPTANCE_CHILD_FAILED`. It is diagnostic
+  hardening, not proof that the underlying Windows failure is resolved.
+- Fixture order, schemas, validators, authority flags and runtime broker paths
+  are unchanged. No provider, account, order, wager, funds, cloud resource,
+  dependency, UI control or continuous feed was added; engagement and money
+  movement remain OFF by default.
+- This advances M9 local evidence integrity only. Progress remains 38% exact
+  weighted (roughly 40%, 30–45% low confidence), with 0/9 stages accepted and
+  no broker-paper, sustained-market, native-Windows, cloud, release, trading
+  or launch-date claim.
+- TDD observed three missing-boundary failures, then four focused privacy and
+  process-control passes. The complete release-trial test module passed 412
+  tests; the transport/submission scope passed 221 tests.
+- Final-code local regression passed four exact shards with 8,167 passes and
+  four platform skips (1,994/2, 2,152/0, 2,048/1 and 1,973/1). All sixteen
+  bounded profiles and independent saved-evidence verification passed against
+  456 source files /
+  `54f2456cc4b9c68a656027b02de902ec1daaa63f99330a415bce79ae25513024`;
+  report SHA-256 is
+  `6ea0c1a0fcade884256fc00cd624c3f6d548904ed8badb00199077dc2266bb4c`.
+- Windows/installer/Portal contracts passed 243 tests with two platform skips;
+  all 14 Node controllers, Portal syntax and 41 CI-inventory checks passed.
+  Security-policy regressions passed 215 tests with two platform skips. The
+  180-member wheel reports v0.340.503 and has SHA-256
+  `0b58068a2da199b35685e405c0d3de0f5a487d86a51311955a349e98eee55e69`.
+  The 1,416-path candidate audit and changed-file high-confidence scan found
+  zero findings. Fresh exact-head hosted Windows evidence remains mandatory.
+
 ## v0.340.502 — paper-POST safety-closure process control
 
 - Terminal paper-POST safety closure no longer treats every provider-budget

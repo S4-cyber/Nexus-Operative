@@ -1,4 +1,37 @@
 # Nexus Operative versioning and launch gates
+## v0.340.496
+
+Adds fixed privacy-safe failure boundaries for captured bounded-GET wall and
+elapsed clock callbacks and the final original-ID recovery credential callback.
+Ordinary failures and callback-originated inspection errors become
+`PAPER_INSPECTION_CLOCK_CHECK_FAILED` or
+`PAPER_RECOVERY_CREDENTIAL_CHECK_FAILED` without private text, cause or
+context. Process-control exceptions remain observable.
+
+The exact-schema transport matrix raises both clock callback classes after the
+first full activity page closes, proves the continuation GET is blocked, keeps
+both durable read reservations pending with exact bindings and matching cold
+replay, and denies a fresh attempt before provider I/O without mutation or
+automatic retry. The saved reconciliation consumer independently owns the new
+clock-failure requirement. Recovery callback failure preserves its pending
+lookup and commits no snapshot.
+
+No vault, provider, account, retained market evidence, order, funds, wager,
+cloud, dependency, UI control or continuous feed is accessed or added. This is
+local M8.2/M9 read-control continuity evidence, not provider/account or
+broker-paper acceptance, sustained genuine-market evidence, native
+Windows/installer acceptance, cloud readiness or profitability. Version
+0.340.496 remains prerelease with 0/9 accepted stages and no owner release
+approval. Final-code local regression passed all four exact shards with 8,087
+passes and four platform skips (1,979/2, 2,132/0, 2,029/1 and 1,947/1). All
+sixteen bounded profiles and independent saved-evidence verification passed
+against 456 source files /
+`eaf57fec28f06cb2e4615403afb02a6292673f23332e70494f79432bd02e2864`;
+report SHA-256 is
+`3b1c8ed353666bc0ceaca3862e60829052fb40b3719066e67fd18ab1eb4f7f0b`.
+Fresh exact-head hosted security, browser, saved-evidence, regression and native
+Windows/installer validation remains mandatory.
+
 ## v0.340.495
 
 Converts every ordinary exception from the captured bounded-GET permission callback into

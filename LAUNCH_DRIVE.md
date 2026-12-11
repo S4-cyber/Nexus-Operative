@@ -1,4 +1,38 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.496 — fixed bounded-GET read-control callback failures
+
+Captured bounded-GET wall and elapsed clocks now convert ordinary callback
+exceptions and callback-originated inspection errors into the fixed
+`PAPER_INSPECTION_CLOCK_CHECK_FAILED` diagnostic without private text, cause or
+context. Original-ID recovery applies the same fail-closed treatment to its
+final credential callback through `PAPER_RECOVERY_CREDENTIAL_CHECK_FAILED`.
+Process-control exceptions remain observable.
+
+A clock failure after the first full activity page closes suppresses the
+collection before a continuation GET. Account pacing and provider-budget
+reservations remain pending with exact activity-collection bindings, matching
+cold heads and tokens, and a fresh provider-silent denial without retry or
+re-arm. Recovery callback failure leaves the original lookup pending and
+commits no snapshot. The exact POST/GET/SSE matrix exercises both clocks and
+both ordinary/inspection exception classes; the saved reconciliation consumer
+independently requires the treatment.
+
+No provider, vault, account, order, wager, funds, retained market evidence,
+cloud, dependency, UI control or continuous-feed path was added. This is
+M8.2/M9 local injected read-control continuity and evidence integrity, not
+broker-paper, sustained genuine-market, native Windows/installer, cloud,
+profitability or release acceptance. Weighted progress remains 38% (roughly
+40%, 30–45% low confidence), 0/9 stages accepted, and live engagement remains
+OFF. Final-code local regression passed all four exact shards with 8,087 passes
+and four platform skips (1,979/2, 2,132/0, 2,029/1 and 1,947/1). All sixteen
+bounded profiles and independent saved-evidence verification passed against
+456 source files /
+`eaf57fec28f06cb2e4615403afb02a6292673f23332e70494f79432bd02e2864`;
+report SHA-256 is
+`3b1c8ed353666bc0ceaca3862e60829052fb40b3719066e67fd18ab1eb4f7f0b`.
+Fresh exact-head hosted security, browser, saved-evidence, regression and native
+Windows/installer validation remains mandatory.
+
 ## v0.340.495 — fixed bounded-GET permission-check failure boundary
 
 Every bounded GET session now treats its captured permission callback as an

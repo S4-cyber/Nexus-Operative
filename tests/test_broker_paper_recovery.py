@@ -214,6 +214,47 @@ def test_credential_check_failure_preserves_pending_and_no_snapshot(journal):
     assert current(journal)['lookup']['pending'] and current(journal)['snapshot'] is None
 
 
+@pytest.mark.parametrize('failure', (
+    RuntimeError('private credential backend detail'),
+    transport.PaperInspectionError('private credential inspection detail'),
+))
+def test_credential_callback_failure_is_fixed_private_safe_and_preserves_pending(
+        journal, failure):
+    opener = Opener([account(), response(), account()])
+
+    def fail_credential_check():
+        raise failure
+
+    with pytest.raises(transport.PaperInspectionError) as caught:
+        recover(journal, opener, credential_check=fail_credential_check)
+
+    assert str(caught.value) == 'PAPER_RECOVERY_CREDENTIAL_CHECK_FAILED'
+    assert caught.value.__context__ is None
+    assert caught.value.__cause__ is None
+    assert 'private credential' not in str(caught.value)
+    assert len(opener.requests) == 3
+    assert all(response.closed for response in opener.responses)
+    state = current(journal)
+    assert state['lookup']['pending'] and state['snapshot'] is None
+
+
+@pytest.mark.parametrize('failure_type', (KeyboardInterrupt, SystemExit))
+def test_credential_callback_process_control_remains_observable_and_pending(
+        journal, failure_type):
+    opener = Opener([account(), response(), account()])
+
+    def stop_credential_check():
+        raise failure_type()
+
+    with pytest.raises(failure_type):
+        recover(journal, opener, credential_check=stop_credential_check)
+
+    assert len(opener.requests) == 3
+    assert all(response.closed for response in opener.responses)
+    state = current(journal)
+    assert state['lookup']['pending'] and state['snapshot'] is None
+
+
 @pytest.mark.parametrize('kind', ['LOOKUP_BEGIN', 'LOOKUP_RESULT'])
 def test_permission_revoked_after_insert_rolls_back_before_commit(journal, monkeypatch, kind):
     allowed = [True]; original = journal._insert; opener = Opener([account(), response(), account()])

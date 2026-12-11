@@ -9,6 +9,16 @@ from nexus import alpaca_paper_inspection as transport
 from nexus.broker_lookup_policy import LOOKUP_URL
 
 
+def _credential_current(check):
+    """Sample an untrusted credential binding without exposing its failure."""
+    try:
+        return check() is True
+    except Exception:
+        pass
+    raise transport.PaperInspectionError(
+        'PAPER_RECOVERY_CREDENTIAL_CHECK_FAILED') from None
+
+
 def _storage_paths(journal,pacing,provider_budget=None):
     if pacing is None:return
     from nexus.broker_request_journal import BrokerRequestJournal
@@ -59,7 +69,7 @@ def recover_original(journal, client_order_id, api_key, api_secret, *, expected_
             double_checked = True
         # Non-found outcomes credit no observation. Preserve their cooldown/auth
         # blocks without extra requests after a rate limit or authentication loss.
-        if credential_check() is not True:
+        if not _credential_current(credential_check):
             transport._fail('PAPER_RECOVERY_CREDENTIALS_CHANGED')
         session.checkpoint()
         result = journal.finish_lookup_checked(client_order_id, ticket['lookup_token'],

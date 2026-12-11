@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.506'
+REVISION = '0.340.507'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1801,7 +1801,7 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.remaining) for item in MILESTONES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.506 prevents best-effort emergency priority acquisition from letting KeyboardInterrupt, SystemExit or a nested process-control group escape before the independent local intent latch and durable order halt run. The exact signal object is deferred through the existing cut sequence, then re-raised; unrelated GeneratorExit still propagates before storage. Disposable release evidence now requires keyboard-interrupt and system-exit priority failures to leave a fixed CLI failure, one cold halted command and the canonical latch. No retry, reset, provider/account access, credential access, trading, funds movement, cloud resource, dependency, button or parameter was added. This is M7/M9 and D3 local emergency-stop hardening, not native-Windows, distributed-stop, broker-paper, sustained genuine-market, cloud or release acceptance. Runtime engagement remains OFF by default; limits, account checks, exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
+CURRENT_HARDENING = "v0.340.507 adds a consumer-owned final invariant over every exact dictionary and list in each bounded offline release profile. Eleven offline-only authority field classes must remain the exact False singleton wherever nested; producer flag constants cannot relax the denial. Red tests proved 54 nested authority promotions could previously pass profile validation, including forged saved evidence. The iterative identity-bounded walk now rejects all 54 while leaving six non-authority diagnostic booleans under their existing profile semantics. No provider/account access, credential access, retry, reset, trading, funds movement, cloud resource, dependency, button or parameter was added. This is M9 local saved-evidence integrity, not native-Windows, broker-paper, sustained genuine-market, production-feed, cloud or release acceptance. Runtime engagement remains OFF by default; limits, account checks, exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; paper-POST safety closure now preserves both operator process-control classes across NOT_SENT and OUTCOME_UNKNOWN terminal completion, and an already-active signal survives a later uncommitted closure failure' if item.id=='M7' else
@@ -1954,6 +1954,14 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
 DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + ' Trial Readiness now includes the durable exchange-admission journal in its conservative requested-window capacity result, and retained replay cannot recycle a structurally valid rejected exchange timestamp across sessions. This remains local diagnostic integrity, not source attestation, sustained genuine-feed acceptance, provider/account acceptance or trading permission.')
     if stage['id']=='D3' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; the final bounded-profile consumer now walks exact built-in containers with an identity bound and independently denies eleven nested offline authority field classes unless each value is the exact False singleton; producer constants cannot promote saved evidence' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Saved offline release evidence now has a consumer-owned nested authority invariant. Fifty-four previously accepted false-to-true authority promotions fail closed without adding provider, account, order, funds, feed or release authority. This is local evidence-integrity development, not independent release-candidate acceptance.')
+    if stage['id']=='D9' else stage) for stage in DELIVERY_STAGES)
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; original-ID recovery now accepts an ordinary lost account-pacing or provider-budget completion acknowledgement only after two exact cold semantic replays under the original ownership lease prove the terminal token, operation, receipt, normalized projection, account transition, GET count, outcome, cooldown and head; immutable unbound readers reject forged instance views while retaining the real pending reservation' if item.id=='M8' else

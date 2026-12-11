@@ -1,4 +1,35 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.507 — Nested offline authority invariant
+
+The bounded offline release consumer now applies one producer-independent final
+invariant after every profile-specific validation. An iterative, identity-
+bounded walk of exact dictionaries and lists requires eleven offline-only
+authority field classes to remain the exact `False` singleton wherever nested.
+Dictionary/list subclasses are rejected without polymorphic traversal.
+
+Focused red tests showed 54 nested authority promotions were accepted across
+the activity, balance, retained-balance and observation-review profiles; a
+forged saved report could also reverify. All 54 are now denied. Six unrelated
+diagnostic booleans retain their existing profile semantics. Complete release-
+profile and saved-evidence modules pass 484 tests with one existing dependency
+deprecation warning; four post-review exact-value cases also pass. Four exact
+local regression shards pass 8,202 tests with four expected platform skips.
+The 372-test Windows/installer/Portal source-contract slice passes with two
+expected skips; 14 controller smokes, 41 CI inventory cases, 15 exact-head gate
+cases, compileall, dependency integrity, Portal syntax and a 180-member wheel
+also pass. The current-tree public-artifact audit found zero findings across
+1,426 paths/blobs and 154,065,467 bytes. Fresh exact-head hosted security,
+browser/help, saved evidence and all four Windows shards remain required;
+native installer and ordinary-user Windows acceptance remain separate gates.
+
+No provider/account access, credentials, retry, reset, order, wager, funds,
+dependency, cloud resource, button or parameter was added. Seven beginner tabs
+and black/bright-purple bottom-right hover help remain unchanged; engagement
+and money movement remain OFF. This is development-cadence M9 local evidence
+integrity, not continuous production-feed, broker-paper, genuine-market,
+native-Windows, cloud or release acceptance. Weighted progress remains 38%
+exact (roughly 40%, 30–45% low confidence), with 0/9 stages accepted.
+
 ## v0.340.506 — Emergency priority process-control cut ordering
 
 The independent local emergency command no longer lets a priority-acquisition

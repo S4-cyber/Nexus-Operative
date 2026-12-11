@@ -1,4 +1,30 @@
 # Nexus Operative continuity instructions
+## v0.340.507 — Nested offline authority invariant
+
+- The final bounded-profile consumer now walks every exact built-in dictionary
+  and list with an identity bound and requires eleven offline-only authority
+  field classes to remain the exact `False` singleton wherever nested.
+- Producer flag constants cannot relax this denial. Red tests proved 54 nested
+  false-to-true authority promotions could pass the profile consumer and one
+  forged saved report could reverify; all 54 now fail closed. Six non-authority
+  diagnostic booleans retain their existing profile-specific semantics.
+- The walk rejects dictionary/list subclasses without invoking polymorphic
+  traversal and terminates safely on a direct in-process cycle. JSON evidence
+  remains exact built-in, acyclic data.
+- No provider/account access, credential access, retry, reset, order, wager,
+  funds movement, dependency, cloud resource, button or modifiable parameter
+  was added. Seven beginner tabs and black/bright-purple bottom-right hover help
+  remain unchanged; engagement and money movement remain OFF.
+- This is M9 local saved-evidence integrity, not broker-paper, sustained-market,
+  native-Windows, production-feed, cloud, release, trading or launch acceptance.
+  Progress remains 38% exact weighted (roughly 40%, 30–45% low confidence),
+  with 0/9 stages accepted. Four exact local shards passed 8,202 tests with four
+  expected platform skips; four post-review exact-value cases also passed. All
+  16 bounded profiles, package/source contracts, controller and artifact checks
+  passed locally. Fresh exact-head hosted security, browser/help, saved evidence
+  and all four Windows shards remain mandatory; native installer and ordinary-
+  user Windows acceptance remain separate gates.
+
 ## v0.340.506 — Emergency priority process-control cut ordering
 
 - Standalone emergency priority acquisition now defers only

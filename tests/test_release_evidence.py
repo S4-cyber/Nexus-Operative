@@ -63,6 +63,13 @@ def test_saved_authority_declarations_must_match_current_source_contract(
         evidence.verify(encoded(report))
 
 
+def test_saved_nested_offline_authority_promotion_fails_closed(report):
+    report['profiles']['activity']['review']['activity_normalization'][
+        'live_orders_enabled']=True
+    with pytest.raises(ValueError,match='^RELEASE_EVIDENCE_PROFILE_FAILED$'):
+        evidence.verify(encoded(report))
+
+
 @pytest.mark.parametrize('change,code',[
     ('version','VERSION'),('source','SOURCE_MISMATCH'),('missing','PROFILES'),('extra','PROFILES'),
     ('nested','PROFILE_FAILED'),('passed','RESULT'),('fingerprint_bool','FINGERPRINT'),('unknown','SHAPE'),

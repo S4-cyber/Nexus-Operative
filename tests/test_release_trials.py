@@ -459,6 +459,72 @@ def test_http_trial_readiness_binds_exchange_admission_capacity_review():
         trials._validate('http',result)
 
 
+def test_saved_http_evidence_binds_trial_readiness_halt_capacity_consistency():
+    result=http_report()
+    fixture=result['trial_readiness_halt_capacity_consistency']
+    assert frozenset(fixture)==trials.TRIAL_READINESS_CONSISTENCY_PUBLIC_KEYS
+    assert fixture['passed'] is True
+    assert all(fixture[key] is True
+        for key in trials.TRIAL_READINESS_CONSISTENCY_CHECKS)
+    assert all(fixture[key] is False
+        for key in trials.TRIAL_READINESS_CONSISTENCY_AUTHORITY_FLAGS)
+
+    fixture['contradictory_halted_intake_rejected']=False
+    with pytest.raises(ValueError,
+            match='HTTP_TRIAL_READINESS_CONSISTENCY_CHECKS'):
+        trials._validate('http',result)
+
+
+def test_saved_http_evidence_rejects_trial_readiness_consistency_extension():
+    result=http_report()
+    result['trial_readiness_halt_capacity_consistency'][
+        'private_extension']=True
+
+    with pytest.raises(ValueError,
+            match='HTTP_TRIAL_READINESS_CONSISTENCY_SCHEMA'):
+        trials._validate('http',result)
+
+
+def test_trial_readiness_halt_capacity_consistency_fixture_is_read_only(tmp_path):
+    root=tmp_path/'unused'
+    report=trials._trial_readiness_halt_capacity_consistency(root)
+
+    assert frozenset(report)==trials.TRIAL_READINESS_CONSISTENCY_PUBLIC_KEYS
+    assert report['passed'] is True
+    assert all(report[key] is True
+        for key in trials.TRIAL_READINESS_CONSISTENCY_CHECKS)
+    assert all(report[key] is False
+        for key in trials.TRIAL_READINESS_CONSISTENCY_AUTHORITY_FLAGS)
+    assert not root.exists()
+
+
+@pytest.mark.parametrize(('field','value','code'),(
+    ('contradictory_halted_intake_rejected',False,
+        'HTTP_TRIAL_READINESS_CONSISTENCY_CHECKS'),
+    ('actual_provider_access',True,
+        'HTTP_TRIAL_READINESS_CONSISTENCY_AUTHORITY'),
+    ('passed',1,'HTTP_TRIAL_READINESS_CONSISTENCY_SCOPE'),
+))
+def test_trial_readiness_halt_capacity_consistency_validator_fails_closed(
+        tmp_path,field,value,code):
+    report=trials._trial_readiness_halt_capacity_consistency(tmp_path/'unused')
+    report[field]=value
+
+    with pytest.raises(trials.ReleaseTrialError,
+            match='^RELEASE_TRIAL_'+code+'$'):
+        trials._validate_trial_readiness_halt_capacity_consistency(report)
+
+
+def test_trial_readiness_halt_capacity_consistency_validator_rejects_schema(
+        tmp_path):
+    report=trials._trial_readiness_halt_capacity_consistency(tmp_path/'unused')
+    report['private_extension']=True
+
+    with pytest.raises(trials.ReleaseTrialError,
+            match='^RELEASE_TRIAL_HTTP_TRIAL_READINESS_CONSISTENCY_SCHEMA$'):
+        trials._validate_trial_readiness_halt_capacity_consistency(report)
+
+
 def test_http_authority_inventory_rejects_unknown_mutation_and_authority_claim():
     result=http_report()
     result['authority_inventory']['mutating_routes'].append(dict(

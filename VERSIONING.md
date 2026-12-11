@@ -1,4 +1,43 @@
 # Nexus Operative versioning and launch gates
+## v0.340.505
+
+`0.340.505` hardens the read-only sustained-paper Trial Readiness capacity
+contract. The diagnostic now requires the durable journal's exact boolean halt,
+new-intent and lifecycle-intake fields and recomputes both intake authorities
+from halted state, ordinary command room and ordinary intent room. Missing,
+truthy malformed or contradictory fields fail closed at the existing private-
+safe `TRIAL_READINESS_ORDER_CAPACITY_INVALID` boundary before immediate or
+requested-window room is reported. A real halted gateway stays read-only and
+reports no next-cycle or conservative-window room.
+
+Five focused red treatments first proved that the former validator accepted
+the inconsistent snapshots; all five now reject, and a real halted-journal
+regression passes without changing retained bytes. Runtime gateway admission,
+emergency-stop behavior, trial execution, providers, credentials, authority
+flags and UI controls are unchanged. Exact-head v0.340.504 hosted security,
+browser/help, release evidence, CI inventory and all four Windows regression
+shards passed, but parent results do not validate this candidate.
+
+Final local regression passed four exact shards: 1,995/2 skips, 2,154/0,
+2,053/1 and 1,978/1 (8,180 passes, four platform skips). All sixteen bounded
+profiles and independent saved-evidence verification pass for 456 source files
+with SHA-256
+`95e08a65b8fa8b68437deec99ab09db7a7b93f7e5797e7b9cee2d887782909a0`;
+report SHA-256 is
+`15584ec3bdbbfcd37313f2605feacc814e51eb4f33a9600a8c1060a1d3c9f1d4`.
+Windows/installer/Portal contracts passed 357 tests with two platform skips;
+14 Node controllers, Portal syntax and 41 CI-inventory checks passed. The
+180-member wheel reports v0.340.505, imports cleanly and has SHA-256
+`7517f5e5cf95697b73f1320f35abbd063e7b5127ebc0df0fe6e08fc69f0a915d`.
+Public-artifact policy regressions passed 208 tests. Fresh exact-source hosted
+security, browser/help, evidence and Windows checks remain required.
+
+This remains prerelease M3/M5/M7/M9 and D3 local diagnostic-integrity work.
+Progress remains 38% exact weighted (roughly 40%, 30–45% low confidence), with
+0/9 stages accepted. It does not establish a sustained genuine-market trial,
+broker/account acceptance, native-Windows acceptance, funding/live/cloud
+readiness, release approval, trading permission, profitability or launch date.
+
 ## v0.340.504
 
 `0.340.504` removes Windows temporary-path spelling from one serialized,

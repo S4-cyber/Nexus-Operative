@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.502'
+REVISION = '0.340.503'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1801,7 +1801,7 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.remaining) for item in MILESTONES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.502 closes a paper-POST safety-closure exception-priority gap. KeyboardInterrupt and SystemExit raised by terminal provider-budget completion now remain observable for both NOT_SENT and OUTCOME_UNKNOWN closures. Exact commit-durability uncertainty is never reinterpreted as a lost acknowledgement or cold-replayed, and an already-active operator signal survives a later uncommitted closure failure with the finalization error retained as its cause. Eight focused production-path cases plus three saved-evidence treatments cover both signal classes, both closure outcomes and the durability boundary while ordinary lost-ack replay remains unchanged. This is M7/M8/M9 local emergency-stop and durable reconciliation integrity, not actual provider/account acceptance, sustained genuine-market evidence, cloud readiness or release acceptance. Runtime engagement remains OFF by default; limits, account checks, exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
+CURRENT_HARDENING = "v0.340.503 makes the composite reconciliation release trial identify an ordinary failing fixture with one static privacy-safe boundary code instead of a generic child failure. The wrapper retains no private exception cause or context, while KeyboardInterrupt and SystemExit still propagate as the exact original objects. Every reconciliation fixture invocation has its own fixed boundary without changing order, result schema, validators, authority flags or runtime broker behavior. This responds to the observed v0.340.502 hosted Windows evidence failure and is diagnostic release-gate hardening, not a claim that the underlying Windows failure is fixed. This is M9 local evidence integrity, not actual provider/account acceptance, sustained genuine-market evidence, native-Windows acceptance, cloud readiness or release acceptance. Runtime engagement remains OFF by default; limits, account checks, exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; paper-POST safety closure now preserves both operator process-control classes across NOT_SENT and OUTCOME_UNKNOWN terminal completion, and an already-active signal survives a later uncommitted closure failure' if item.id=='M7' else
@@ -1812,6 +1812,14 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
 DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + ' Paper-POST safety closure now preserves operator interrupts and process exit across both unsent and unknown outcomes, refuses to reinterpret explicit durability uncertainty as a lost acknowledgement, and keeps an already-active process-control signal ahead of later local finalization failure. This is injected same-host exception-priority evidence, not native-Windows, broker, account, cloud or release acceptance.')
     if stage['id'] in ('D3','D4') else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; composite reconciliation release evidence now emits a static per-fixture failure boundary without retaining private exception cause or context, while process-control exceptions preserve exact identity' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Composite reconciliation evidence now identifies ordinary fixture failure at a fixed privacy-safe component boundary while preserving exact process-control propagation. This is diagnostic local gate integrity, not proof that the observed hosted-Windows failure is resolved or native-Windows acceptance.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; original-ID recovery post-commit read-control evidence now proves a terminal FOUND observation and snapshot survive permission revocation plus ordinary and inspection-exception permission/wall/elapsed callback failures after result commit while both ORIGINAL_ID_RECOVERY reservations remain pending; exact cold replay and a fresh provider-silent denial preserve all three journals without retry or re-arm, and process-control signals remain observable' if item.id=='M8' else

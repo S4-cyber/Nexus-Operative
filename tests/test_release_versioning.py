@@ -10,7 +10,7 @@ ROOT=Path(__file__).resolve().parents[1]
 def test_release_versions_match_and_remain_prerelease():
     package=tomllib.loads((ROOT/"pyproject.toml").read_text(encoding="utf-8"))
     version=package["project"]["version"]
-    assert version == "0.340.502"
+    assert version == "0.340.503"
     installer=(ROOT/"installer"/"NexusOperative.iss").read_text(encoding="utf-8")
     assert re.fullmatch(r"0\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)",version), "Production 1.x requires explicit launch approval"
     assert f'#define AppVersion "{version}"' in installer

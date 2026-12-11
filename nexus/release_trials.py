@@ -337,6 +337,22 @@ def _child_failure(profile, child):
     raise ReleaseTrialError('RELEASE_TRIAL_' + profile.upper() + '_CHILD_FAILED')
 
 
+def _fixture_boundary(code, callback):
+    """Replace ordinary fixture failures with one static privacy-safe code."""
+    fixed = 'RELEASE_TRIAL_' + code
+    if type(code) is not str or SAFE_FAILURE_CODE.fullmatch(fixed) is None:
+        raise ReleaseTrialError('RELEASE_TRIAL_INTERNAL_ERROR')
+    try:
+        return callback()
+    except Exception:
+        failed = True
+    if failed:
+        # Raise outside the handler so the private source exception is not
+        # retained through ``__context__`` even when an in-process caller
+        # inspects the fixed diagnostic object.
+        raise ReleaseTrialError(fixed)
+
+
 HTTP_FAILURE_PHASES = frozenset({
     'ENDPOINT_STATUS', 'ENDPOINT_ROADMAP', 'ENDPOINT_ONBOARDING_TASKS',
     'ENDPOINT_ONBOARDING_READINESS', 'ENDPOINT_AI_STATUS',
@@ -1550,26 +1566,44 @@ def _execute(profile):
             revoked_retry_fixture_report as activity_sse_revoked_retry_fixture,
             rotated_inflight_fixture_report as
                 activity_sse_rotated_inflight_fixture)
-        result=fixture_report();result['account_evidence_bundle']=bundle_fixture()
-        result['exact_account_response']=account_response_fixture()
-        result['exact_activity_response']=activity_response_fixture()
-        result['exact_response_bundle']=response_fixture()
-        result['provider_post_reconciliation']=post_reconciliation_fixture()
-        result['provider_post_fee_references']=post_fee_fixture()
-        result['provider_post_known_fee_reserve']=post_fee_reserve_fixture()
-        result['transport_uncertainty_matrix']=transport_matrix_fixture()
-        result['supplied_activity_sse_links']=activity_sse_fixture()
-        result['supplied_activity_sse_reconnect']=activity_sse_reconnect_fixture()
-        result['private_activity_sse_cursor_store']=activity_sse_cursor_fixture()
-        result['supplied_activity_sse_wire_session']=activity_sse_wire_fixture()
-        result['explicit_activity_sse_transport']=activity_sse_transport_fixture()
-        result['explicit_activity_sse_checkpoint']=activity_sse_checkpoint_fixture()
-        result['explicit_activity_sse_reconnect_budget']=activity_sse_reconnect_budget_fixture()
-        result['installed_activity_sse_acceptance']=activity_sse_acceptance_fixture()
-        result['installed_activity_sse_failure_recovery']=activity_sse_failure_fixture()
-        result['installed_activity_sse_explicit_retry']=activity_sse_retry_fixture()
-        result['installed_activity_sse_revoked_retry']=activity_sse_revoked_retry_fixture()
-        result['installed_activity_sse_rotated_inflight']=activity_sse_rotated_inflight_fixture()
+        run=lambda code,callback:_fixture_boundary(
+            'RECONCILIATION_ACCEPTANCE_'+code+'_FIXTURE',callback)
+        result=run('BASE',fixture_report)
+        result['account_evidence_bundle']=run('ACCOUNT_EVIDENCE',bundle_fixture)
+        result['exact_account_response']=run('ACCOUNT_RESPONSE',account_response_fixture)
+        result['exact_activity_response']=run('ACTIVITY_RESPONSE',activity_response_fixture)
+        result['exact_response_bundle']=run('RESPONSE_BUNDLE',response_fixture)
+        result['provider_post_reconciliation']=run(
+            'PROVIDER_POST_RECONCILIATION',post_reconciliation_fixture)
+        result['provider_post_fee_references']=run(
+            'PROVIDER_POST_FEE_REFERENCE',post_fee_fixture)
+        result['provider_post_known_fee_reserve']=run(
+            'PROVIDER_POST_KNOWN_FEE_RESERVE',post_fee_reserve_fixture)
+        result['transport_uncertainty_matrix']=run(
+            'TRANSPORT_MATRIX',transport_matrix_fixture)
+        result['supplied_activity_sse_links']=run('ACTIVITY_SSE',activity_sse_fixture)
+        result['supplied_activity_sse_reconnect']=run(
+            'ACTIVITY_SSE_RECONNECT',activity_sse_reconnect_fixture)
+        result['private_activity_sse_cursor_store']=run(
+            'ACTIVITY_SSE_CURSOR',activity_sse_cursor_fixture)
+        result['supplied_activity_sse_wire_session']=run(
+            'ACTIVITY_SSE_WIRE',activity_sse_wire_fixture)
+        result['explicit_activity_sse_transport']=run(
+            'ACTIVITY_SSE_TRANSPORT',activity_sse_transport_fixture)
+        result['explicit_activity_sse_checkpoint']=run(
+            'ACTIVITY_SSE_CHECKPOINT',activity_sse_checkpoint_fixture)
+        result['explicit_activity_sse_reconnect_budget']=run(
+            'ACTIVITY_SSE_RECONNECT_BUDGET',activity_sse_reconnect_budget_fixture)
+        result['installed_activity_sse_acceptance']=run(
+            'ACTIVITY_SSE_ACCEPTANCE',activity_sse_acceptance_fixture)
+        result['installed_activity_sse_failure_recovery']=run(
+            'ACTIVITY_SSE_FAILURE_RECOVERY',activity_sse_failure_fixture)
+        result['installed_activity_sse_explicit_retry']=run(
+            'ACTIVITY_SSE_EXPLICIT_RETRY',activity_sse_retry_fixture)
+        result['installed_activity_sse_revoked_retry']=run(
+            'ACTIVITY_SSE_REVOKED_RETRY',activity_sse_revoked_retry_fixture)
+        result['installed_activity_sse_rotated_inflight']=run(
+            'ACTIVITY_SSE_ROTATED_INFLIGHT',activity_sse_rotated_inflight_fixture)
         return result
     if profile == 'encrypted_observation':
         from nexus.encrypted_observation import fixture_report

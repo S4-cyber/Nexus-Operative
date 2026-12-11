@@ -74,6 +74,8 @@ def recover_original(journal, client_order_id, api_key, api_secret, *, expected_
         session.checkpoint()
         result = journal.finish_lookup_checked(client_order_id, ticket['lookup_token'],
                                                 admission=session.evaluated_at, **outcome)
+        if not _credential_current(credential_check):
+            transport._fail('PAPER_RECOVERY_CREDENTIALS_CHANGED')
         session.checkpoint()  # A revoked/lost acknowledgment never erases a committed observation.
         if outcome.get('status_code')==200:
             session.bind_result_projection(dict(client_order_id=client_order_id,journal=result))

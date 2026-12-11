@@ -1,4 +1,30 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.508 — Post-commit recovery credential evidence and exact-head CI inventory binding
+
+Original-ID recovery now rechecks its exact credential binding after the
+durable terminal lookup commit and before checkpoint/result publication. An
+ordinary callback fault produces only the fixed private-safe credential-check-
+failed outcome, while an exact non-`True` sample produces credentials-changed.
+Both retain the committed observation and exact read budgets. Cold replay
+returns the terminal record and a fresh retry is denied before provider I/O.
+Five fixed matrix guarantees and an independently owned release check preserve
+that behavior.
+
+The exact-head gate now also requires the hosted offline CI-inventory review;
+the research workflow therefore contains seven jobs, and the fixed three-
+workflow set contains nine. No provider/account or real credential access,
+retry authority, reset,
+order, wager, funds, dependency, cloud resource, button or parameter was added.
+Seven beginner tabs and black/bright-purple bottom-right hover help remain
+unchanged; engagement and money movement remain OFF.
+
+This is development-cadence M8.2/M9 local recovery/evidence hardening, not a
+continuous production feed, authenticated broker-paper acceptance, genuine
+market trial, native-Windows acceptance, cloud readiness or release approval.
+Weighted progress remains 38% exact (roughly 40%, 30–45% low confidence), with
+0/9 stages accepted. Fresh final-code local and exact-head hosted verification
+remains required.
+
 ## v0.340.507 — Nested offline authority invariant
 
 The bounded offline release consumer now applies one producer-independent final

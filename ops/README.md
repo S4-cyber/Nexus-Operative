@@ -40,10 +40,10 @@ Add the remaining two required workflows with their exact workflow paths, run/jo
 - `Nexus research safety regression` must contain exactly green
   `offline-regression-0-of-4`, `offline-regression-1-of-4`,
   `offline-regression-2-of-4`, `offline-regression-3-of-4`,
-  `offline-release-evidence` and `portal-browser-help` jobs. All four
-  deterministic regression shards collect the complete suite and divide
-  execution by exact pytest node ID; no shard alone is a complete regression
-  result.
+  `offline-release-evidence`, `offline-ci-inventory-review` and
+  `portal-browser-help` jobs. All four deterministic regression shards collect
+  the complete suite and divide execution by exact pytest node ID; no shard
+  alone is a complete regression result.
 - `Windows simulated-research build` must contain exactly one green `test-and-build` job.
 
 The example above is intentionally incomplete and returns `CI_GATE_REVIEW_REQUIRED` (exit 2). A complete internally consistent inventory returns an allowlisted `EXACT_CHECKOUT_CI_INVENTORY_ONLY` response with all approval and acceptance flags false. Unknown fields, workflows, jobs, paths, events, duplicated identifiers, cross-run jobs, changed input files and non-green state fail closed.

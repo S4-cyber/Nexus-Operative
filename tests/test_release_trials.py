@@ -380,7 +380,9 @@ def test_saved_http_evidence_binds_emergency_final_cross_check():
 @pytest.mark.parametrize('key',(
     'final_cross_check_verified','single_halt_command',
     'cold_halt_replayed','canonical_latch_present',
-    'stale_reset_clear_rejected'))
+    'stale_reset_clear_rejected',
+    'priority_keyboard_interrupt_cut_preserved',
+    'priority_system_exit_cut_preserved'))
 def test_http_validation_rejects_missing_emergency_final_cross_check(key):
     report=http_report();report['emergency_final_cross_check'][key]=False
     with pytest.raises(ValueError,match='HTTP_EMERGENCY_FINAL_CROSS_CHECK'):

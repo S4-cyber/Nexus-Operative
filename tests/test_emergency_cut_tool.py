@@ -76,6 +76,78 @@ def test_emergency_cli_does_not_swallow_unrelated_base_exception(
     captured=capsys.readouterr();assert captured.out==captured.err==''
 
 
+@pytest.mark.parametrize('signal',[KeyboardInterrupt('PRIVATE PRIORITY'),
+    SystemExit(0)])
+def test_priority_process_control_runs_cut_before_exact_signal_propagation(
+        tmp_path,monkeypatch,signal):
+    from nexus.emergency_cut_tool import activate
+    monkeypatch.setattr(emergency_priority,'request',
+        lambda:(_ for _ in ()).throw(signal))
+
+    with pytest.raises(type(signal)) as observed:
+        activate(tmp_path)
+
+    assert observed.value is signal
+    order_path=tmp_path/'order_lifecycle.sqlite3'
+    assert emergency_intent.requested(order_path) is True
+    assert DurableOrderGateway(order_path).halt_recovery_report()=={
+        'journal_present':True,'commands':1,'halted':True}
+
+
+def test_priority_system_exit_cli_failure_retains_cold_cut(
+        tmp_path,monkeypatch,capsys):
+    from nexus import emergency_cut_tool
+    signal=SystemExit(0)
+    monkeypatch.setattr(emergency_priority,'request',
+        lambda:(_ for _ in ()).throw(signal))
+
+    assert emergency_cut_tool._run_cli(lambda:emergency_cut_tool.activate(
+        tmp_path))==2
+
+    captured=capsys.readouterr()
+    assert captured.out=='NEXUS_EMERGENCY_STOP_FAILED\n'
+    assert captured.err==''
+    order_path=tmp_path/'order_lifecycle.sqlite3'
+    assert emergency_intent.requested(order_path) is True
+    assert DurableOrderGateway(order_path).halt_recovery_report()=={
+        'journal_present':True,'commands':1,'halted':True}
+
+
+@pytest.mark.skipif(not hasattr(builtins,'BaseExceptionGroup'),
+    reason='native exception groups require Python 3.11+')
+def test_priority_process_control_group_runs_cut_before_exact_group_propagation(
+        tmp_path,monkeypatch):
+    from nexus.emergency_cut_tool import activate
+    signal=builtins.BaseExceptionGroup('PRIVATE PRIORITY GROUP',[
+        RuntimeError('PRIVATE ORDINARY MEMBER'),
+        builtins.BaseExceptionGroup('PRIVATE NESTED',[KeyboardInterrupt()])])
+    monkeypatch.setattr(emergency_priority,'request',
+        lambda:(_ for _ in ()).throw(signal))
+
+    with pytest.raises(builtins.BaseExceptionGroup) as observed:
+        activate(tmp_path)
+
+    assert observed.value is signal
+    order_path=tmp_path/'order_lifecycle.sqlite3'
+    assert emergency_intent.requested(order_path) is True
+    assert DurableOrderGateway(order_path).halt_recovery_report()=={
+        'journal_present':True,'commands':1,'halted':True}
+
+
+def test_priority_unrelated_base_exception_propagates_before_storage(
+        tmp_path,monkeypatch):
+    from nexus.emergency_cut_tool import activate
+    root=tmp_path/'unused';signal=GeneratorExit('PRIVATE PRIORITY EXIT')
+    monkeypatch.setattr(emergency_priority,'request',
+        lambda:(_ for _ in ()).throw(signal))
+
+    with pytest.raises(GeneratorExit) as observed:
+        activate(root)
+
+    assert observed.value is signal
+    assert not root.exists()
+
+
 @pytest.mark.parametrize(('signal_type','code'),(
     (KeyboardInterrupt,None),(SystemExit,0),(SystemExit,7)))
 def test_installed_emergency_launcher_process_control_is_fixed_failure(
@@ -1136,6 +1208,13 @@ def test_final_cross_check_fixture_requires_closing_fingerprint_guard(monkeypatc
     report=emergency_cut_tool.final_cut_cross_check_fixture()
     assert not report['passed']
     assert not report['stale_reset_clear_rejected']
+
+
+def test_final_cross_check_fixture_binds_priority_process_control_cut():
+    from nexus import emergency_cut_tool
+    report=emergency_cut_tool.final_cut_cross_check_fixture()
+    assert report['priority_keyboard_interrupt_cut_preserved'] is True
+    assert report['priority_system_exit_cut_preserved'] is True
 
 
 def test_final_cross_check_ordinary_replay_fault_is_structured_unconfirmed(

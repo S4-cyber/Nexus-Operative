@@ -1,4 +1,25 @@
 # Nexus Operative continuity instructions
+## v0.340.506 — Emergency priority process-control cut ordering
+
+- Standalone emergency priority acquisition now defers only
+  `KeyboardInterrupt`, `SystemExit` and nested process-control groups until the
+  existing canonical intent latch, durable halt and final cross-check finish,
+  then re-raises the identical signal object.
+- Unrelated `GeneratorExit` still propagates before storage. Ordinary priority
+  errors and malformed priority results keep the existing conservative
+  fallback. There is no retry, reset or new authority path.
+- The disposable final-cut release fixture now requires priority-originated
+  keyboard interrupt and system exit to map to the fixed CLI failure while
+  retaining exactly one cold halted command and the canonical latch.
+- Focused red tests first showed four stop-barrier failures; the production
+  guard then passed the five direct signal/CLI treatments. Fresh full local and
+  hosted exact-source verification remains required before this increment can
+  be treated as complete.
+- This is M7/M9 and D3 local emergency-stop hardening. It is not broker-paper,
+  sustained-market, native-Windows, distributed-stop, cloud, release, trading
+  or launch acceptance. Progress remains 38% exact weighted (roughly 40%,
+  30–45% low confidence), with 0/9 stages accepted.
+
 ## v0.340.505 — Trial Readiness halt/capacity consistency
 
 - The read-only Trial Readiness diagnostic now consumes the durable order

@@ -1,4 +1,28 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.506 — Emergency priority process-control cut ordering
+
+The independent local emergency command no longer lets a priority-acquisition
+`KeyboardInterrupt`, `SystemExit` or nested process-control group escape before
+its existing intent latch and durable order halt. The exact signal is deferred
+through the cut, then re-raised. An unrelated `GeneratorExit` still propagates
+before creating storage, and ordinary priority failures keep the existing
+conservative result.
+
+Disposable final-cut evidence now requires keyboard-interrupt and system-exit
+priority failures to return the fixed CLI failure while a fresh process sees
+exactly one halted command and the canonical latch. This adds no retry, reset,
+provider/account access, credentials, order, wager, funds movement, dependency,
+cloud resource, button or modifiable parameter. Seven beginner tabs and
+black/bright-purple bottom-right hover help are unchanged; engagement and money
+movement remain OFF.
+
+This is development-cadence M7/M9 and D3 same-host safety hardening, not a
+continuous production feed, authenticated broker-paper acceptance, genuine
+market trial, native-Windows/distributed-stop proof, cloud readiness or release
+approval. Weighted progress remains 38% exact (roughly 40%, 30–45% low
+confidence), with 0/9 stages accepted. Fresh full local and exact-source hosted
+verification remains required.
+
 ## v0.340.505 — Trial Readiness halt/capacity consistency
 
 Trial Readiness now binds its read-only order-capacity forecast to the durable

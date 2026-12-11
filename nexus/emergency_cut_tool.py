@@ -54,7 +54,9 @@ CLI_PROCESS_CONTROL_PUBLIC_KEYS = frozenset((
 FINAL_CROSS_CHECK_CHECKS = (
     'final_cross_check_verified','single_halt_command',
     'cold_halt_replayed','canonical_latch_present',
-    'stale_reset_clear_rejected','no_reset_or_mutation_retry')
+    'stale_reset_clear_rejected','no_reset_or_mutation_retry',
+    'priority_keyboard_interrupt_cut_preserved',
+    'priority_system_exit_cut_preserved')
 FINAL_CROSS_CHECK_AUTHORITY_FLAGS = (
     'actual_provider_access','credential_access_requested','broker_connected',
     'live_orders_enabled','money_movement_enabled','release_approved')
@@ -169,10 +171,15 @@ def _same_data_root(root,identity,parent_lease):
         _same_secure_directory(parent,parent_identity))
 
 
-def _request_priority():
-    """Contain all best-effort priority faults before authoritative cut work."""
-    fallback = dict(attempted=os.name == 'nt',confirmed=False,
+def _priority_fallback():
+    """Return fresh conservative metadata for an unconfirmed priority request."""
+    return dict(attempted=os.name == 'nt',confirmed=False,
         priority_class='STANDARD')
+
+
+def _request_priority():
+    """Contain all ordinary best-effort priority faults before cut work."""
+    fallback = _priority_fallback()
     try:result=emergency_priority.request()
     except Exception:return fallback
     if type(result) is not dict:return fallback
@@ -339,7 +346,15 @@ def _final_cut_observed_bounded(order_path,result,order_identity,
 
 def activate(data_root=None):
     root,root_identity,root_anchor,parent_lease = _resolved_data_root(data_root)
-    priority = _request_priority()
+    deferred_priority_signal = None
+    try:priority = _request_priority()
+    except BaseException as error:
+        if not contains_process_control(error):raise
+        # Priority is a best-effort preparation step, not stop authority.
+        # Preserve the exact operator/runtime signal but defer it until the
+        # existing independent latch, durable halt and final latch have run.
+        priority = _priority_fallback()
+        deferred_priority_signal = error
     if root_identity is None:
         root_identity,parent_lease=_initialize_data_root(root,root_anchor)
     root_stable = _same_data_root(root,root_identity,parent_lease)
@@ -460,7 +475,7 @@ def activate(data_root=None):
             final_intent = latch_stable
         else:final_intent = False
     verified = root_stable and intent_preceded and durable_halt and final_intent
-    return dict(mode='NEXUS_LOCAL_PAPER_EMERGENCY_STOP',passed=verified,
+    result = dict(mode='NEXUS_LOCAL_PAPER_EMERGENCY_STOP',passed=verified,
         halted=final_intent or durable_halt,
         emergency_cut_state='VERIFIED' if verified else 'UNCONFIRMED',
         intent_preceded_durable_halt=intent_preceded,
@@ -474,6 +489,8 @@ def activate(data_root=None):
         broker_connected=False,live_orders_enabled=False,money_movement_enabled=False,
         reset_available=False,automatic_restart=False,
         scope='Local paper execution cut only. No broker, funding, cloud, live-order or reset authority.')
+    if deferred_priority_signal is not None:raise deferred_priority_signal
+    return result
 
 
 def _run_cli(operation):
@@ -518,6 +535,29 @@ def final_cut_cross_check_fixture():
             race_opening,
             after_closing_observation=reset_and_clear_after_closing_observation)
         race_cold=DurableOrderGateway(race_path).halt_recovery_report()
+
+        def priority_signal_cut(name,signal):
+            case_root=root/name
+            original_request=emergency_priority.request
+            output=io.StringIO()
+            def interrupt_priority():
+                raise signal
+            emergency_priority.request=interrupt_priority
+            try:
+                with contextlib.redirect_stdout(output):
+                    status=_run_cli(lambda:activate(case_root))
+            finally:emergency_priority.request=original_request
+            order_path=case_root/'order_lifecycle.sqlite3'
+            cold=DurableOrderGateway(order_path).halt_recovery_report()
+            return (status==2 and
+                output.getvalue()=='NEXUS_EMERGENCY_STOP_FAILED\n' and
+                cold==dict(journal_present=True,commands=1,halted=True) and
+                emergency_intent.requested(order_path) is True)
+
+        keyboard_cut=priority_signal_cut(
+            'priority-keyboard-interrupt',KeyboardInterrupt())
+        system_exit_cut=priority_signal_cut(
+            'priority-system-exit',SystemExit(7))
         checks=dict(
             final_cross_check_verified=(
                 result['passed'] is True and
@@ -537,7 +577,9 @@ def final_cut_cross_check_fixture():
                 and emergency_intent.requested(race_path) is False),
             no_reset_or_mutation_retry=(
                 cold['commands']==1 and result['reset_available'] is False and
-                result['automatic_restart'] is False))
+                result['automatic_restart'] is False),
+            priority_keyboard_interrupt_cut_preserved=keyboard_cut,
+            priority_system_exit_cut_preserved=system_exit_cut)
         return dict(
             source='TEMPORARY_EMERGENCY_FINAL_CROSS_CHECK_FIXTURE',
             passed=all(checks.values()),**checks,

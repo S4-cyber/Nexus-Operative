@@ -1,4 +1,30 @@
 # Nexus Operative versioning and launch gates
+## v0.340.506
+
+`0.340.506` closes a standalone emergency-stop ordering gap. Best-effort
+priority acquisition can no longer let `KeyboardInterrupt`, `SystemExit` or a
+nested process-control group escape before the existing independent intent
+latch, durable order halt and final cross-check run. The identical signal is
+re-raised after the cut. Unrelated `GeneratorExit` still propagates before
+storage, and ordinary priority faults keep the conservative fallback.
+
+Four focused red treatments first proved the latch and cold halt were skipped;
+the direct production and CLI slice now passes five treatments. The disposable
+final-cut evidence schema additionally requires priority-originated keyboard
+interrupt and system exit to produce the fixed CLI failure while preserving
+one cold halted command and the canonical latch. Full local regression, fresh
+saved evidence, package checks and exact-source hosted checks remain required.
+
+No provider/account or credential access, retry, reset, order, wager, funds
+movement, dependency, cloud resource, button or modifiable parameter was added.
+Engagement and money movement remain OFF; limits, account checks, fail-closed
+exits, seven beginner tabs and black/bright-purple bottom-right hover help are
+unchanged. This is prerelease M7/M9 and D3 development hardening, not production
+feed cadence, broker-paper, sustained genuine-market, native-Windows,
+distributed-stop, cloud or release acceptance. Progress remains 38% exact
+weighted (roughly 40%, 30–45% low confidence), with 0/9 stages accepted and no
+release, trading permission, profitability or launch-date claim.
+
 ## v0.340.505
 
 `0.340.505` hardens the read-only sustained-paper Trial Readiness capacity

@@ -256,6 +256,7 @@ def build(path,*,hours=72,now=None,order_gateway=None,
         needed_events=2*needed+3
         orders=gateway.recovery_report()
         try:
+            halted=orders['halted']
             capacity=orders['capacity']
             execution_account=orders['execution_account']
             account_initialized=execution_account['initialized']
@@ -270,6 +271,7 @@ def build(path,*,hours=72,now=None,order_gateway=None,
             exit_intents_remaining=capacity['exit_intents_remaining']
             total_remaining=capacity['total_commands_remaining']
             control_reserved=capacity['control_commands_reserved']
+            new_intents_allowed=capacity['new_intents_allowed']
             lifecycle_allowed=capacity['lifecycle_intake_allowed']
         except (KeyError,TypeError):
             raise ValueError(FILE_PREFIX+'ORDER_CAPACITY_INVALID') from None
@@ -278,6 +280,8 @@ def build(path,*,hours=72,now=None,order_gateway=None,
                  ordinary_remaining,intents_remaining,ordinary_intents_remaining,
                  exit_intents_remaining,total_remaining,
                  control_reserved)) or
+                type(halted) is not bool or
+                type(new_intents_allowed) is not bool or
                 type(lifecycle_allowed) is not bool or type(exit_reserve_active) is not bool or
                 type(account_initialized) is not bool or
                 type(portfolio_reconciled) is not bool or
@@ -286,7 +290,10 @@ def build(path,*,hours=72,now=None,order_gateway=None,
                 intent_count>intent_limit or intents_remaining!=intent_limit-intent_count or
                 ordinary_intent_limit!=intent_limit-(1 if exit_reserve_active else 0) or
                 ordinary_intents_remaining!=max(0,ordinary_intent_limit-intent_count) or
-                exit_intents_remaining!=intents_remaining-ordinary_intents_remaining):
+                exit_intents_remaining!=intents_remaining-ordinary_intents_remaining or
+                lifecycle_allowed!=(not halted and ordinary_remaining>0) or
+                new_intents_allowed!=(lifecycle_allowed and
+                    ordinary_intents_remaining>0)):
             raise ValueError(FILE_PREFIX+'ORDER_CAPACITY_INVALID')
         emergency_reserve_clear=(control_reserved==CONTROL_RESERVE)
         account=execution_account['account']

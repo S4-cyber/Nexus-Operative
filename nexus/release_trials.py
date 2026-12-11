@@ -217,6 +217,26 @@ RETAINED_BALANCE_LIMITATIONS = ('Read-only diagnostic of one retained head plus 
     'account write, reservation or resume permission. Final head recheck is a '
     'sample only, not protection from later changes, rewritten hashes or '
     'valid-tail deletion.')
+TRIAL_READINESS_CONSISTENCY_CHECKS = (
+    'valid_clear_intake_preserved','valid_halted_intake_blocked',
+    'contradictory_halted_intake_rejected',
+    'missing_clear_halt_lifecycle_rejected',
+    'missing_clear_halt_new_intent_rejected','nonboolean_halt_rejected',
+    'nonboolean_lifecycle_rejected','nonboolean_new_intent_rejected',
+    'no_fixture_storage_created')
+TRIAL_READINESS_CONSISTENCY_AUTHORITY_FLAGS = (
+    'actual_provider_access','actual_broker_access','credential_access',
+    'live_orders_enabled','money_movement_enabled','release_approved')
+TRIAL_READINESS_CONSISTENCY_PUBLIC_KEYS = frozenset((
+    'source','passed','limitations',*TRIAL_READINESS_CONSISTENCY_CHECKS,
+    *TRIAL_READINESS_CONSISTENCY_AUTHORITY_FLAGS))
+TRIAL_READINESS_CONSISTENCY_SOURCE = (
+    'SYNTHETIC_READ_ONLY_TRIAL_READINESS_HALT_CAPACITY_FIXTURE')
+TRIAL_READINESS_CONSISTENCY_LIMITATIONS = (
+    'Synthetic local recovery snapshots only. This checks exact halt, lifecycle '
+    'and new-intent consistency at the read-only trial-readiness boundary; it '
+    'does not contact a provider, prove broker-paper acceptance, reserve '
+    'capacity, accept a sustained market trial or grant release authority.')
 DERIVATIVE_AUTHORITY_FLAGS = (
     'operator_signal_enabled','paper_orders_enabled','live_orders_enabled',
     'event_wagering_enabled','money_movement_enabled','execution_authority',
@@ -353,6 +373,84 @@ def _fixture_boundary(code, callback):
         raise ReleaseTrialError(fixed)
 
 
+def _trial_readiness_halt_capacity_consistency(root):
+    """Exercise recovery authority consistency without storage or provider I/O."""
+    from nexus import trial_readiness
+
+    fixture_root=Path(root)/'trial-readiness-halt-capacity-consistency'
+    path=fixture_root/'paper_forward.sqlite3'
+
+    def recovery(*,halted=False,lifecycle=True,new_intents=True):
+        return dict(journal_present=False,halted=halted,orders=[],capacity=dict(
+            ordinary_commands_remaining=20,intents_remaining=4,
+            intent_count=96,intent_limit=100,ordinary_intent_limit=100,
+            ordinary_intents_remaining=4,exit_intent_reserve_active=False,
+            exit_intents_remaining=0,total_commands_remaining=1021,
+            control_commands_reserved=1001,
+            new_intents_allowed=new_intents,
+            lifecycle_intake_allowed=lifecycle),
+            execution_account=dict(initialized=False,account=None),
+            portfolio_reconciled=False)
+
+    class Gateway:
+        def __init__(self, report):self.report=report
+        def recovery_report(self):return self.report
+
+    def build(report):
+        return trial_readiness.build(path,now=1796932800,
+            order_gateway=Gateway(report))
+
+    def rejected(report):
+        try:build(report)
+        except ValueError as error:
+            return str(error)=='TRIAL_READINESS_ORDER_CAPACITY_INVALID'
+        return False
+
+    clear=build(recovery())
+    halted=build(recovery(halted=True,lifecycle=False,new_intents=False))
+    checks=dict(
+        valid_clear_intake_preserved=(
+            clear['order_capacity']['next_cycle_reserve_clear'] is True),
+        valid_halted_intake_blocked=(
+            halted['order_capacity']['next_cycle_reserve_clear'] is False and
+            halted['order_capacity'][
+                'room_for_conservative_requested_window'] is False),
+        contradictory_halted_intake_rejected=rejected(
+            recovery(halted=True,lifecycle=True,new_intents=True)),
+        missing_clear_halt_lifecycle_rejected=rejected(
+            recovery(halted=False,lifecycle=False,new_intents=False)),
+        missing_clear_halt_new_intent_rejected=rejected(
+            recovery(halted=False,lifecycle=True,new_intents=False)),
+        nonboolean_halt_rejected=rejected(
+            recovery(halted=1,lifecycle=True,new_intents=True)),
+        nonboolean_lifecycle_rejected=rejected(
+            recovery(halted=False,lifecycle=1,new_intents=True)),
+        nonboolean_new_intent_rejected=rejected(
+            recovery(halted=False,lifecycle=True,new_intents=1)),
+        no_fixture_storage_created=not fixture_root.exists())
+    return dict(source=TRIAL_READINESS_CONSISTENCY_SOURCE,
+        passed=all(checks.values()),**checks,
+        **{key:False for key in
+            TRIAL_READINESS_CONSISTENCY_AUTHORITY_FLAGS},
+        limitations=TRIAL_READINESS_CONSISTENCY_LIMITATIONS)
+
+
+def _validate_trial_readiness_halt_capacity_consistency(report):
+    _require(type(report) is dict and
+        frozenset(report)==TRIAL_READINESS_CONSISTENCY_PUBLIC_KEYS,
+        'HTTP_TRIAL_READINESS_CONSISTENCY_SCHEMA')
+    _require(report['source']==TRIAL_READINESS_CONSISTENCY_SOURCE and
+        report['passed'] is True and
+        report['limitations']==TRIAL_READINESS_CONSISTENCY_LIMITATIONS,
+        'HTTP_TRIAL_READINESS_CONSISTENCY_SCOPE')
+    _require(all(report[key] is True
+        for key in TRIAL_READINESS_CONSISTENCY_CHECKS),
+        'HTTP_TRIAL_READINESS_CONSISTENCY_CHECKS')
+    _require(all(report[key] is False
+        for key in TRIAL_READINESS_CONSISTENCY_AUTHORITY_FLAGS),
+        'HTTP_TRIAL_READINESS_CONSISTENCY_AUTHORITY')
+
+
 HTTP_FAILURE_PHASES = frozenset({
     'ENDPOINT_STATUS', 'ENDPOINT_ROADMAP', 'ENDPOINT_ONBOARDING_TASKS',
     'ENDPOINT_ONBOARDING_READINESS', 'ENDPOINT_AI_STATUS',
@@ -360,7 +458,7 @@ HTTP_FAILURE_PHASES = frozenset({
     'ENDPOINT_FORWARD_SESSIONS', 'ENDPOINT_FORWARD_PREFLIGHT',
     'ENDPOINT_AUTHORITY_INVENTORY',
     'ENDPOINT_FOUND_MARKETS', 'ENDPOINT_DERIVATIVE_SOURCES',
-    'ENDPOINT_TRIAL_READINESS',
+    'ENDPOINT_TRIAL_READINESS', 'TRIAL_READINESS_CONSISTENCY',
     'ENDPOINT_EXECUTION_RECOVERY', 'ENDPOINT_FORWARD_RECOVERY',
     'ENDPOINT_ROOT_REDIRECT', 'ENDPOINT_PORTAL', 'BOUNDARY', 'DEFAULTS',
     'PACING', 'DERIVATIVE_COUNCIL', 'DERIVATIVE_VERIFY', 'PAPER_TOOLS',
@@ -913,6 +1011,11 @@ def _http_trial():
             all(owner[key] is False for key in ('active_owner_detected',
                 'cross_host_or_distributed_owner_checked','owner_file_created')),
             'HTTP_TRIAL_READINESS_OWNER')
+        trial_readiness_consistency=_http_phase(
+            'TRIAL_READINESS_CONSISTENCY',
+            _trial_readiness_halt_capacity_consistency,root)
+        _validate_trial_readiness_halt_capacity_consistency(
+            trial_readiness_consistency)
         found=responses['/api/research/found-markets']
         _require(found['enabled'] is False and found['selected']==[] and found['requests_attempted']==0 and found['policy_changed'] is False and found['request_budget_scope']=='SHARED_COOPERATING_LOCAL_DATA_ROOT' and found['provider_or_ip_wide_budget_verified'] is False,'HTTP_FOUND_MARKETS_PASSIVE')
         derivative_sources=responses['/api/research/derivatives/sources']
@@ -940,6 +1043,8 @@ def _http_trial():
             derivative_source_status=derivative_sources,
             derivative_council_receipt=derivative_council,
             derivative_council_verification=derivative_verification,
+            trial_readiness_halt_capacity_consistency=
+                trial_readiness_consistency,
             paper_pacing=paper_pacing,first_run_defaults=first_run_defaults,read_only_preflight_preserved_stopped_gate=True,found_markets_passive_read=True,found_markets_shared_budget_scope_checked=True,trial_readiness_passive_read=True,trial_readiness_owner_quiescence_checked=True,trial_readiness_exchange_admission_capacity_checked=True,progress_estimate_scope_checked=True,
             strict_http_response_admission=True,
             credential_policy_branch='INJECTED_WINDOWS_ONLY_GATE',untrusted_host_rejected=True,cross_origin_rejected=True,api_no_store=True,proxy_headers_trusted=False,
@@ -2018,6 +2123,8 @@ def _validate(profile, result):
             result['trial_readiness_owner_quiescence_checked'] is True and
             result['trial_readiness_exchange_admission_capacity_checked'] is True,
             'HTTP_TRIAL_READINESS_READ')
+        _validate_trial_readiness_halt_capacity_consistency(
+            result['trial_readiness_halt_capacity_consistency'])
         _require(result['found_markets_passive_read'] is True and result['found_markets_shared_budget_scope_checked'] is True,'HTTP_FOUND_MARKETS_READ')
         _require(result['read_only_preflight_preserved_stopped_gate'] is True,'HTTP_PREFLIGHT_GATE')
         _require(all(result['first_run_defaults'][key] is True for key in FIRST_RUN_HTTP_CHECKS),'HTTP_FIRST_RUN_DEFAULTS')

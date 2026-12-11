@@ -31,6 +31,31 @@ def snapshot(path,owner=None):
     return result
 
 
+def recovery_snapshot(*,halted=False,new_intents_allowed=True,
+        lifecycle_intake_allowed=True,journal_present=False,orders=None,
+        ordinary_commands_remaining=20,intents_remaining=4,
+        intent_count=96,intent_limit=100,ordinary_intent_limit=100,
+        ordinary_intents_remaining=4,exit_intent_reserve_active=False,
+        exit_intents_remaining=0,total_commands_remaining=1021,
+        control_commands_reserved=1001,initialized=False,account=None,
+        portfolio_reconciled=False):
+    return dict(journal_present=journal_present,halted=halted,
+        orders=[] if orders is None else orders,capacity=dict(
+            ordinary_commands_remaining=ordinary_commands_remaining,
+            intents_remaining=intents_remaining,intent_count=intent_count,
+            intent_limit=intent_limit,
+            ordinary_intent_limit=ordinary_intent_limit,
+            ordinary_intents_remaining=ordinary_intents_remaining,
+            exit_intent_reserve_active=exit_intent_reserve_active,
+            exit_intents_remaining=exit_intents_remaining,
+            total_commands_remaining=total_commands_remaining,
+            control_commands_reserved=control_commands_reserved,
+            new_intents_allowed=new_intents_allowed,
+            lifecycle_intake_allowed=lifecycle_intake_allowed),
+        execution_account=dict(initialized=initialized,account=account),
+        portfolio_reconciled=portfolio_reconciled)
+
+
 def test_absent_history_forecasts_quote_room_without_creating_anything(tmp_path):
     path=tmp_path/'unused'/'paper_forward.sqlite3'
     report=ready.build(path,now=START+72*3600)
@@ -433,13 +458,11 @@ def test_actual_trial_controller():
 def test_order_capacity_snapshot_is_read_only_and_uses_retained_position_reserve(tmp_path):
     class Gateway:
         def recovery_report(self):
-            return dict(journal_present=True,capacity=dict(ordinary_commands_remaining=20,intents_remaining=4,
-                intent_count=96,intent_limit=100,ordinary_intent_limit=99,
-                ordinary_intents_remaining=3,exit_intent_reserve_active=True,
-                exit_intents_remaining=1,
-                total_commands_remaining=1021,control_commands_reserved=1001,
-                lifecycle_intake_allowed=True),execution_account=dict(
-                    initialized=True,account=dict(positions={'BTC-USD':'fixture'})),
+            return recovery_snapshot(journal_present=True,
+                ordinary_intent_limit=99,ordinary_intents_remaining=3,
+                exit_intent_reserve_active=True,exit_intents_remaining=1,
+                initialized=True,
+                account=dict(positions={'BTC-USD':'fixture'}),
                 portfolio_reconciled=True)
     report=ready.build(tmp_path/'unused'/'paper_forward.sqlite3',hours=1,now=START+3600,order_gateway=Gateway())
     capacity=report['order_capacity']
@@ -462,14 +485,11 @@ def test_foreign_retained_position_cannot_receive_trial_capacity(
         tmp_path,positions):
     class Gateway:
         def recovery_report(self):
-            return dict(journal_present=True,orders=[],capacity=dict(
-                ordinary_commands_remaining=20,intents_remaining=4,
-                intent_count=96,intent_limit=100,ordinary_intent_limit=99,
-                ordinary_intents_remaining=3,exit_intent_reserve_active=True,
-                exit_intents_remaining=1,total_commands_remaining=1021,
-                control_commands_reserved=1001,lifecycle_intake_allowed=True),
-                execution_account=dict(initialized=True,account=dict(
-                    positions=positions)),portfolio_reconciled=True)
+            return recovery_snapshot(journal_present=True,
+                ordinary_intent_limit=99,ordinary_intents_remaining=3,
+                exit_intent_reserve_active=True,exit_intents_remaining=1,
+                initialized=True,account=dict(positions=positions),
+                portfolio_reconciled=True)
 
     with pytest.raises(ValueError,
             match='^TRIAL_READINESS_BTC_ONLY_ACCOUNT_REQUIRED$'):
@@ -488,14 +508,15 @@ def test_existing_exit_mandate_cannot_zero_multi_cycle_intent_bound(tmp_path):
     position=dict(quantity='1',entry='100')
     class Gateway:
         def recovery_report(self):
-            return dict(journal_present=True,orders=[mandate],capacity=dict(
+            return recovery_snapshot(journal_present=True,orders=[mandate],
                 ordinary_commands_remaining=8999,intents_remaining=0,
-                intent_count=1000,intent_limit=1000,ordinary_intent_limit=999,
-                ordinary_intents_remaining=0,exit_intent_reserve_active=True,
-                exit_intents_remaining=0,total_commands_remaining=10000,
-                control_commands_reserved=1001,lifecycle_intake_allowed=True),
-                execution_account=dict(initialized=True,account=dict(
-                    positions={'BTC-USD':position})),portfolio_reconciled=True)
+                intent_count=1000,intent_limit=1000,
+                ordinary_intent_limit=999,ordinary_intents_remaining=0,
+                exit_intent_reserve_active=True,exit_intents_remaining=0,
+                total_commands_remaining=10000,
+                new_intents_allowed=False,initialized=True,
+                account=dict(positions={'BTC-USD':position}),
+                portfolio_reconciled=True)
 
     report=ready.build(tmp_path/'unused'/'paper_forward.sqlite3',hours=1,
         now=START+3600,order_gateway=Gateway())
@@ -519,14 +540,11 @@ def test_retained_position_requires_dedicated_exit_intent_capacity(tmp_path):
     position=dict(quantity='1',entry='100')
     class Gateway:
         def recovery_report(self):
-            return dict(journal_present=True,orders=[],capacity=dict(
-                ordinary_commands_remaining=4,intents_remaining=4,
-                intent_count=96,intent_limit=100,ordinary_intent_limit=100,
-                ordinary_intents_remaining=4,exit_intent_reserve_active=False,
-                exit_intents_remaining=0,total_commands_remaining=1005,
-                control_commands_reserved=1001,lifecycle_intake_allowed=True),
-                execution_account=dict(initialized=True,account=dict(
-                    positions={'BTC-USD':position})),portfolio_reconciled=True)
+            return recovery_snapshot(journal_present=True,
+                ordinary_commands_remaining=4,
+                total_commands_remaining=1005,initialized=True,
+                account=dict(positions={'BTC-USD':position}),
+                portfolio_reconciled=True)
 
     report=ready.build(tmp_path/'unused'/'paper_forward.sqlite3',hours=1,
         now=START+3600,order_gateway=Gateway())
@@ -541,14 +559,8 @@ def test_retained_position_requires_dedicated_exit_intent_capacity(tmp_path):
 def test_first_start_capacity_includes_one_time_account_setup_commands(tmp_path):
     class Gateway:
         def recovery_report(self):
-            return dict(journal_present=False,orders=[],capacity=dict(
-                ordinary_commands_remaining=12,intents_remaining=4,
-                intent_count=96,intent_limit=100,ordinary_intent_limit=100,
-                ordinary_intents_remaining=4,exit_intent_reserve_active=False,
-                exit_intents_remaining=0,total_commands_remaining=1013,
-                control_commands_reserved=1001,lifecycle_intake_allowed=True),
-                execution_account=dict(initialized=False,account=None),
-                portfolio_reconciled=False)
+            return recovery_snapshot(ordinary_commands_remaining=12,
+                total_commands_remaining=1013)
 
     report=ready.build(tmp_path/'unused'/'paper_forward.sqlite3',hours=1,
         now=START+3600,order_gateway=Gateway())
@@ -585,13 +597,11 @@ def test_account_setup_capacity_flags_require_exact_booleans(
 def test_depleted_control_reserve_blocks_trial_capacity_without_io(tmp_path):
     class Gateway:
         def recovery_report(self):
-            return dict(journal_present=True,capacity=dict(ordinary_commands_remaining=0,
-                intents_remaining=4,ordinary_intents_remaining=4,
-                intent_count=96,intent_limit=100,ordinary_intent_limit=100,
-                exit_intent_reserve_active=False,exit_intents_remaining=0,
-                total_commands_remaining=1000,control_commands_reserved=1000,
-                lifecycle_intake_allowed=True),execution_account=dict(
-                    initialized=False,account=None),portfolio_reconciled=False)
+            return recovery_snapshot(journal_present=True,
+                ordinary_commands_remaining=0,
+                total_commands_remaining=1000,
+                control_commands_reserved=1000,
+                new_intents_allowed=False,lifecycle_intake_allowed=False)
     report=ready.build(tmp_path/'unused'/'paper_forward.sqlite3',hours=1,
         now=START+3600,order_gateway=Gateway())
     capacity=report['order_capacity']
@@ -620,6 +630,45 @@ def test_ordinary_command_capacity_must_exclude_control_reserve(tmp_path):
             now=START+3600,order_gateway=Gateway())
 
     assert not (tmp_path/'unused').exists()
+
+
+@pytest.mark.parametrize(('halted','new_intents','lifecycle'),(
+    (True,True,True),
+    (False,False,True),
+    (False,True,False),
+    (1,True,True),
+    (False,1,True),
+))
+def test_halt_and_capacity_authority_must_be_exact_and_consistent(
+        tmp_path,halted,new_intents,lifecycle):
+    class Gateway:
+        def recovery_report(self):
+            return recovery_snapshot(halted=halted,
+                new_intents_allowed=new_intents,
+                lifecycle_intake_allowed=lifecycle)
+
+    with pytest.raises(ValueError,
+            match='^TRIAL_READINESS_ORDER_CAPACITY_INVALID$'):
+        ready.build(tmp_path/'unused'/'paper_forward.sqlite3',hours=1,
+            now=START+3600,order_gateway=Gateway())
+
+    assert not (tmp_path/'unused').exists()
+
+
+def test_real_halted_gateway_reports_no_trial_intake_room(tmp_path):
+    from nexus.durable_orders import DurableOrderGateway
+    gateway=DurableOrderGateway(tmp_path/'order_lifecycle.sqlite3')
+    gateway.emergency_halt()
+    before=snapshot(tmp_path)
+
+    report=ready.build(tmp_path/'paper_forward.sqlite3',hours=1,
+        now=START+3600,order_gateway=gateway)
+
+    capacity=report['order_capacity']
+    assert capacity['emergency_control_reserve_clear'] is True
+    assert capacity['next_cycle_reserve_clear'] is False
+    assert capacity['room_for_conservative_requested_window'] is False
+    assert snapshot(tmp_path)==before
 
 
 @pytest.mark.parametrize('capacity',[

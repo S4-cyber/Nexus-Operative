@@ -1,4 +1,38 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.505 — Trial Readiness halt/capacity consistency
+
+Trial Readiness now binds its read-only order-capacity forecast to the durable
+journal's exact halted state. Exact boolean new-intent and lifecycle-intake
+authority must agree with halted state, ordinary command room and ordinary
+intent room; missing, malformed or contradictory fields fail closed before a
+next-cycle or sustained-window capacity claim. Five red treatments previously
+accepted inconsistent snapshots and now reject. A real halted gateway remains
+read-only, byte-stable and advertises no trial intake room.
+
+Runtime order admission, emergency-stop implementation, provider access,
+credentials, execution, authority flags and UI controls are unchanged. No new
+button or modifiable parameter was added. Exact-head parent v0.340.504 passed
+hosted security/Gitleaks, browser/help, saved evidence, CI inventory and all
+four Windows regression shards; fresh v0.340.505 exact-source hosted checks are
+still required. This is M3/M5/M7/M9 and D3 local diagnostic hardening, not a
+sustained trial, broker/account acceptance, native-Windows acceptance, release
+approval or trading permission. Weighted progress remains 38% exact (roughly
+40%, 30–45% low confidence), with 0/9 stages accepted.
+
+Four sequential exact local shards passed with 1,995/2 skips, 2,154/0,
+2,053/1 and 1,978/1 (8,180 passes, four platform skips). All sixteen bounded
+profiles and independent saved-evidence verification pass against 456 source
+files /
+`95e08a65b8fa8b68437deec99ab09db7a7b93f7e5797e7b9cee2d887782909a0`;
+report SHA-256 is
+`15584ec3bdbbfcd37313f2605feacc814e51eb4f33a9600a8c1060a1d3c9f1d4`.
+Windows/installer/Portal contracts passed 357 tests with two platform skips;
+all 14 Node controllers, Portal syntax and 41 CI-inventory checks passed.
+Public-artifact policy regressions passed 208 tests. The 180-member v0.340.505
+wheel imports cleanly and has SHA-256
+`7517f5e5cf95697b73f1320f35abbd063e7b5127ebc0df0fe6e08fc69f0a915d`.
+Fresh exact-source hosted gates remain mandatory.
+
 ## v0.340.504 — Windows fixture path independence
 
 Exact-head v0.340.503 hosted Windows evidence narrowed the release failure to

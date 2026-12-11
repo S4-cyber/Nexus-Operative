@@ -1,4 +1,47 @@
 # Nexus Operative continuity instructions
+## v0.340.505 — Trial Readiness halt/capacity consistency
+
+- The read-only Trial Readiness diagnostic now consumes the durable order
+  journal's exact `halted` state plus exact boolean `new_intents_allowed` and
+  `lifecycle_intake_allowed` capacity fields as one contract.
+- New-intent authority must equal a clear halt plus ordinary command and
+  ordinary intent room. Lifecycle intake must equal a clear halt plus ordinary
+  command room. Missing, truthy malformed or contradictory fields fail closed
+  with `TRIAL_READINESS_ORDER_CAPACITY_INVALID` before immediate or sustained
+  trial room can be published.
+- Five parameterized red treatments previously returned readiness reports for
+  contradictory or non-boolean authority. They now reject. A real halted
+  durable gateway remains byte-stable, read-only and reports neither next-cycle
+  nor conservative requested-window room.
+- Runtime order admission, emergency-stop behavior, trial execution, provider
+  access, authority flags and UI controls are unchanged. There is no new button
+  or modifiable parameter; seven beginner tabs and black/bright-purple
+  bottom-right hover help remain unchanged.
+- Exact-head parent v0.340.504 passed hosted public security/history/Gitleaks,
+  browser/help, saved release evidence, CI inventory and all four Windows
+  regression shards. Parent results do not validate this increment; fresh
+  exact-source hosted checks remain required.
+- Final local regression passed four sequential exact shards with 8,180
+  passes and four platform skips (1,995/2, 2,154/0, 2,053/1 and 1,978/1).
+  All sixteen bounded profiles and independent saved-evidence verification
+  pass against 456 source files /
+  `95e08a65b8fa8b68437deec99ab09db7a7b93f7e5797e7b9cee2d887782909a0`;
+  report SHA-256 is
+  `15584ec3bdbbfcd37313f2605feacc814e51eb4f33a9600a8c1060a1d3c9f1d4`.
+- Windows/installer/Portal source contracts passed 357 tests with two platform
+  skips; all 14 Node controllers, Portal syntax and 41 CI-inventory checks
+  passed. Public-artifact policy regressions passed 208 tests. The 180-member
+  wheel reports v0.340.505, imports cleanly in an isolated environment and has
+  SHA-256
+  `7517f5e5cf95697b73f1320f35abbd063e7b5127ebc0df0fe6e08fc69f0a915d`.
+  Compilation, dependency integrity, deterministic roadmap generation and the
+  changed-line high-confidence secret scan passed; fresh hosted exact-source
+  security, browser/help, release evidence and Windows shards remain required.
+- This advances M3/M5/M7/M9 and D3 local diagnostic integrity only. Progress
+  remains 38% exact weighted (roughly 40%, 30–45% low confidence), with 0/9
+  stages accepted and no broker-paper, sustained-market, native-Windows, cloud,
+  release, trading or launch-date claim.
+
 ## v0.340.504 — Windows fixture path independence
 
 - Exact-head v0.340.503 Windows CI proved the production-path process-control

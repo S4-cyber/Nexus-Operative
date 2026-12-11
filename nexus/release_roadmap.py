@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.504'
+REVISION = '0.340.505'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1801,7 +1801,7 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.remaining) for item in MILESTONES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.504 removes an OS-sensitive pathname-equality gate from one serialized disposable paper-POST fault-injection scenario. Exact-head hosted Windows v0.340.503 proved the production-path process-control regression while the aggregate fixture alone reported active_process_control_survives_safety_closure_failure=false. The fixture now mirrors the independently passing production regression: one unconditional injected guard signal plus one unconditional uncommitted closure failure inside its private temporary scope and global fixture lock. Runtime submission, store pinning, emergency stops, schemas, validators and authority flags are unchanged. This is M9 cross-platform evidence-harness integrity, not actual provider/account acceptance, sustained genuine-market evidence, native-Windows acceptance, cloud readiness or release acceptance. Runtime engagement remains OFF by default; limits, account checks, exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
+CURRENT_HARDENING = "v0.340.505 binds the read-only Trial Readiness capacity diagnostic to the durable order journal's exact halted state. It requires exact boolean halt, new-intent and lifecycle-intake fields and rejects any snapshot whose intake flags disagree with halted state, ordinary command room or ordinary intent room before immediate or sustained-window capacity can be reported. A real halted journal remains read-only and reports no next-cycle or conservative-window room. Runtime order admission, emergency-stop behavior, trial execution, schemas, authority flags and UI controls are unchanged. Exact-head v0.340.504 hosted security, browser/help, release evidence, CI inventory and all four Windows regression shards passed; they validate only the parent. This is M3/M5/M7/M9 and D3 local diagnostic-integrity hardening, not actual broker/account acceptance, sustained genuine-market evidence, native-Windows acceptance, cloud readiness or release acceptance. Runtime engagement remains OFF by default; limits, account checks, exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; paper-POST safety closure now preserves both operator process-control classes across NOT_SENT and OUTCOME_UNKNOWN terminal completion, and an already-active signal survives a later uncommitted closure failure' if item.id=='M7' else
@@ -2088,6 +2088,14 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
 
 DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + ' Emergency reset now fails closed when process control arrives after generation clear or after all stop barriers were cleared but before audit acknowledgement. The original signal remains observable only after the process veto, independent latch and durable halt are restored. This is synthetic same-host safety evidence, not native-Windows, distributed-stop, sustained-operation or release acceptance.')
+    if stage['id']=='D3' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; Trial Readiness now binds the exact durable-journal halted state to the capacity report and rejects non-boolean or contradictory new-intent/lifecycle-intake authority before it can publish immediate or sustained-window room' if item.id in ('M3','M5','M7','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Trial Readiness now validates the order journal halt and both intake-authority booleans as one exact capacity contract. A contradictory or truthy malformed snapshot fails closed, while a real halted journal remains read-only and reports no next-cycle or conservative-window room. This is local diagnostic-integrity evidence, not a sustained trial, broker/account acceptance or release permission.')
     if stage['id']=='D3' else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'

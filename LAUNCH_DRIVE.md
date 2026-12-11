@@ -1,4 +1,37 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.498 — durable recovery read-control evidence
+
+Extended the strict offline transport matrix through the production
+original-ID recovery path for permission, wall-clock and elapsed-clock callback
+failures after all three injected responses. Ordinary and callback-originated
+inspection exceptions produce fixed private-safe diagnostics and close every
+response; process-control exceptions remain observable.
+
+The temporary request, account-pacing and provider-budget journals keep the
+lookup pending without a snapshot and retain both exact
+`ORIGINAL_ID_RECOVERY` reservations. Cold replay must match all three journals.
+A fresh reopened attempt must be denied before provider I/O without changing
+any journal byte, head, token or operation binding. The release consumer owns
+both recovery read-control checks independently.
+
+This does not establish a provider, account, source, sustained-market,
+broker-paper, Windows/installer, cloud or release gate. No engagement
+permission, limit, account check, reducing exit, emergency stop, tab or
+hover-help behavior changed. Runtime engagement remains OFF by default and
+every external authority remains false.
+
+Final-code local regression passed all four exact shards with 8,117 passes and
+four platform skips (1,982/2, 2,142/0, 2,036/1 and 1,957/1). The synchronized
+release/recovery suite passed 636 tests. All sixteen bounded profiles and
+independent saved-evidence verification passed against 456 source files /
+`8a06bee9dda84f7f2811d3c3f05ab59def89839dcf46491a7c6e0e6c55169b23`;
+report SHA-256 is
+`188b25fda8b833e778b27eae7503733f10fc8e9b4cbd59afd519cff24e6d84e3`.
+The 180-member wheel SHA-256 is
+`33a0274755847909c118ca034d224659aab6b9cdd2970c4796ca15030e336452`.
+Fresh exact-head hosted security, browser, saved-evidence, regression and native
+Windows/installer validation remains mandatory.
+
 ## v0.340.497 — durable recovery callback uncertainty evidence
 
 Extended the strict offline transport matrix through the production original-ID

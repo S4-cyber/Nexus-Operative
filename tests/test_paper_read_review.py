@@ -60,6 +60,10 @@ def test_self_consistent_receipt_with_wrong_target_or_old_projection_is_unverifi
             else:receipt['request_sha256'][1]='f'*64
         return original(self,token,**dict(kw,receipt=receipt))
     monkeypatch.setattr(pacing.PaperReadPacing,'finish',altered)
+    if operation == 'ORIGINAL_ID_RECOVERY':
+        with pytest.raises(ValueError,match='PAPER_INSPECTION_ACCOUNT_COMPLETION_UNCERTAIN'):
+            module._fixture(tmp_path)
+        return
     gate,bindings=module._fixture(tmp_path);before=files(tmp_path);r=review(gate,bindings)
     assert not r['receipt_bindings_consistent'] and r['matched_sessions']==4
     assert ('REQUEST_SCOPE_UNVERIFIED' if change=='target' else 'NORMALIZED_RESULT_UNVERIFIED') in r['review_reasons']

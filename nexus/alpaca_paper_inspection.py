@@ -16,6 +16,7 @@ from urllib.request import Request, HTTPRedirectHandler, ProxyHandler, build_ope
 from uuid import UUID
 
 from nexus.alpaca_paper_contract import number, text, sha
+from nexus.process_control import raise_if_nonrecoverable_acknowledgement
 
 REPORT_LIMITATIONS=('Sequential observations only. Matching account fields do not prove '
     'positions/orders were atomic or complete. No asset entitlement, fees, settled funds, journal '
@@ -250,6 +251,7 @@ class _ReadSession:
         self.provider_owner = None
         self.provider_token = None
         self.provider_finished = False
+        self.provider_account_before_head = None
         self.pacing_owner = None
         self.pacing_token = None
         self.pacing_finished = False
@@ -299,6 +301,7 @@ class _ReadSession:
                         account_before_head_sha256=account_before_head, operation=self.operation,
                         admission=self.evaluated_at, ownership=self.provider_owner,
                         expected_head=self.expected_provider_budget_head)
+                    self.provider_account_before_head = account_before_head
                     self.checkpoint()
                 self.pacing_token = self.pacing.begin(admission=self.evaluated_at, ownership=self.pacing_owner,**({'operation':self.operation} if self.operation is not None else {}))
                 self.checkpoint()  # A lost/revoked acknowledgment never releases a reservation.
@@ -350,26 +353,130 @@ class _ReadSession:
         if outcome.get('status_code')==200:self._operation_complete()
         if outcome.get('status_code')!=200:self.operation_terminal_error=True
         if self.pacing is not None and not self.pacing_finished:
+            receipt=None if self.operation is None else dict(operation=self.operation,
+                request_kinds=list(self.request_kinds),request_sha256=list(self.request_sha256),
+                response_sha256=list(self.response_sha256))
+            if receipt is not None and self.result_projection_sha256 is not None:
+                receipt['result_projection_sha256']=self.result_projection_sha256
+            account_floor=self.previous[0]
             try:
-                receipt=None if self.operation is None else dict(operation=self.operation,
-                    request_kinds=list(self.request_kinds),request_sha256=list(self.request_sha256),
-                    response_sha256=list(self.response_sha256))
-                if receipt is not None and self.result_projection_sha256 is not None:
-                    receipt['result_projection_sha256']=self.result_projection_sha256
-                account_after_head = self.pacing.finish(self.pacing_token, admission=self.evaluated_at, ownership=self.pacing_owner,
-                    receipt=receipt,**outcome)
-            except Exception as exc:
-                _sanitize(exc)  # Storage faults must never enter the HTTP retry/outcome branch.
+                account_after_head=self.pacing.finish(self.pacing_token, admission=self.evaluated_at,
+                    ownership=self.pacing_owner,receipt=receipt,**outcome)
+            except BaseException as exc:
+                if self.operation!='ORIGINAL_ID_RECOVERY':
+                    if isinstance(exc,Exception):_sanitize(exc)
+                    raise
+                # A local completion can commit before its acknowledgement is
+                # lost. Process-control and explicit durability failures remain
+                # independently visible; every other error is accepted only if
+                # the exact terminal row cold-replays below.
+                raise_if_nonrecoverable_acknowledgement(exc)
+            account_ceiling=self.previous[0]
+            if self.operation=='ORIGINAL_ID_RECOVERY':
+                account_after_head=self._account_completion_head(outcome,receipt,
+                    account_floor,account_ceiling)
             self.pacing_finished = True
             self.checkpoint()
             if self.provider_budget is not None and not self.provider_finished:
+                provider_floor=self.previous[0]
                 try:
                     self.provider_budget.finish(self.provider_token, account_after_head_sha256=account_after_head,
                         actual_gets=self.requests, admission=self.evaluated_at, ownership=self.provider_owner, **outcome)
-                except Exception as exc:
-                    _sanitize(exc)
+                except BaseException as exc:
+                    if self.operation!='ORIGINAL_ID_RECOVERY':
+                        if isinstance(exc,Exception):_sanitize(exc)
+                        raise
+                    raise_if_nonrecoverable_acknowledgement(exc)
+                provider_ceiling=self.previous[0]
+                if self.operation=='ORIGINAL_ID_RECOVERY':
+                    self._provider_completion_head(outcome,account_after_head,
+                        provider_floor,provider_ceiling)
                 self.provider_finished = True
                 self.checkpoint()
+
+    def _account_completion_head(self,outcome,receipt,floor,ceiling):
+        """Cold-replay one exact account completion without repeating IO."""
+        try:
+            from nexus.broker_lookup_policy import classify
+            from nexus.paper_read_pacing import (
+                MIN_COOLDOWN, _TRUSTED_INSPECT,
+                _TRUSTED_OPERATION_HISTORY)
+            self.pacing_owner.validate()
+            state=_TRUSTED_INSPECT(self.pacing)
+            history=_TRUSTED_OPERATION_HISTORY(self.pacing)
+            state_again=_TRUSTED_INSPECT(self.pacing)
+            history_again=_TRUSTED_OPERATION_HISTORY(self.pacing)
+            self.pacing_owner.validate()
+            last=history[-1]
+            result=classify(evaluated_at=last['completed_at'],**outcome)
+            expected='SUCCESS' if result['outcome']=='FOUND' else result['outcome']
+            expected_next=last['completed_at']+max(MIN_COOLDOWN,result['retry_after_seconds'])
+            expected_projection=None if receipt is None else receipt.get('result_projection_sha256')
+            stable=(state==state_again and history==history_again and
+                type(floor) in (int,float) and type(ceiling) in (int,float) and
+                math.isfinite(floor) and math.isfinite(ceiling) and floor<=ceiling and
+                history and state['pending_token'] is None and
+                state['head_sha256']==last['after_head_sha256'] and
+                state['sessions']==len(history) and state['last_outcome']==expected and
+                state['review_required'] is (expected in ('AUTH_DENIED','REVIEW_REQUIRED')) and
+                state['next_allowed_at']==expected_next and
+                last['begin_head_sha256']==self.pacing_token and
+                last['operation']==self.operation and last['outcome']==expected and
+                type(last['completed_at']) in (int,float) and floor<=last['completed_at']<=ceiling and
+                tuple(last['request_kinds'])==tuple(() if receipt is None else receipt['request_kinds']) and
+                tuple(last['request_sha256'])==tuple(() if receipt is None else receipt['request_sha256']) and
+                tuple(last['response_sha256'])==tuple(() if receipt is None else receipt['response_sha256']) and
+                last['result_projection_sha256']==expected_projection and
+                last['result_receipt_bound'] is (receipt is not None) and
+                last['request_targets_bound'] is (receipt is not None) and
+                state['automatic_retry'] is False and state['ready_for_routing'] is False and
+                state['broker_wide_quota_verified'] is False)
+        except BaseException as error:
+            raise_if_nonrecoverable_acknowledgement(error)
+            stable=False
+        if not stable:_fail('PAPER_INSPECTION_ACCOUNT_COMPLETION_UNCERTAIN')
+        return last['after_head_sha256']
+
+    def _provider_completion_head(self,outcome,account_after_head,floor,ceiling):
+        """Cold-replay one exact provider-budget completion without new IO."""
+        try:
+            from nexus.broker_lookup_policy import classify
+            from nexus.paper_provider_read_budget import (
+                MIN_COOLDOWN, _TRUSTED_HISTORY, _TRUSTED_INSPECT)
+            self.provider_owner.validate()
+            state=_TRUSTED_INSPECT(self.provider_budget)
+            history=_TRUSTED_HISTORY(self.provider_budget)
+            state_again=_TRUSTED_INSPECT(self.provider_budget)
+            history_again=_TRUSTED_HISTORY(self.provider_budget)
+            self.provider_owner.validate()
+            last=history[-1]
+            result=classify(evaluated_at=last['completed_at'],**outcome)
+            expected='SUCCESS' if result['outcome']=='FOUND' else result['outcome']
+            expected_next=last['completed_at']+max(MIN_COOLDOWN,result['retry_after_seconds'])
+            stable=(state==state_again and history==history_again and
+                type(floor) in (int,float) and type(ceiling) in (int,float) and
+                math.isfinite(floor) and math.isfinite(ceiling) and floor<=ceiling and
+                history and state['pending_token'] is None and
+                state['head_sha256']==last['after_head_sha256'] and
+                state['completed_sessions']==len(history) and
+                state['last_outcome']==expected and
+                state['review_required'] is (expected in ('AUTH_DENIED','REVIEW_REQUIRED')) and
+                state['next_allowed_at']==expected_next and
+                last['token']==self.provider_token and
+                last['account_sha256']==hashlib.sha256(self.pacing.account.encode()).hexdigest() and
+                last['account_before_head_sha256']==self.provider_account_before_head and
+                last['account_after_head_sha256']==account_after_head and
+                last['operation']==self.operation and last['outcome']==expected and
+                last['actual_gets']==self.requests and
+                type(last['completed_at']) in (int,float) and floor<=last['completed_at']<=ceiling and
+                state['automatic_retry'] is False and state['ready_for_routing'] is False and
+                state['broker_wide_quota_verified'] is False and
+                state['distributed_ownership_verified'] is False)
+        except BaseException as error:
+            raise_if_nonrecoverable_acknowledgement(error)
+            stable=False
+        if not stable:_fail('PAPER_INSPECTION_PROVIDER_COMPLETION_UNCERTAIN')
+        return last['after_head_sha256']
 
     def checkpoint(self):
         try:

@@ -1,4 +1,39 @@
 # Nexus Operative continuity instructions
+## v0.340.499 — durable post-commit recovery read-control evidence
+
+- Original-ID recovery permission, wall-clock and elapsed-clock failures now
+  have distinct production-path acceptance treatments after a `FOUND` result
+  and snapshot have committed.
+- Seven ordinary and callback-originated inspection-error cases preserve the
+  terminal request observation while retaining both read reservations under
+  exact `ORIGINAL_ID_RECOVERY` bindings. Six process-control cases remain
+  observable without undoing that terminal observation.
+- Cold replay must match request, account-pacing and provider-budget evidence.
+  A fresh attempt must receive the fixed pending-review denial before provider
+  I/O and preserve every journal byte, head, token and operation binding.
+- The exact POST/GET/SSE matrix and saved reconciliation consumer require the
+  post-commit permission and clock treatments independently of producer-owned
+  check lists.
+- No runtime recovery behavior, provider, vault, account, order, wager, funds,
+  retained market evidence, dependency, cloud resource, UI control or
+  continuous-feed path was added. This advances M8.2/M9 synthetic local
+  reconciliation and evidence integrity only.
+- Progress remains 38% exact weighted (roughly 40%, 30–45% low confidence),
+  with 0/9 stages accepted and no broker-paper, market, Windows, cloud,
+  release, trading or launch-date claim.
+- Final-code local regression passed all four exact shards with 8,142 passes
+  and four platform skips (1,989/2, 2,146/0, 2,043/1 and 1,964/1). The
+  synchronized release/recovery suite passed 686 tests. All sixteen bounded
+  profiles and independent saved-evidence verification passed against 456
+  source files /
+  `c09848f8080dead09023f7da68bfbc9a712851cb0f881728b80b3cea1d661c14`;
+  report SHA-256 is
+  `6c64d08e42e594b905b2b3712a78a158185a4b1364c41a5f695f36d936b5344f`.
+  The 180-member wheel SHA-256 is
+  `565ee0fed8718fa9a0eef375295f4690b2e581d2f52a2fb4ae0d18472e858da6`.
+  Fresh exact-head hosted security, browser, saved-evidence, regression and
+  native Windows/installer checks remain mandatory.
+
 ## v0.340.498 — durable recovery read-control evidence
 
 - Original-ID recovery permission, wall-clock and elapsed-clock callback

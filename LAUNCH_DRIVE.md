@@ -1,4 +1,39 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.499 — durable post-commit recovery read-control evidence
+
+Extended the strict offline transport matrix through the production
+original-ID recovery path after a `FOUND` result and snapshot have committed.
+Permission revocation plus ordinary and callback-originated inspection errors
+from the permission, wall-clock and elapsed-clock controls preserve the
+terminal request observation; process-control signals remain observable.
+
+The temporary account-pacing and provider-budget journals retain both exact
+`ORIGINAL_ID_RECOVERY` reservations. Cold replay must match all three journals.
+A fresh reopened attempt must be denied before provider I/O without changing
+any journal byte, head, token or operation binding. The release consumer owns
+both post-commit recovery checks independently.
+
+This does not establish a provider, account, source, sustained-market,
+broker-paper, Windows/installer, cloud or release gate. No engagement
+permission, limit, account check, reducing exit, emergency stop, tab or
+hover-help behavior changed. Runtime engagement remains OFF by default and
+every external authority remains false. Development validation is a bounded
+offline cadence, not a continuous production feed.
+
+Final-code local regression passed all four exact shards with 8,142 passes and
+four platform skips (1,989/2, 2,146/0, 2,043/1 and 1,964/1). The synchronized
+release/recovery suite passed 686 tests; the Windows/installer/Portal contract
+scope passed 242 with two platform skips, and 55 Node UI/CI-inventory checks
+passed. All sixteen bounded profiles and independent saved-evidence
+verification passed against 456 source files /
+`c09848f8080dead09023f7da68bfbc9a712851cb0f881728b80b3cea1d661c14`;
+report SHA-256 is
+`6c64d08e42e594b905b2b3712a78a158185a4b1364c41a5f695f36d936b5344f`.
+The 180-member wheel SHA-256 is
+`565ee0fed8718fa9a0eef375295f4690b2e581d2f52a2fb4ae0d18472e858da6`.
+Fresh exact-head hosted security, browser, saved-evidence, regression and native
+Windows/installer validation remain mandatory.
+
 ## v0.340.498 — durable recovery read-control evidence
 
 Extended the strict offline transport matrix through the production

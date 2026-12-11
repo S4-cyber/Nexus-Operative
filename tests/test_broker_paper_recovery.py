@@ -602,3 +602,104 @@ def test_revocation_after_result_commit_loses_ack_but_preserves_committed_observ
     state = current(journal)
     assert state['snapshot'] is not None and state['lookup']['pending'] is False
     assert state['lookup']['attempts'] == 1 and state['automatic_retry'] is False
+
+
+@pytest.mark.parametrize(('control', 'failure', 'expected'), (
+    ('permission_check', False, 'PAPER_INSPECTION_PERMISSION_REVOKED'),
+    ('permission_check', RuntimeError('private post-commit permission detail'),
+        'PAPER_INSPECTION_PERMISSION_CHECK_FAILED'),
+    ('permission_check', transport.PaperInspectionError(
+        'private post-commit permission inspection detail'),
+        'PAPER_INSPECTION_PERMISSION_CHECK_FAILED'),
+    ('wall_clock', RuntimeError('private post-commit wall detail'),
+        'PAPER_INSPECTION_CLOCK_CHECK_FAILED'),
+    ('wall_clock', transport.PaperInspectionError(
+        'private post-commit wall inspection detail'),
+        'PAPER_INSPECTION_CLOCK_CHECK_FAILED'),
+    ('elapsed_clock', RuntimeError('private post-commit elapsed detail'),
+        'PAPER_INSPECTION_CLOCK_CHECK_FAILED'),
+    ('elapsed_clock', transport.PaperInspectionError(
+        'private post-commit elapsed inspection detail'),
+        'PAPER_INSPECTION_CLOCK_CHECK_FAILED'),
+))
+def test_post_result_commit_read_control_loss_preserves_terminal_observation(
+        journal, monkeypatch, control, failure, expected):
+    armed = [False]
+    original = journal._lookup_write
+    opener = Opener([account(), response(status='partially_filled',
+        filled_qty='1', filled_avg_price='99'), account()])
+
+    def committed(identity, now, result=None, admission=None):
+        value = original(identity, now, result, admission=admission)
+        if result is not None:
+            armed[0] = True
+        return value
+
+    def checked(value):
+        if not armed[0]:
+            return value
+        if failure is False:
+            return False
+        raise failure
+
+    monkeypatch.setattr(journal, '_lookup_write', committed)
+    callbacks = dict(
+        permission_check=lambda: checked(True),
+        wall_clock=lambda: checked(1000),
+        elapsed_clock=lambda: checked(50),
+    )
+    with pytest.raises(transport.PaperInspectionError) as caught:
+        recover(journal, opener, **{control: callbacks[control]})
+
+    assert str(caught.value) == expected
+    assert caught.value.__context__ is None
+    assert caught.value.__cause__ is None
+    assert 'private post-commit' not in str(caught.value)
+    assert len(opener.requests) == 3
+    assert all(item.closed and item.reads > 0 for item in opener.responses)
+    state = current(journal)
+    assert state['lookup']['pending'] is False
+    assert state['lookup']['last_outcome'] == 'FOUND'
+    assert state['snapshot']['filled_quantity'] == '1'
+    assert state['lookup']['attempts'] == 1
+    assert state['automatic_retry'] is False
+
+
+@pytest.mark.parametrize('control', (
+    'permission_check', 'wall_clock', 'elapsed_clock'))
+@pytest.mark.parametrize('failure_type', (KeyboardInterrupt, SystemExit))
+def test_post_result_commit_process_control_remains_observable_and_terminal(
+        journal, monkeypatch, control, failure_type):
+    armed = [False]
+    original = journal._lookup_write
+    opener = Opener([account(), response(status='partially_filled',
+        filled_qty='1', filled_avg_price='99'), account()])
+
+    def committed(identity, now, result=None, admission=None):
+        value = original(identity, now, result, admission=admission)
+        if result is not None:
+            armed[0] = True
+        return value
+
+    def checked(value):
+        if armed[0]:
+            raise failure_type()
+        return value
+
+    monkeypatch.setattr(journal, '_lookup_write', committed)
+    callbacks = dict(
+        permission_check=lambda: checked(True),
+        wall_clock=lambda: checked(1000),
+        elapsed_clock=lambda: checked(50),
+    )
+    with pytest.raises(failure_type):
+        recover(journal, opener, **{control: callbacks[control]})
+
+    assert len(opener.requests) == 3
+    assert all(item.closed and item.reads > 0 for item in opener.responses)
+    state = current(journal)
+    assert state['lookup']['pending'] is False
+    assert state['lookup']['last_outcome'] == 'FOUND'
+    assert state['snapshot']['filled_quantity'] == '1'
+    assert state['lookup']['attempts'] == 1
+    assert state['automatic_retry'] is False

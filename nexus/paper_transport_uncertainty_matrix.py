@@ -38,6 +38,8 @@ CHECKS = (
     'get_clock_check_failure_retained_pending_without_retry',
     'get_recovery_permission_check_failure_retained_pending_without_retry',
     'get_recovery_clock_check_failure_retained_pending_without_retry',
+    'get_recovery_post_commit_permission_loss_retained_without_retry',
+    'get_recovery_post_commit_clock_failure_retained_without_retry',
     'get_credential_revocation_retained_pending_without_retry',
     'get_credential_change_blocks_next_request',
     'get_credential_check_failure_retained_pending_without_retry',
@@ -253,6 +255,16 @@ GET_REVOCATION_KEYS = frozenset((
     'recovery_clock_check_failure_cold_replayed',
     'recovery_clock_retry_blocked_before_provider_io',
     'recovery_clock_retry_preserved_all_journals',
+    'recovery_post_commit_permission_loss_preserves_terminal_observation',
+    'recovery_post_commit_permission_loss_preserves_read_budgets',
+    'recovery_post_commit_permission_loss_cold_replayed',
+    'recovery_post_commit_permission_retry_blocked_before_provider_io',
+    'recovery_post_commit_permission_retry_preserved_all_journals',
+    'recovery_post_commit_clock_failure_preserves_terminal_observation',
+    'recovery_post_commit_clock_failure_preserves_read_budgets',
+    'recovery_post_commit_clock_failure_cold_replayed',
+    'recovery_post_commit_clock_retry_blocked_before_provider_io',
+    'recovery_post_commit_clock_retry_preserved_all_journals',
     'collection_result_suppressed',
     'second_activity_page_not_requested', 'all_responses_closed',
     'account_pacing_pending', 'provider_budget_pending',
@@ -345,6 +357,8 @@ def review(get_recovery, post_transport, post_recovery, post_interruption,
         get_clock_check_failure_retained_pending_without_retry=True,
         get_recovery_permission_check_failure_retained_pending_without_retry=True,
         get_recovery_clock_check_failure_retained_pending_without_retry=True,
+        get_recovery_post_commit_permission_loss_retained_without_retry=True,
+        get_recovery_post_commit_clock_failure_retained_without_retry=True,
         get_credential_revocation_retained_pending_without_retry=True,
         get_credential_change_blocks_next_request=True,
         get_credential_check_failure_retained_pending_without_retry=True,
@@ -633,6 +647,15 @@ def get_permission_revocation_fixture_report():
         _get_recovery_callback_failure_state(control, kind)
         for control in ('wall_clock', 'elapsed_clock')
         for kind in ('runtime', 'inspection'))
+    recovery_post_commit_permission_states = tuple(
+        _get_recovery_callback_failure_state('permission', kind,
+            post_commit=True)
+        for kind in ('revoked', 'runtime', 'inspection'))
+    recovery_post_commit_clock_states = tuple(
+        _get_recovery_callback_failure_state(control, kind,
+            post_commit=True)
+        for control in ('wall_clock', 'elapsed_clock')
+        for kind in ('runtime', 'inspection'))
     states = (revoked_state, *failure_states, *clock_states)
     checks = dict(
         permission_revoked_after_page_response=revoked_state['revoked'],
@@ -678,6 +701,42 @@ def get_permission_revocation_fixture_report():
         recovery_clock_retry_preserved_all_journals=all(
             state['retry_preserved_all_journals']
             for state in recovery_clock_states),
+        recovery_post_commit_permission_loss_preserves_terminal_observation=
+            all(state['terminal_observation_committed'] and
+                state['diagnostic_private_safe'] and
+                state['all_responses_closed'] and
+                state['all_responses_consumed']
+                for state in recovery_post_commit_permission_states),
+        recovery_post_commit_permission_loss_preserves_read_budgets=all(
+            state['read_budgets_pending_and_bound']
+            for state in recovery_post_commit_permission_states),
+        recovery_post_commit_permission_loss_cold_replayed=all(
+            state['cold_replay_matches']
+            for state in recovery_post_commit_permission_states),
+        recovery_post_commit_permission_retry_blocked_before_provider_io=all(
+            state['retry_blocked_before_provider_io']
+            for state in recovery_post_commit_permission_states),
+        recovery_post_commit_permission_retry_preserved_all_journals=all(
+            state['retry_preserved_all_journals']
+            for state in recovery_post_commit_permission_states),
+        recovery_post_commit_clock_failure_preserves_terminal_observation=all(
+            state['terminal_observation_committed'] and
+            state['diagnostic_private_safe'] and
+            state['all_responses_closed'] and
+            state['all_responses_consumed']
+            for state in recovery_post_commit_clock_states),
+        recovery_post_commit_clock_failure_preserves_read_budgets=all(
+            state['read_budgets_pending_and_bound']
+            for state in recovery_post_commit_clock_states),
+        recovery_post_commit_clock_failure_cold_replayed=all(
+            state['cold_replay_matches']
+            for state in recovery_post_commit_clock_states),
+        recovery_post_commit_clock_retry_blocked_before_provider_io=all(
+            state['retry_blocked_before_provider_io']
+            for state in recovery_post_commit_clock_states),
+        recovery_post_commit_clock_retry_preserved_all_journals=all(
+            state['retry_preserved_all_journals']
+            for state in recovery_post_commit_clock_states),
         collection_result_suppressed=all(
             state['result'] is None for state in states),
         second_activity_page_not_requested=all(
@@ -705,7 +764,7 @@ def get_permission_revocation_fixture_report():
         **{flag: False for flag in GET_REVOCATION_FALSE})
 
 
-def _get_recovery_callback_failure_state(control, kind):
+def _get_recovery_callback_failure_state(control, kind, *, post_commit=False):
     """Exercise a recovery callback failure with three durable journals."""
     import hashlib
     import io
@@ -720,8 +779,10 @@ def _get_recovery_callback_failure_state(control, kind):
     from nexus.paper_provider_read_budget import PaperProviderReadBudget
     from nexus.paper_read_pacing import PaperReadPacing
 
-    if control not in ('credential', 'permission', 'wall_clock',
-            'elapsed_clock') or kind not in ('runtime', 'inspection'):
+    if (control not in ('credential', 'permission', 'wall_clock',
+            'elapsed_clock') or kind not in ('runtime', 'inspection',
+            'revoked') or (kind == 'revoked' and
+            (control != 'permission' or not post_commit))):
         raise ValueError('PAPER_TRANSPORT_UNCERTAINTY_RECOVERY_KIND')
 
     account_id = '01234567-89ab-cdef-0123-456789abcdef'
@@ -802,6 +863,8 @@ def _get_recovery_callback_failure_state(control, kind):
     def failed_callback(value):
         if control != 'credential' and not armed[0]:
             return value
+        if kind == 'revoked':
+            return False
         if kind == 'inspection':
             raise inspection.PaperInspectionError(
                 'private recovery read-control inspection detail')
@@ -836,10 +899,22 @@ def _get_recovery_callback_failure_state(control, kind):
         journal = BrokerRequestJournal(request_path, account_id)
         journal.prepare(plan)
         journal.mark_submission_uncertain(identity)
+        if post_commit:
+            original_lookup_write = journal._lookup_write
+
+            def arm_after_result_commit(identity_value, evaluated_at,
+                    result=None, admission=None):
+                value = original_lookup_write(identity_value, evaluated_at,
+                    result, admission=admission)
+                if result is not None:
+                    armed[0] = True
+                return value
+
+            journal._lookup_write = arm_after_result_commit
         pacing = PaperReadPacing(pacing_path, account_id)
         provider = PaperProviderReadBudget(provider_path)
         opener = Opener([account, order, account],
-            arm_after_final=control != 'credential')
+            arm_after_final=(not post_commit and control != 'credential'))
         caught_error = None
         try:
             recovery.recover_original(journal, identity, api_key, api_secret,
@@ -891,9 +966,18 @@ def _get_recovery_callback_failure_state(control, kind):
         return dict(
             lookup_pending=(request['lookup']['pending'] is True),
             snapshot_absent=(request['snapshot'] is None),
+            terminal_observation_committed=(
+                request['lookup']['pending'] is False and
+                request['lookup']['attempts'] == 1 and
+                request['lookup']['last_outcome'] == 'FOUND' and
+                request['snapshot'] is not None and
+                request['snapshot']['filled_quantity'] == '1' and
+                request['automatic_retry'] is False),
             diagnostic_private_safe=(
                 caught_error is not None and
-                str(caught_error) == ({
+                str(caught_error) == (
+                    'PAPER_INSPECTION_PERMISSION_REVOKED'
+                    if kind == 'revoked' else {
                     'credential': 'PAPER_RECOVERY_CREDENTIAL_CHECK_FAILED',
                     'permission':
                         'PAPER_INSPECTION_PERMISSION_CHECK_FAILED',

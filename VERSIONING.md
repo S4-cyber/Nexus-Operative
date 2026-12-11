@@ -1,4 +1,38 @@
 # Nexus Operative versioning and launch gates
+## v0.340.499
+
+`0.340.499` adds durable acceptance evidence for original-ID recovery
+permission and wall/elapsed clock loss after a `FOUND` result and snapshot have
+committed. Permission revocation plus ordinary and callback-originated
+inspection errors preserve the terminal request observation. Process-control
+exceptions remain observable without undoing that observation.
+
+Disposable request, account-pacing and provider-budget journals retain both
+read reservations under exact `ORIGINAL_ID_RECOVERY` bindings. Cold replay
+must match all three journals; a fresh attempt must be denied before provider
+I/O and must not change journal bytes, heads, tokens or operation bindings.
+The saved release consumer requires the post-commit permission and clock
+treatments independently of producer check lists.
+
+This is M8.2/M9 synthetic local reconciliation/evidence hardening. It changes
+no runtime recovery behavior and grants no provider, account, trading, funds,
+cloud, production-feed or release authority. The exact implementation estimate
+remains 38% (roughly 40%, 30–45% low confidence), with 0/9 accepted stages.
+
+Final-code local regression passed all four exact shards with 8,142 passes and
+four platform skips (1,989/2, 2,146/0, 2,043/1 and 1,964/1). The synchronized
+release/recovery suite passed 686 tests; the Windows/installer/Portal contract
+scope passed 242 with two platform skips, and 55 Node UI/CI-inventory checks
+passed. All sixteen bounded profiles and independent saved-evidence
+verification passed against 456 source files /
+`c09848f8080dead09023f7da68bfbc9a712851cb0f881728b80b3cea1d661c14`;
+report SHA-256 is
+`6c64d08e42e594b905b2b3712a78a158185a4b1364c41a5f695f36d936b5344f`.
+The 180-member wheel SHA-256 is
+`565ee0fed8718fa9a0eef375295f4690b2e581d2f52a2fb4ae0d18472e858da6`.
+Fresh exact-head hosted security, browser, saved-evidence, regression and native
+Windows/installer validation remain mandatory.
+
 ## v0.340.498
 
 `0.340.498` adds durable acceptance evidence for original-ID recovery

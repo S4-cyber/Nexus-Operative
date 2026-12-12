@@ -592,6 +592,10 @@ def test_generation_review_rejects_oversized_sibling_directory_with_bounded_scan
         tmp_path,monkeypatch):
     order=tmp_path/'orders.sqlite3';scans=[]
     before=tuple(sorted(os.listdir(tmp_path)))
+    # This case isolates the bounded sibling scan. Native Windows directory
+    # leasing is covered separately and may establish its fixed coordination
+    # marker before the scan without creating emergency-cut evidence.
+    monkeypatch.setattr(intent,'_pin_directory',lambda _directory:None)
     monkeypatch.setattr(intent,'MAX_DIRECTORY_ENTRIES',2,raising=False)
 
     class Scan:

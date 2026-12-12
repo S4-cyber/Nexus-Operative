@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.510'
+REVISION = '0.340.511'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1801,7 +1801,7 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.remaining) for item in MILESTONES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.510 bounds both emergency-intent sibling-directory readers. With the canonical latch absent, status/recovery examines at most 2,049 entries and treats a larger directory as PRESENT_UNVERIFIED cut evidence instead of reporting clear; generation review applies the same fixed ceiling and rejects overflow before reset or generation decisions. Publication reserves every remaining fixed generation slot so concurrent cuts cannot both acknowledge the final directory headroom, and four-hex names outside the allocator's exact range are malformed rather than false occupied capacity. Iterator closure and read-only behavior are regression-tested. The fixed latch remains the first fast-path observation, malformed or reserved generation names still request a cut, and no retry or repair is added. No provider/account access, real credentials, trading, funds movement, cloud resource, dependency, button or parameter was added. This is M7/M9 local emergency-control availability and evidence integrity, not a native-filesystem timing guarantee, native-Windows, broker-paper, sustained genuine-market, production-feed, cloud or release acceptance. Runtime engagement remains OFF by default; limits, account checks, exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
+CURRENT_HARDENING = "v0.340.511 makes the fixed one-byte forward-owner marker read offset-independent where the platform supports positional reads, so forked descriptors never consume a shared open-file offset. The Windows fallback serializes its complete seek/read/seek transaction. Concurrent validation can no longer falsely report PAPER_FORWARD_OWNER_STORE_CHANGED for an unchanged marker. Exact-head Windows regression also exposed a test-only assumption that bounded generation review leaves an initially empty directory empty: native parent leasing may establish its fixed coordination marker. The scan test now isolates bounded enumeration from that separately covered lease while still requiring no cut evidence or unrelated mutation; production emergency behavior is unchanged. Corruption, replacement, unsafe ownership, busy-lock ordering and cleanup remain fail closed; the marker is never repaired or rewritten by validation. No provider/account access, credentials, retry, order, wager, funds movement, cloud resource, dependency, button or parameter was added. This is M7/M9 same-process ownership/evidence integrity and cross-platform test correction, not a distributed ownership protocol, native-Windows application/installer acceptance, broker-paper, sustained genuine-market, production-feed, cloud or release acceptance. Runtime engagement remains OFF by default; limits, account checks, exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; original-ID terminal recovery now binds its returned result to the exact committed request-journal head and replays the complete result under a locked request snapshot held through final credential, checkpoint and result-projection checks; concurrent post-commit head advance or forged writer output receives a fixed private-safe denial while the genuine terminal observation and both read reservations remain durable, cold replay blocks a fresh provider request and all three journals stay unchanged' if item.id=='M8' else
@@ -2125,12 +2125,29 @@ DELIVERY_STAGES = tuple((dict(stage,
     if stage['id']=='D3' else stage) for stage in DELIVERY_STAGES)
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
-    item.evidence + ('; emergency-intent status/recovery now inspects at most 2,049 sibling entries when the fixed latch is absent and treats directory overflow as unverified cut evidence instead of clear; exact generation review shares the fixed ceiling and rejects overflow before reset or generation decisions, while publication reserves every remaining fixed generation slot so concurrent cuts cannot share the final headroom and out-of-range four-hex names cannot consume false slots; iterator closure and read-only behavior are covered by regression tests' if item.id=='M7' else
+    item.evidence + ('; emergency-intent status/recovery now inspects at most 2,049 sibling entries when the fixed latch is absent and treats directory overflow as unverified cut evidence instead of clear; exact generation review shares the fixed ceiling and rejects overflow before reset or generation decisions, while publication reserves every remaining fixed generation slot so concurrent cuts cannot share the final headroom and out-of-range four-hex names cannot consume false slots; iterator closure and cut-evidence read-only behavior are covered by regression tests, while Windows may establish its fixed parent lease marker' if item.id=='M7' else
         '; bounded emergency-intent sibling scans prevent an oversized unrelated state directory from producing clear status or unbounded generation review, while adding no reset, repair, retry or external authority' if item.id=='M9' else ''),
     item.remaining) for item in MILESTONES)
 
 DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + ' Both emergency-intent sibling-directory readers now have one fixed entry budget. Overflow is conservative local cut evidence for status/recovery and a hard review failure for generation/reset decisions. This bounds enumeration work but is not a native-filesystem time guarantee, distributed stop, native-Windows or sustained-operation acceptance.')
+    if stage['id']=='D3' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; concurrent validation of one held forward-owner descriptor now uses an offset-independent positional marker read where supported and a serialized Windows seek/read/seek fallback, preventing shared-offset false corruption while retaining exact path, inode, directory and finalization checks' if item.id=='M7' else
+        '; deterministic concurrent ownership evidence now proves both validators read the unchanged marker without repair or external authority, while existing corruption and replacement paths remain fail closed' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Concurrent same-process validation of the held forward-owner descriptor now has one indivisible marker read, eliminating a false shared-offset ownership loss. This is local coordination integrity, not distributed ownership, native-Windows, sustained-operation or broker acceptance.')
+    if stage['id']=='D3' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; exact-head Windows regression proved the bounded generation-scan fixture must isolate enumeration from the native fixed parent-lease marker, while separately covered production leasing and emergency-cut semantics remain unchanged' if item.id in ('M1','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' The bounded generation-scan fixture now isolates enumeration from the separately covered native Windows parent lease, retaining zero cut evidence and zero unrelated mutation. This is cross-platform test portability, not native Windows application, installer or release acceptance.')
     if stage['id']=='D3' else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'

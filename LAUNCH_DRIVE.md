@@ -1,4 +1,30 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.511 — Concurrent forward-owner marker reads
+
+The retained one-byte forward-owner marker now uses a positional read where the
+platform supports it, so forked descriptors never consume their shared offset.
+The Windows offset-based fallback serializes its complete seek/read/seek
+transaction. Two same-process validations can no longer falsely classify an
+unchanged marker as `PAPER_FORWARD_OWNER_STORE_CHANGED`.
+
+A deterministic two-thread red treatment forced the old interleaving: one read
+returned `b'0'`, the other returned end-of-file. Both validators now complete
+against the unchanged marker. The exact forward-ownership, paper-forward,
+read-interruption and provider-result set passes 176 tests. Exact descriptor/path/
+directory identity, owner-scope checks, Windows lock-before-read ordering,
+corruption and replacement rejection, and cleanup priority remain unchanged.
+Validation never repairs the marker.
+
+No provider/account or credential access, retry, order, wager, funds movement,
+dependency, cloud resource, button or modifiable parameter was added. Engagement
+and money movement remain OFF; limits, account checks, exits, seven beginner tabs
+and black/bright-purple bottom-right hover help are unchanged.
+
+This is development-cadence M7/M9 same-process ownership/evidence integrity, not
+production-feed cadence, distributed ownership, native-Windows, authenticated
+broker-paper, genuine-market, cloud or release acceptance. Weighted progress
+remains 38% exact (roughly 40%, 30–45% low confidence), with 0/9 stages accepted.
+
 ## v0.340.510 — Bounded emergency-intent sibling scans
 
 The canonical emergency latch remains the first fast-path observation. When it

@@ -1,4 +1,29 @@
 # Nexus Operative versioning and launch gates
+## v0.340.511
+
+`0.340.511` uses an offset-independent positional read for the retained one-byte
+forward-owner marker where supported. The Windows fallback serializes its complete
+seek/read/seek transaction. Concurrent same-process validation, including inherited
+POSIX descriptors, can no longer consume a shared offset and falsely report
+`PAPER_FORWARD_OWNER_STORE_CHANGED` for an unchanged marker.
+
+A deterministic two-thread red treatment reproduced one `b'0'` read and one
+end-of-file read before the correction. Both validations now complete against the
+unchanged marker. The exact forward-ownership, paper-forward, read-interruption and
+provider-result set passes 176 tests. Descriptor/path/directory identity, owner
+scope, lock-before-read ordering, corruption/replacement rejection and cleanup
+error priority remain fail closed; validation performs no repair.
+
+No provider/account or credential access, retry, order, wager, funds movement,
+dependency, cloud resource, button or modifiable parameter was added. Engagement
+and money movement remain OFF; limits, account checks, exits, seven beginner tabs
+and black/bright-purple bottom-right hover help remain unchanged. This is
+prerelease M7/M9 local ownership/evidence integrity, not distributed ownership,
+production-feed cadence, broker-paper, sustained genuine-market, native-Windows,
+cloud or release acceptance. Progress remains 38% exact weighted (roughly 40%,
+30–45% low confidence), with 0/9 stages accepted and no release, trading
+permission, profitability or launch-date claim.
+
 ## v0.340.510
 
 `0.340.510` bounds both emergency-intent sibling-directory readers. The fixed

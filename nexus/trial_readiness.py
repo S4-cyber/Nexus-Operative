@@ -1,12 +1,14 @@
 """Explicit local coverage/quote-capacity review, never session admission."""
 from contextlib import contextmanager,nullcontext
 from datetime import datetime,timezone
+import hashlib
 import math
 import os
 import stat
 import time
 from pathlib import Path
-from nexus import forward_trial_review as trial,forward_evidence,forward_event_evidence
+from nexus import (emergency_intent,forward_trial_review as trial,
+    forward_evidence,forward_event_evidence)
 from nexus.durable_orders import DurableOrderGateway
 from nexus.execution_capacity import CONTROL_RESERVE,resumable_exit_mandate
 from nexus.forward_ownership import ForwardOwnership
@@ -20,6 +22,42 @@ from nexus.sqlite_journal_guard import (capture_file_fingerprints,
 HOURS=(1,24,72,168)
 MAX_FILE_BYTES=1024*1024*1024
 FILE_PREFIX='TRIAL_READINESS_'
+
+
+def _emergency_cut_sample(order_path):
+    review,identity=emergency_intent._TRUSTED_REVIEW_SAMPLE(order_path)
+    if (type(review) is not dict or set(review) !=
+            {'status','requested','canonical','record_sha256'} or
+            type(review['status']) is not str or
+            type(review['requested']) is not bool or
+            type(review['canonical']) is not bool or
+            review not in (
+                dict(status='CLEAR',requested=False,canonical=False,
+                    record_sha256=None),
+                dict(status='PRESENT_UNVERIFIED',requested=True,
+                    canonical=False,record_sha256=None),
+                dict(status='CANONICAL_REQUESTED',requested=True,
+                    canonical=True,record_sha256=
+                    hashlib.sha256(emergency_intent.RECORD).hexdigest()))):
+        raise ValueError(FILE_PREFIX+'EMERGENCY_CUT_INVALID')
+    return review,identity
+
+
+def _emergency_cut_review(order_path,before,before_identity,after,
+        after_identity):
+    clear_stable=(before['status']==after['status']=='CLEAR')
+    canonical_stable=(before['status']==after['status']==
+        'CANONICAL_REQUESTED' and
+        emergency_intent.same_canonical(order_path,before_identity) and
+        emergency_intent.same_canonical(order_path,after_identity))
+    stable=bool(clear_stable or canonical_stable)
+    requested=bool(before['requested'] or after['requested'] or not stable)
+    status=(after['status'] if before['status']==after['status'] else
+        'CHANGED_DURING_REVIEW')
+    return dict(status=status,requested=requested,stable=stable,
+        canonical=canonical_stable,
+        record_sha256=(after['record_sha256'] if canonical_stable else None),
+        read_only=True)
 
 
 class _ReadinessFiles:
@@ -254,6 +292,7 @@ def build(path,*,hours=72,now=None,order_gateway=None,
         remaining=max(0,forward_evidence.LIMIT-retained)
         needed=math.ceil(seconds/POLICY['interval_seconds'])+1
         needed_events=2*needed+3
+        cut_before,cut_before_identity=_emergency_cut_sample(order_path)
         orders=gateway.recovery_report()
         try:
             halted=orders['halted']
@@ -324,6 +363,9 @@ def build(path,*,hours=72,now=None,order_gateway=None,
             exit_intents_remaining>=1 if retained_position else
             ordinary_intents_remaining>=1 and exit_intents_remaining>=1
             if exit_reserve_active else intents_remaining>=2)
+        cut_after,cut_after_identity=_emergency_cut_sample(order_path)
+        cut=_emergency_cut_review(order_path,cut_before,
+            cut_before_identity,cut_after,cut_after_identity)
         return dict(mode='READ_ONLY_PAPER_TRIAL_READINESS',read_only=True,
         status='REVIEW_REQUIRED' if present else 'NO_RETAINED_HISTORY',hours=hours,after=after,until=until,
         minimum_trial_hours=72,history_present=present,review=review,
@@ -347,6 +389,7 @@ def build(path,*,hours=72,now=None,order_gateway=None,
             additional_sessions_required=1,room_for_additional_session=sessions<SESSION_LIMIT,
             scope='One additional local session record only; no ownership, uptime, cleanup or automatic-start guarantee.'),
         order_capacity=dict(journal_present=orders['journal_present'],retained_position=retained_position,
+            lifecycle_intake_allowed=lifecycle_allowed,
             ordinary_commands_remaining=ordinary_remaining,intents_remaining=intents_remaining,
             ordinary_intents_remaining=ordinary_intents_remaining,
             exit_intent_reserve_active=exit_reserve_active,
@@ -362,14 +405,16 @@ def build(path,*,hours=72,now=None,order_gateway=None,
             estimated_upper_bound_intents=forecast_intents,
             next_cycle_reserve_clear=(ordinary_remaining>=next_writes and
                 next_intent_reserve_clear and lifecycle_allowed and
-                emergency_reserve_clear),
+                emergency_reserve_clear and not cut['requested']),
             room_for_conservative_requested_window=(ordinary_remaining>=forecast_commands and
                 intents_remaining>=forecast_intents and lifecycle_allowed and
-                next_intent_reserve_clear and emergency_reserve_clear),
+                next_intent_reserve_clear and emergency_reserve_clear and
+                not cut['requested']),
             scope='Conservative local upper bound using the runner admission reserve on every policy-cadence cycle. A linked account protects one existing intent slot for an exact account-bound reducing exit without raising the total ID limit. The fixed control reserve is reported separately for halt, cancel and expiry paths; neither reserve guarantees that an operation will succeed. This is not an expected trade count, a storage reservation, strategy evidence or permission. Logical archival preserves retained commands and cannot create indefinite capacity.'),
         local_owner_quiescence=dict(checked=owner_index is not None,state=owner_state,
             retained_history_requires_owner_lock=True,active_owner_detected=False,
             cross_host_or_distributed_owner_checked=False,owner_file_created=False,
             scope='Existing local OS owner lease held across retained review, or owner-path absence bound while no history exists. This is not distributed ownership, an ACL, administrator isolation or execution permission.'),
+        independent_emergency_cut=cut,
         **{flag:False for flag in trial.FLAGS},
         limitations='Local sampled operational review only. The existing local owner lease prevents a cooperating paper-forward process from running during retained review, but the forward/order/portfolio file-set fence is not an atomic snapshot, distributed lock, ACL or administrator boundary. Clear quote, session or order capacity estimates and a declared coverage target never accept a sustained trial, strategy, source, account, broker or release. Stop for stable final evidence. No engine/session starts, vault/provider access, repairs or account writes.')

@@ -219,6 +219,8 @@ RETAINED_BALANCE_LIMITATIONS = ('Read-only diagnostic of one retained head plus 
     'valid-tail deletion.')
 TRIAL_READINESS_CONSISTENCY_CHECKS = (
     'valid_clear_intake_preserved','valid_halted_intake_blocked',
+    'independent_emergency_cut_blocks_trial_room',
+    'cut_publication_during_review_blocks_trial_room',
     'contradictory_halted_intake_rejected',
     'missing_clear_halt_lifecycle_rejected',
     'missing_clear_halt_new_intent_rejected','nonboolean_halt_rejected',
@@ -234,7 +236,8 @@ TRIAL_READINESS_CONSISTENCY_SOURCE = (
     'SYNTHETIC_READ_ONLY_TRIAL_READINESS_HALT_CAPACITY_FIXTURE')
 TRIAL_READINESS_CONSISTENCY_LIMITATIONS = (
     'Synthetic local recovery snapshots only. This checks exact halt, lifecycle '
-    'and new-intent consistency at the read-only trial-readiness boundary; it '
+    'and new-intent consistency plus a real local independent emergency latch '
+    'at the read-only trial-readiness boundary; it '
     'does not contact a provider, prove broker-paper acceptance, reserve '
     'capacity, accept a sustained market trial or grant release authority.')
 DERIVATIVE_AUTHORITY_FLAGS = (
@@ -406,7 +409,7 @@ def _fixture_boundary(code, callback):
 
 def _trial_readiness_halt_capacity_consistency(root):
     """Exercise recovery authority consistency without storage or provider I/O."""
-    from nexus import trial_readiness
+    from nexus import emergency_intent,trial_readiness
 
     fixture_root=Path(root)/'trial-readiness-halt-capacity-consistency'
     path=fixture_root/'paper_forward.sqlite3'
@@ -439,12 +442,50 @@ def _trial_readiness_halt_capacity_consistency(root):
 
     clear=build(recovery())
     halted=build(recovery(halted=True,lifecycle=False,new_intents=False))
+    with tempfile.TemporaryDirectory(
+            prefix='nexus-trial-readiness-independent-cut-') as disposable:
+        cut_root=Path(disposable)
+        cut_order=cut_root/'order_lifecycle.sqlite3'
+        emergency_intent.persist(cut_order)
+        cut_before={item.relative_to(cut_root):item.read_bytes()
+            for item in cut_root.rglob('*') if item.is_file()}
+        cut=trial_readiness.build(cut_root/'paper_forward.sqlite3',
+            now=1796932800,order_gateway=Gateway(recovery()))
+        cut_after={item.relative_to(cut_root):item.read_bytes()
+            for item in cut_root.rglob('*') if item.is_file()}
+
+    with tempfile.TemporaryDirectory(
+            prefix='nexus-trial-readiness-cut-publication-') as disposable:
+        publication_root=Path(disposable)
+        publication_order=publication_root/'order_lifecycle.sqlite3'
+        class PublishingGateway:
+            def recovery_report(self):
+                emergency_intent.persist(publication_order)
+                return recovery()
+        publication=trial_readiness.build(
+            publication_root/'paper_forward.sqlite3',now=1796932800,
+            order_gateway=PublishingGateway())
     checks=dict(
         valid_clear_intake_preserved=(
             clear['order_capacity']['next_cycle_reserve_clear'] is True),
         valid_halted_intake_blocked=(
             halted['order_capacity']['next_cycle_reserve_clear'] is False and
             halted['order_capacity'][
+                'room_for_conservative_requested_window'] is False),
+        independent_emergency_cut_blocks_trial_room=(
+            cut['independent_emergency_cut']['requested'] is True and
+            cut['independent_emergency_cut']['stable'] is True and
+            cut['order_capacity']['next_cycle_reserve_clear'] is False and
+            cut['order_capacity'][
+                'room_for_conservative_requested_window'] is False and
+            cut_before==cut_after),
+        cut_publication_during_review_blocks_trial_room=(
+            publication['independent_emergency_cut']['requested'] is True and
+            publication['independent_emergency_cut']['status']==
+                'CHANGED_DURING_REVIEW' and
+            publication['independent_emergency_cut']['stable'] is False and
+            publication['order_capacity']['next_cycle_reserve_clear'] is False and
+            publication['order_capacity'][
                 'room_for_conservative_requested_window'] is False),
         contradictory_halted_intake_rejected=rejected(
             recovery(halted=True,lifecycle=True,new_intents=True)),
@@ -3389,6 +3430,7 @@ def _validate(profile, result):
             'exact_post_activity_bound','guarded_account_evidence_bound',
             'accepted_history_replayed','gross_only_residual_checked',
             'journal_file_fingerprints_rechecked',
+            'final_output_hash_rechecked',
             'semantic_reader_failures_rechecked',
             'unresolved_unknown_rejected','repeat_review_matches',
             'journals_unchanged','output_never_authoritative')

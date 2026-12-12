@@ -671,6 +671,78 @@ def test_real_halted_gateway_reports_no_trial_intake_room(tmp_path):
     assert snapshot(tmp_path)==before
 
 
+def test_independent_emergency_latch_blocks_trial_intake_room_read_only(
+        tmp_path):
+    from nexus import emergency_intent
+
+    order_path=tmp_path/'order_lifecycle.sqlite3'
+    emergency_intent.persist(order_path)
+    before=snapshot(tmp_path)
+
+    report=ready.build(tmp_path/'paper_forward.sqlite3',hours=1,
+        now=START+3600)
+
+    cut=report['independent_emergency_cut']
+    assert cut['requested'] is True
+    assert cut['status']=='CANONICAL_REQUESTED'
+    assert cut['stable'] is True
+    capacity=report['order_capacity']
+    assert capacity['lifecycle_intake_allowed'] is True
+    assert capacity['next_cycle_reserve_clear'] is False
+    assert capacity['room_for_conservative_requested_window'] is False
+    assert snapshot(tmp_path)==before
+
+
+def test_malformed_independent_emergency_latch_blocks_trial_room_read_only(
+        tmp_path):
+    latch=tmp_path/'emergency_cut.intent'
+    latch.write_bytes(b'INCOMPLETE')
+    before=snapshot(tmp_path)
+
+    report=ready.build(tmp_path/'paper_forward.sqlite3',hours=1,
+        now=START+3600)
+
+    assert report['independent_emergency_cut']==dict(
+        status='PRESENT_UNVERIFIED',requested=True,stable=False,
+        canonical=False,record_sha256=None,read_only=True)
+    capacity=report['order_capacity']
+    assert capacity['next_cycle_reserve_clear'] is False
+    assert capacity['room_for_conservative_requested_window'] is False
+    assert snapshot(tmp_path)==before
+
+
+def test_emergency_latch_published_during_readiness_blocks_trial_room(
+        tmp_path):
+    from nexus import emergency_intent
+
+    order_path=tmp_path/'order_lifecycle.sqlite3'
+    class Gateway:
+        def recovery_report(self):
+            emergency_intent.persist(order_path)
+            return recovery_snapshot()
+
+    report=ready.build(tmp_path/'paper_forward.sqlite3',hours=1,
+        now=START+3600,order_gateway=Gateway())
+
+    assert report['independent_emergency_cut']==dict(
+        status='CHANGED_DURING_REVIEW',requested=True,stable=False,
+        canonical=False,record_sha256=None,read_only=True)
+    capacity=report['order_capacity']
+    assert capacity['next_cycle_reserve_clear'] is False
+    assert capacity['room_for_conservative_requested_window'] is False
+
+
+def test_invalid_emergency_cut_review_schema_fails_closed(tmp_path,
+        monkeypatch):
+    monkeypatch.setattr(ready.emergency_intent,'_TRUSTED_REVIEW_SAMPLE',
+        lambda _path: (dict(status='CLEAR',requested=False),None))
+
+    with pytest.raises(ValueError,
+            match='^TRIAL_READINESS_EMERGENCY_CUT_INVALID$'):
+        ready.build(tmp_path/'paper_forward.sqlite3',hours=1,
+            now=START+3600)
+
+
 @pytest.mark.parametrize('capacity',[
     dict(ordinary_commands_remaining=20,intents_remaining=4,
         total_commands_remaining=1021,lifecycle_intake_allowed=True),

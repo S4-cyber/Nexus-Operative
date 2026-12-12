@@ -1,4 +1,30 @@
 # Nexus Operative continuity instructions
+## v0.340.513 — Final readiness and reconciliation safety scope
+
+- Trial Readiness samples the trusted independent emergency latch before and
+  after durable order recovery. Exact clear/canonical schema, canonical identity
+  and stable state are required; a canonical, malformed or concurrently changing
+  cut blocks both immediate and sustained trial room even when numeric capacity
+  remains.
+- The Research display validates that privacy-safe cut result and durable
+  lifecycle authority before explaining capacity. It adds no control, button or
+  modifiable parameter; existing bottom-right help remains unchanged.
+- Provider-POST reconciliation now computes its final scope digest and constructs
+  its result inside the exact five-journal stable reader. A selected journal
+  change during final hashing fails with the fixed file-set diagnostic and cannot
+  accompany a claim that journals were rechecked unchanged.
+- Red tests reproduced both former outcomes. Disposable release fixtures require
+  stable/later cut denial and the final-hash journal fence. No provider/account,
+  credential, order, wager, funds, cloud or dependency access was added.
+- This is M3/M7/M8/M9 local readiness and evidence-integrity development, not
+  distributed stop/ownership, native-Windows, authenticated broker-paper,
+  sustained-market, production-feed, cloud or release acceptance. Engagement
+  remains OFF; limits, account checks, reducing exits, seven beginner tabs and
+  black/bright-purple bottom-right hover help remain intact.
+- Progress remains 38% exact weighted (roughly 40%, 30–45% low confidence),
+  with 0/9 stages accepted. Fresh full local and exact-head hosted verification
+  remains mandatory.
+
 ## v0.340.512 — Concurrent safety-read closure
 
 - All four broker-paper owner validators now use an offset-independent positional

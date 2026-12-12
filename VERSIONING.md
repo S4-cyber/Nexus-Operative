@@ -1,4 +1,34 @@
 # Nexus Operative versioning and launch gates
+## v0.340.513
+
+`0.340.513` binds two release-critical read-only decisions to their final
+safety scope. Trial Readiness samples the trusted independent emergency latch
+before and after durable order recovery, accepts only the exact privacy-safe
+schema and reports stable clear/canonical identity. Any canonical, malformed or
+changing cut blocks immediate and sustained trial room even when retained
+numeric capacity remains.
+
+The existing Research display validates the new cut evidence and durable
+lifecycle authority before explaining capacity; it adds no control. Provider-
+POST reconciliation now performs final scope hashing and result construction
+inside the five-journal stable reader. A selected journal change during final
+hashing therefore fails closed instead of returning
+`journals_rechecked_unchanged=true`.
+
+Deterministic red tests reproduced both former outcomes. Disposable release
+fixtures require stable/later cut denial and final-hash journal fencing. No
+provider/account or credential access, retry, order, wager, funds movement,
+dependency, cloud resource, button or modifiable parameter was added. Engagement
+and money movement remain OFF; limits, account checks, reducing exits, seven
+beginner tabs and black/bright-purple bottom-right hover help remain unchanged.
+
+This is prerelease M3/M7/M8/M9 local readiness and reconciliation integrity,
+not production-feed cadence, distributed stop/ownership, authenticated
+broker-paper, sustained genuine-market, native-Windows, cloud or release
+acceptance. Progress remains 38% exact weighted (roughly 40%, 30–45% low
+confidence), with 0/9 stages accepted and no release, trading permission,
+profitability or launch-date claim.
+
 ## v0.340.512
 
 `0.340.512` closes two concurrent local safety-read races. All four broker-paper

@@ -5,6 +5,7 @@ observations only.  It performs no provider or vault IO, writes nothing and
 grants no order, ledger, funding or release authority.
 """
 from decimal import Decimal, InvalidOperation
+import os
 from pathlib import Path
 import re
 
@@ -37,6 +38,7 @@ FLAGS = tuple(dict.fromkeys((*post_activity.FLAGS, *evidence.FLAGS,
 PUBLIC_FIXTURE_KEYS = frozenset(('source', 'passed',
     'exact_post_activity_bound', 'guarded_account_evidence_bound',
     'accepted_history_replayed', 'journal_file_fingerprints_rechecked',
+    'final_output_hash_rechecked',
     'semantic_reader_failures_rechecked', 'gross_only_residual_checked',
     'unresolved_unknown_rejected', 'repeat_review_matches',
     'journals_unchanged', 'output_never_authoritative', *FLAGS))
@@ -429,7 +431,8 @@ def _review_exact(post_budget, *, expected_post_head, account_id, journal,
                   expected_request_head, pacing_path, activity_store_path,
                   acceptance_store_path, expected_activity_head,
                   pre_opening_observation, opening_observation,
-                  closing_observation, post_closing_observation):
+                  closing_observation, post_closing_observation,
+                  _final_scope_hash=None):
     """Compose exact POST/activity history with four-observation evidence.
 
     A complete result means only that the selected local histories agree.  In
@@ -640,9 +643,10 @@ def _review_exact(post_budget, *, expected_post_head, account_id, journal,
         opening_manifest_sha256=account['opening_manifest_sha256'],
         closing_manifest_sha256=account['closing_manifest_sha256'],
         post_closing_manifest_sha256=account['post_closing_manifest_sha256'])
-    return dict(mode='PAPER_PROVIDER_POST_RECONCILIATION_REVIEW',
+    final_scope_hash=sha if _final_scope_hash is None else _final_scope_hash
+    return stable_read(lambda: dict(mode='PAPER_PROVIDER_POST_RECONCILIATION_REVIEW',
         status='REVIEW_REQUIRED', read_only=True, **scope,
-        input_sha256=sha(scope), post_activity_component_bound=True,
+        input_sha256=final_scope_hash(scope), post_activity_component_bound=True,
         account_evidence_component_bound=True,
         exact_post_activity_bindings=True,
         complete_accepted_history_replayed=True,
@@ -658,7 +662,7 @@ def _review_exact(post_budget, *, expected_post_head, account_id, journal,
         inventory_arithmetic_evaluated=account['inventory_arithmetic_evaluated'],
         gross_only_difference_absent=gross_absent,
         uncertainty_preserved=True, **{flag: False for flag in FLAGS},
-        limitations='One private exact-head local composition binds the selected provider POST history to complete accepted request/activity replay and four supplied guarded balance observations. The five selected journal files are sampled repeatedly with bounded private fingerprints, not held as an atomic snapshot or under writer exclusion. A zero gross-only residual omits fee obligations and proves neither complete activity, fee links, holds, settled/spendable funds, provider source, broker-account acceptance nor profitability. This performs no provider/vault IO, retry, continuation, ledger write, routing, funding, live trading or release approval.')
+        limitations='One private exact-head local composition binds the selected provider POST history to complete accepted request/activity replay and four supplied guarded balance observations. The five selected journal files are sampled repeatedly with bounded private fingerprints, not held as an atomic snapshot or under writer exclusion. A zero gross-only residual omits fee obligations and proves neither complete activity, fee links, holds, settled/spendable funds, provider source, broker-account acceptance nor profitability. This performs no provider/vault IO, retry, continuation, ledger write, routing, funding, live trading or release approval.'))
 
 
 def review(post_budget, *, expected_post_head, account_id, journal,
@@ -743,6 +747,22 @@ def fixture_report():
         except ValueError as error:
             unresolved_rejected = (str(error) ==
                 'PAPER_PROVIDER_POST_RECONCILIATION_POST_ACTIVITY_INCOMPLETE')
+        finalization = _fixture(root / 'finalization')
+        original_sha = sha
+        final_output_hash_rechecked = False
+        def mutate_during_final_hash(value):
+            if (type(value) is dict and value.get('policy') == POLICY and
+                    'provider_post_activity_sha256' in value):
+                target=finalization['post_budget'].path
+                observed=os.stat(target)
+                os.utime(target,ns=(observed.st_atime_ns,
+                    observed.st_mtime_ns+1_000_000_000))
+            return original_sha(value)
+        try:_review_exact(**finalization,
+            _final_scope_hash=mutate_during_final_hash)
+        except ValueError as error:
+            final_output_hash_rechecked=(str(error)==
+                'PAPER_PROVIDER_POST_RECONCILIATION_FILE_SET_CHANGED')
         checks = dict(
             exact_post_activity_bound=result['post_activity_component_bound'],
             guarded_account_evidence_bound=
@@ -752,6 +772,7 @@ def fixture_report():
                 result['complete_accepted_history_replayed'],
             journal_file_fingerprints_rechecked=
                 result['journal_files_rechecked_unchanged'],
+            final_output_hash_rechecked=final_output_hash_rechecked,
             semantic_reader_failures_rechecked=
                 result['semantic_reader_failures_rechecked'],
             gross_only_residual_checked=

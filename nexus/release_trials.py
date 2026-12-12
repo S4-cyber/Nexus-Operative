@@ -4229,7 +4229,7 @@ def _validate(profile, result):
             'accepted_pacing_request_targets_bound','original_request_linked',
             'explicit_fills_checked','journals_unchanged',
             'unbound_activity_rejected','pre_submission_activity_rejected',
-            'semantic_reader_failures_rechecked')
+            'semantic_reader_failures_rechecked','final_result_hash_guarded')
         accepted_link_authority_flags=(
             'source_attested','activity_coverage_verified',
             'fee_coverage_complete','fee_execution_links_verified',

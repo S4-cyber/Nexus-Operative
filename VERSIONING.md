@@ -1,4 +1,28 @@
 # Nexus Operative versioning and launch gates
+## v0.340.517
+
+`0.340.517` closes the final-result race in accepted request/activity
+reconciliation. The complete result projection and its scope digest now execute
+inside the exact four-journal stable reader. A valid request append during final
+hashing remains durable but forces the fixed file-set-changed refusal instead of
+being paired with a stale unchanged-journal claim.
+
+Deterministic red evidence reproduced the former false success; disposable
+release evidence requires the corrected denial, preserved append and every
+external authority false.
+
+No provider/account or credential access, polling, order, wager, funds movement,
+dependency, cloud resource, button or modifiable parameter was added. Engagement
+remains OFF; limits, account checks, reducing exits, seven beginner tabs and
+black/bright-purple bottom-right hover help are unchanged.
+
+This is prerelease M4/M8/M9 local durable-reconciliation integrity at
+development cadence, not production-feed cadence, authenticated broker-paper,
+complete broker activity, sustained genuine-market, native-Windows, cloud or
+release acceptance. Progress remains 38% exact weighted (roughly 40%, 30–45%
+low confidence), with 0/9 stages accepted and no release, trading permission,
+profitability or launch-date claim.
+
 ## v0.340.516
 
 `0.340.516` makes derivative/event Council agreement fail closed when otherwise

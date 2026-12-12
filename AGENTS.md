@@ -1,4 +1,23 @@
 # Nexus Operative continuity instructions
+## v0.340.517 — Final accepted-history result fence
+
+- Accepted request/activity reconciliation now constructs its complete result
+  and scope digest inside the exact four-journal stable reader. A valid request
+  append during final hashing is preserved, but the sampled review fails with
+  the fixed file-set-changed diagnostic instead of claiming unchanged journals.
+- Deterministic red evidence reproduced the former false success. Disposable
+  release evidence requires the fixed refusal, preserved append and every
+  provider, broker, funds, live and release authority false.
+- No provider/account access, credentials, polling, order, wager, funds
+  movement, dependency, cloud resource, button or modifiable parameter was
+  added. Engagement remains OFF; limits, account checks, reducing exits, seven
+  beginner tabs and black/bright-purple bottom-right hover help are unchanged.
+- This is M4/M8/M9 local durable-reconciliation integrity at development
+  cadence, not production-feed cadence, authenticated broker-paper, complete
+  broker activity, sustained-market, native-Windows, cloud or release
+  acceptance. Progress remains 38% exact weighted (roughly 40%, 30–45% low
+  confidence), with 0/9 stages accepted.
+
 ## v0.340.516 — Contradictory event-quote denial
 
 - Derivative/event Council review now rejects mutually exclusive quote

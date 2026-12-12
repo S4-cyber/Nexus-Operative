@@ -30,12 +30,14 @@ def _fail():
 
 
 def _keys(value, expected):
-    if type(value) is not dict or set(value) != set(expected): _fail()
+    if (type(value) is not dict or
+            any(type(key) is not str for key in value) or
+            set(value) != set(expected)): _fail()
 
 
 def _amount(value):
     if value is None: return None
-    if not isinstance(value, str) or re.fullmatch(r'(?:0|[1-9][0-9]{0,12})(?:\.[0-9]{1,18})?', value) is None: _fail()
+    if type(value) is not str or re.fullmatch(r'(?:0|[1-9][0-9]{0,12})(?:\.[0-9]{1,18})?', value) is None: _fail()
     parsed = number(value, zero=True)
     if text(parsed) != value: _fail()
     return parsed
@@ -45,8 +47,11 @@ def validate(value):
     """Return a detached allowlisted object; never attest source or freshness."""
     try:
         _keys(value, KEYS)
+        if any(type(value[key]) is not str for key in (
+                'profile', 'limitations', 'observation_digest_scope',
+                'account_id', 'source', 'checks')): _fail()
         if value['profile'] != PROFILE or value['limitations'] != LIMITATIONS or value['observation_digest_scope'] != DIGEST_SCOPE: _fail()
-        if not isinstance(value['account_id'], str) or str(UUID(value['account_id'])) != value['account_id']: _fail()
+        if str(UUID(value['account_id'])) != value['account_id']: _fail()
         if value['source'] not in ('PAPER_HTTPS_READS', 'INJECTED_UNATTESTED'): _fail()
         if value['checks'] not in ('OBSERVED_FIELDS_COVERED', 'REVIEW_REQUIRED'): _fail()
         _keys(value['authority'], (*FLAGS, 'source_attested'))
@@ -81,7 +86,7 @@ def validate(value):
         duration = sampled['completed_at'] - sampled['started_at']
         if duration < 0 or sampled['elapsed_seconds'] >= 20 or abs(duration-sampled['elapsed_seconds']) > 2: _fail()
         for key in ('account_fields_sha256', 'reported_inventory_sha256', 'observation_sha256', 'manifest_sha256'):
-            if not isinstance(value[key], str) or re.fullmatch(r'[0-9a-f]{64}', value[key]) is None: _fail()
+            if type(value[key]) is not str or re.fullmatch(r'[0-9a-f]{64}', value[key]) is None: _fail()
         if value['reported_inventory_sha256'] != sha(inv): _fail()
         scope = dict(profile='nexus.paper-account-observation.v1', account_fields_sha256=value['account_fields_sha256'],
             reported_inventory_sha256=value['reported_inventory_sha256'], position_count=value['position_count'],

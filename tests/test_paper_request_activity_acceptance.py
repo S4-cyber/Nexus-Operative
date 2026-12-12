@@ -24,7 +24,8 @@ ACCOUNT='01234567-89ab-cdef-0123-456789abcdef'
 AFTER='2026-10-17T00:00:00Z';UNTIL='2026-10-18T00:00:00Z'
 
 
-def prepared(root, prices=('98','100'), *, typed=True, terms=True):
+def prepared(root, prices=('98','100'), *, typed=True, terms=True,
+             submission_admission=None):
     root.mkdir(exist_ok=True)
     pacing=PaperReadPacing(root/'pacing.sqlite3',ACCOUNT)
     activity=BrokerActivityStore(root/'activity.sqlite3',ACCOUNT)
@@ -41,7 +42,14 @@ def prepared(root, prices=('98','100'), *, typed=True, terms=True):
     average=str((int(prices[0])+int(prices[1]))/2).rstrip('0').rstrip('.')
     raw=dict(**plan['payload'],id=broker_id,asset_class='crypto',status='filled',
         filled_qty='2',filled_avg_price=average,updated_at='2026-10-17T18:00:02+00:00')
-    requests.prepare(plan);requests.mark_submission_uncertain('nx_accept_fixture')
+    requests.prepare(plan)
+    if submission_admission is None:
+        requests.mark_submission_uncertain('nx_accept_fixture')
+    else:
+        requests.begin_submission_checked('nx_accept_fixture',
+            expected_head=requests.recovery()['head_sha256'],
+            expected_payload_sha256=plan['payload_sha256'],
+            admission=lambda:submission_admission)
     requests.observe('nx_accept_fixture',raw)
     order=dict(broker_order_id=broker_id,client_order_id='nx_accept_fixture',symbol='BTC/USD',
         side='buy',status='filled',filled_quantity='2',average_fill_price=average,
@@ -195,6 +203,17 @@ def test_individual_bad_fill_price_remains_a_component_blocker(tmp_path):
     assert 'INDIVIDUAL_FILL_LIMIT_DISAGREEMENT' in result['request_activity_review']['agreement_blockers']
 
 
+def test_complete_accepted_history_rejects_activity_before_submission_admission(tmp_path):
+    options,_,_=prepared(tmp_path,submission_admission=1792263600)
+    result=subject.review(**options)
+    assert not result['local_request_activity_agreement']
+    assert result['request_activity_review']['agreement_blockers']==[
+        'FILL_BEFORE_SUBMISSION_ADMISSION',
+        'ORDER_SNAPSHOT_BEFORE_SUBMISSION_ADMISSION',
+        'REQUEST_OBSERVATION_BEFORE_SUBMISSION_ADMISSION',
+    ]
+
+
 @pytest.mark.parametrize(('field', 'value'), (
     ('mode', 'FORGED_MODE'),
     ('status', 'FORGED_STATUS'),
@@ -316,6 +335,33 @@ def test_semantic_reader_failure_cannot_hide_journal_mutation(
         subject.review(**options)
     assert path.read_bytes()==before
     assert path.stat().st_mtime_ns!=original_mtime
+
+
+def test_final_result_hash_cannot_hide_request_journal_append(tmp_path, monkeypatch):
+    options,requests,_=prepared(tmp_path)
+    initial_head=options['expected_request_head']
+    original_sha=sha
+    appended=False
+
+    def append_during_final_hash(value):
+        nonlocal appended
+        if (not appended and type(value) is dict and
+                value.get('policy')==subject.POLICY):
+            appended=True
+            asset=dict(symbol='BTC/USD',**{'class':'crypto'},status='active',
+                tradable=True,fractionable=True,min_order_size='.5',
+                min_trade_increment='.5',price_increment='.5')
+            fresh=BrokerRequestJournal(options['request_journal_path'],ACCOUNT)
+            fresh.prepare(preview('nx_final_hash_race','BTC-USD','BUY','1','90',
+                asset,metadata_at=1002,evaluated_at=1003))
+        return original_sha(value)
+
+    monkeypatch.setattr(subject,'sha',append_during_final_hash)
+    with pytest.raises(ValueError,match=
+            'PAPER_REQUEST_ACTIVITY_ACCEPTANCE_FILE_SET_CHANGED'):
+        subject.review(**options)
+    assert appended is True
+    assert requests.recovery()['head_sha256']!=initial_head
 
 
 def test_cli_is_read_only_and_returns_private_review(tmp_path):

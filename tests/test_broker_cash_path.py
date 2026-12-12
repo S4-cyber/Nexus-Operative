@@ -68,11 +68,12 @@ def test_late_fee_postings_are_reserved_from_execution_receipts():
 
 
 def test_overselling_before_delayed_fee_cannot_be_repaired_by_a_later_buy():
-    value=data();value['orders'][1]['filled_quantity']='1';value['executions'][1]['quantity']='1'
+    value=data();value['orders'][1].update(requested_quantity='1',filled_quantity='1');value['executions'][1]['quantity']='1'
     value['fees'][1]['amount']='0'
     for fee in value['fees']:fee['occurred_at']='2026-10-17T18:00:03+00:00'
     for order in value['orders']:order['updated_at']='2026-10-17T18:00:03+00:00'
-    order=copy.deepcopy(value['orders'][0]);order.update(broker_order_id='01234567-89ab-cdef-0123-456789abcde3',client_order_id='fixture_3',filled_quantity='0.001')
+    order=copy.deepcopy(value['orders'][0]);order.update(broker_order_id='01234567-89ab-cdef-0123-456789abcde3',
+        client_order_id='fixture_3',requested_quantity='0.001',filled_quantity='0.001')
     execution=copy.deepcopy(value['executions'][0]);execution.update(execution_id='execution_3',broker_order_id=order['broker_order_id'],client_order_id='fixture_3',quantity='0.001',occurred_at='2026-10-17T18:00:03+00:00')
     fee=copy.deepcopy(value['fees'][0]);fee.update(activity_id='fee_3',execution_id='execution_3',amount='0')
     value['orders'].append(order);value['executions'].append(execution);value['fees'].append(fee)

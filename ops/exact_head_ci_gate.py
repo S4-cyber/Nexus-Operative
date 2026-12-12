@@ -29,8 +29,10 @@ REQUIRED = {
         "workflow_path": ".github/workflows/research-safety-windows.yml",
         "events": frozenset({"pull_request", "push", "workflow_dispatch"}),
         "jobs": frozenset({
-            "offline-regression-0-of-2", "offline-regression-1-of-2",
-            "offline-release-evidence", "portal-browser-help",
+            "offline-regression-0-of-4", "offline-regression-1-of-4",
+            "offline-regression-2-of-4", "offline-regression-3-of-4",
+            "offline-release-evidence", "offline-ci-inventory-review",
+            "portal-browser-help",
         }),
     },
     "Windows simulated-research build": {

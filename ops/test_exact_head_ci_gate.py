@@ -36,10 +36,56 @@ class TestGate(unittest.TestCase):
         outcome = review(bundle())
         self.assertTrue(outcome["ci_inventory_consistent"])
         self.assertTrue(outcome["exact_checkout_bound"])
-        self.assertEqual(outcome["jobs_checked"], 6)
+        self.assertEqual(outcome["jobs_checked"], 9)
         self.assertFalse(outcome["release_approved"])
         self.assertFalse(outcome["live_trading_enabled"])
         self.assertFalse(outcome["native_windows_accepted"])
+
+    def test_research_inventory_requires_all_four_exact_shards(self):
+        expected = {
+            "offline-regression-0-of-4", "offline-regression-1-of-4",
+            "offline-regression-2-of-4", "offline-regression-3-of-4",
+            "offline-release-evidence", "offline-ci-inventory-review",
+            "portal-browser-help",
+        }
+        self.assertEqual(REQUIRED["Nexus research safety regression"]["jobs"], expected)
+
+        legacy = bundle()
+        legacy_jobs = legacy["runs"][1]["jobs"]
+        legacy_jobs[:] = [job for job in legacy_jobs
+                          if not job["name"].startswith("offline-regression-")]
+        for offset in range(2):
+            legacy_jobs.append({
+                "id": 900 + offset, "run_id": 2, "run_attempt": 1,
+                "name": f"offline-regression-{offset}-of-2",
+                "status": "completed", "conclusion": "success",
+            })
+        with self.assertRaisesRegex(ValueError, "JOB_MISMATCH"):
+            review(legacy)
+
+    def test_research_inventory_requires_hosted_inventory_review(self):
+        candidate = bundle()
+        research_jobs = candidate["runs"][1]["jobs"]
+        exact_names = [
+            "offline-regression-0-of-4", "offline-regression-1-of-4",
+            "offline-regression-2-of-4", "offline-regression-3-of-4",
+            "offline-release-evidence", "offline-ci-inventory-review",
+            "portal-browser-help",
+        ]
+        research_jobs[:] = [
+            {"id": 800 + offset, "run_id": 2, "run_attempt": 1,
+             "name": name, "status": "completed", "conclusion": "success"}
+            for offset, name in enumerate(exact_names)
+        ]
+        self.assertEqual(review(candidate)["jobs_checked"], 9)
+
+        missing = deepcopy(candidate)
+        missing["runs"][1]["jobs"] = [
+            job for job in missing["runs"][1]["jobs"]
+            if job["name"] != "offline-ci-inventory-review"
+        ]
+        with self.assertRaisesRegex(ValueError, "JOB_MISMATCH"):
+            review(missing)
 
     def test_missing_workflow(self):
         bad = bundle(); bad["runs"].pop()

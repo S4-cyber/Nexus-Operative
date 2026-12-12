@@ -5,11 +5,15 @@ from contextlib import closing
 import json
 import os
 from pathlib import Path
+import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
 import time
 from nexus.recovery_drill import fingerprint
+
+CRASH_CHILD_TIMEOUT_SECONDS=180
 
 LIMITATIONS=('Serial injected quotes with synthetic time; cycle timings include runner, evidence and durable linked ledger. '
     'Fault treatments use the actual worker loop with accelerated local scheduling and abrupt child termination, but no '
@@ -20,7 +24,9 @@ PUBLIC_KEYS=frozenset(('mode','passed','rounds','cycles','cycle_latency','recove
     'broker_intent_binding','broker_intent_reconciliation',
     'isolated_temporary_storage','broker_connected','live_orders_enabled','release_approved','target_validated','limitations'))
 RECOVERED_PUBLIC_KEYS=frozenset(('sessions','commands','account_sha256','coverage_review','forward_stopped',
-    'ownership_released','halted','flat','portfolio_reconciled'))
+    'ownership_released','halted','flat','portfolio_reconciled',
+    'intermediate_event_policy_identity_rejected',
+    'intermediate_event_lifecycle_rejected'))
 SESSION_PUBLIC_KEYS=frozenset(('session','orders_sha256','evidence_sha256','quote_observations','modeled_buy_orders',
     'modeled_sell_orders','durable_event_records','event_head_sha256',
     'reconciliation_sha256','review_receipt_sha256','review_reason_codes_sha256',
@@ -256,6 +262,109 @@ def _broker_intent_binding(directory):
         else:os.environ['NEXUS_PORTABLE_DATA']=previous
 
 
+def _intermediate_event_policy_identity_rejected(source,after,until):
+    """Exercise the retained-window denial on a disposable coherent rewrite."""
+    from nexus import forward_event_evidence
+    from nexus.forward_trial_review import review as coverage_review
+    source=Path(source);before=source.read_bytes()
+    handle,path=tempfile.mkstemp(prefix='event-policy-negative-',suffix='.sqlite3',
+        dir=source.parent)
+    os.close(handle);path=Path(path)
+    try:
+        shutil.copyfile(source,path)
+        with closing(sqlite3.connect(path)) as db,db:
+            rows=db.execute('SELECT session,sequence,payload FROM forward_events '
+                'ORDER BY session,sequence').fetchall()
+            previous={};counts={};changed=False
+            for session,sequence,raw in rows:
+                data=json.loads(raw)
+                if not changed and data['record'].get('decision')=='HOLD':
+                    current=data['record'].get('policy_sha256')
+                    data['record']['policy_sha256']=('f'*64 if current!='f'*64 else 'e'*64)
+                    changed=True
+                payload=forward_event_evidence.canonical(data)
+                parent=previous.get(session,forward_event_evidence.GENESIS)
+                digest=forward_event_evidence.digest(parent,payload)
+                db.execute('UPDATE forward_events SET payload=?,previous=?,digest=? '
+                    'WHERE session=? AND sequence=?',
+                    (payload,parent,digest,session,sequence))
+                previous[session]=digest;counts[session]=counts.get(session,0)+1
+            _require(changed,'EVENT_POLICY_NEGATIVE_FIXTURE')
+            for session,head in previous.items():
+                db.execute('UPDATE forward_event_heads SET events=?,head=? WHERE session=?',
+                    (counts[session],head,session))
+            for session in previous:
+                _require(forward_event_evidence.review(db,session)['integrity_ok'] is True,
+                    'EVENT_POLICY_NEGATIVE_CHAIN')
+        rewritten_before=path.read_bytes()
+        rejected=False
+        try:coverage_review(path,after=after,until=until)
+        except ValueError as error:
+            rejected=str(error)=='FORWARD_TRIAL_REVIEW_FAILED'
+        return (rejected and path.read_bytes()==rewritten_before and
+            source.read_bytes()==before)
+    finally:
+        path.unlink(missing_ok=True)
+
+
+def _intermediate_event_lifecycle_rejected(source,after,until,runner,session):
+    """Require both retained readers to deny a coherent impossible replay."""
+    from nexus import forward_event_evidence
+    from nexus.forward_trial_review import review as coverage_review
+    source=Path(source);before=source.read_bytes()
+    directory=Path(tempfile.mkdtemp(prefix='event-lifecycle-negative-',
+        dir=source.parent));path=directory/'paper_forward.sqlite3'
+    previous_portable=os.environ.get('NEXUS_PORTABLE_DATA')
+    try:
+        shutil.copyfile(source,path)
+        with closing(sqlite3.connect(path)) as db,db:
+            rows=db.execute('SELECT sequence,payload FROM forward_events '
+                'WHERE session=? ORDER BY sequence',(session,)).fetchall()
+            parent=forward_event_evidence.GENESIS;changed=False
+            for sequence,raw in rows:
+                data=json.loads(raw);record=data['record']
+                if not changed and record.get('decision')=='HOLD':
+                    record['decision']='STOP';record['reason']='EMERGENCY_STOP'
+                    changed=True
+                kind=forward_event_evidence.classify(record);data['kind']=kind
+                payload=forward_event_evidence.canonical(data)
+                digest=forward_event_evidence.digest(parent,payload)
+                db.execute('UPDATE forward_events SET kind=?,payload=?,previous=?,digest=? '
+                    'WHERE session=? AND sequence=?',
+                    (kind,payload,parent,digest,session,sequence))
+                parent=digest
+            _require(changed,'EVENT_LIFECYCLE_NEGATIVE_FIXTURE')
+            counts_raw=db.execute('SELECT counts_json FROM sessions WHERE id=?',
+                (session,)).fetchone()[0]
+            counts=json.loads(counts_raw);counts['HOLD']-=1
+            if counts['HOLD']==0:counts.pop('HOLD')
+            counts['STOP']=counts.get('STOP',0)+1
+            db.execute('UPDATE sessions SET counts_json=? WHERE id=?',
+                (json.dumps(counts,sort_keys=True,separators=(',',':')),session))
+            db.execute('UPDATE forward_event_heads SET events=?,head=? WHERE session=?',
+                (len(rows),parent,session))
+            _require(forward_event_evidence.review(db,session)['integrity_ok'] is True,
+                'EVENT_LIFECYCLE_NEGATIVE_CHAIN')
+        rewritten_before=path.read_bytes()
+        os.environ['NEXUS_PORTABLE_DATA']=str(directory)
+        session_report=runner.evidence_report(session)
+        os.environ['NEXUS_PORTABLE_DATA']=(previous_portable
+            if previous_portable is not None else str(source.parent))
+        coverage=coverage_review(path,after=after,until=until)
+        return (session_report['local_consistency_ok'] is False and
+            session_report['durable_event_evidence']['event_trace_complete'] is False and
+            'DURABLE_EVENT_LIFECYCLE_DISAGREEMENT' in session_report['reasons'] and
+            session_report['review_receipt']['local_consistency_ok'] is False and
+            coverage['event_trace_complete'] is False and
+            coverage['event_incident_records_in_window']>=1 and
+            coverage['incident_free_coverage_target_met'] is False and
+            path.read_bytes()==rewritten_before and source.read_bytes()==before)
+    finally:
+        if previous_portable is None:os.environ.pop('NEXUS_PORTABLE_DATA',None)
+        else:os.environ['NEXUS_PORTABLE_DATA']=previous_portable
+        shutil.rmtree(directory)
+
+
 def _review(sessions):
     from nexus.durable_orders import DurableOrderGateway
     from nexus.paper_forward import PaperForwardRunner
@@ -304,9 +413,19 @@ def _review(sessions):
     with r._read_db() as db:
         start,end=db.execute('SELECT MIN(started_at),MAX(updated_at) FROM sessions').fetchone()
     stamp=lambda value:datetime.fromtimestamp(value,timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
-    coverage=coverage_review(root/'paper_forward.sqlite3',after=stamp(start),until=stamp(end))
+    after,until=stamp(start),stamp(end)
+    coverage=coverage_review(root/'paper_forward.sqlite3',after=after,until=until)
+    identity_rejected=_intermediate_event_policy_identity_rejected(
+        root/'paper_forward.sqlite3',after,until)
+    _require(identity_rejected,'EVENT_POLICY_IDENTITY')
+    lifecycle_rejected=_intermediate_event_lifecycle_rejected(
+        root/'paper_forward.sqlite3',after,until,r,sessions[0])
+    _require(lifecycle_rejected,'EVENT_LIFECYCLE')
     return dict(sessions=reviews,commands=report['commands'],account_sha256=fingerprint(report['execution_account']),coverage_review=coverage,
-                forward_stopped=True,ownership_released=True,halted=True,flat=True,portfolio_reconciled=True)
+                forward_stopped=True,ownership_released=True,halted=True,flat=True,
+                portfolio_reconciled=True,
+                intermediate_event_policy_identity_rejected=identity_rejected,
+                intermediate_event_lifecycle_rejected=lifecycle_rejected)
 
 
 def _exercise(rounds):
@@ -674,7 +793,8 @@ def _no_fill_crash(directory):
         '_no_fill_crash_worker(sys.argv[1])')
     child=subprocess.run([sys.executable,'-c',expression,str(root)],
         env={**os.environ,'NEXUS_PORTABLE_DATA':str(root)},
-        stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True,timeout=30)
+        stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True,
+        timeout=CRASH_CHILD_TIMEOUT_SECONDS)
     _require(child.returncode==76,'NO_FILL_CRASH_CHILD')
     previous=os.environ.get('NEXUS_PORTABLE_DATA')
     try:
@@ -792,7 +912,8 @@ def _repeated_interruption(directory):
     def crash(phase):
         return subprocess.run([sys.executable,'-c',expression,str(root),phase],
             env={**os.environ,'NEXUS_PORTABLE_DATA':str(root)},stdout=subprocess.DEVNULL,
-            stderr=subprocess.PIPE,text=True,timeout=30)
+            stderr=subprocess.PIPE,text=True,
+            timeout=CRASH_CHILD_TIMEOUT_SECONDS)
     first=crash('fill_gap');_require(first.returncode==77,'REPEATED_FILL_CHILD')
     previous=os.environ.get('NEXUS_PORTABLE_DATA')
     try:
@@ -905,7 +1026,8 @@ def _exchange_admission_crash(directory):
         '_exchange_admission_crash_worker(sys.argv[1])')
     child=subprocess.run([sys.executable,'-c',expression,str(root)],
         env={**os.environ,'NEXUS_PORTABLE_DATA':str(root)},
-        stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True,timeout=30)
+        stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True,
+        timeout=CRASH_CHILD_TIMEOUT_SECONDS)
     _require(child.returncode==79,'EXCHANGE_ADMISSION_CRASH_CHILD')
     previous=os.environ.get('NEXUS_PORTABLE_DATA')
     try:

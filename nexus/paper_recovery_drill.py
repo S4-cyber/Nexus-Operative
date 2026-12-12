@@ -96,9 +96,10 @@ def _crash(root,phase):
             return Response(request.full_url,raw_account if request.full_url==transport.URLS[0] else order)
     insert=journal._insert;begin=journal.begin_lookup_checked;finish=journal.finish_lookup_checked;pace_finish=pacing.finish
     def inserted(db,seq,kind,body,previous):
-        insert(db,seq,kind,body,previous)
+        committed_head=insert(db,seq,kind,body,previous)
         if kind=='LOOKUP_BEGIN' and phase==PHASES[0]:os._exit(81)
         if kind=='LOOKUP_RESULT' and phase==PHASES[2]:os._exit(83)
+        return committed_head
     def begun(*args,**kwargs):
         result=begin(*args,**kwargs)
         if phase==PHASES[1]:os._exit(82)

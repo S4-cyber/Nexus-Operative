@@ -1,13 +1,16 @@
 """Reviewed account pacing recovery uses disposable local journals only."""
+import builtins
 import json
 import os
 import shutil
+import stat
 import subprocess
 import sys
 
 import pytest
 
 from nexus import paper_read_pacing_recovery as subject
+from nexus import paper_read_pacing as pacing
 from nexus.paper_read_pacing import PaperReadPacing
 from nexus.paper_read_pacing_recovery import recover
 from test_alpaca_paper_inspection import ACCOUNT,OTHER
@@ -140,6 +143,34 @@ def test_lost_recovery_acknowledgement_cold_replays_exact_commit(
     assert calls==1 and result['recovery_acknowledgement_cold_replayed']
     assert result['head_sha256']==receipt['recovery_head_sha256']
     assert after['recoveries']==1 and after['review_required'] is False
+
+
+def test_commit_durability_uncertainty_stops_before_cold_replay(
+        tmp_path,monkeypatch):
+    gate=blocked(tmp_path);before=gate.inspect()
+    original_fsync=pacing.os.fsync;failed=False;receipt_reads=0
+    target=gate.path.stat()
+    def fsync(descriptor):
+        nonlocal failed
+        opened=os.fstat(descriptor)
+        if (not failed and stat.S_ISREG(opened.st_mode) and
+                (opened.st_dev,opened.st_ino)==(target.st_dev,target.st_ino)):
+            failed=True
+            raise OSError('injected private recovery flush failure')
+        return original_fsync(descriptor)
+    def reject_receipt(_self):
+        nonlocal receipt_reads
+        receipt_reads+=1
+        pytest.fail('durability uncertainty must stop before receipt replay')
+    monkeypatch.setattr(pacing.os,'fsync',fsync)
+    monkeypatch.setattr(PaperReadPacing,'recovery_receipt',reject_receipt)
+    with pytest.raises(ValueError,
+            match='^PAPER_READ_PACING_COMMIT_DURABILITY_UNCERTAIN$'):
+        recover(gate.path,expected_head=before['head_sha256'],
+            expected_account_id=ACCOUNT,confirm_block_reviewed=True,
+            confirm_uncertainty_preserved=True,admission=lambda:1002)
+    assert failed and receipt_reads==0
+    assert gate.inspect()['recoveries']==1
 
 
 @pytest.mark.parametrize('replacement',('raise','fabricate'))
@@ -275,3 +306,55 @@ def test_success_cli_emits_only_allowlisted_recovery_result(
     result=json.loads(capsys.readouterr().out)
     assert result['recovery_acknowledgement_cold_replayed']
     assert result['uncertainty_preserved'] and not result['release_approved']
+
+
+@pytest.mark.parametrize('failure',(
+    SystemExit(0),SystemExit(7),KeyboardInterrupt()))
+def test_cli_maps_process_control_to_fixed_failure(
+        tmp_path,monkeypatch,capsys,failure):
+    private=tmp_path/'private-pacing.sqlite3'
+    def fail(*_args,**_kwargs):
+        raise failure
+    monkeypatch.setattr(subject,'recover',fail)
+    monkeypatch.setattr(sys,'argv',['fixture','--pacing',str(private),
+        '--expected-head','f'*64,'--expected-account',ACCOUNT,
+        '--confirm-reviewed-block','--confirm-preserve-uncertainty'])
+    assert subject.main()==2
+    output=capsys.readouterr()
+    assert output.out=='PAPER_READ_PACING_RECOVERY_FAILED\n'
+    assert output.err=='' and ACCOUNT not in output.out
+    assert str(private) not in output.out
+
+
+@pytest.mark.skipif(not hasattr(builtins,'BaseExceptionGroup'),
+    reason='native exception groups require Python 3.11+')
+def test_cli_maps_nested_process_control_to_fixed_failure(
+        tmp_path,monkeypatch,capsys):
+    private=tmp_path/'private-pacing.sqlite3'
+    failure=builtins.BaseExceptionGroup(
+        'private grouped process control',[SystemExit(0)])
+    def fail(*_args,**_kwargs):
+        raise failure
+    monkeypatch.setattr(subject,'recover',fail)
+    monkeypatch.setattr(sys,'argv',['fixture','--pacing',str(private),
+        '--expected-head','f'*64,'--expected-account',ACCOUNT,
+        '--confirm-reviewed-block','--confirm-preserve-uncertainty'])
+    assert subject.main()==2
+    output=capsys.readouterr()
+    assert output.out=='PAPER_READ_PACING_RECOVERY_FAILED\n'
+    assert output.err=='' and ACCOUNT not in output.out
+    assert str(private) not in output.out
+
+
+def test_cli_reraises_unrelated_base_exception(tmp_path,monkeypatch):
+    class UnrelatedBaseFailure(BaseException):
+        pass
+    def fail(*_args,**_kwargs):
+        raise UnrelatedBaseFailure('private unrelated failure')
+    private=tmp_path/'private-pacing.sqlite3'
+    monkeypatch.setattr(subject,'recover',fail)
+    monkeypatch.setattr(sys,'argv',['fixture','--pacing',str(private),
+        '--expected-head','f'*64,'--expected-account',ACCOUNT,
+        '--confirm-reviewed-block','--confirm-preserve-uncertainty'])
+    with pytest.raises(UnrelatedBaseFailure):
+        subject.main()

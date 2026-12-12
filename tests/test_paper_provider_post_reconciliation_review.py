@@ -3,6 +3,8 @@ import copy
 import os
 import shutil
 import sqlite3
+import threading
+import time
 from decimal import Decimal
 from pathlib import Path
 
@@ -1493,6 +1495,29 @@ def test_final_status_reader_failure_rechecks_all_journals(
     assert files(tmp_path) == before
 
 
+def test_final_output_hash_rechecks_all_journals(tmp_path, monkeypatch):
+    options = subject._fixture(tmp_path)
+    original = subject.sha
+    fired = False
+
+    def mutate_during_final_hash(value):
+        nonlocal fired
+        if (type(value) is dict and value.get('policy') == subject.POLICY and
+                'provider_post_activity_sha256' in value):
+            fired = True
+            path = options['post_budget'].path
+            observed = os.stat(path)
+            os.utime(path, ns=(observed.st_atime_ns,
+                observed.st_mtime_ns + 1_000_000_000))
+        return original(value)
+
+    monkeypatch.setattr(subject, 'sha', mutate_during_final_hash)
+    with pytest.raises(ValueError, match=
+            'PAPER_PROVIDER_POST_RECONCILIATION_FILE_SET_CHANGED'):
+        subject.review(**options)
+    assert fired
+
+
 def test_post_budget_rollback_sidecar_fails_before_account_review(
         tmp_path, monkeypatch):
     options = subject._fixture(tmp_path)
@@ -1526,6 +1551,7 @@ def test_fixture_is_private_and_never_authoritative():
                 'guarded_account_evidence_bound',
                 'accepted_history_replayed',
                 'journal_file_fingerprints_rechecked',
+                'final_output_hash_rechecked',
                 'semantic_reader_failures_rechecked',
                 'gross_only_residual_checked',
                 'unresolved_unknown_rejected',
@@ -1533,3 +1559,25 @@ def test_fixture_is_private_and_never_authoritative():
                 'output_never_authoritative'):
         assert result[key]
     assert all(result[flag] is False for flag in subject.FLAGS)
+
+
+def test_fixture_report_never_replaces_process_global_hash_function():
+    original=subject.sha
+    stop=threading.Event()
+    observed_replacement=threading.Event()
+
+    def observe():
+        while not stop.is_set():
+            if subject.sha is not original:
+                observed_replacement.set()
+                return
+            time.sleep(.0005)
+
+    watcher=threading.Thread(target=observe)
+    watcher.start()
+    try:subject.fixture_report()
+    finally:
+        stop.set()
+        watcher.join(timeout=2)
+    assert subject.sha is original
+    assert not observed_replacement.is_set()

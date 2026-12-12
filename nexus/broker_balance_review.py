@@ -26,7 +26,7 @@ REVIEW_PUBLIC_KEYS=frozenset(('mode','status','read_only','source',
     'duplicate_records_ignored','review_reasons','account_fields_double_checked',
     'limitations',*REVIEW_FLAGS))
 NEGATIVE_CHECKS=('missing_available_btc_is_unknown',
-    'cash_disagreement_detected')
+    'cash_disagreement_detected','strict_projection_order_terms_enforced')
 PUBLIC_FIXTURE_KEYS=frozenset(('passed','review','negative_checks',
     'timestamp_profile','source','broker_connected','live_orders_enabled'))
 REVIEW_LIMITATIONS='Supplied sequential consistency only. Compare explicit fills/linked fees with total inventory, never availability. Quantity-minus-availability is an observed difference, not an authenticated hold ledger. Buy limit principal caps are not broker holds, required execution prices or fee-inclusive spendable funds; incoming buys/sell proceeds are not credited as available. Missing orders, transfers, settlement, fees, corrections and source coverage require independent acceptance. Microsecond linked-history profile only; no REST fee links or posting instants are invented.'
@@ -223,6 +223,72 @@ def review(orders, executions, fees, *, expected_account_id, opening_balances, o
         limitations=REVIEW_LIMITATIONS)
 
 
+def _strict_projection_order_terms_enforced():
+    """Exercise the strict projection and legacy REST paths on supplied data only."""
+    from nexus.alpaca_activity_normalizer import canonical_inputs
+
+    def denied(data, reason):
+        try:
+            projection.reconcile(**data)
+        except ValueError as error:
+            return str(error)==reason
+        return False
+
+    for missing in (('requested_quantity',),('limit_price',),('requested_quantity','limit_price')):
+        data=projection.fixture_inputs();order=data['orders'][0]
+        for term in missing:
+            del order[term]
+        if not denied(data,'INVALID_BROKER_PROJECTION_RECORD'):
+            return False
+        _,orders,_,_,_=canonical_inputs([], [order],
+            expected_account_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')
+        replay=orders[order['broker_order_id']]
+        if (replay['filled_quantity']!='1' or replay['status']!='filled' or
+            any(term in replay for term in missing) or
+            any(replay.get(term)!=order[term] for term in ('requested_quantity','limit_price') if term not in missing)):
+            return False
+
+    for index,changes,reason in (
+        (0,dict(requested_quantity='0.5'),'BROKER_CUMULATIVE_OVERFILL'),
+        (0,dict(requested_quantity='2'),'BROKER_STATUS_QUANTITY_DISAGREEMENT'),
+        (0,dict(status='partially_filled'),'BROKER_STATUS_QUANTITY_DISAGREEMENT'),
+        (0,dict(average_fill_price='101'),'BROKER_FILL_LIMIT_DISAGREEMENT'),
+        (1,dict(average_fill_price='109'),'BROKER_FILL_LIMIT_DISAGREEMENT'),
+    ):
+        data=projection.fixture_inputs();data['orders'][index].update(changes)
+        if not denied(data,reason):
+            return False
+
+    # The two fills would average exactly to the limit and match the declared
+    # balances if both were admitted. Only the compliant half and its fee count.
+    for index,bad,good,observed,expected,gross,fees in (
+        (0,'101','99',{'USD':'900','BTC':'1.97'},{'USD':'950.5','BTC':'1.48'},
+         ('49.5','0'),{'BTC':'0.02','USD':'0'}),
+        (1,'109','111',{'USD':'1109.97','BTC':'0'},{'USD':'1055.48','BTC':'0.5'},
+         ('0','55.5'),{'BTC':'0','USD':'0.02'}),
+    ):
+        data=projection.fixture_inputs()
+        order,execution,fee=(data[key][index] for key in ('orders','executions','fees'))
+        order.update(requested_quantity='1',filled_quantity='1')
+        execution.update(quantity='0.5',price=bad)
+        fee['amount']='0.01'
+        data.update(opening_balances={'BTC':'1','USD':'1000'},observed_balances=observed,
+            orders=[order],executions=[execution,dict(execution,execution_id='compliant',price=good)],
+            fees=[fee,dict(fee,activity_id='compliant_fee',execution_id='compliant',amount='0.02')])
+        result=projection.reconcile(**data)
+        if not (result['input_consistency_ok'] is False and
+                result['projection_matches_declared_balances'] is False and
+                {'EXECUTION_LIMIT_PRICE_DISAGREEMENT','ORDER_EXECUTION_QUANTITY_DISAGREEMENT',
+                 'ORDER_EXECUTION_AVERAGE_DISAGREEMENT','FEE_EXECUTION_NOT_ADMITTED',
+                 'EXECUTION_FEE_ACTIVITY_MISSING'} <= set(result['reasons']) and
+                result['projected_balances']==expected and result['fees_by_asset']==fees and
+                (result['gross_buy_notional'],result['gross_sell_notional'])==gross and
+                all(result[key] is False for key in ('broker_connected','broker_account_reconciled',
+                    'ready_for_routing','ledger_applied','live_orders_enabled'))):
+            return False
+    return True
+
+
 def fixture_report():
     from nexus.broker_fee_projection import fixture_inputs
     data = fixture_inputs(); balances = data.pop('observed_balances')
@@ -238,7 +304,8 @@ def fixture_report():
                       positions=[], open_orders=[])
     checks = dict(missing_available_btc_is_unknown=missing['observed_inventory']['reported_available_btc'] is None
                   and 'POSITION_AVAILABILITY_MISSING' in missing['review_reasons'],
-                  cash_disagreement_detected='DECLARED_BALANCE_DISAGREEMENT' in mismatch['review_reasons'])
+                  cash_disagreement_detected='DECLARED_BALANCE_DISAGREEMENT' in mismatch['review_reasons'],
+                  strict_projection_order_terms_enforced=_strict_projection_order_terms_enforced())
     return dict(passed=result['linked_history_review']['cash_path']['declared_path_consistency_ok'] and all(checks.values()), review=result,
                 negative_checks=checks,timestamp_profile=projection.timestamp_fixture_report(),
                 source='FIXED_SUPPLIED_LINKED_FEE_FIXTURE', broker_connected=False, live_orders_enabled=False)

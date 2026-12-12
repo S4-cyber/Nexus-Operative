@@ -337,6 +337,50 @@ def test_clock_fences_before_network(wall, elapsed, reason):
     assert not opener.requests
 
 
+@pytest.mark.parametrize('clock_name', ('wall_clock', 'elapsed_clock'))
+@pytest.mark.parametrize('failure', (
+    RuntimeError('private clock backend detail'),
+    module.PaperInspectionError('private clock inspection detail'),
+))
+def test_clock_callback_failure_is_fixed_private_safe_and_releases_lock(
+        clock_name, failure):
+    opener = Opener()
+
+    def fail_clock():
+        raise failure
+
+    clocks = dict(wall_clock=lambda: 1000, elapsed_clock=lambda: 50)
+    clocks[clock_name] = fail_clock
+    with pytest.raises(module.PaperInspectionError) as caught:
+        module.inspect_account(KEY, SECRET, confirm_read_only_paper=True,
+            opener=opener, **clocks)
+
+    assert str(caught.value) == 'PAPER_INSPECTION_CLOCK_CHECK_FAILED'
+    assert caught.value.__context__ is None
+    assert caught.value.__cause__ is None
+    assert 'private clock' not in str(caught.value)
+    assert not opener.requests
+    assert module._lock.acquire(blocking=False)
+    module._lock.release()
+
+
+@pytest.mark.parametrize('failure_type', (KeyboardInterrupt, SystemExit))
+def test_clock_callback_process_control_remains_observable_and_releases_lock(
+        failure_type):
+    opener = Opener()
+
+    def stop_clock():
+        raise failure_type()
+
+    with pytest.raises(failure_type):
+        module.inspect_account(KEY, SECRET, confirm_read_only_paper=True,
+            opener=opener, wall_clock=stop_clock, elapsed_clock=lambda: 50)
+
+    assert not opener.requests
+    assert module._lock.acquire(blocking=False)
+    module._lock.release()
+
+
 def test_concurrent_inspection_is_rejected_without_queue_or_network():
     opener = Opener()
     assert module._lock.acquire(blocking=False)
@@ -362,12 +406,22 @@ def test_wrong_bound_account_stops_before_positions_or_order_reads():
     assert len(opener.requests) == 1 and opener.responses[0].closed
 
 
-def test_unexpected_callback_failure_is_sanitized_and_unlocks():
+@pytest.mark.parametrize('failure', (
+    RuntimeError('private permission backend detail'),
+    module.PaperInspectionError('private inspection backend detail'),
+))
+def test_permission_check_failure_is_fixed_without_context_and_unlocks(failure):
+    opener = Opener()
+
     def broken():
-        raise RuntimeError(SECRET)
-    with pytest.raises(module.PaperInspectionError, match='RESPONSE_INVALID') as caught:
-        inspect(permission_check=broken)
-    assert SECRET not in str(caught.value)
+        raise failure
+
+    with pytest.raises(module.PaperInspectionError) as caught:
+        inspect(opener, permission_check=broken)
+    assert str(caught.value) == 'PAPER_INSPECTION_PERMISSION_CHECK_FAILED'
+    assert caught.value.__context__ is None
+    assert caught.value.__cause__ is None
+    assert not opener.requests
     assert inspect()['checks'] == 'OBSERVED_FIELDS_COVERED'
 
 

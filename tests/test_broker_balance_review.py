@@ -37,7 +37,8 @@ def nonflat():
     value['positions']=[dict(symbol='BTCUSD',asset_class='crypto',side='long',qty='0.999',qty_available='0.599')]
     row=active_order();value['open_orders']=[row]
     value['orders'].append(dict(broker_order_id=row['id'],client_order_id=row['client_order_id'],symbol='BTC/USD',
-        side='sell',status='pending_cancel',filled_quantity='0',average_fill_price=None,updated_at=row['updated_at']))
+        side='sell',status='pending_cancel',requested_quantity=row['qty'],limit_price=row['limit_price'],
+        filled_quantity='0',average_fill_price=None,updated_at=row['updated_at']))
     return value
 
 
@@ -69,7 +70,7 @@ def test_pending_cancel_remains_open_and_totals_use_full_inventory_not_availabil
 def test_partial_pending_cancel_only_counts_unfilled_remainder():
     value=nonflat();row=value['open_orders'][0]
     row.update(qty='0.5',filled_qty='0.1',filled_avg_price='110')
-    value['orders'][-1].update(filled_quantity='0.1',average_fill_price='110')
+    value['orders'][-1].update(requested_quantity='0.5',filled_quantity='0.1',average_fill_price='110')
     value['executions'].append(dict(execution_id='partial',broker_order_id=row['id'],client_order_id=row['client_order_id'],
         product='BTC-USD',side='SELL',quantity='0.1',price='110',occurred_at=row['updated_at']))
     value['fees'].append(dict(activity_id='partial_fee',execution_id='partial',asset='USD',amount='0.01',occurred_at=row['updated_at']))
@@ -84,7 +85,7 @@ def test_partial_pending_cancel_only_counts_unfilled_remainder():
 def test_available_power_is_not_subtracted_again_or_used_as_cash():
     value=nonflat();account_fields(value,non_marginable_buying_power='10')
     row=value['open_orders'][0];row.update(side='buy',qty='2',limit_price='50',status='new')
-    value['orders'][-1].update(side='buy',status='new')
+    value['orders'][-1].update(side='buy',status='new',requested_quantity='2',limit_price='50')
     value['positions'][0]['qty_available']='0.999'
     result=run(value)
     assert result['open_order_terms']['remaining_buy_limit_principal_cap_usd']=='100'
@@ -96,7 +97,7 @@ def test_available_power_is_not_subtracted_again_or_used_as_cash():
 
 def test_buy_limit_cap_is_diagnostic_without_crediting_incoming_quantity():
     value=nonflat();value['open_orders'][0].update(side='buy',qty='20',limit_price='50')
-    value['orders'][-1]['side']='buy';value['positions'][0]['qty_available']='0.999'
+    value['orders'][-1].update(side='buy',requested_quantity='20',limit_price='50');value['positions'][0]['qty_available']='0.999'
     result=run(value)
     assert result['open_order_terms']['remaining_buy_limit_principal_cap_usd']=='1000'
     assert result['observed_inventory']['reported_total_btc']=='0.999'
@@ -116,7 +117,8 @@ def test_missing_or_different_availability_requires_review_without_inference(ava
 
 
 def test_sell_remainder_exceeding_total_is_visible():
-    value=nonflat();value['open_orders'][0]['qty']='2';result=run(value)
+    value=nonflat();value['open_orders'][0]['qty']='2';value['orders'][-1]['requested_quantity']='2'
+    result=run(value)
     assert 'SELL_REMAINDERS_EXCEED_REPORTED_TOTAL_BTC' in result['review_reasons']
     assert result['open_order_terms']['remaining_sell_quantity_btc']=='2'
 

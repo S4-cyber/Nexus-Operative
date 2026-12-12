@@ -42,9 +42,9 @@ Required schema:
 }
 ```
 
-The research-safety workflow contributes both exact regression shard names,
-`offline-regression-0-of-2` and `offline-regression-1-of-2`. A green run is
-incomplete if either shard is absent, cancelled, skipped or failed. Each shard
+The research-safety workflow contributes all four exact regression shard names,
+`offline-regression-0-of-4` through `offline-regression-3-of-4`. A green run is
+incomplete if any shard is absent, cancelled, skipped or failed. Each shard
 must retain the same checkout binding, compilation and complete-suite step
 sequence before this supplemental inventory can pass.
 

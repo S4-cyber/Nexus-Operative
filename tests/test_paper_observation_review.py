@@ -39,6 +39,30 @@ def rehash(value):
     return portable.validate(value)
 
 
+class EqualityForgingSource(str):
+    def __eq__(self, other):
+        return True
+
+    def __ne__(self, other):
+        return False
+
+    __hash__ = str.__hash__
+
+
+def forge_source(value):
+    value['source'] = EqualityForgingSource('PRIVATE_SECRET_SOURCE')
+    timing = {k:float(v) if '.' in v or 'e' in v else int(v)
+              for k,v in value['read_timing'].items()}
+    value['observation_sha256'] = sha(dict(
+        profile='nexus.paper-account-observation.v1', read_timing=timing,
+        **{k:value[k] for k in ('account_fields_sha256',
+            'reported_inventory_sha256', 'position_count',
+            'open_order_count', 'source')}))
+    value['manifest_sha256'] = sha(
+        {k:v for k,v in value.items() if k != 'manifest_sha256'})
+    return value
+
+
 def test_pair_uses_total_balances_and_one_replayed_head_without_writes(tmp_path):
     store=target(tmp_path);before=store.path.read_bytes();first,last=observations();result=run(store)
     assert result['arithmetic_evaluated'] and result['head_rechecked'] and result['status']=='REVIEW_REQUIRED'
@@ -128,8 +152,10 @@ def test_missing_availability_stays_unknown_and_never_replaces_total_for_arithme
     first,_=observations();first['checks']='REVIEW_REQUIRED'
     first['observed_inventory'].update(btc_available=None,btc_unavailable_difference=None)
     result=run(target(tmp_path),opening_observation=rehash(first))
-    assert result['arithmetic_evaluated'] and result['sampled_balance_changes']['btc_available'] is None
-    assert result['retained_balance_review']['opening_balances']['BTC']=='0'
+    assert not result['arithmetic_evaluated']
+    assert result['retained_balance_review'] is None
+    assert result['sampled_balance_changes']['btc_available'] is None
+    assert 'OPENING_OBSERVATION_REQUIRES_REVIEW' in result['review_reasons']
 
 
 def test_mixed_declared_sources_are_blocked_without_trusting_https_label(tmp_path):
@@ -137,6 +163,14 @@ def test_mixed_declared_sources_are_blocked_without_trusting_https_label(tmp_pat
     result=run(target(tmp_path),opening_observation=rehash(first))
     assert not result['arithmetic_evaluated'] and 'MIXED_DECLARED_SOURCES' in result['review_reasons']
     assert not result['source_attested']
+
+
+def test_forged_source_pair_is_rejected_before_retained_arithmetic(tmp_path):
+    first, last = observations()
+
+    with pytest.raises(ValueError, match='^PAPER_OBSERVATION_INVALID$'):
+        run(target(tmp_path), opening_observation=forge_source(first),
+            closing_observation=forge_source(last))
 
 
 @pytest.mark.parametrize('stamp,reason',[(0.00010000000000000002,'TIME_PRECISION'),(1e12,'TIME_RANGE')])

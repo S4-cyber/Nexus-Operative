@@ -209,9 +209,97 @@ def test_clock_discontinuity_and_revocation_discard_after_page_response():
         assert len(opener.requests) == 2 and opener.responses[-1].closed
 
 
+@pytest.mark.parametrize('failure', (
+    RuntimeError('private permission backend detail'),
+    transport.PaperInspectionError('private inspection backend detail'),
+))
+def test_permission_check_failure_after_page_close_is_fixed_and_blocks_next_get(failure):
+    opener = Opener([account(), page(), [], account()])
+
+    def permission_current():
+        if len(opener.responses) >= 2 and opener.responses[1].closed:
+            raise failure
+        return True
+
+    with pytest.raises(transport.PaperInspectionError) as caught:
+        collect(opener, permission_check=permission_current)
+
+    assert str(caught.value) == 'PAPER_INSPECTION_PERMISSION_CHECK_FAILED'
+    assert caught.value.__context__ is None
+    assert caught.value.__cause__ is None
+    assert len(opener.requests) == 2
+    assert all(response.closed for response in opener.responses)
+
+
+@pytest.mark.parametrize('clock_name', ('wall_clock', 'elapsed_clock'))
+@pytest.mark.parametrize('failure', (
+    RuntimeError('private clock backend detail'),
+    transport.PaperInspectionError('private clock inspection detail'),
+))
+def test_clock_callback_failure_after_page_close_is_fixed_and_blocks_next_get(
+        clock_name, failure):
+    opener = Opener([account(), page(), [], account()])
+
+    def checked_clock(value):
+        if len(opener.responses) >= 2 and opener.responses[1].closed:
+            raise failure
+        return value
+
+    clocks = dict(
+        wall_clock=lambda: checked_clock(NOW),
+        elapsed_clock=lambda: checked_clock(50),
+    )
+    clocks['elapsed_clock' if clock_name == 'wall_clock' else 'wall_clock'] = (
+        (lambda: 50) if clock_name == 'wall_clock' else (lambda: NOW))
+    with pytest.raises(transport.PaperInspectionError) as caught:
+        collect(opener, **clocks)
+
+    assert str(caught.value) == 'PAPER_INSPECTION_CLOCK_CHECK_FAILED'
+    assert caught.value.__context__ is None
+    assert caught.value.__cause__ is None
+    assert 'private clock' not in str(caught.value)
+    assert len(opener.requests) == 2
+    assert all(response.closed for response in opener.responses)
+
+
 def test_final_credential_check_failure_never_returns_collected_rows():
     with pytest.raises(transport.PaperInspectionError, match='CREDENTIALS_CHANGED'):
         collect(credential_check=lambda: False)
+
+
+def test_credential_change_after_page_close_blocks_continuation_get():
+    opener = Opener([account(), page(), [], account()])
+
+    def credential_current():
+        return len(opener.responses) < 2 or not opener.responses[1].closed
+
+    with pytest.raises(transport.PaperInspectionError, match='CREDENTIALS_CHANGED'):
+        collect(opener, credential_check=credential_current)
+
+    assert len(opener.requests) == 2
+    assert all(response.closed for response in opener.responses)
+
+
+@pytest.mark.parametrize('failure', (
+    RuntimeError('private credential backend detail'),
+    transport.PaperInspectionError('private inspection backend detail'),
+))
+def test_credential_check_failure_after_page_close_is_fixed_without_context_and_blocks_next_get(failure):
+    opener = Opener([account(), page(), [], account()])
+
+    def credential_current():
+        if len(opener.responses) >= 2 and opener.responses[1].closed:
+            raise failure
+        return True
+
+    with pytest.raises(transport.PaperInspectionError) as caught:
+        collect(opener, credential_check=credential_current)
+
+    assert str(caught.value) == 'PAPER_ACTIVITY_CREDENTIAL_CHECK_FAILED'
+    assert caught.value.__context__ is None
+    assert caught.value.__cause__ is None
+    assert len(opener.requests) == 2
+    assert all(response.closed for response in opener.responses)
 
 
 def test_saved_key_remove_or_external_entry_change_fences_collection(monkeypatch):
@@ -234,6 +322,7 @@ def test_saved_key_remove_or_external_entry_change_fences_collection(monkeypatch
             credentials.collect_saved([], expected_account_id=ACCOUNT, after=START, until=END,
                 confirm_read_only_paper=True, opener=opener, wall_clock=lambda: NOW, elapsed_clock=lambda: 50)
         assert len(opener.requests) == (2 if action == 'remove' else 3)
+        assert all(response.closed for response in opener.responses)
 
 
 def test_repeated_calls_do_not_cache_or_automatically_resume_and_share_read_admission():

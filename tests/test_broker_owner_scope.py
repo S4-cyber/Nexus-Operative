@@ -1,6 +1,7 @@
 """POSIX mode-bit fences shared by broker-paper coordination locks."""
 import os
 import stat
+import threading
 
 import pytest
 
@@ -22,6 +23,66 @@ def subjects(root):
         ('ALPACA_ACTIVITY_SSE_CURSOR_STORE',
             ActivitySSECursorStore(root / 'sse-cursor.sqlite3', ACCOUNT)),
     )
+
+
+def test_failed_owner_resource_cleanup_is_ordered_and_attempts_every_action(
+        monkeypatch):
+    events = []
+    close_error = OSError('private close failure')
+    release_error = RuntimeError('private release failure')
+
+    class Claim:
+        def release(self):
+            events.append('release')
+            raise release_error
+
+    def close(descriptor):
+        assert descriptor == 91
+        events.append('close')
+        raise close_error
+
+    monkeypatch.setattr(owner_scope.os, 'close', close)
+    observed = owner_scope.close_owner_resources(91, Claim())
+    assert observed is close_error
+    assert events == ['close', 'release']
+
+
+def test_failed_owner_resource_cleanup_returns_release_failure_after_close(
+        monkeypatch):
+    events = []
+    release_error = RuntimeError('private release failure')
+
+    class Claim:
+        def release(self):
+            events.append('release')
+            raise release_error
+
+    monkeypatch.setattr(owner_scope.os, 'close',
+        lambda descriptor: events.append(('close', descriptor)))
+    observed = owner_scope.close_owner_resources(92, Claim())
+    assert observed is release_error
+    assert events == [('close', 92), 'release']
+
+
+def test_interrupted_partial_claim_cannot_release_another_attempt(tmp_path):
+    path = tmp_path / 'shared.owner.lock'
+    interrupted = owner_scope.ProcessOwnerClaim(path)
+    winner = owner_scope.ProcessOwnerClaim(path)
+    contender = owner_scope.ProcessOwnerClaim(path)
+    interrupted_attempt = object()
+    winner_attempt = object()
+    key = (os.getpid(), os.path.normcase(str(path.resolve())))
+
+    # Model interruption after attempt-local state publication but before the
+    # shared registry write. A different claim can then legitimately win.
+    interrupted.key = key
+    interrupted.claim_id = interrupted_attempt
+    assert winner.acquire(winner_attempt) is True
+    assert interrupted.release(interrupted_attempt) is True
+    assert contender.acquire(object()) is False
+    assert winner.release(winner_attempt) is True
+    assert contender.acquire(object()) is True
+    contender.release()
 
 
 @pytest.mark.skipif(os.name == 'nt',
@@ -308,6 +369,104 @@ def test_inherited_valid_broker_owner_remains_usable(
     with subject.ownership() as owner:
         owner.validate()
     assert lock.read_bytes() == b'0'
+
+
+@pytest.mark.skipif(not hasattr(os, 'pread'),
+    reason='platform requires serialized marker-read fallback')
+@pytest.mark.parametrize('index', range(4))
+def test_concurrent_broker_owner_validation_never_touches_shared_marker_offset(
+        tmp_path, monkeypatch, index):
+    _, subject = subjects(tmp_path)[index]
+    owner = subject.ownership()
+    owner.__enter__()
+    start = threading.Barrier(2)
+    errors = []
+
+    def shared_offset_used(*_args):
+        raise AssertionError('validation used the shared descriptor offset')
+
+    monkeypatch.setattr(owner_scope.os, 'lseek', shared_offset_used)
+    monkeypatch.setattr(owner_scope.os, 'read', shared_offset_used)
+
+    def validate():
+        start.wait(timeout=2)
+        try:
+            owner.validate()
+        except BaseException as error:
+            errors.append(error)
+
+    workers = [threading.Thread(target=validate) for _ in range(2)]
+    for worker in workers:
+        worker.start()
+    for worker in workers:
+        worker.join(timeout=3)
+
+    assert not any(worker.is_alive() for worker in workers)
+    assert errors == []
+    assert owner.path.read_bytes() == b'0'
+    owner.__exit__(None, None, None)
+
+
+@pytest.mark.parametrize('index', range(4))
+def test_broker_owner_offset_marker_fallback_serializes_complete_transaction(
+        tmp_path, monkeypatch, index):
+    _, subject = subjects(tmp_path)[index]
+    owner = subject.ownership()
+    owner.__enter__()
+    gate = threading.Lock()
+    counts = dict(enters=0, active=0, maximum=0)
+    events = []
+
+    class Guard:
+        def __enter__(self):
+            gate.acquire()
+            counts['enters'] += 1
+            counts['active'] += 1
+            counts['maximum'] = max(counts['maximum'], counts['active'])
+
+        def __exit__(self, *_args):
+            counts['active'] -= 1
+            gate.release()
+
+    monkeypatch.setattr(owner_scope, '_POSITIONAL_READ', None, raising=False)
+    monkeypatch.setattr(owner_scope, '_MARKER_CONTENT_LOCK', Guard(),
+        raising=False)
+
+    def seek(*_args):
+        assert counts['active'] == 1
+        events.append((threading.get_ident(), 'seek'))
+        return 0
+
+    def read(*_args):
+        assert counts['active'] == 1
+        events.append((threading.get_ident(), 'read'))
+        return b'0'
+
+    monkeypatch.setattr(owner_scope.os, 'lseek', seek)
+    monkeypatch.setattr(owner_scope.os, 'read', read)
+    start = threading.Barrier(2)
+    errors = []
+
+    def validate():
+        start.wait(timeout=2)
+        try:
+            owner.validate()
+        except BaseException as error:
+            errors.append(error)
+
+    workers = [threading.Thread(target=validate) for _ in range(2)]
+    for worker in workers:
+        worker.start()
+    for worker in workers:
+        worker.join(timeout=3)
+
+    assert not any(worker.is_alive() for worker in workers)
+    assert errors == []
+    assert counts == dict(enters=2, active=0, maximum=1)
+    assert [event for _, event in events] == ['seek', 'read', 'seek'] * 2
+    assert events[0][0] == events[1][0] == events[2][0]
+    assert events[3][0] == events[4][0] == events[5][0]
+    owner.__exit__(None, None, None)
 
 
 @pytest.mark.parametrize('index', range(4))

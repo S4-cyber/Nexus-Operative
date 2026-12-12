@@ -107,6 +107,55 @@ def rewrite(path, change, *, policy_change=None):
             db.execute('UPDATE sessions SET last_json=? WHERE id=?',(evidence.canonical(last),sid))
 
 
+def rewrite_interior_event_identity(path,field,value):
+    """Rewrite one interior record and rebuild its complete event chain."""
+    with closing(sqlite3.connect(path)) as db,db:
+        rows=db.execute('SELECT session,sequence,payload FROM forward_events '
+            'ORDER BY session,sequence').fetchall()
+        previous={};counts={};changed=False
+        for sid,sequence,raw in rows:
+            data=json.loads(raw)
+            if not changed and data['record']['decision']=='HOLD':
+                data['record'][field]=value;changed=True
+            payload=events.canonical(data);parent=previous.get(sid,events.GENESIS)
+            digest=events.digest(parent,payload)
+            db.execute('UPDATE forward_events SET payload=?,previous=?,digest=? '
+                'WHERE session=? AND sequence=?',(payload,parent,digest,sid,sequence))
+            previous[sid]=digest;counts[sid]=counts.get(sid,0)+1
+        assert changed
+        for sid,head in previous.items():
+            db.execute('UPDATE forward_event_heads SET events=?,head=? WHERE session=?',
+                (counts[sid],head,sid))
+
+
+def rewrite_interior_event_lifecycle(path,changes):
+    """Coherently rewrite one interior outcome and its session counters."""
+    with closing(sqlite3.connect(path)) as db,db:
+        rows=db.execute('SELECT session,sequence,payload FROM forward_events '
+            'ORDER BY session,sequence').fetchall()
+        previous={};counts={};event_counts={};changed=False
+        for sid,sequence,raw in rows:
+            data=json.loads(raw);record=data['record']
+            if not changed and record['decision']=='HOLD':
+                record.update(changes);changed=True
+            kind=events.classify(record);data['kind']=kind
+            payload=events.canonical(data);parent=previous.get(sid,events.GENESIS)
+            digest=events.digest(parent,payload)
+            db.execute('UPDATE forward_events SET kind=?,payload=?,previous=?,digest=? '
+                'WHERE session=? AND sequence=?',
+                (kind,payload,parent,digest,sid,sequence))
+            previous[sid]=digest;counts[sid]=counts.get(sid,0)+1
+            decisions=event_counts.setdefault(sid,{})
+            decisions[record['decision']]=decisions.get(record['decision'],0)+1
+        assert changed
+        for sid,head in previous.items():
+            db.execute('UPDATE forward_event_heads SET events=?,head=? WHERE session=?',
+                (counts[sid],head,sid))
+            db.execute('UPDATE sessions SET counts_json=? WHERE id=?',
+                (evidence.canonical(event_counts[sid]),sid))
+            assert events.review(db,sid)['integrity_ok']
+
+
 def reprice_sessions(path,prices):
     with closing(sqlite3.connect(path)) as db,db:
         for sid,price in prices.items():
@@ -452,6 +501,37 @@ def test_rejected_cross_session_tick_cannot_be_repriced_and_reused(
     assert result['operational_incidents_present'] is True
 
 
+def test_late_quote_arithmetic_failure_preserves_structurally_valid_exchange_marker():
+    policy=admit('btc_momentum_experiment_v1')
+    point=dict(evaluated_at=START+5,quote_eligible=True,error_type=None,
+        quote=dict(provider='coinbase_exchange_public',product='BTC-USD',
+            bid='1e999999999',ask='100.1',last='100',received_at=START+5,
+            exchange_time=until(5),read_only=True,orders_allowed=False))
+
+    checked,previous_exchange,exchange_at=trial._quote_recheck(
+        point,policy,trial.FeedGuard(),None)
+
+    assert checked is False
+    assert previous_exchange==exchange_at==trial.Decimal(str(START+5))
+
+
+def test_failed_extreme_price_tick_cannot_free_exchange_time_for_later_session(
+        tmp_path,monkeypatch):
+    path=database(tmp_path,monkeypatch,[
+        ([(5,True)],trial.PUBLIC,'STOPPED'),
+        ([(5,True),(10,True)],trial.PUBLIC,'STOPPED')])
+    reprice_sessions(path,{'0000000000000001':'1e999999999'})
+
+    result=run(path,10)
+
+    assert result['revalidated_eligible_observations_in_window']==1
+    assert result['recorded_eligibility_disagreements_in_window']==2
+    assert result['declared_public_covered_seconds']=='0'
+    assert result['coverage_fraction']=='0.000000'
+    assert result['operational_incidents_present'] is True
+    assert all(result[key] is False for key in trial.FLAGS)
+
+
 def test_cross_session_exchange_regression_does_not_advance_reference(
         tmp_path,monkeypatch):
     path=database(tmp_path,monkeypatch,[
@@ -630,6 +710,29 @@ def test_crash_tail_exchange_admission_is_incident_and_zero_coverage(
     assert 'EXCHANGE_ADMISSION_OUTCOME_MISSING' in result['review_reasons']
 
 
+def test_retained_exchange_admission_without_head_fails_read_only_reviews(
+        tmp_path,monkeypatch):
+    path=database(tmp_path,monkeypatch,[([],trial.PUBLIC,'RUNNING')])
+    policy=admit('btc_momentum_experiment_v1');sid='0000000000000001'
+    quote=dict(provider='coinbase_exchange_public',product='BTC-USD',
+        bid='100',ask='100.1',last='100',received_at=START,
+        exchange_time=until(0),read_only=True,orders_allowed=False)
+    with closing(sqlite3.connect(path)) as db,db:
+        evidence.initialize_exchange_admissions(db,sid)
+        evidence.append_exchange_admission(db,sid,1,START,quote,
+            trial.PUBLIC,policy['policy_sha256'],START)
+        db.execute('DELETE FROM forward_exchange_admission_heads WHERE session=?',
+            (sid,))
+    before=path.read_bytes()
+    with pytest.raises(ValueError,match='^FORWARD_TRIAL_REVIEW_FAILED$'):
+        run(path,60)
+    with closing(sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True)) as db:
+        with pytest.raises(ValueError,
+                match='^FORWARD_RETAINED_FEED_BASELINE_INVALID$'):
+            PaperForwardRunner._retained_feed_baseline(db,policy)
+    assert path.read_bytes()==before
+
+
 def test_missing_quote_outcome_is_reported_without_repair(tmp_path,monkeypatch):
     path=database(tmp_path,monkeypatch,[([(0,True),(5,True),(10,True)],trial.PUBLIC,'STOPPED')])
     with closing(sqlite3.connect(path)) as db,db:
@@ -640,6 +743,27 @@ def test_missing_quote_outcome_is_reported_without_repair(tmp_path,monkeypatch):
     assert result['incident_free_coverage_target_met'] is False
     assert 'DURABLE_EVENT_TRACE_INCOMPLETE' in result['review_reasons']
     assert path.read_bytes()==before
+
+
+def test_evidence_snapshot_digest_binds_retained_database_bytes(
+        tmp_path,monkeypatch):
+    path=database(tmp_path,monkeypatch,
+        [([(0,True),(5,True),(10,True)],trial.PUBLIC,'STOPPED')],
+        admissions=True)
+    initial=run(path,10)
+    assert initial['event_trace_complete'] is True
+    with closing(sqlite3.connect(path)) as db,db:
+        db.execute('UPDATE forward_events SET ordinal=ordinal+10 WHERE sequence=2')
+    changed=path.read_bytes()
+    reviewed=run(path,10)
+    repeated=run(path,10)
+    assert reviewed['event_trace_complete'] is False
+    assert reviewed['operational_incidents_present'] is True
+    assert 'DURABLE_EVENT_TRACE_INCOMPLETE' in reviewed['review_reasons']
+    assert reviewed['evidence_snapshot_sha256']!=initial['evidence_snapshot_sha256']
+    assert repeated['evidence_snapshot_sha256']==reviewed['evidence_snapshot_sha256']
+    assert path.read_bytes()==changed
+
 
 @pytest.mark.parametrize(('source,reason'),[
     (trial.INJECTED,'INJECTED_OBSERVATIONS_IN_WINDOW'),
@@ -724,6 +848,46 @@ def test_modeled_execution_without_durable_reconciliation_blocks_incident_free_c
     assert result['incident_free_coverage_target_met'] is False
     assert 'MODELED_EXECUTION_LOCAL_BUNDLE_NOT_BOUND' in result['review_reasons']
     assert all(result[key] is False for key in trial.FLAGS)
+
+
+def test_clipped_coverage_counts_modeled_execution_at_boundary_support_point(
+        tmp_path,monkeypatch):
+    path=database(tmp_path,monkeypatch,[
+        ([(-5,True),(5,True),(10,True)],trial.PUBLIC,'STOPPED')],
+        admissions=True)
+    rewrite_first_outcome_decision(path,'BUY')
+
+    result=trial.review(path,after=until(0),until=until(10))
+
+    assert result['declared_public_covered_seconds']=='10'
+    assert result['modeled_execution_events_in_window']==1
+    assert result['bundle_bound_modeled_execution_events_in_window']==0
+    assert result['unreconciled_modeled_execution_events_in_window']==1
+    assert result['operational_incidents_present'] is True
+    assert result['incident_free_coverage_target_met'] is False
+    assert 'MODELED_EXECUTION_LOCAL_BUNDLE_NOT_BOUND' in result['review_reasons']
+    assert all(result[key] is False for key in trial.FLAGS)
+
+
+def test_exact_bundle_binds_modeled_execution_at_boundary_support_point(
+        tmp_path,monkeypatch):
+    monkeypatch.setattr(trial,'MINIMUM_SECONDS',10)
+    path=database(tmp_path,monkeypatch,[
+        ([(-5,True),(5,True),(10,True)],trial.PUBLIC,'STOPPED')],
+        admissions=True)
+    rewrite_first_outcome_decision(path,'BUY')
+    bundle_path=tmp_path/'trial-reconciliation.json'
+    write_reconciliation_bundle(path,bundle_path)
+
+    result=trial.review(path,after=until(0),until=until(10),
+        reconciliation_bundle=bundle_path)
+
+    assert result['declared_coverage_target_met'] is True
+    assert result['modeled_execution_events_in_window']==1
+    assert result['bundle_bound_modeled_execution_events_in_window']==1
+    assert result['unreconciled_modeled_execution_events_in_window']==0
+    assert result['operational_incidents_present'] is False
+    assert result['incident_free_coverage_target_met'] is True
 
 
 @pytest.mark.parametrize('decision',['BUY','SELL'])
@@ -926,6 +1090,43 @@ def test_outcome_before_bound_quote_is_trace_incomplete(tmp_path,monkeypatch):
     assert result['operational_incidents_present'] is True
     assert result['incident_free_coverage_target_met'] is False
     assert 'DURABLE_EVENT_TRACE_INCOMPLETE' in result['review_reasons']
+
+
+@pytest.mark.parametrize(('field','value'),[
+    ('product','ETH-USD'),
+    ('policy_id','alternate_policy'),
+    ('policy_sha256','f'*64),
+])
+def test_interior_event_policy_disagreement_denies_retained_window_without_mutation(
+        tmp_path,monkeypatch,field,value):
+    path=database(tmp_path,monkeypatch,[([(0,True),(5,True)],trial.PUBLIC,'STOPPED')],
+        admissions=True)
+    assert run(path,5)['event_trace_complete'] is True
+    rewrite_interior_event_identity(path,field,value);before=path.read_bytes()
+    with pytest.raises(ValueError,match=r'^FORWARD_TRIAL_REVIEW_FAILED$'):
+        run(path,5)
+    assert path.read_bytes()==before
+
+
+@pytest.mark.parametrize('changes',[
+    {'decision':'STOP','reason':'EMERGENCY_STOP'},
+    {'decision':'START','reason':'TEST_DUPLICATE_START'},
+    {'clock_sample_valid':False},
+])
+def test_interior_lifecycle_disagreement_blocks_incident_free_coverage(
+        tmp_path,monkeypatch,changes):
+    path=database(tmp_path,monkeypatch,
+        [([(0,True),(5,True),(10,True)],trial.PUBLIC,'STOPPED')],
+        admissions=True)
+    rewrite_interior_event_lifecycle(path,changes);before=path.read_bytes()
+    result=run(path,10)
+    assert result['declared_public_covered_seconds']=='10'
+    assert result['event_trace_complete'] is False
+    assert result['event_incident_records_in_window']>=1
+    assert result['operational_incidents_present'] is True
+    assert result['incident_free_coverage_target_met'] is False
+    assert 'DURABLE_EVENT_TRACE_INCOMPLETE' in result['review_reasons']
+    assert path.read_bytes()==before
 
 
 def test_high_aggregate_coverage_does_not_hide_retained_rejection(tmp_path,monkeypatch):

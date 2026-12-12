@@ -337,6 +337,33 @@ def test_semantic_reader_failure_cannot_hide_journal_mutation(
     assert path.stat().st_mtime_ns!=original_mtime
 
 
+def test_final_result_hash_cannot_hide_request_journal_append(tmp_path, monkeypatch):
+    options,requests,_=prepared(tmp_path)
+    initial_head=options['expected_request_head']
+    original_sha=sha
+    appended=False
+
+    def append_during_final_hash(value):
+        nonlocal appended
+        if (not appended and type(value) is dict and
+                value.get('policy')==subject.POLICY):
+            appended=True
+            asset=dict(symbol='BTC/USD',**{'class':'crypto'},status='active',
+                tradable=True,fractionable=True,min_order_size='.5',
+                min_trade_increment='.5',price_increment='.5')
+            fresh=BrokerRequestJournal(options['request_journal_path'],ACCOUNT)
+            fresh.prepare(preview('nx_final_hash_race','BTC-USD','BUY','1','90',
+                asset,metadata_at=1002,evaluated_at=1003))
+        return original_sha(value)
+
+    monkeypatch.setattr(subject,'sha',append_during_final_hash)
+    with pytest.raises(ValueError,match=
+            'PAPER_REQUEST_ACTIVITY_ACCEPTANCE_FILE_SET_CHANGED'):
+        subject.review(**options)
+    assert appended is True
+    assert requests.recovery()['head_sha256']!=initial_head
+
+
 def test_cli_is_read_only_and_returns_private_review(tmp_path):
     options,_,_=prepared(tmp_path);before=snapshot(tmp_path)
     command=[sys.executable,'-m','nexus.paper_request_activity_acceptance',

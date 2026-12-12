@@ -38,7 +38,7 @@ CHECKS = ('passed', 'accepted_history_bound',
     'accepted_pacing_request_targets_bound', 'original_request_linked',
     'explicit_fills_checked', 'journals_unchanged',
     'unbound_activity_rejected', 'pre_submission_activity_rejected',
-    'semantic_reader_failures_rechecked')
+    'semantic_reader_failures_rechecked', 'final_result_hash_guarded')
 PUBLIC_FIXTURE_KEYS = frozenset(('source', *CHECKS,
     'actual_provider_access', 'actual_vault_access', *FLAGS))
 JOURNAL_LIMITS = (REQUEST_DATABASE_BYTES, PACING_DATABASE_BYTES,
@@ -153,30 +153,35 @@ def _review_exact(*, expected_account_id, request_journal_path, pacing_path,
     if component['activity_head_sha256'] != after['retention_head_sha256']:
         _fail('COMPONENT_HEAD_DISAGREEMENT')
 
-    scope = dict(policy=POLICY, account_sha256=after['account_sha256'],
-        request_head_sha256=expected_request_head,
-        activity_head_sha256=expected_activity_head,
-        pacing_head_sha256=after['pacing_head_sha256'],
-        acceptance_head_sha256=after['acceptance_head_sha256'],
-        accepted_transitions=after['accepted_transitions'],
-        request_activity_review_sha256=component['input_sha256'])
-    return dict(mode='PAPER_REQUEST_ACTIVITY_ACCEPTANCE_REVIEW',
-        status='REVIEW_REQUIRED', read_only=True, **scope, input_sha256=sha(scope),**origins,
-        journals_rechecked_unchanged=True, journal_files_rechecked_unchanged=True,
-        semantic_reader_failures_rechecked=True,
-        complete_accepted_history_replayed=True,
-        legacy_baseline_absent=True, complete_pacing_sessions_accepted=True,
-        accepted_pacing_operations_typed=True,
-        accepted_pacing_result_receipts_bound=True,
-        accepted_pacing_request_targets_bound=True,
-        complete_retained_batches_accepted=True,
-        complete_collection_observations_accepted=True,
-        all_collection_cursor_sequences_complete=True,
-        acceptance_recovery_state=after['cross_journal_recovery_state'],
-        local_request_activity_agreement=component['local_request_activity_agreement'],
-        request_activity_review=component,
-        **{flag:False for flag in FLAGS},
-        limitations='Complete local accepted-history replay binds this exact request head to one exact retained activity head and rechecks all cooperating journals. This is sampled local consistency only: it does not attest provider source or complete activity/fee coverage, make the request journal atomic with collection, verify holds or spendable funds, authorize transport, write a ledger or approve release. Keep all private journals and reports outside Git.')
+    def final_result():
+        scope = dict(policy=POLICY, account_sha256=after['account_sha256'],
+            request_head_sha256=expected_request_head,
+            activity_head_sha256=expected_activity_head,
+            pacing_head_sha256=after['pacing_head_sha256'],
+            acceptance_head_sha256=after['acceptance_head_sha256'],
+            accepted_transitions=after['accepted_transitions'],
+            request_activity_review_sha256=component['input_sha256'])
+        return dict(mode='PAPER_REQUEST_ACTIVITY_ACCEPTANCE_REVIEW',
+            status='REVIEW_REQUIRED', read_only=True, **scope,
+            input_sha256=sha(scope),**origins,
+            journals_rechecked_unchanged=True,
+            journal_files_rechecked_unchanged=True,
+            semantic_reader_failures_rechecked=True,
+            complete_accepted_history_replayed=True,
+            legacy_baseline_absent=True, complete_pacing_sessions_accepted=True,
+            accepted_pacing_operations_typed=True,
+            accepted_pacing_result_receipts_bound=True,
+            accepted_pacing_request_targets_bound=True,
+            complete_retained_batches_accepted=True,
+            complete_collection_observations_accepted=True,
+            all_collection_cursor_sequences_complete=True,
+            acceptance_recovery_state=after['cross_journal_recovery_state'],
+            local_request_activity_agreement=
+                component['local_request_activity_agreement'],
+            request_activity_review=component,
+            **{flag:False for flag in FLAGS},
+            limitations='Complete local accepted-history replay binds this exact request head to one exact retained activity head and rechecks all cooperating journals. This is sampled local consistency only: it does not attest provider source or complete activity/fee coverage, make the request journal atomic with collection, verify holds or spendable funds, authorize transport, write a ledger or approve release. Keep all private journals and reports outside Git.')
+    return stable_read(final_result)
 
 
 def review(*, expected_account_id, request_journal_path, pacing_path,
@@ -321,6 +326,42 @@ def fixture_report():
             {'FILL_BEFORE_SUBMISSION_ADMISSION',
              'ORDER_SNAPSHOT_BEFORE_SUBMISSION_ADMISSION'} <= set(
                 timed_result['request_activity_review']['agreement_blockers']))
+        race_root=root/'final-hash-race';race_root.mkdir()
+        race_options,_=_fixture(race_root)
+        race_initial_head=race_options['expected_request_head']
+        original_sha=sha
+        appended=False
+        def append_during_final_hash(value):
+            nonlocal appended
+            if (not appended and type(value) is dict and
+                    value.get('policy')==POLICY):
+                appended=True
+                asset=dict(symbol='BTC/USD',**{'class':'crypto'},
+                    status='active',tradable=True,fractionable=True,
+                    min_order_size='.5',min_trade_increment='.5',
+                    price_increment='.5')
+                requests=BrokerRequestJournal(
+                    race_options['request_journal_path'],
+                    race_options['expected_account_id'])
+                requests.prepare(preview('nx_fixture_final_hash_race',
+                    'BTC-USD','BUY','1','90',asset,metadata_at=1002,
+                    evaluated_at=1003))
+            return original_sha(value)
+        final_result_hash_guarded=False
+        globals()['sha']=append_during_final_hash
+        try:
+            try:
+                review(**race_options)
+            except ValueError as error:
+                final_result_hash_guarded=(str(error)==
+                    'PAPER_REQUEST_ACTIVITY_ACCEPTANCE_FILE_SET_CHANGED')
+        finally:
+            globals()['sha']=original_sha
+        race_recovery=BrokerRequestJournal(
+            race_options['request_journal_path'],
+            race_options['expected_account_id']).recovery()
+        final_result_hash_guarded=(final_result_hash_guarded and appended and
+            race_recovery['head_sha256']!=race_initial_head)
         component=result['request_activity_review']
         passed=(result['complete_accepted_history_replayed'] and
             result['accepted_pacing_operations_typed'] and
@@ -329,7 +370,7 @@ def fixture_report():
             result['local_request_activity_agreement'] and
             component['request_reviews'][0]['explicit_fill_count']==2 and
             result['semantic_reader_failures_rechecked'] and before==after and
-            unbound and pre_submission_rejected)
+            unbound and pre_submission_rejected and final_result_hash_guarded)
         return dict(source='SYNTHETIC_LOCAL_ACCEPTED_REQUEST_FILL_FIXTURE',passed=passed,
             accepted_history_bound=result['complete_accepted_history_replayed'],
             accepted_pacing_operations_typed=result['accepted_pacing_operations_typed'],
@@ -341,6 +382,7 @@ def fixture_report():
             pre_submission_activity_rejected=pre_submission_rejected,
             semantic_reader_failures_rechecked=
                 result['semantic_reader_failures_rechecked'],
+            final_result_hash_guarded=final_result_hash_guarded,
             actual_provider_access=False,actual_vault_access=False,
             **{flag:False for flag in FLAGS})
 

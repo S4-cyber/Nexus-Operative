@@ -1937,8 +1937,10 @@ def test_request_activity_acceptance_is_mandatory_in_activity_profile():
     assert type(accepted) is dict
     assert frozenset(accepted)==PUBLIC_FIXTURE_KEYS
     assert accepted['accepted_history_bound'] and accepted['unbound_activity_rejected']
+    assert accepted['final_result_hash_guarded'] is True
     for key in ('accepted_history_bound','unbound_activity_rejected',
                 'semantic_reader_failures_rechecked',
+                'final_result_hash_guarded',
                 'accepted_pacing_request_targets_bound'):
         changed=copy.deepcopy(result);changed['request_activity_acceptance'][key]=False
         with pytest.raises(ValueError,match='REQUEST_ACTIVITY_ACCEPTANCE'):trials._validate('activity',changed)

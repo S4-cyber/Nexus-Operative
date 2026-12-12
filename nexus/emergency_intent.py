@@ -16,6 +16,7 @@ RECORD = b'NEXUS_LOCAL_TRADING_CUT_V1\n'
 WINDOWS_LEASE_NAME = '.nexus-emergency-directory.lease'
 GENERATION_PREFIX = '.nexus-emergency-cut.'
 MAX_GENERATIONS = 1024
+MAX_DIRECTORY_ENTRIES = 2048
 _GENERATION_NAME = re.compile(r'\.nexus-emergency-cut\.[0-9a-f]{4}\Z')
 
 
@@ -53,7 +54,13 @@ def requested(order_path):
     # even a malformed generation name is conservative cut evidence.
     try:
         with os.scandir(target.parent) as entries:
-            return any(entry.name.startswith(GENERATION_PREFIX) for entry in entries)
+            for index,entry in enumerate(entries):
+                if entry.name.startswith(GENERATION_PREFIX):return True
+                # One extra observation distinguishes an exactly full clean
+                # directory from an oversized one.  Exhaustion is conservative
+                # cut evidence; never let status polling enumerate without end.
+                if index>=MAX_DIRECTORY_ENTRIES:return True
+            return False
     except FileNotFoundError:return False
 
 
@@ -273,7 +280,7 @@ def _entry_requested(order_path,target,fd):
     return True
 
 
-def _generation_names(target,directory_fd):
+def _generation_names(target,directory_fd,*,reserve_generation_slots=False):
     """Return exact canonical generation names or fail closed.
 
     The caller holds the selected parent identity.  Unknown siblings are
@@ -282,16 +289,30 @@ def _generation_names(target,directory_fd):
     """
     entry_fd=_directory_fd(directory_fd)
     selected=entry_fd if entry_fd is not None else target.parent
-    try:names=os.listdir(selected)
+    try:
+        names=[]
+        with os.scandir(selected) as entries:
+            for entry in entries:
+                if len(names)>=MAX_DIRECTORY_ENTRIES:
+                    raise OSError('EMERGENCY_INTENT_DIRECTORY_LIMIT')
+                names.append(entry.name)
     except (FileNotFoundError,NotADirectoryError):return ()
     generations=[]
     for name in names:
         if not name.startswith(GENERATION_PREFIX):continue
-        if not _GENERATION_NAME.fullmatch(name):
+        if (not _GENERATION_NAME.fullmatch(name) or
+                int(name[len(GENERATION_PREFIX):],16)>=MAX_GENERATIONS):
             raise OSError('EMERGENCY_INTENT_GENERATION_MALFORMED')
         generations.append(name)
         if len(generations)>MAX_GENERATIONS:
             raise OSError('EMERGENCY_INTENT_GENERATION_LIMIT')
+    # A cooperating cut may publish every remaining fixed generation slot.
+    # Reserve that whole bounded set so concurrent writers cannot each
+    # acknowledge the same final directory headroom.
+    if (reserve_generation_slots and
+            len(names)+MAX_GENERATIONS-len(generations)>
+            MAX_DIRECTORY_ENTRIES):
+        raise OSError('EMERGENCY_INTENT_DIRECTORY_LIMIT')
     flags=(os.O_RDONLY | getattr(os,'O_NOFOLLOW',0) |
         getattr(os,'O_BINARY',0) | getattr(os,'O_NONBLOCK',0))
     options={} if entry_fd is None else {'dir_fd':entry_fd}
@@ -352,7 +373,10 @@ def generation_snapshot(order_path):
 def _publish_generation(target,directory_fd,directory_identity):
     entry_fd=_directory_fd(directory_fd)
     options={} if entry_fd is None else {'dir_fd':entry_fd}
-    current=_generation_names(target,directory_fd)
+    # Every remaining fixed slot must fit under the same review ceiling, so
+    # cooperating publishers cannot acknowledge the same final headroom.
+    current=_generation_names(target,directory_fd,
+        reserve_generation_slots=True)
     occupied={identity[0] for identity in current}
     if len(occupied)>=MAX_GENERATIONS:
         raise OSError('EMERGENCY_INTENT_GENERATION_LIMIT')

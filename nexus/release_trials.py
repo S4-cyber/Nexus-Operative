@@ -221,6 +221,7 @@ TRIAL_READINESS_CONSISTENCY_CHECKS = (
     'valid_clear_intake_preserved','valid_halted_intake_blocked',
     'independent_emergency_cut_blocks_trial_room',
     'cut_publication_during_review_blocks_trial_room',
+    'generation_publication_after_scan_close_detected',
     'contradictory_halted_intake_rejected',
     'missing_clear_halt_lifecycle_rejected',
     'missing_clear_halt_new_intent_rejected','nonboolean_halt_rejected',
@@ -237,7 +238,8 @@ TRIAL_READINESS_CONSISTENCY_SOURCE = (
 TRIAL_READINESS_CONSISTENCY_LIMITATIONS = (
     'Synthetic local recovery snapshots only. This checks exact halt, lifecycle '
     'and new-intent consistency plus a real local independent emergency latch '
-    'at the read-only trial-readiness boundary; it '
+    'at the read-only trial-readiness boundary and a disposable fixed-generation '
+    'publication after bounded sibling-snapshot close; it '
     'does not contact a provider, prove broker-paper acceptance, reserve '
     'capacity, accept a sustained market trial or grant release authority.')
 DERIVATIVE_AUTHORITY_FLAGS = (
@@ -477,6 +479,32 @@ def _trial_readiness_halt_capacity_consistency(root):
         publication=trial_readiness.build(
             publication_root/'paper_forward.sqlite3',now=1796932800,
             order_gateway=PublishingGateway())
+    with tempfile.TemporaryDirectory(
+            prefix='nexus-emergency-generation-scan-close-') as disposable:
+        generation_root=Path(disposable)
+        generation_order=generation_root/'order_lifecycle.sqlite3'
+        generation_marker=(generation_root/
+            (emergency_intent.GENERATION_PREFIX+'0000'))
+        original_scandir=emergency_intent.os.scandir
+        class SnapshotBeforeGenerationPublication:
+            def __enter__(self):return self
+            def __exit__(self,*_args):
+                generation_marker.write_bytes(emergency_intent.RECORD)
+                return None
+            def __iter__(self):return self
+            def __next__(self):raise StopIteration
+        emergency_intent.os.scandir=(
+            lambda _directory:SnapshotBeforeGenerationPublication())
+        try:
+            generation_review,generation_identity=(
+                emergency_intent._TRUSTED_REVIEW_SAMPLE(generation_order))
+        finally:
+            emergency_intent.os.scandir=original_scandir
+        generation_publication_detected=(
+            generation_review==dict(status='PRESENT_UNVERIFIED',requested=True,
+                canonical=False,record_sha256=None) and
+            generation_identity is None and
+            generation_marker.read_bytes()==emergency_intent.RECORD)
     checks=dict(
         valid_clear_intake_preserved=(
             clear['order_capacity']['next_cycle_reserve_clear'] is True),
@@ -499,6 +527,8 @@ def _trial_readiness_halt_capacity_consistency(root):
             publication['order_capacity']['next_cycle_reserve_clear'] is False and
             publication['order_capacity'][
                 'room_for_conservative_requested_window'] is False),
+        generation_publication_after_scan_close_detected=
+            generation_publication_detected,
         contradictory_halted_intake_rejected=rejected(
             recovery(halted=True,lifecycle=True,new_intents=True)),
         missing_clear_halt_lifecycle_rejected=rejected(

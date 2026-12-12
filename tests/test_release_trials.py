@@ -564,6 +564,7 @@ def test_trial_readiness_halt_capacity_consistency_fixture_is_read_only(tmp_path
         for key in trials.TRIAL_READINESS_CONSISTENCY_AUTHORITY_FLAGS)
     assert report['independent_emergency_cut_blocks_trial_room'] is True
     assert report['cut_publication_during_review_blocks_trial_room'] is True
+    assert report['generation_publication_after_scan_close_detected'] is True
     assert not root.exists()
 
 

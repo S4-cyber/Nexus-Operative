@@ -50,13 +50,25 @@ def _canonical_present(target):
     return True
 
 
+def _fixed_generation_present(target):
+    """Probe the complete bounded generation namespace without following entries."""
+    for slot in range(MAX_GENERATIONS):
+        marker=target.parent/f'{GENERATION_PREFIX}{slot:04x}'
+        try:marker.lstat()
+        except FileNotFoundError:continue
+        return True
+    return False
+
+
 def requested(order_path):
     # lstat deliberately treats malformed files, directories and symlinks as a cut.
     target=path(order_path)
     if _canonical_present(target):return True
-    # Each cut also publishes a unique sibling generation.  A reset removes
-    # only the generations it observed before durable reset work.  Presence of
-    # even a malformed generation name is conservative cut evidence.
+    # Each cut also publishes a unique fixed-slot sibling generation.  A reset
+    # removes only the generations it observed before durable reset work.
+    # During this bounded snapshot, even a malformed reserved-prefix name is
+    # conservative cut evidence; the exact post-close probe covers the complete
+    # namespace emitted by the cooperating publisher.
     try:
         with os.scandir(target.parent) as entries:
             for index,entry in enumerate(entries):
@@ -68,9 +80,9 @@ def requested(order_path):
                 if index>=MAX_DIRECTORY_ENTRIES:return True
     except FileNotFoundError:pass
     # Directory iterators may snapshot before a concurrent publisher. Recheck
-    # only after the iterator context has closed, so publication during close
-    # also remains conservative exact-entry evidence.
-    return _canonical_present(target)
+    # only after the iterator context has closed, so canonical or fixed-slot
+    # publication during close remains conservative exact-entry evidence.
+    return _canonical_present(target) or _fixed_generation_present(target)
 
 
 def _validated_identity(order_path):

@@ -1,4 +1,33 @@
 # Nexus Operative versioning and launch gates
+## v0.340.518
+
+`0.340.518` closes the cooperating fixed-slot generation emergency-stop
+snapshot-close gap.
+After the bounded sibling iterator closes, the reader probes the complete fixed
+1,024-slot generation namespace without following entries. A fixed-slot
+generation emitted by the durable publisher during iterator close therefore
+remains conservative cut evidence even when the canonical latch is absent.
+Arbitrary malformed reserved-prefix names remain conservative evidence when
+observed in the bounded snapshot, but are outside this post-close guarantee.
+
+Deterministic red evidence reproduced the former false clear. A provider-silent
+final paper-POST treatment requires the request to remain `NOT_SENT` with zero
+POSTs, while disposable release evidence owns the corrected late-generation
+detection. The bounded probe closes the demonstrated seam; it is not a
+distributed atomic stop guarantee.
+
+No provider/account or credential access, polling, retry, order, wager, funds
+movement, dependency, cloud resource, button or modifiable parameter was added.
+Engagement remains OFF; limits, account checks, reducing exits, seven beginner
+tabs and black/bright-purple bottom-right hover help are unchanged.
+
+This is prerelease M7/M8/M9 local emergency-stop and broker-paper admission
+integrity at development cadence, not production-feed cadence, authenticated
+broker-paper, sustained genuine-market, native-Windows, cloud or release
+acceptance. Progress remains 38% exact weighted (roughly 40%, 30–45% low
+confidence), with 0/9 stages accepted and no release, trading permission,
+profitability or launch-date claim.
+
 ## v0.340.517
 
 `0.340.517` closes the final-result race in accepted request/activity

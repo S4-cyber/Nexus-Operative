@@ -1,4 +1,30 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.518 — Fixed-slot generation emergency snapshot-close fence
+
+Emergency status/recovery now probes the complete fixed 1,024-slot generation
+namespace after its bounded sibling iterator closes. A fixed-slot generation
+emitted by the durable publisher during iterator close remains cut evidence
+even when the canonical latch is absent; the demonstrated cooperating-publisher
+false-clear seam is closed without an unbounded scan. Arbitrary malformed
+reserved-prefix names remain conservative evidence when observed in the bounded
+snapshot, but are outside this post-close guarantee.
+
+Deterministic red evidence reproduced the former result. A provider-silent final
+paper-POST treatment retains `NOT_SENT` and records zero POSTs, and disposable
+release evidence owns the corrected late-generation detection. This remains a
+sampled local fence, not distributed atomic stop authority.
+
+No provider/account or credential access, polling, retry, order, wager, funds
+movement, dependency, cloud resource, button or modifiable parameter was added.
+Engagement remains OFF; limits, account checks, reducing exits, seven beginner
+tabs and black/bright-purple bottom-right hover help remain unchanged.
+
+This is development-cadence M7/M8/M9 local stop/admission integrity, not
+production-feed cadence, authenticated broker-paper, genuine-market, cloud or
+release acceptance. Weighted progress remains 38% exact (roughly 40%, 30–45%
+low confidence), with 0/9 stages accepted. Historical and synthetic results are
+not future profit predictions.
+
 ## v0.340.517 — Final accepted-history result fence
 
 Accepted request/activity reconciliation now builds its complete final result

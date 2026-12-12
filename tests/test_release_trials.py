@@ -269,6 +269,13 @@ def test_real_http_process_starts_stopped_without_data_credentials_or_external_i
     assert scope_denial['reasons']==['OBSERVATION_SCOPE_MISMATCH']
     assert scope_denial['validated_research_signal'] is False
     assert scope_denial['evidence_sha256'] is None
+    contradiction_denial=report['derivative_council_contradiction_denial']
+    assert frozenset(contradiction_denial)==trials.DERIVATIVE_COUNCIL_RECEIPT_KEYS
+    assert contradiction_denial['status']=='REVIEW_REQUIRED'
+    assert contradiction_denial['reasons']==[
+        'CONTRADICTORY_QUOTE_INTERVALS']
+    assert contradiction_denial['validated_research_signal'] is False
+    assert contradiction_denial['evidence_sha256'] is None
     replay_denial=report['derivative_replay_stale_denial']
     assert frozenset(replay_denial)==trials.DERIVATIVE_REPLAY_REVIEW_KEYS
     assert replay_denial['status']=='REJECTED'
@@ -284,7 +291,8 @@ def test_real_http_process_starts_stopped_without_data_credentials_or_external_i
     assert verification['evidence_sha256']==council['evidence_sha256']
     assert verification['receipt_sha256']==(
         'ea32f3fe443024a738aafa518087723936a7a26c62aed8118238b5e8ea5fc772')
-    for receipt in (sources,council,scope_denial,replay_denial,verification):
+    for receipt in (sources,council,scope_denial,contradiction_denial,
+                    replay_denial,verification):
         assert all(receipt[key] is False for key in (
             'operator_signal_enabled','paper_orders_enabled',
             'live_orders_enabled','event_wagering_enabled',
@@ -313,6 +321,18 @@ def test_real_http_process_starts_stopped_without_data_credentials_or_external_i
     altered['derivative_council_receipt']['observations']=[]
     with pytest.raises(trials.ReleaseTrialError,
             match='HTTP_DERIVATIVE_COUNCIL_RECEIPT'):
+        trials._validate('http',altered)
+    altered=copy.deepcopy(report)
+    altered['derivative_council_contradiction_denial'][
+        'evidence_sha256']='0'*64
+    with pytest.raises(trials.ReleaseTrialError,
+            match='HTTP_DERIVATIVE_CONTRADICTION_DENIAL'):
+        trials._validate('http',altered)
+    altered=copy.deepcopy(report)
+    altered['derivative_council_contradiction_denial'][
+        'event_wagering_enabled']=True
+    with pytest.raises(trials.ReleaseTrialError,
+            match='HTTP_DERIVATIVE_CONTRADICTION_DENIAL_AUTHORITY'):
         trials._validate('http',altered)
     altered=copy.deepcopy(report)
     altered['derivative_replay_stale_denial']['dataset_sha256']='0'*64
@@ -359,6 +379,7 @@ def test_saved_http_evidence_binds_derivative_council_receipts():
         for row in sources['sources'])
     council=report['derivative_council_receipt']
     scope_denial=report['derivative_council_scope_denial']
+    contradiction_denial=report['derivative_council_contradiction_denial']
     replay_denial=report['derivative_replay_stale_denial']
     verification=report['derivative_council_verification']
     assert frozenset(council)==trials.DERIVATIVE_COUNCIL_RECEIPT_KEYS
@@ -367,6 +388,12 @@ def test_saved_http_evidence_binds_derivative_council_receipts():
     assert scope_denial['reasons']==['OBSERVATION_SCOPE_MISMATCH']
     assert scope_denial['evidence_sha256'] is None
     assert scope_denial['validated_research_signal'] is False
+    assert frozenset(contradiction_denial)==trials.DERIVATIVE_COUNCIL_RECEIPT_KEYS
+    assert contradiction_denial['status']=='REVIEW_REQUIRED'
+    assert contradiction_denial['reasons']==[
+        'CONTRADICTORY_QUOTE_INTERVALS']
+    assert contradiction_denial['evidence_sha256'] is None
+    assert contradiction_denial['validated_research_signal'] is False
     assert frozenset(replay_denial)==trials.DERIVATIVE_REPLAY_REVIEW_KEYS
     assert replay_denial['status']=='REJECTED'
     assert replay_denial['reasons']==['UNACCEPTED_OBSERVATION']
@@ -377,7 +404,8 @@ def test_saved_http_evidence_binds_derivative_council_receipts():
     assert verification['receipt_sha256']==trials.DERIVATIVE_COUNCIL_RECEIPT_SHA256
     assert verification['evidence_sha256']==council['evidence_sha256']
     assert 'observations' not in council
-    for receipt in (sources,council,scope_denial,replay_denial,verification):
+    for receipt in (sources,council,scope_denial,contradiction_denial,
+                    replay_denial,verification):
         assert all(receipt[key] is False
             for key in trials.DERIVATIVE_AUTHORITY_FLAGS)
 

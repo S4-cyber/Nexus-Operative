@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.515'
+REVISION = '0.340.516'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1801,7 +1801,7 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.remaining) for item in MILESTONES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.515 closes two offline admission blind spots. The single-attempt Alpaca paper boundary now validates the complete reported position inventory through one shared BTC-only normalizer; a foreign or mixed foreign position cannot disappear from funds or risk equality and is rejected before durable reservation or POST. Derivative/event replay no longer expands the ordinary 15-minute supplied-quote freshness contract to seven days, so delayed quoted observations cannot enter training or evaluation evidence. Deterministic red tests reproduced both former admissions. Disposable paper and real-loopback HTTP release evidence own the denials. No provider/account credentials, real order, wager, funds movement, cloud resource, dependency, button or parameter was added. This is M2/M8/M9 local bounded-risk and replay-realism development, not authenticated broker-paper, provider attestation, sustained genuine-market, production-feed, native-Windows, cloud or release acceptance. Runtime engagement remains OFF by default; limits, account checks, reducing exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
+CURRENT_HARDENING = "v0.340.516 makes derivative/event Council agreement reject mutually exclusive quoted intervals for the same exact normalized contract and settlement terms. Two otherwise valid independent event observations can no longer produce a research-only evidence digest when the highest bid exceeds the lowest ask. Deterministic red evidence reproduced the former validation, and real-loopback disposable release evidence requires REVIEW_REQUIRED with no digest, no validated signal and every action authority false. No provider/account credentials, polling, order, wager, funds movement, cloud resource, dependency, button or parameter was added. This is M2/M9 local supplied-evidence integrity at development cadence, not production-feed cadence, provider/source attestation, calibrated probability, authenticated broker-paper, sustained genuine-market, native-Windows, cloud or release acceptance. Runtime engagement remains OFF by default; limits, account checks, reducing exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; emergency status/recovery and the final independent paper-POST checkpoint now recognize the canonical latch if it appears during bounded sibling enumeration and recheck the exact latch after iterator close, preventing a concurrent cut publication from being reported clear without retry or repair' if item.id=='M7' else
@@ -2191,6 +2191,16 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
 DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + (' Offline replay now applies the same 15-minute quote-freshness admission used by ordinary review; a larger bounded replay window controls dataset chronology, not market-observation validity. This is synthetic/local evidence at development cadence, not production-feed freshness or source acceptance.' if stage['id']=='D2' else ' Paper submission now requires the complete stable position collection to be BTC-only and structurally valid before any durable reservation or provider POST. This is injected-response safety evidence, not authenticated connected-paper or broker acceptance.'))
     if stage['id'] in ('D2','D4') else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + (
+        '; Council comparison of otherwise valid exact-scope event contracts now rejects mutually exclusive quoted intervals when the highest source bid exceeds the lowest source ask, withholding its evidence digest and validated research-only signal' if item.id=='M2' else
+        '; real-loopback release evidence independently requires contradictory exact-scope event quotes to remain REVIEW_REQUIRED with no evidence digest, validated signal, order, wager, funds or release authority' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Council evidence now rejects mutually exclusive quoted intervals for one exact event contract and settlement scope before producing a research-only digest. This is supplied local contradiction detection at development cadence, not production-feed cadence, source attestation, calibrated probability, wagering or trading authority.')
+    if stage['id']=='D2' else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 

@@ -1,4 +1,29 @@
 # Nexus Operative continuity instructions
+## v0.340.518 — Fixed-slot generation emergency snapshot-close fence
+
+- After bounded sibling enumeration closes, emergency status/recovery now
+  probes the complete fixed 1,024-slot generation namespace without following
+  entries. A fixed-slot generation emitted by the durable publisher during
+  iterator close cannot be reported clear merely because the canonical latch
+  is absent. Arbitrary malformed reserved-prefix names remain conservative
+  evidence when observed in the bounded snapshot, but are outside this
+  post-close guarantee.
+- Deterministic red evidence reproduced the former false clear. A final
+  provider-silent paper-POST treatment retains `NOT_SENT`, records zero POSTs
+  and leaves the one-shot authorization consumed. Disposable release evidence
+  requires the corrected generation detection.
+- The probe closes the demonstrated snapshot-close seam; it is not a
+  distributed atomic stop guarantee. No provider/account access, credentials,
+  polling, retry, order, wager, funds movement, dependency, cloud resource,
+  button or modifiable parameter was added.
+- This is M7/M8/M9 local emergency-stop and broker-paper admission integrity at
+  development cadence, not production-feed cadence, authenticated broker-paper,
+  sustained-market, native-Windows, cloud or release acceptance. Engagement
+  remains OFF; limits, account checks, reducing exits, seven beginner tabs and
+  black/bright-purple bottom-right hover help are unchanged. Progress remains
+  38% exact weighted (roughly 40%, 30–45% low confidence), with 0/9 stages
+  accepted.
+
 ## v0.340.517 — Final accepted-history result fence
 
 - Accepted request/activity reconciliation now constructs its complete result
@@ -123,7 +148,7 @@
 - Emergency status/recovery and the final independent paper-POST checkpoint now
   recognize the exact canonical latch during bounded sibling enumeration and
   recheck it only after the iterator context closes. A latch published inside a
-  snapshot or during iterator close is conservative cut evidence, including a
+  snapshot or, for the cooperating fixed-slot publisher namespace, during iterator close is conservative cut evidence, including a
   malformed exact entry; no retry, repair or unbounded scan was added.
 - Red tests reproduced both old outcomes: unchanged broker owner markers could
   be rejected under concurrent reads, and a present canonical emergency latch

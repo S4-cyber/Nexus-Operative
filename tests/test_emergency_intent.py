@@ -622,6 +622,28 @@ def test_review_sample_rechecks_canonical_latch_after_snapshot_close_publishes_i
     assert identity is None and target.is_dir()
 
 
+def test_review_rechecks_generation_after_snapshot_close_publishes_it(
+        tmp_path,monkeypatch):
+    order=tmp_path/'orders.sqlite3'
+    marker=tmp_path/(intent.GENERATION_PREFIX+'0000')
+
+    class SnapshotBeforePublication:
+        def __enter__(self):return self
+        def __exit__(self,*_args):marker.write_bytes(intent.RECORD);return None
+        def __iter__(self):return self
+        def __next__(self):raise StopIteration
+
+    monkeypatch.setattr(intent.os,'scandir',
+        lambda _directory:SnapshotBeforePublication())
+
+    assert intent.requested(order) is True
+    marker.unlink()
+    review,identity=intent.review_sample(order)
+    assert review==dict(status='PRESENT_UNVERIFIED',requested=True,
+        canonical=False,record_sha256=None)
+    assert identity is None and marker.read_bytes()==intent.RECORD
+
+
 def test_generation_review_rejects_oversized_sibling_directory_with_bounded_scan(
         tmp_path,monkeypatch):
     order=tmp_path/'orders.sqlite3';scans=[]

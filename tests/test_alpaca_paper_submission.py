@@ -1478,6 +1478,43 @@ def test_canonical_stop_published_during_final_bounded_scan_never_posts(
     assert history[0]['actual_posts']==0
 
 
+def test_generation_stop_published_after_final_bounded_scan_never_posts(
+        prepared,monkeypatch):
+    journal,_,budget=prepared
+    marker=journal.path.parent/(emergency_intent.GENERATION_PREFIX+'0000')
+    opener=Opener();original=emergency_intent.os.scandir;published=False
+
+    class PublishAfterSnapshotClose:
+        def __init__(self,directory):self.scan=original(directory);self.entries=None
+        def __enter__(self):self.entries=self.scan.__enter__();return self
+        def __exit__(self,*args):
+            nonlocal published
+            result=self.scan.__exit__(*args)
+            marker.write_bytes(emergency_intent.RECORD);published=True
+            return result
+        def __iter__(self):return iter(self.entries)
+
+    def scan(directory):
+        if (not isinstance(directory,int) and
+                directory==marker.parent and len(opener.requests)==11 and
+                not published):
+            return PublishAfterSnapshotClose(directory)
+        return original(directory)
+
+    monkeypatch.setattr(emergency_intent.os,'scandir',scan)
+
+    with pytest.raises(module.PaperSubmissionError,
+                       match='PAPER_SUBMISSION_EMERGENCY_STOP_ACTIVE'):
+        submit(prepared,opener)
+
+    retained=journal.recovery()['requests'][0];history=budget.history()
+    assert published and emergency_intent.requested(journal.path)
+    assert retained['lookup_by_original_client_id_required']
+    assert not any(request.get_method()=='POST' for request,_ in opener.requests)
+    assert len(history)==1 and history[0]['outcome']=='NOT_SENT'
+    assert history[0]['actual_posts']==0
+
+
 def test_durable_stop_during_final_locked_replay_never_posts(
         prepared,monkeypatch):
     journal,_,budget=prepared

@@ -45,6 +45,8 @@ CHECKS = (
     'get_credential_check_failure_retained_pending_without_retry',
     'get_recovery_credential_check_failure_retained_pending_without_retry',
     'get_recovery_post_commit_credential_failure_retained_without_retry',
+    'recovery_terminal_result_head_advance_blocked',
+    'recovery_terminal_result_forgery_blocked',
     'post_single_attempt_and_safety_windows_bound',
     'post_unknown_outcome_retained_for_original_id',
     'post_terminal_recovery_lost_acknowledgement_replayed',
@@ -300,6 +302,18 @@ GET_CREDENTIAL_REVOCATION_KEYS = frozenset((
     'recovery_post_commit_credential_failure_cold_replayed',
     'recovery_post_commit_credential_retry_blocked_before_provider_io',
     'recovery_post_commit_credential_retry_preserved_all_journals',
+    'recovery_terminal_result_head_advance_preserves_terminal_observation',
+    'recovery_terminal_result_head_advance_preserves_read_budgets',
+    'recovery_terminal_result_head_advance_cold_replayed',
+    'recovery_terminal_result_head_advance_retry_blocked_before_provider_io',
+    'recovery_terminal_result_head_advance_retry_preserved_all_journals',
+    'recovery_terminal_result_head_advance_private_safe_and_closed',
+    'recovery_terminal_result_forgery_preserves_terminal_observation',
+    'recovery_terminal_result_forgery_preserves_read_budgets',
+    'recovery_terminal_result_forgery_cold_replayed',
+    'recovery_terminal_result_forgery_retry_blocked_before_provider_io',
+    'recovery_terminal_result_forgery_retry_preserved_all_journals',
+    'recovery_terminal_result_forgery_private_safe_and_closed',
     'recovery_retry_blocked_before_provider_io',
     'recovery_retry_preserved_all_journals',
     'collection_result_suppressed', 'all_responses_closed',
@@ -373,6 +387,8 @@ def review(get_recovery, post_transport, post_recovery, post_interruption,
         get_credential_check_failure_retained_pending_without_retry=True,
         get_recovery_credential_check_failure_retained_pending_without_retry=True,
         get_recovery_post_commit_credential_failure_retained_without_retry=True,
+        recovery_terminal_result_head_advance_blocked=True,
+        recovery_terminal_result_forgery_blocked=True,
         post_single_attempt_and_safety_windows_bound=True,
         post_unknown_outcome_retained_for_original_id=True,
         post_terminal_recovery_lost_acknowledgement_replayed=True,
@@ -775,7 +791,7 @@ def get_permission_revocation_fixture_report():
 
 
 def _get_recovery_callback_failure_state(control, kind, *, post_commit=False):
-    """Exercise a recovery callback failure with three durable journals."""
+    """Exercise a recovery publication failure with three durable journals."""
     import hashlib
     import io
     import json
@@ -789,10 +805,15 @@ def _get_recovery_callback_failure_state(control, kind, *, post_commit=False):
     from nexus.paper_provider_read_budget import PaperProviderReadBudget
     from nexus.paper_read_pacing import PaperReadPacing
 
-    if (control not in ('credential', 'permission', 'wall_clock',
-            'elapsed_clock') or kind not in ('runtime', 'inspection',
-            'revoked') or (kind == 'revoked' and
-            (control != 'permission' or not post_commit))):
+    result_binding = control == 'result_binding'
+    callback_controls = ('credential', 'permission', 'wall_clock',
+        'elapsed_clock')
+    if ((result_binding and (kind not in ('head_advance', 'forgery') or
+            post_commit)) or (not result_binding and
+            (control not in callback_controls or
+            kind not in ('runtime', 'inspection', 'revoked') or
+            (kind == 'revoked' and
+            (control != 'permission' or not post_commit))))):
         raise ValueError('PAPER_TRANSPORT_UNCERTAINTY_RECOVERY_KIND')
 
     account_id = '01234567-89ab-cdef-0123-456789abcdef'
@@ -909,7 +930,27 @@ def _get_recovery_callback_failure_state(control, kind, *, post_commit=False):
         journal = BrokerRequestJournal(request_path, account_id)
         journal.prepare(plan)
         journal.mark_submission_uncertain(identity)
-        if post_commit:
+        if result_binding:
+            original_finish = journal.finish_lookup_checked
+
+            class ForgedText(str):
+                def __eq__(self, other):
+                    return True
+
+            def altered_finish(*args, **kwargs):
+                value = original_finish(*args, **kwargs)
+                if kind == 'head_advance':
+                    concurrent = preview('nx_concurrent_recovery_fixture',
+                        'BTC-USD', 'BUY', '2', '100', asset,
+                        metadata_at=1000, evaluated_at=1001)
+                    journal.prepare(concurrent)
+                else:
+                    value['snapshot'] = dict(value['snapshot'],
+                        filled_quantity=ForgedText('2'))
+                return value
+
+            journal.finish_lookup_checked = altered_finish
+        elif post_commit:
             original_lookup_write = journal._lookup_write
 
             def arm_after_result_commit(identity_value, evaluated_at,
@@ -924,7 +965,8 @@ def _get_recovery_callback_failure_state(control, kind, *, post_commit=False):
         pacing = PaperReadPacing(pacing_path, account_id)
         provider = PaperProviderReadBudget(provider_path)
         opener = Opener([account, order, account],
-            arm_after_final=(not post_commit and control != 'credential'))
+            arm_after_final=(not result_binding and not post_commit and
+                control != 'credential'))
         caught_error = None
         try:
             recovery.recover_original(journal, identity, api_key, api_secret,
@@ -938,7 +980,8 @@ def _get_recovery_callback_failure_state(control, kind, *, post_commit=False):
             caught_error = error
 
         request_state = journal.recovery()
-        request = request_state['requests'][0]
+        request = next(row for row in request_state['requests']
+            if row['client_order_id'] == identity)
         pacing_state = pacing.inspect()
         provider_state = provider.inspect()
         cold_journal = BrokerRequestJournal(request_path, account_id)
@@ -986,14 +1029,16 @@ def _get_recovery_callback_failure_state(control, kind, *, post_commit=False):
             diagnostic_private_safe=(
                 caught_error is not None and
                 str(caught_error) == (
-                    'PAPER_INSPECTION_PERMISSION_REVOKED'
+                    'PAPER_RECOVERY_RESULT_REPLAY_DISAGREEMENT'
+                    if result_binding else
+                    ('PAPER_INSPECTION_PERMISSION_REVOKED'
                     if kind == 'revoked' else {
                     'credential': 'PAPER_RECOVERY_CREDENTIAL_CHECK_FAILED',
                     'permission':
                         'PAPER_INSPECTION_PERMISSION_CHECK_FAILED',
                     'wall_clock': 'PAPER_INSPECTION_CLOCK_CHECK_FAILED',
                     'elapsed_clock': 'PAPER_INSPECTION_CLOCK_CHECK_FAILED',
-                }[control]) and
+                }[control])) and
                 caught_error.__context__ is None and
                 caught_error.__cause__ is None and
                 'private recovery' not in str(caught_error)),
@@ -1037,6 +1082,11 @@ def get_credential_revocation_fixture_report():
     recovery_post_commit_states = tuple(_get_recovery_callback_failure_state(
         'credential', kind, post_commit=True)
         for kind in ('runtime', 'inspection'))
+    result_binding_states = {
+        kind: _get_recovery_callback_failure_state('result_binding', kind)
+        for kind in ('head_advance', 'forgery')}
+    head_advance = result_binding_states['head_advance']
+    forgery = result_binding_states['forgery']
     checks = dict(
         credential_revoked_after_final_response=(final_state['revoked'] and
             final_state['credential_revocation_ordered']),
@@ -1076,6 +1126,34 @@ def get_credential_revocation_fixture_report():
         recovery_post_commit_credential_retry_preserved_all_journals=all(
             state['retry_preserved_all_journals']
             for state in recovery_post_commit_states),
+        recovery_terminal_result_head_advance_preserves_terminal_observation=(
+            head_advance['terminal_observation_committed']),
+        recovery_terminal_result_head_advance_preserves_read_budgets=(
+            head_advance['read_budgets_pending_and_bound']),
+        recovery_terminal_result_head_advance_cold_replayed=(
+            head_advance['cold_replay_matches']),
+        recovery_terminal_result_head_advance_retry_blocked_before_provider_io=(
+            head_advance['retry_blocked_before_provider_io']),
+        recovery_terminal_result_head_advance_retry_preserved_all_journals=(
+            head_advance['retry_preserved_all_journals']),
+        recovery_terminal_result_head_advance_private_safe_and_closed=(
+            head_advance['diagnostic_private_safe'] and
+            head_advance['all_responses_closed'] and
+            head_advance['all_responses_consumed']),
+        recovery_terminal_result_forgery_preserves_terminal_observation=(
+            forgery['terminal_observation_committed']),
+        recovery_terminal_result_forgery_preserves_read_budgets=(
+            forgery['read_budgets_pending_and_bound']),
+        recovery_terminal_result_forgery_cold_replayed=(
+            forgery['cold_replay_matches']),
+        recovery_terminal_result_forgery_retry_blocked_before_provider_io=(
+            forgery['retry_blocked_before_provider_io']),
+        recovery_terminal_result_forgery_retry_preserved_all_journals=(
+            forgery['retry_preserved_all_journals']),
+        recovery_terminal_result_forgery_private_safe_and_closed=(
+            forgery['diagnostic_private_safe'] and
+            forgery['all_responses_closed'] and
+            forgery['all_responses_consumed']),
         recovery_retry_blocked_before_provider_io=all(
             state['retry_blocked_before_provider_io']
             for state in recovery_states),

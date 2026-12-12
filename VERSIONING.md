@@ -1,4 +1,45 @@
 # Nexus Operative versioning and launch gates
+## v0.340.509
+
+`0.340.509` binds terminal original-ID recovery publication to the exact
+request-journal head committed by checked lookup completion. Recovery requires
+that returned head, reconstructs the complete expected result from an
+independent replay under the existing locked request snapshot and holds the
+lock through final credential, checkpoint and result-projection checks.
+
+Two bounded offline treatments cover a concurrent request-head advance after
+terminal commit and a forged in-process writer return. Both receive one fixed
+private-safe denial while retaining the genuine terminal observation and both
+read reservations. Cold replay rejects a fresh attempt before provider I/O and
+leaves request, pacing and provider-budget journals unchanged; all injected
+responses are closed and consumed. The transport matrix and release consumer
+require both treatments independently of producer check constants.
+
+Independent review reproduced an equality-forging string subclass that made a
+tampered writer return compare equal to the durable replay. Recovery now
+requires exact built-in JSON value types and publishes only the independent
+replay. The mandatory forged-return treatment uses the adversarial subclass.
+
+No provider/account or real credential access, retry authority, reset, order,
+wager, funds movement, dependency, cloud resource, button or modifiable
+parameter was added. Engagement and money movement remain OFF; limits, account
+checks, fail-closed exits, seven beginner tabs and black/bright-purple bottom-
+right hover help are unchanged. This is prerelease M8.2/M9 local recovery and
+evidence-integrity work, not production feed cadence, broker-paper, sustained
+genuine-market, native-Windows, cloud or release acceptance. Progress remains
+38% exact weighted (roughly 40%, 30–45% low confidence), with 0/9 stages
+accepted and no release, trading permission, profitability or launch-date
+claim. Fresh final-code local and exact-head hosted verification is mandatory.
+
+Reviewer-driven TDD reproduced the equality bypass before correction. The
+final recovery/release set passes 691 tests and four final-source shards pass
+8,223 tests with four expected platform skips. All 16 profiles independently
+verify against 456 source files / `20069a832d8532758c864f5bce763207cfbbfe22fc57589674eadd4e89ba2675`;
+the report SHA-256 is `3da14ffb8ada2f047a5015743d8db4b3af3bbba218bb115640e51a74b1162736`.
+The 180-member wheel reports 0.340.509 with SHA-256
+`73c6cb8e783c782709df3ea3bfbf4cf84e064944913532149a810d6d365a8b4b`.
+Fresh hosted checks remain mandatory for the corrected exact head.
+
 ## v0.340.508
 
 `0.340.508` closes two independent prerelease evidence gaps. Original-ID

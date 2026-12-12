@@ -314,6 +314,36 @@ def test_council_requires_comparable_terms_independence_and_correlated_exposure_
     assert "UNACCEPTED_OBSERVATION" in stale["reasons"]
 
 
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"instrument_id": "FED-DECISION-NO"},
+        {"underlying": "US_MONETARY_POLICY"},
+        {"expiry_at": "2026-12-18T19:00:00Z"},
+    ],
+)
+def test_council_rejects_same_event_id_with_different_contract_scope(change):
+    first = event()
+    second = event("POLYMARKET_PUBLIC", **change)
+
+    result = review_council_bundle(
+        [first, second],
+        now=NOW,
+        resolution_terms_comparable=True,
+        sources_independent=True,
+        revisions_checked=True,
+        correlated_exposure_reviewed=True,
+        confidence="0.62",
+    )
+
+    assert result["status"] == "REVIEW_REQUIRED"
+    assert result["validated_research_signal"] is False
+    assert "OBSERVATION_SCOPE_MISMATCH" in result["reasons"]
+    assert result["evidence_sha256"] is None
+    assert result["operator_signal_enabled"] is False
+    assert result["event_wagering_enabled"] is False
+
+
 def test_council_receipt_binds_exact_evidence_and_review_policy_without_order_noise():
     first = event()
     second = event("POLYMARKET_PUBLIC")

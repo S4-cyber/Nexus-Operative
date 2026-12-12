@@ -263,13 +263,19 @@ def test_real_http_process_starts_stopped_without_data_credentials_or_external_i
     assert council['evidence_sha256']==(
         '33c12a5c49976395bd8f9f76b2aef429e6bd9d69bad302067a5aabd69092d132')
     assert 'observations' not in council
+    scope_denial=report['derivative_council_scope_denial']
+    assert frozenset(scope_denial)==trials.DERIVATIVE_COUNCIL_RECEIPT_KEYS
+    assert scope_denial['status']=='REVIEW_REQUIRED'
+    assert scope_denial['reasons']==['OBSERVATION_SCOPE_MISMATCH']
+    assert scope_denial['validated_research_signal'] is False
+    assert scope_denial['evidence_sha256'] is None
     verification=report['derivative_council_verification']
     assert verification['status']=='VERIFIED_RESEARCH_ONLY'
     assert verification['council_receipt_verified'] is True
     assert verification['evidence_sha256']==council['evidence_sha256']
     assert verification['receipt_sha256']==(
         'ea32f3fe443024a738aafa518087723936a7a26c62aed8118238b5e8ea5fc772')
-    for receipt in (sources,council,verification):
+    for receipt in (sources,council,scope_denial,verification):
         assert all(receipt[key] is False for key in (
             'operator_signal_enabled','paper_orders_enabled',
             'live_orders_enabled','event_wagering_enabled',
@@ -333,14 +339,20 @@ def test_saved_http_evidence_binds_derivative_council_receipts():
     assert all(row['status']==row['freshness']=='UNAVAILABLE'
         for row in sources['sources'])
     council=report['derivative_council_receipt']
+    scope_denial=report['derivative_council_scope_denial']
     verification=report['derivative_council_verification']
     assert frozenset(council)==trials.DERIVATIVE_COUNCIL_RECEIPT_KEYS
+    assert frozenset(scope_denial)==trials.DERIVATIVE_COUNCIL_RECEIPT_KEYS
+    assert scope_denial['status']=='REVIEW_REQUIRED'
+    assert scope_denial['reasons']==['OBSERVATION_SCOPE_MISMATCH']
+    assert scope_denial['evidence_sha256'] is None
+    assert scope_denial['validated_research_signal'] is False
     assert frozenset(verification)==trials.DERIVATIVE_COUNCIL_VERIFICATION_KEYS
     assert council['evidence_sha256']==trials.DERIVATIVE_COUNCIL_EVIDENCE_SHA256
     assert verification['receipt_sha256']==trials.DERIVATIVE_COUNCIL_RECEIPT_SHA256
     assert verification['evidence_sha256']==council['evidence_sha256']
     assert 'observations' not in council
-    for receipt in (sources,council,verification):
+    for receipt in (sources,council,scope_denial,verification):
         assert all(receipt[key] is False
             for key in trials.DERIVATIVE_AUTHORITY_FLAGS)
 

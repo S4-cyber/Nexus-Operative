@@ -578,6 +578,7 @@ HTTP_FAILURE_PHASES = frozenset({
     'PACING', 'DERIVATIVE_COUNCIL', 'DERIVATIVE_SCOPE_DENIAL',
     'DERIVATIVE_CONTRADICTION_DENIAL',
     'DERIVATIVE_REPLAY_STALE', 'DERIVATIVE_REPLAY_REVISION',
+    'DERIVATIVE_REPLAY_MISSING_INITIAL',
     'DERIVATIVE_VERIFY', 'PAPER_TOOLS',
     'EMERGENCY_CLI_PROCESS_CONTROL',
     'EMERGENCY_FINAL_CROSS_CHECK'})
@@ -1112,6 +1113,15 @@ def _http_trial():
              'source_record_id':'KALSHI-REVISION-'+record_id,
              'quote_at':quote_at,'ingested_at':ingested_at}
             for record_id,quote_at,ingested_at in revision_replay_times]
+        missing_initial_rows=json.loads(json.dumps(revision_rows))
+        missing_initial_rows[0]['revision']='CORRECTED'
+        derivative_replay_missing_initial_denial=_http_phase(
+            'DERIVATIVE_REPLAY_MISSING_INITIAL',post_json,
+            '/api/research/derivatives/replay',{
+                'observations':missing_initial_rows,
+                'split_at':'2026-12-10T20:00:00Z',
+                'reviewed_at':'2026-12-10T20:05:00Z',
+            })
         revision_rewrite=json.loads(json.dumps(revision_rows[1]))
         revision_rewrite['ingested_at']='2026-12-10T20:01:10Z'
         revision_rows.insert(2,revision_rewrite)
@@ -1215,6 +1225,8 @@ def _http_trial():
             derivative_replay_stale_denial=derivative_replay_stale_denial,
             derivative_replay_revision_denial=
                 derivative_replay_revision_denial,
+            derivative_replay_missing_initial_denial=
+                derivative_replay_missing_initial_denial,
             derivative_council_verification=derivative_verification,
             trial_readiness_halt_capacity_consistency=
                 trial_readiness_consistency,
@@ -2409,6 +2421,57 @@ def _validate(profile, result):
         _require(all(derivative_revision_denial[key] is False
             for key in DERIVATIVE_AUTHORITY_FLAGS),
             'HTTP_DERIVATIVE_REPLAY_REVISION_DENIAL_AUTHORITY')
+        derivative_missing_initial_denial=(
+            result['derivative_replay_missing_initial_denial'])
+        _require(type(derivative_missing_initial_denial) is dict and
+            frozenset(derivative_missing_initial_denial)==
+                DERIVATIVE_REPLAY_REVIEW_KEYS and
+            derivative_missing_initial_denial['mode']==
+                'DERIVATIVE_EVENT_OFFLINE_REPLAY_REVIEW' and
+            derivative_missing_initial_denial['status']=='REJECTED' and
+            derivative_missing_initial_denial['reasons']==
+                ['INVALID_REVISION_SEQUENCE'] and
+            derivative_missing_initial_denial['split_at']==
+                '2026-12-10T20:00:00Z' and
+            derivative_missing_initial_denial['reviewed_at']==
+                '2026-12-10T20:05:00Z' and
+            derivative_missing_initial_denial['split_basis']==
+                'INGESTED_AT' and
+            type(derivative_missing_initial_denial[
+                'observation_count']) is int and
+            derivative_missing_initial_denial['observation_count']==4 and
+            type(derivative_missing_initial_denial[
+                'training_count']) is int and
+            derivative_missing_initial_denial['training_count']==2 and
+            type(derivative_missing_initial_denial[
+                'evaluation_count']) is int and
+            derivative_missing_initial_denial['evaluation_count']==2 and
+            type(derivative_missing_initial_denial['source_count']) is int and
+            derivative_missing_initial_denial['source_count']==1 and
+            derivative_missing_initial_denial['earliest_quote_at']==
+                '2026-12-10T19:55:00Z' and
+            derivative_missing_initial_denial['latest_quote_at']==
+                '2026-12-10T20:04:00Z' and
+            derivative_missing_initial_denial['dataset_sha256'] is None and
+            derivative_missing_initial_denial[
+                'accepted_for_research_replay'] is False and
+            derivative_missing_initial_denial[
+                'validated_research_signal'] is False and
+            type(derivative_missing_initial_denial[
+                'provider_requests_performed']) is int and
+            derivative_missing_initial_denial[
+                'provider_requests_performed']==0 and
+            derivative_missing_initial_denial['continuous_feed'] is False and
+            derivative_missing_initial_denial[
+                'price_is_calibrated_probability'] is False and
+            derivative_missing_initial_denial[
+                'historical_result_is_future_profit_prediction'] is False and
+            derivative_missing_initial_denial['limitations']==
+                DERIVATIVE_REPLAY_LIMITATIONS,
+            'HTTP_DERIVATIVE_REPLAY_MISSING_INITIAL_DENIAL')
+        _require(all(derivative_missing_initial_denial[key] is False
+            for key in DERIVATIVE_AUTHORITY_FLAGS),
+            'HTTP_DERIVATIVE_REPLAY_MISSING_INITIAL_DENIAL_AUTHORITY')
         derivative_verification=result['derivative_council_verification']
         _require(type(derivative_verification) is dict and
             frozenset(derivative_verification)==

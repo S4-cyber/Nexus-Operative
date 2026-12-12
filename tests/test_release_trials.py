@@ -294,6 +294,15 @@ def test_real_http_process_starts_stopped_without_data_credentials_or_external_i
     assert revision_denial['evaluation_count']==3
     assert revision_denial['dataset_sha256'] is None
     assert revision_denial['accepted_for_research_replay'] is False
+    missing_initial_denial=report['derivative_replay_missing_initial_denial']
+    assert frozenset(missing_initial_denial)==trials.DERIVATIVE_REPLAY_REVIEW_KEYS
+    assert missing_initial_denial['status']=='REJECTED'
+    assert missing_initial_denial['reasons']==['INVALID_REVISION_SEQUENCE']
+    assert missing_initial_denial['observation_count']==4
+    assert missing_initial_denial['training_count']==2
+    assert missing_initial_denial['evaluation_count']==2
+    assert missing_initial_denial['dataset_sha256'] is None
+    assert missing_initial_denial['accepted_for_research_replay'] is False
     verification=report['derivative_council_verification']
     assert verification['status']=='VERIFIED_RESEARCH_ONLY'
     assert verification['council_receipt_verified'] is True
@@ -301,7 +310,8 @@ def test_real_http_process_starts_stopped_without_data_credentials_or_external_i
     assert verification['receipt_sha256']==(
         'ea32f3fe443024a738aafa518087723936a7a26c62aed8118238b5e8ea5fc772')
     for receipt in (sources,council,scope_denial,contradiction_denial,
-                    replay_denial,revision_denial,verification):
+                    replay_denial,revision_denial,missing_initial_denial,
+                    verification):
         assert all(receipt[key] is False for key in (
             'operator_signal_enabled','paper_orders_enabled',
             'live_orders_enabled','event_wagering_enabled',
@@ -363,6 +373,26 @@ def test_real_http_process_starts_stopped_without_data_credentials_or_external_i
     with pytest.raises(trials.ReleaseTrialError,
             match='HTTP_DERIVATIVE_REPLAY_REVISION_DENIAL_AUTHORITY'):
         trials._validate('http',altered)
+    altered=copy.deepcopy(report)
+    altered['derivative_replay_missing_initial_denial'][
+        'dataset_sha256']='0'*64
+    with pytest.raises(trials.ReleaseTrialError,
+            match='HTTP_DERIVATIVE_REPLAY_MISSING_INITIAL_DENIAL'):
+        trials._validate('http',altered)
+    altered=copy.deepcopy(report)
+    altered['derivative_replay_missing_initial_denial'][
+        'paper_orders_enabled']=True
+    with pytest.raises(trials.ReleaseTrialError,
+            match='HTTP_DERIVATIVE_REPLAY_MISSING_INITIAL_DENIAL_AUTHORITY'):
+        trials._validate('http',altered)
+    for field,value in (
+            ('source_count',True),
+            ('provider_requests_performed',False)):
+        altered=copy.deepcopy(report)
+        altered['derivative_replay_missing_initial_denial'][field]=value
+        with pytest.raises(trials.ReleaseTrialError,
+                match='HTTP_DERIVATIVE_REPLAY_MISSING_INITIAL_DENIAL'):
+            trials._validate('http',altered)
     altered=copy.deepcopy(report)
     altered['derivative_council_verification']['private_extension']=True
     with pytest.raises(trials.ReleaseTrialError,
@@ -437,6 +467,20 @@ def test_saved_http_evidence_binds_derivative_revision_chronology_denial():
     assert denial['observation_count']==5
     assert denial['training_count']==2
     assert denial['evaluation_count']==3
+    assert denial['dataset_sha256'] is None
+    assert denial['accepted_for_research_replay'] is False
+    assert all(denial[key] is False
+        for key in trials.DERIVATIVE_AUTHORITY_FLAGS)
+
+
+def test_saved_http_evidence_binds_derivative_missing_initial_denial():
+    denial=http_report()['derivative_replay_missing_initial_denial']
+    assert frozenset(denial)==trials.DERIVATIVE_REPLAY_REVIEW_KEYS
+    assert denial['status']=='REJECTED'
+    assert denial['reasons']==['INVALID_REVISION_SEQUENCE']
+    assert denial['observation_count']==4
+    assert denial['training_count']==2
+    assert denial['evaluation_count']==2
     assert denial['dataset_sha256'] is None
     assert denial['accepted_for_research_replay'] is False
     assert all(denial[key] is False

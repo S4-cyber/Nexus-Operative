@@ -698,6 +698,44 @@ def test_unaccepted_later_initial_rewrite_retains_revision_sequence_denial():
 
 
 @pytest.mark.parametrize("revision", ["CORRECTED", "REVISED"])
+def test_first_seen_explicit_revision_requires_initial_history(revision):
+    rows = replay_rows()
+    rows[0]["revision"] = revision
+
+    result = review_replay_window(
+        rows,
+        split_at="2026-12-10T20:00:00Z",
+        reviewed_at="2026-12-10T20:05:00Z",
+    )
+
+    assert result["status"] == "REJECTED"
+    assert result["reasons"] == ["INVALID_REVISION_SEQUENCE"]
+    assert result["dataset_sha256"] is None
+    assert result["accepted_for_research_replay"] is False
+    assert result["validated_research_signal"] is False
+    assert result["execution_authority"] is False
+    assert result["release_approved"] is False
+
+
+def test_unaccepted_first_seen_revision_retains_revision_sequence_denial():
+    rows = replay_rows()
+    rows[0]["revision"] = "CORRECTED"
+    rows[0]["quote_at"] = "2026-12-10T19:30:00Z"
+
+    result = review_replay_window(
+        rows,
+        split_at="2026-12-10T20:00:00Z",
+        reviewed_at="2026-12-10T20:05:00Z",
+    )
+
+    assert result["status"] == "REJECTED"
+    assert result["reasons"] == [
+        "INVALID_REVISION_SEQUENCE", "UNACCEPTED_OBSERVATION"]
+    assert result["dataset_sha256"] is None
+    assert result["accepted_for_research_replay"] is False
+
+
+@pytest.mark.parametrize("revision", ["CORRECTED", "REVISED"])
 @pytest.mark.parametrize(
     ("quote_at", "ingested_at"),
     [

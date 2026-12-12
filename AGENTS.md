@@ -1,4 +1,23 @@
 # Nexus Operative continuity instructions
+## v0.340.520 — Offline replay lineage-origin fence
+
+- The first admitted derivative/event replay observation for each exact source
+  and source-record identity must be `INITIAL`. Orphan `CORRECTED` or `REVISED`
+  rows fail with `INVALID_REVISION_SEQUENCE`, no dataset digest and no
+  research/action authority, including when another observation check fails.
+- Valid later corrections and revisions remain admissible. Deterministic red
+  evidence reproduced both former acceptance and masked-reason behavior;
+  disposable real-loopback release evidence owns the fixed denial.
+- No provider/account access, credentials, polling, retry, order, wager, funds
+  movement, dependency, cloud resource, button or modifiable parameter was
+  added. Engagement remains OFF; limits, account checks, reducing exits, seven
+  beginner tabs and black/bright-purple bottom-right hover help are unchanged.
+- This is M2/M6/M9 local synthetic replay integrity at development cadence,
+  not production-feed cadence, provider/source attestation, calibrated
+  probability, authenticated broker-paper, sustained-market, native-Windows,
+  cloud or release acceptance. Progress remains 38% exact weighted (roughly
+  40%, 30–45% low confidence), with 0/9 stages accepted.
+
 ## v0.340.519 — Offline replay revision-chronology fence
 
 - Once derivative/event replay has accepted a source and source-record ID, a

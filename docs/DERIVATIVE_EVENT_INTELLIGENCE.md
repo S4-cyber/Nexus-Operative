@@ -54,8 +54,11 @@ review clock. The training/evaluation boundary uses `ingested_at`, not
 `quote_at`, so a late observation or revision cannot be backfilled into the
 training window. Once a source and source-record ID has been accepted, a later
 row for that identity cannot restart its revision history as `INITIAL`; that
-sequence is rejected even when it crosses the split. Both windows must contain
-accepted records.
+sequence is rejected even when it crosses the split. The first admitted row for
+every exact source and source-record identity must itself be `INITIAL`;
+`CORRECTED` or `REVISED` without that admitted baseline is rejected even when
+another observation check also fails. Both windows must contain accepted
+records.
 
 An accepted result exposes bounded counts, time bounds, source count and a
 deterministic dataset digest. It does not return raw rows or compute returns,

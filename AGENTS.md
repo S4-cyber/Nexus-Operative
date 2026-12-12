@@ -1,4 +1,31 @@
 # Nexus Operative continuity instructions
+## v0.340.512 — Concurrent safety-read closure
+
+- All four broker-paper owner validators now use an offset-independent positional
+  read for their fixed one-byte marker where supported. The Windows fallback
+  serializes its complete seek/read/seek transaction, so concurrent validation
+  cannot consume one shared descriptor offset and falsely report owner loss.
+- Emergency status/recovery and the final independent paper-POST checkpoint now
+  recognize the exact canonical latch during bounded sibling enumeration and
+  recheck it only after the iterator context closes. A latch published inside a
+  snapshot or during iterator close is conservative cut evidence, including a
+  malformed exact entry; no retry, repair or unbounded scan was added.
+- Red tests reproduced both old outcomes: unchanged broker owner markers could
+  be rejected under concurrent reads, and a present canonical emergency latch
+  could be reported CLEAR. A final provider-silent integration treatment proves
+  publication during the POST-adjacent bounded scan prevents transport.
+- Exact marker/path/directory identity, bounded enumeration, corruption and
+  replacement denial, OFF defaults, limits, account checks, exits, seven
+  beginner tabs and black/bright-purple bottom-right hover help remain intact.
+- No provider/account or credential access, retry, order, wager, funds movement,
+  dependency, cloud resource, button or modifiable parameter was added. This is
+  M7/M8/M9 same-host coordination and stop-integrity development, not distributed
+  ownership, native-Windows, authenticated broker-paper, sustained-market,
+  production-feed, cloud or release acceptance.
+- Progress remains 38% exact weighted (roughly 40%, 30–45% low confidence),
+  with 0/9 stages accepted. Fresh full local and exact-head hosted verification
+  remains mandatory.
+
 ## v0.340.511 — Concurrent forward-owner marker reads
 
 - The fixed one-byte forward-owner marker now uses a positional read where the

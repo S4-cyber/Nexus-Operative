@@ -43,25 +43,34 @@ def path(order_path):
     return Path(order_path).parent / 'emergency_cut.intent'
 
 
+def _canonical_present(target):
+    """Treat every exact canonical entry as cut evidence without following it."""
+    try:target.lstat()
+    except FileNotFoundError:return False
+    return True
+
+
 def requested(order_path):
     # lstat deliberately treats malformed files, directories and symlinks as a cut.
     target=path(order_path)
-    try:target.lstat()
-    except FileNotFoundError:pass
-    else:return True
+    if _canonical_present(target):return True
     # Each cut also publishes a unique sibling generation.  A reset removes
     # only the generations it observed before durable reset work.  Presence of
     # even a malformed generation name is conservative cut evidence.
     try:
         with os.scandir(target.parent) as entries:
             for index,entry in enumerate(entries):
-                if entry.name.startswith(GENERATION_PREFIX):return True
+                if (entry.name==target.name or
+                        entry.name.startswith(GENERATION_PREFIX)):return True
                 # One extra observation distinguishes an exactly full clean
                 # directory from an oversized one.  Exhaustion is conservative
                 # cut evidence; never let status polling enumerate without end.
                 if index>=MAX_DIRECTORY_ENTRIES:return True
-            return False
-    except FileNotFoundError:return False
+    except FileNotFoundError:pass
+    # Directory iterators may snapshot before a concurrent publisher. Recheck
+    # only after the iterator context has closed, so publication during close
+    # also remains conservative exact-entry evidence.
+    return _canonical_present(target)
 
 
 def _validated_identity(order_path):

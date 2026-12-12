@@ -14,6 +14,12 @@ provider-result set passes 176 tests. Descriptor/path/directory identity, owner
 scope, lock-before-read ordering, corruption/replacement rejection and cleanup
 error priority remain fail closed; validation performs no repair.
 
+Exact-head Windows regression exposed one test-only portability assumption:
+native directory leasing may establish the fixed parent coordination marker
+before bounded generation review. The bounded-scan test now isolates enumeration
+from that separately covered lease while still requiring no cut evidence or
+unrelated mutation. Runtime emergency behavior and version remain unchanged.
+
 No provider/account or credential access, retry, order, wager, funds movement,
 dependency, cloud resource, button or modifiable parameter was added. Engagement
 and money movement remain OFF; limits, account checks, exits, seven beginner tabs
@@ -34,7 +40,8 @@ ceiling and rejects overflow before generation or reset decisions. Publication
 reserves every remaining fixed generation slot so concurrent cuts cannot both
 acknowledge the final directory headroom. Four-hex names outside the exact
 allocator range are malformed, not false occupied slots. Bounded iterators
-close and review remains read-only.
+close and review remains read-only for cut evidence; Windows may establish the
+fixed directory lease marker required for parent identity.
 
 Red tests proved the prior missing-latch path consumed every unrelated sibling
 before returning clear and that generation review had no total-entry ceiling.

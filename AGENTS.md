@@ -10,6 +10,10 @@
   validation consumed `b'0'` and the other observed end-of-file. Both validations
   now complete against the same unchanged marker. The exact forward-ownership,
   paper-forward, read-interruption and provider-result set passes 176 tests.
+- Exact-head Windows regression exposed one non-portable bounded-scan assertion:
+  native directory leasing may establish its fixed coordination marker before
+  scanning. The scan test now isolates enumeration from that separately covered
+  lease and still requires zero cut evidence or unrelated mutation.
 - Exact descriptor/path/directory identity, POSIX owner scope, Windows lock-before-
   read ordering, corruption/replacement rejection and cleanup error priority are
   unchanged. Validation never repairs or rewrites the marker.
@@ -34,8 +38,9 @@
   reserves room for every remaining fixed generation slot, so concurrent
   publishers cannot both acknowledge the last directory headroom. Well-shaped
   hexadecimal names outside the allocator's exact slot range are malformed,
-  not false occupied capacity. Every bounded iterator is closed, and review
-  creates or changes no retained file.
+  not false occupied capacity. Every bounded iterator is closed. Generation
+  review creates or changes no cut evidence; on Windows the existing parent-
+  identity boundary may establish its fixed directory lease marker.
 - Red tests proved the old missing-latch path consumed all unrelated siblings
   and reported clear, while generation review had no total-entry ceiling. The
   focused emergency suite passes 192 tests with one expected platform skip.

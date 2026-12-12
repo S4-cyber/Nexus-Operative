@@ -15,6 +15,12 @@ directory identity, owner-scope checks, Windows lock-before-read ordering,
 corruption and replacement rejection, and cleanup priority remain unchanged.
 Validation never repairs the marker.
 
+Exact-head Windows regression then found a test-only portability assumption:
+native parent-directory leasing may establish its fixed coordination marker
+before bounded generation review. The bounded-scan test now isolates enumeration
+from that separately covered lease while still requiring zero cut evidence and
+zero unrelated mutation. Production emergency behavior is unchanged.
+
 No provider/account or credential access, retry, order, wager, funds movement,
 dependency, cloud resource, button or modifiable parameter was added. Engagement
 and money movement remain OFF; limits, account checks, exits, seven beginner tabs
@@ -35,7 +41,8 @@ rejects overflow before generation or reset decisions. Publication reserves
 space for every remaining fixed generation slot, so concurrent cuts cannot
 both acknowledge the last directory headroom. Four-hex names outside the exact
 allocator slot range are malformed rather than false occupied capacity. Every
-iterator closes, and these review paths create or change no retained file.
+iterator closes. These review paths create or change no cut evidence; Windows
+may establish the fixed directory lease marker required for parent identity.
 
 Red tests reproduced both gaps: the old missing-latch path consumed every
 unrelated sibling and returned clear, while generation review had no total-entry

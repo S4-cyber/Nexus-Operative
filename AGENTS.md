@@ -1,4 +1,24 @@
 # Nexus Operative continuity instructions
+## v0.340.519 — Offline replay revision-chronology fence
+
+- Once derivative/event replay has accepted a source and source-record ID, a
+  later observation for that identity cannot restart its history as `INITIAL`.
+  The sequence fails with `INVALID_REVISION_SEQUENCE`, including across the
+  ingestion-time training/evaluation split and when another observation check
+  also fails.
+- Deterministic red evidence reproduced the former acceptance. Disposable
+  real-loopback release evidence requires the corrected rejection, no dataset
+  digest, zero provider requests and every research/action authority false.
+- No provider/account access, credentials, polling, retry, order, wager, funds
+  movement, dependency, cloud resource, button or modifiable parameter was
+  added. Engagement remains OFF; limits, account checks, reducing exits, seven
+  beginner tabs and black/bright-purple bottom-right hover help are unchanged.
+- This is M2/M6/M9 local synthetic replay integrity at development cadence,
+  not production-feed cadence, provider/source attestation, calibrated
+  probability, authenticated broker-paper, sustained-market, native-Windows,
+  cloud or release acceptance. Progress remains 38% exact weighted (roughly
+  40%, 30–45% low confidence), with 0/9 stages accepted.
+
 ## v0.340.518 — Fixed-slot generation emergency snapshot-close fence
 
 - After bounded sibling enumeration closes, emergency status/recovery now

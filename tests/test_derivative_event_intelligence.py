@@ -658,6 +658,80 @@ def test_simultaneous_conflicting_revision_is_not_counted_twice():
     assert result["dataset_sha256"] is None
 
 
+def test_later_initial_rewrite_of_same_source_record_is_rejected():
+    rows = replay_rows()
+    rewrite = deepcopy(rows[1])
+    rewrite["ingested_at"] = "2026-12-10T20:01:10Z"
+    rows.insert(2, rewrite)
+
+    result = review_replay_window(
+        rows,
+        split_at="2026-12-10T20:00:00Z",
+        reviewed_at="2026-12-10T20:05:00Z",
+    )
+
+    assert result["status"] == "REJECTED"
+    assert "INVALID_REVISION_SEQUENCE" in result["reasons"]
+    assert result["dataset_sha256"] is None
+    assert result["accepted_for_research_replay"] is False
+    assert result["execution_authority"] is False
+
+
+def test_unaccepted_later_initial_rewrite_retains_revision_sequence_denial():
+    rows = replay_rows()
+    rewrite = deepcopy(rows[1])
+    rewrite["quote_at"] = "2026-12-10T19:30:00Z"
+    rewrite["ingested_at"] = "2026-12-10T20:01:10Z"
+    rows.insert(2, rewrite)
+
+    result = review_replay_window(
+        rows,
+        split_at="2026-12-10T20:00:00Z",
+        reviewed_at="2026-12-10T20:05:00Z",
+    )
+
+    assert result["status"] == "REJECTED"
+    assert "UNACCEPTED_OBSERVATION" in result["reasons"]
+    assert "INVALID_REVISION_SEQUENCE" in result["reasons"]
+    assert result["dataset_sha256"] is None
+    assert result["accepted_for_research_replay"] is False
+
+
+@pytest.mark.parametrize("revision", ["CORRECTED", "REVISED"])
+@pytest.mark.parametrize(
+    ("quote_at", "ingested_at"),
+    [
+        ("2026-12-10T19:59:00Z", "2026-12-10T19:59:10Z"),
+        ("2026-12-10T20:00:20Z", "2026-12-10T20:00:30Z"),
+    ],
+)
+def test_later_explicit_revision_of_source_record_remains_admissible(
+        revision, quote_at, ingested_at):
+    rows = replay_rows()
+    correction = deepcopy(rows[1])
+    correction.update(
+        revision=revision,
+        quote_at=quote_at,
+        ingested_at=ingested_at,
+    )
+    rows.insert(2, correction)
+
+    result = review_replay_window(
+        rows,
+        split_at="2026-12-10T20:00:00Z",
+        reviewed_at="2026-12-10T20:05:00Z",
+    )
+
+    assert result["status"] == "ACCEPTED_OFFLINE_REPLAY"
+    assert result["reasons"] == []
+    assert result["observation_count"] == 5
+    assert result["training_count"] in (2, 3)
+    assert result["evaluation_count"] in (2, 3)
+    assert result["training_count"] + result["evaluation_count"] == 5
+    assert len(result["dataset_sha256"]) == 64
+    assert result["execution_authority"] is False
+
+
 @pytest.mark.parametrize(
     ("split_at", "reviewed_at", "reason"),
     [

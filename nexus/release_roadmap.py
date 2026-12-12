@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.518'
+REVISION = '0.340.519'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1801,7 +1801,7 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.remaining) for item in MILESTONES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.518 closes the cooperating fixed-slot generation emergency-stop snapshot-close gap. After bounded sibling enumeration closes, the reader now probes the complete fixed 1,024-slot generation namespace without following entries, so a fixed-slot generation emitted by the durable publisher during iterator close cannot be reported CLEAR. Arbitrary malformed reserved-prefix names remain conservative evidence when observed in the bounded snapshot but are not part of this post-close guarantee. Deterministic red evidence reproduced the former false clear; a provider-silent final paper-POST treatment retains NOT_SENT with zero POSTs, and disposable release evidence owns the corrected detection. No provider/account credentials, polling, order, wager, funds movement, cloud resource, dependency, button or parameter was added. This is M7/M8/M9 local emergency-stop and broker-paper admission integrity at development cadence, not production-feed cadence, distributed-stop atomicity, provider/source attestation, authenticated broker-paper, sustained genuine-market, native-Windows, cloud or release acceptance. Runtime engagement remains OFF by default; limits, account checks, reducing exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
+CURRENT_HARDENING = "v0.340.519 closes a derivative/event offline-replay revision-chronology gap. Once a source record has been accepted, a later observation with the same source identity cannot restart its history as INITIAL; the replay is rejected with no dataset digest or research/action authority, including when the rewrite crosses the ingestion-time training/evaluation split or fails another observation check. Deterministic red evidence reproduced the former acceptance and masked-reason cases, and disposable loopback release evidence owns the fixed denial. No provider/account credentials, polling, order, wager, funds movement, cloud resource, dependency, button or parameter was added. This is M2/M6/M9 local synthetic replay-integrity hardening at development cadence, not production-feed cadence, provider/source attestation, calibrated probability, authenticated broker-paper, sustained genuine-market, native-Windows, cloud or release acceptance. Runtime engagement remains OFF by default; limits, account checks, reducing exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; emergency status/recovery and the final independent paper-POST checkpoint now recognize the canonical latch if it appears during bounded sibling enumeration and recheck the exact latch after iterator close, preventing a concurrent cut publication from being reported clear without retry or repair' if item.id=='M7' else
@@ -2096,7 +2096,7 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.remaining) for item in MILESTONES)
 
 DELIVERY_STAGES = tuple((dict(stage,
-    progress=stage['progress'] + ' Derivative and event observations now have a bounded offline replay-admission receipt split by recorded ingestion time rather than quote time. Late-arriving or revised information cannot be backfilled into training, and accepted input produces no return, probability, strategy verdict or execution permission. This is synthetic replay-integrity evidence, not calibrated performance, provider/source acceptance or future-profit prediction.')
+    progress=stage['progress'] + ' Derivative and event observations now have a bounded offline replay-admission receipt split by recorded ingestion time rather than quote time. Late-arriving or revised information cannot be backfilled into training, and accepted input produces no return, probability, strategy verdict or execution permission. A source record observed once cannot later restart its chronology as INITIAL, including across the ingestion-time split; that sequence is rejected without a dataset digest or research/action authority. This is synthetic replay-integrity evidence, not calibrated performance, provider/source acceptance or future-profit prediction.')
     if stage['id']=='D2' else stage) for stage in DELIVERY_STAGES)
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
@@ -2211,6 +2211,16 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
 DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + ' Accepted request/activity review now fences its final scope digest and result projection with the selected four-journal file-set guard. A concurrent valid append remains durable but invalidates the sampled review. This is local reconciliation integrity, not provider identity, complete broker activity, account/funds acceptance or routing authority.')
     if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + (
+        '; offline replay now rejects a later INITIAL observation for an already observed source-record identity, including when it crosses the ingestion-time training/evaluation split, without publishing a dataset digest or validated signal' if item.id in ('M2','M6') else
+        '; disposable real-loopback release evidence independently requires the invalid revision-sequence denial, zero provider requests and every research/action authority false' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Offline replay now rejects a source record that restarts its chronology as INITIAL after that identity was already observed, including across the ingestion-time split. This is synthetic/local revision-integrity evidence at development cadence, not production-feed cadence, provider attestation, calibrated probability or action authority.')
+    if stage['id']=='D2' else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 

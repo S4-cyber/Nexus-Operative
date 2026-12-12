@@ -1,6 +1,6 @@
 # Derivative and event-market intelligence
 
-Status: offline read-only foundation, reviewed 2026-12-10. No production feed
+Status: offline read-only foundation, reviewed 2026-12-12. No production feed
 or provider adapter is enabled.
 
 ## Saved release-evidence binding
@@ -52,7 +52,10 @@ ingestion time, the input must remain in monotonic availability order, exact
 observations cannot repeat, and no observation may arrive after the declared
 review clock. The training/evaluation boundary uses `ingested_at`, not
 `quote_at`, so a late observation or revision cannot be backfilled into the
-training window. Both windows must contain accepted records.
+training window. Once a source and source-record ID has been accepted, a later
+row for that identity cannot restart its revision history as `INITIAL`; that
+sequence is rejected even when it crosses the split. Both windows must contain
+accepted records.
 
 An accepted result exposes bounded counts, time bounds, source count and a
 deterministic dataset digest. It does not return raw rows or compute returns,

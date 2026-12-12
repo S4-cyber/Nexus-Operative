@@ -1,4 +1,33 @@
 # Nexus Operative versioning and launch gates
+## v0.340.515
+
+`0.340.515` closes two admission gaps. The Alpaca paper submission boundary
+now validates the complete stable position collection through one shared
+BTC-only normalizer. A foreign or mixed position, duplicate BTC row,
+unsupported side/asset class or invalid available quantity is rejected before
+request reservation, provider-budget mutation or POST.
+
+Offline derivative/event replay now retains the ordinary 900-second
+quoted-market freshness contract. The separate bounded seven-day replay window
+limits dataset chronology and no longer makes delayed observations admissible.
+Rejected replay evidence publishes no dataset digest or action authority.
+
+Deterministic red tests reproduced both prior outcomes: ETH-only and mixed
+BTC/ETH collections reached POST, while a 25-minute-old event quote was
+accepted in replay. Disposable release fixtures require both fixed denials.
+No provider/account or credential access, order, wager, funds movement,
+dependency, cloud resource, button or modifiable parameter was added.
+Engagement and money movement remain OFF; limits, account checks, reducing
+exits, seven beginner tabs and black/bright-purple bottom-right hover help are
+unchanged.
+
+This is prerelease M2/M8/M9 local injected/synthetic evidence at development
+cadence, not production-feed cadence, provider/source attestation,
+authenticated broker-paper, sustained genuine-market, native-Windows, cloud or
+release acceptance. Progress remains 38% exact weighted (roughly 40%, 30–45%
+low confidence), with 0/9 stages accepted and no release, trading permission,
+profitability or launch-date claim.
+
 ## v0.340.514
 
 `0.340.514` makes derivative/event Council scope exact. Every accepted source

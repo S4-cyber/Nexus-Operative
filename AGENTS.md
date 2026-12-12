@@ -1,4 +1,27 @@
 # Nexus Operative continuity instructions
+## v0.340.509 — Exact-head recovery result binding
+
+- Checked terminal original-ID lookup completion now returns its exact committed
+  request-journal head. Recovery requires that head, replays the complete result
+  under the existing locked request snapshot and holds the lock through final
+  credential, checkpoint and result-projection checks.
+- A concurrent request-head advance after terminal commit or a forged writer
+  return now receives the fixed private-safe result-replay disagreement. The
+  genuine terminal observation and both read reservations remain durable.
+- Offline negative treatments prove cold replay, provider-silent retry denial,
+  unchanged request/pacing/provider journals and closed, consumed responses.
+  The release consumer owns both result-binding checks independently of the
+  producer's check list.
+- No provider/account or credential access, retry authority, order, wager, funds
+  movement, dependency, cloud resource, button or modifiable parameter was
+  added. Seven beginner tabs and black/bright-purple bottom-right hover help
+  remain unchanged; engagement and money movement remain OFF.
+- This is M8.2/M9 local recovery/evidence integrity, not broker-paper,
+  sustained-market, native-Windows, production-feed, cloud, release, trading or
+  launch acceptance. Progress remains 38% exact weighted (roughly 40%, 30–45%
+  low confidence), with 0/9 stages accepted. Fresh final-code local and exact-
+  head hosted verification remains mandatory for this candidate.
+
 ## v0.340.508 — Post-commit recovery credential evidence and exact-head CI inventory binding
 
 - Original-ID recovery now rechecks the exact credential binding after the

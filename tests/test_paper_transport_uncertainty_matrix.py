@@ -103,6 +103,18 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
         'recovery_post_commit_credential_failure_cold_replayed',
         'recovery_post_commit_credential_retry_blocked_before_provider_io',
         'recovery_post_commit_credential_retry_preserved_all_journals',
+        'recovery_terminal_result_head_advance_preserves_terminal_observation',
+        'recovery_terminal_result_head_advance_preserves_read_budgets',
+        'recovery_terminal_result_head_advance_cold_replayed',
+        'recovery_terminal_result_head_advance_retry_blocked_before_provider_io',
+        'recovery_terminal_result_head_advance_retry_preserved_all_journals',
+        'recovery_terminal_result_head_advance_private_safe_and_closed',
+        'recovery_terminal_result_forgery_preserves_terminal_observation',
+        'recovery_terminal_result_forgery_preserves_read_budgets',
+        'recovery_terminal_result_forgery_cold_replayed',
+        'recovery_terminal_result_forgery_retry_blocked_before_provider_io',
+        'recovery_terminal_result_forgery_retry_preserved_all_journals',
+        'recovery_terminal_result_forgery_private_safe_and_closed',
         'recovery_retry_blocked_before_provider_io',
         'recovery_retry_preserved_all_journals',
         'collection_result_suppressed', 'all_responses_closed',
@@ -127,6 +139,8 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
     assert result['mode']==matrix.MODE and result['source']==matrix.SOURCE
     assert result['passed'] is True and result['surfaces_verified']==3
     assert all(result[key] is True for key in matrix.CHECKS)
+    assert result['recovery_terminal_result_head_advance_blocked'] is True
+    assert result['recovery_terminal_result_forgery_blocked'] is True
     assert all(result[key] is False for key in matrix.AUTHORITY_FLAGS)
     assert components==before
     assert matrix.review(*components)==result

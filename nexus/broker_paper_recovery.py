@@ -74,16 +74,35 @@ def recover_original(journal, client_order_id, api_key, api_secret, *, expected_
         session.checkpoint()
         result = journal.finish_lookup_checked(client_order_id, ticket['lookup_token'],
                                                 admission=session.evaluated_at, **outcome)
-        if not _credential_current(credential_check):
-            transport._fail('PAPER_RECOVERY_CREDENTIALS_CHANGED')
-        session.checkpoint()  # A revoked/lost acknowledgment never erases a committed observation.
-        if outcome.get('status_code')==200:
-            session.bind_result_projection(dict(client_order_id=client_order_id,journal=result))
-        return dict(mode='EXPLICIT_PAPER_ORIGINAL_ID_RECOVERY',
-                    source='INJECTED_UNATTESTED' if session.injected else 'PAPER_HTTPS_READS',
-                    account_identity_checked=True, account_fields_double_checked=double_checked,
-                    journal=result, automatic_retry=False, sendable=False,
-                    ready_for_routing=False, spendable_funds_verified=False,
-                    broker_account_reconciled=False, broker_connected=False,
-                    live_orders_enabled=False, ledger_applied=False,
-                    limitations='Original-ID lookup observations only. No inferred execution prices, fees, holdings, order absence or resubmission permission. Account reads are sequential, not atomic. Interrupted lookups remain pending for explicit review.')
+        result_head=result.get('head_sha256') if type(result) is dict else None
+        if type(result_head) is not str:
+            transport._fail('PAPER_RECOVERY_RESULT_REPLAY_DISAGREEMENT')
+        try:
+            with journal.locked_request_snapshot(client_order_id,
+                    expected_head=result_head) as read_request:
+                retained=read_request()
+                expected_result=dict(**retained['request'],duplicate=False,
+                    lookup_token=ticket['lookup_token'],head_sha256=result_head,
+                    hypothetical_lookup=dict(method='GET',url=LOOKUP_URL,
+                        query=dict(client_order_id=client_order_id),sendable=False))
+                if result!=expected_result:
+                    transport._fail('PAPER_RECOVERY_RESULT_REPLAY_DISAGREEMENT')
+                if not _credential_current(credential_check):
+                    transport._fail('PAPER_RECOVERY_CREDENTIALS_CHANGED')
+                session.checkpoint()  # A revoked/lost acknowledgment never erases a committed observation.
+                if outcome.get('status_code')==200:
+                    session.bind_result_projection(dict(
+                        client_order_id=client_order_id,journal=result))
+                return dict(mode='EXPLICIT_PAPER_ORIGINAL_ID_RECOVERY',
+                            source='INJECTED_UNATTESTED' if session.injected else 'PAPER_HTTPS_READS',
+                            account_identity_checked=True, account_fields_double_checked=double_checked,
+                            journal=result, automatic_retry=False, sendable=False,
+                            ready_for_routing=False, spendable_funds_verified=False,
+                            broker_account_reconciled=False, broker_connected=False,
+                            live_orders_enabled=False, ledger_applied=False,
+                            limitations='Original-ID lookup observations only. No inferred execution prices, fees, holdings, order absence or resubmission permission. Account reads are sequential, not atomic. Interrupted lookups remain pending for explicit review.')
+        except transport.PaperInspectionError:
+            raise
+        except ValueError:
+            pass
+        transport._fail('PAPER_RECOVERY_RESULT_REPLAY_DISAGREEMENT')

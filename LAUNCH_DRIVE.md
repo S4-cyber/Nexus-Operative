@@ -1,4 +1,30 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.509 — Exact-head recovery result binding
+
+Checked terminal original-ID lookup completion now returns its exact durable
+request-journal head. Recovery requires that head, reconstructs the complete
+result under the existing locked request snapshot and holds the lock through
+final credential, checkpoint and result projection checks.
+
+A concurrent post-commit request-head advance or forged writer return receives
+one fixed private-safe denial. The genuine terminal observation and both read
+reservations remain durable; cold replay blocks a fresh attempt before provider
+I/O and leaves all three journals unchanged. Bounded offline treatments also
+require every injected response to be consumed and closed. The release consumer
+recognizes both checks independently of producer constants.
+
+No provider/account or real credential access, retry authority, reset, order,
+wager, funds movement, dependency, cloud resource, button or parameter was
+added. Seven beginner tabs and black/bright-purple bottom-right hover help are
+unchanged; engagement and money movement remain OFF.
+
+This is development-cadence M8.2/M9 local recovery/evidence hardening, not a
+continuous production feed, authenticated broker-paper acceptance, genuine
+market trial, native-Windows acceptance, cloud readiness or release approval.
+Weighted progress remains 38% exact (roughly 40%, 30–45% low confidence), with
+0/9 stages accepted. Fresh final-code local and exact-head hosted verification
+remains required.
+
 ## v0.340.508 — Post-commit recovery credential evidence and exact-head CI inventory binding
 
 Original-ID recovery now rechecks its exact credential binding after the

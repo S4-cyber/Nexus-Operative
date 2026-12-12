@@ -48,6 +48,19 @@ def test_locked_snapshot_rechecks_file_on_context_exit(store,body_error):
     assert store.path.stat().st_mtime_ns!=original_mtime
 
 
+def test_checked_lookup_completion_returns_exact_current_head(store):
+    armed(store)
+    ticket=store.begin_lookup_checked('nx_fixture',admission=lambda:1000)
+    completed=store.finish_lookup_checked('nx_fixture',ticket['lookup_token'],
+        admission=lambda:1001,status_code=404)
+    assert completed['head_sha256']==store.recovery()['head_sha256']
+
+    duplicate=store.finish_lookup_checked('nx_fixture',ticket['lookup_token'],
+        admission=lambda:1001,status_code=404)
+    assert duplicate['duplicate'] is True
+    assert duplicate['head_sha256']==store.recovery()['head_sha256']
+
+
 def test_uncertain_request_reopens_without_retry_permission_and_same_id_cannot_change_terms(store):
     first=store.prepare(plan());assert first['recovery_state']=='PREPARED_UNSENT_DIAGNOSTIC'
     assert store.prepare(plan())['duplicate']

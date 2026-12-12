@@ -895,13 +895,15 @@ class BrokerRequestJournal:
                     if body['outcome']=='FOUND':body['response']=_observation(body['response'],request['plan']['payload'])
                     if body==state['last_result']:
                         db.commit()
-                        return dict(**self._summary(identity,request),duplicate=True,lookup_token=body['token'])
+                        return dict(**self._summary(identity,request),duplicate=True,
+                            lookup_token=body['token'],head_sha256=previous)
                     if count>=MAX_EVENTS:raise ValueError('BROKER_JOURNAL_EVENT_CAP')
                 self._apply(requests,broker_ids,kind,body)
-                self._insert(db,count+1,kind,body,previous)
+                committed_head=self._insert(db,count+1,kind,body,previous)
                 if admission is not None and lookup.clock(admission())<now:raise ValueError('BROKER_LOOKUP_CLOCK_REGRESSION')
                 db.commit()
                 return dict(**self._summary(identity,request),duplicate=False,lookup_token=body['token'],
+                            head_sha256=committed_head,
                             hypothetical_lookup=dict(method='GET',url=lookup.LOOKUP_URL,query=dict(client_order_id=identity),sendable=False))
 
     def begin_lookup(self, client_order_id, *, evaluated_at):

@@ -1,4 +1,31 @@
 # Nexus Operative versioning and launch gates
+## v0.340.509
+
+`0.340.509` binds terminal original-ID recovery publication to the exact
+request-journal head committed by checked lookup completion. Recovery requires
+that returned head, reconstructs the complete expected result from an
+independent replay under the existing locked request snapshot and holds the
+lock through final credential, checkpoint and result-projection checks.
+
+Two bounded offline treatments cover a concurrent request-head advance after
+terminal commit and a forged in-process writer return. Both receive one fixed
+private-safe denial while retaining the genuine terminal observation and both
+read reservations. Cold replay rejects a fresh attempt before provider I/O and
+leaves request, pacing and provider-budget journals unchanged; all injected
+responses are closed and consumed. The transport matrix and release consumer
+require both treatments independently of producer check constants.
+
+No provider/account or real credential access, retry authority, reset, order,
+wager, funds movement, dependency, cloud resource, button or modifiable
+parameter was added. Engagement and money movement remain OFF; limits, account
+checks, fail-closed exits, seven beginner tabs and black/bright-purple bottom-
+right hover help are unchanged. This is prerelease M8.2/M9 local recovery and
+evidence-integrity work, not production feed cadence, broker-paper, sustained
+genuine-market, native-Windows, cloud or release acceptance. Progress remains
+38% exact weighted (roughly 40%, 30–45% low confidence), with 0/9 stages
+accepted and no release, trading permission, profitability or launch-date
+claim. Fresh final-code local and exact-head hosted verification is mandatory.
+
 ## v0.340.508
 
 `0.340.508` closes two independent prerelease evidence gaps. Original-ID

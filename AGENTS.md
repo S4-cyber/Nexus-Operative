@@ -8,6 +8,10 @@
 - A concurrent request-head advance after terminal commit or a forged writer
   return now receives the fixed private-safe result-replay disagreement. The
   genuine terminal observation and both read reservations remain durable.
+- Independent review reproduced an equality-forging string subclass that could
+  bypass ordinary nested equality. Recovery now accepts only exact built-in
+  JSON value types and publishes only its durable replay; the matrix uses that
+  adversarial subclass in the mandatory forged-return treatment.
 - Offline negative treatments prove cold replay, provider-silent retry denial,
   unchanged request/pacing/provider journals and closed, consumed responses.
   The release consumer owns both result-binding checks independently of the
@@ -21,6 +25,14 @@
   launch acceptance. Progress remains 38% exact weighted (roughly 40%, 30–45%
   low confidence), with 0/9 stages accepted. Fresh final-code local and exact-
   head hosted verification remains mandatory for this candidate.
+- Reviewer-driven TDD reproduced the equality bypass before the correction.
+  The final recovery/release set passes 691 tests; four final-source shards pass
+  8,223 tests with four expected platform skips. All 16 profiles independently
+  verify against 456 source files / `20069a832d8532758c864f5bce763207cfbbfe22fc57589674eadd4e89ba2675`;
+  report SHA-256 is `3da14ffb8ada2f047a5015743d8db4b3af3bbba218bb115640e51a74b1162736`.
+  The 180-member wheel reports 0.340.509 and has SHA-256
+  `73c6cb8e783c782709df3ea3bfbf4cf84e064944913532149a810d6d365a8b4b`.
+  Fresh hosted checks are still required for the corrected exact head.
 
 ## v0.340.508 — Post-commit recovery credential evidence and exact-head CI inventory binding
 

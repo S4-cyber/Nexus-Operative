@@ -933,6 +933,10 @@ def _get_recovery_callback_failure_state(control, kind, *, post_commit=False):
         if result_binding:
             original_finish = journal.finish_lookup_checked
 
+            class ForgedText(str):
+                def __eq__(self, other):
+                    return True
+
             def altered_finish(*args, **kwargs):
                 value = original_finish(*args, **kwargs)
                 if kind == 'head_advance':
@@ -942,7 +946,7 @@ def _get_recovery_callback_failure_state(control, kind, *, post_commit=False):
                     journal.prepare(concurrent)
                 else:
                     value['snapshot'] = dict(value['snapshot'],
-                        filled_quantity='2')
+                        filled_quantity=ForgedText('2'))
                 return value
 
             journal.finish_lookup_checked = altered_finish

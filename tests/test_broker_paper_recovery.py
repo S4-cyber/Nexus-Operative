@@ -765,6 +765,35 @@ def test_post_result_commit_forged_writer_return_blocks_publication(
     assert retained['automatic_retry'] is False
 
 
+def test_post_result_commit_equality_forged_writer_return_blocks_publication(
+        journal, monkeypatch):
+    class ForgedText(str):
+        def __eq__(self, other):
+            return True
+
+    original = journal.finish_lookup_checked
+
+    def forged(*args, **kwargs):
+        value = original(*args, **kwargs)
+        value['snapshot'] = dict(value['snapshot'],
+            filled_quantity=ForgedText('2'))
+        return value
+
+    monkeypatch.setattr(journal, 'finish_lookup_checked', forged)
+    opener = Opener([account(), response(status='partially_filled',
+        filled_qty='1', filled_avg_price='99'), account()])
+    with pytest.raises(transport.PaperInspectionError,
+            match='PAPER_RECOVERY_RESULT_REPLAY_DISAGREEMENT'):
+        recover(journal, opener)
+
+    assert len(opener.requests) == 3
+    retained = current(storage.BrokerRequestJournal(journal.path, ACCOUNT))
+    assert retained['lookup']['pending'] is False
+    assert retained['lookup']['last_outcome'] == 'FOUND'
+    assert retained['snapshot']['filled_quantity'] == '1'
+    assert retained['automatic_retry'] is False
+
+
 def test_account_completion_lost_ack_replays_exact_original_id_result(
         journal, tmp_path, monkeypatch):
     pacing = PaperReadPacing(tmp_path / 'pacing.sqlite3', ACCOUNT)

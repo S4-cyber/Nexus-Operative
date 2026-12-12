@@ -666,7 +666,6 @@ def review_replay_window(observations, *, split_at, reviewed_at,
         receipt = review_observation(
             row,
             now=ingestion_value,
-            max_age_seconds=604800,
         )
         if (receipt.get("status") != "CURRENT" or
                 receipt.get("accepted_for_council_review") is not True):

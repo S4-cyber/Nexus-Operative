@@ -563,6 +563,23 @@ def test_offline_replay_revalidates_raw_records_at_their_availability_time():
     assert "UNACCEPTED_OBSERVATION" in result["reasons"]
 
 
+def test_offline_replay_does_not_relax_quoted_market_freshness():
+    rows = replay_rows()
+    rows[0]["quote_at"] = "2026-12-10T19:30:00Z"
+
+    result = review_replay_window(
+        rows,
+        split_at="2026-12-10T20:00:00Z",
+        reviewed_at="2026-12-10T20:05:00Z",
+    )
+
+    assert result["status"] == "REJECTED"
+    assert "UNACCEPTED_OBSERVATION" in result["reasons"]
+    assert result["dataset_sha256"] is None
+    assert result["accepted_for_research_replay"] is False
+    assert result["execution_authority"] is False
+
+
 @pytest.mark.parametrize(
     ("rows", "maximum", "reason"),
     [

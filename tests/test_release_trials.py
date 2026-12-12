@@ -269,13 +269,22 @@ def test_real_http_process_starts_stopped_without_data_credentials_or_external_i
     assert scope_denial['reasons']==['OBSERVATION_SCOPE_MISMATCH']
     assert scope_denial['validated_research_signal'] is False
     assert scope_denial['evidence_sha256'] is None
+    replay_denial=report['derivative_replay_stale_denial']
+    assert frozenset(replay_denial)==trials.DERIVATIVE_REPLAY_REVIEW_KEYS
+    assert replay_denial['status']=='REJECTED'
+    assert replay_denial['reasons']==['UNACCEPTED_OBSERVATION']
+    assert replay_denial['observation_count']==3
+    assert replay_denial['training_count']==1
+    assert replay_denial['evaluation_count']==2
+    assert replay_denial['dataset_sha256'] is None
+    assert replay_denial['accepted_for_research_replay'] is False
     verification=report['derivative_council_verification']
     assert verification['status']=='VERIFIED_RESEARCH_ONLY'
     assert verification['council_receipt_verified'] is True
     assert verification['evidence_sha256']==council['evidence_sha256']
     assert verification['receipt_sha256']==(
         'ea32f3fe443024a738aafa518087723936a7a26c62aed8118238b5e8ea5fc772')
-    for receipt in (sources,council,scope_denial,verification):
+    for receipt in (sources,council,scope_denial,replay_denial,verification):
         assert all(receipt[key] is False for key in (
             'operator_signal_enabled','paper_orders_enabled',
             'live_orders_enabled','event_wagering_enabled',
@@ -304,6 +313,16 @@ def test_real_http_process_starts_stopped_without_data_credentials_or_external_i
     altered['derivative_council_receipt']['observations']=[]
     with pytest.raises(trials.ReleaseTrialError,
             match='HTTP_DERIVATIVE_COUNCIL_RECEIPT'):
+        trials._validate('http',altered)
+    altered=copy.deepcopy(report)
+    altered['derivative_replay_stale_denial']['dataset_sha256']='0'*64
+    with pytest.raises(trials.ReleaseTrialError,
+            match='HTTP_DERIVATIVE_REPLAY_STALE_DENIAL'):
+        trials._validate('http',altered)
+    altered=copy.deepcopy(report)
+    altered['derivative_replay_stale_denial']['paper_orders_enabled']=True
+    with pytest.raises(trials.ReleaseTrialError,
+            match='HTTP_DERIVATIVE_REPLAY_STALE_DENIAL_AUTHORITY'):
         trials._validate('http',altered)
     altered=copy.deepcopy(report)
     altered['derivative_council_verification']['private_extension']=True
@@ -340,6 +359,7 @@ def test_saved_http_evidence_binds_derivative_council_receipts():
         for row in sources['sources'])
     council=report['derivative_council_receipt']
     scope_denial=report['derivative_council_scope_denial']
+    replay_denial=report['derivative_replay_stale_denial']
     verification=report['derivative_council_verification']
     assert frozenset(council)==trials.DERIVATIVE_COUNCIL_RECEIPT_KEYS
     assert frozenset(scope_denial)==trials.DERIVATIVE_COUNCIL_RECEIPT_KEYS
@@ -347,12 +367,17 @@ def test_saved_http_evidence_binds_derivative_council_receipts():
     assert scope_denial['reasons']==['OBSERVATION_SCOPE_MISMATCH']
     assert scope_denial['evidence_sha256'] is None
     assert scope_denial['validated_research_signal'] is False
+    assert frozenset(replay_denial)==trials.DERIVATIVE_REPLAY_REVIEW_KEYS
+    assert replay_denial['status']=='REJECTED'
+    assert replay_denial['reasons']==['UNACCEPTED_OBSERVATION']
+    assert replay_denial['dataset_sha256'] is None
+    assert replay_denial['accepted_for_research_replay'] is False
     assert frozenset(verification)==trials.DERIVATIVE_COUNCIL_VERIFICATION_KEYS
     assert council['evidence_sha256']==trials.DERIVATIVE_COUNCIL_EVIDENCE_SHA256
     assert verification['receipt_sha256']==trials.DERIVATIVE_COUNCIL_RECEIPT_SHA256
     assert verification['evidence_sha256']==council['evidence_sha256']
     assert 'observations' not in council
-    for receipt in (sources,council,scope_denial,verification):
+    for receipt in (sources,council,scope_denial,replay_denial,verification):
         assert all(receipt[key] is False
             for key in trials.DERIVATIVE_AUTHORITY_FLAGS)
 
@@ -1216,6 +1241,7 @@ def test_pacing_profile_requires_single_attempt_submission_transport_fences():
                   'safety_closure_cold_replayed',
                   'alpaca_post_budget_scope_required',
                   'late_open_order_blocked_before_reservation',
+                  'foreign_position_blocked_before_reservation',
                   'post_reservation_open_order_blocked_before_post',
                   'late_risk_change_blocked_before_reservation',
                   'post_reservation_risk_change_blocked_before_post',

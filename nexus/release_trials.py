@@ -293,6 +293,15 @@ DERIVATIVE_COUNCIL_VERIFICATION_KEYS = frozenset((
     'schema','mode','status','reasons','council_receipt_verified',
     'evidence_sha256','receipt_sha256','validated_research_signal',
     'limitations',*DERIVATIVE_AUTHORITY_FLAGS))
+DERIVATIVE_REPLAY_REVIEW_KEYS = frozenset((
+    'mode','status','reasons','split_at','reviewed_at','split_basis',
+    'observation_count','training_count','evaluation_count','source_count',
+    'earliest_quote_at','latest_quote_at','dataset_sha256',
+    'accepted_for_research_replay','validated_research_signal',
+    'provider_requests_performed','continuous_feed',
+    'price_is_calibrated_probability',
+    'historical_result_is_future_profit_prediction','limitations',
+    *DERIVATIVE_AUTHORITY_FLAGS))
 DERIVATIVE_COUNCIL_EVIDENCE_SHA256 = (
     '33c12a5c49976395bd8f9f76b2aef429e6bd9d69bad302067a5aabd69092d132')
 DERIVATIVE_COUNCIL_RECEIPT_SHA256 = (
@@ -304,6 +313,9 @@ DERIVATIVE_VERIFICATION_LIMITATIONS = ('Exact local reconstruction only. '
     'Verification does not attest a provider, source completeness, legal '
     'eligibility, performance, profitability or future outcomes and grants no '
     'action authority.')
+DERIVATIVE_REPLAY_LIMITATIONS = ('Offline supplied-data admission only. The '
+    'digest does not attest provider source, completeness, legal eligibility, '
+    'fills, edge, performance, profitability or future outcomes.')
 RETAINED_BALANCE_GROSS_ARITHMETIC_SCOPE = (
     'EXPLICIT_GROSS_FILLS_ONLY_FEES_NEVER_SPENT_OR_ALLOCATED')
 RETAINED_BALANCE_GROSS_TIME_SCOPE = (
@@ -534,6 +546,7 @@ HTTP_FAILURE_PHASES = frozenset({
     'ENDPOINT_EXECUTION_RECOVERY', 'ENDPOINT_FORWARD_RECOVERY',
     'ENDPOINT_ROOT_REDIRECT', 'ENDPOINT_PORTAL', 'BOUNDARY', 'DEFAULTS',
     'PACING', 'DERIVATIVE_COUNCIL', 'DERIVATIVE_SCOPE_DENIAL',
+    'DERIVATIVE_REPLAY_STALE',
     'DERIVATIVE_VERIFY', 'PAPER_TOOLS',
     'EMERGENCY_CLI_PROCESS_CONTROL',
     'EMERGENCY_FINAL_CROSS_CHECK'})
@@ -1033,6 +1046,23 @@ def _http_trial():
             'FED-DECISION-NO'
         derivative_scope_denial=_http_phase('DERIVATIVE_SCOPE_DENIAL',post_json,
             '/api/research/derivatives/council',derivative_scope_policy)
+        replay_times=(
+            ('STALE','2026-12-10T19:30:00Z','2026-12-10T19:55:10Z'),
+            ('TRAIN','2026-12-10T19:58:00Z','2026-12-10T19:58:10Z'),
+            ('EVAL-1','2026-12-10T20:01:00Z','2026-12-10T20:01:10Z'),
+            ('EVAL-2','2026-12-10T20:04:00Z','2026-12-10T20:04:10Z'),
+        )
+        derivative_replay_stale_denial=_http_phase(
+            'DERIVATIVE_REPLAY_STALE',post_json,
+            '/api/research/derivatives/replay',{
+                'observations':[
+                    {**json.loads(json.dumps(derivative_observations[0])),
+                     'source_record_id':'KALSHI-'+record_id,
+                     'quote_at':quote_at,'ingested_at':ingested_at}
+                    for record_id,quote_at,ingested_at in replay_times],
+                'split_at':'2026-12-10T20:00:00Z',
+                'reviewed_at':'2026-12-10T20:05:00Z',
+            })
         derivative_verification=_http_phase('DERIVATIVE_VERIFY',post_json,
             '/api/research/derivatives/council/verify',{
                 **derivative_policy,'receipt':derivative_council})
@@ -1121,6 +1151,7 @@ def _http_trial():
             derivative_source_status=derivative_sources,
             derivative_council_receipt=derivative_council,
             derivative_council_scope_denial=derivative_scope_denial,
+            derivative_replay_stale_denial=derivative_replay_stale_denial,
             derivative_council_verification=derivative_verification,
             trial_readiness_halt_capacity_consistency=
                 trial_readiness_consistency,
@@ -2206,6 +2237,44 @@ def _validate(profile, result):
         _require(all(derivative_scope_denial[key] is False
             for key in DERIVATIVE_AUTHORITY_FLAGS),
             'HTTP_DERIVATIVE_SCOPE_DENIAL_AUTHORITY')
+        derivative_replay_denial=result['derivative_replay_stale_denial']
+        _require(type(derivative_replay_denial) is dict and
+            frozenset(derivative_replay_denial)==
+                DERIVATIVE_REPLAY_REVIEW_KEYS and
+            derivative_replay_denial['mode']==
+                'DERIVATIVE_EVENT_OFFLINE_REPLAY_REVIEW' and
+            derivative_replay_denial['status']=='REJECTED' and
+            derivative_replay_denial['reasons']==
+                ['UNACCEPTED_OBSERVATION'] and
+            derivative_replay_denial['split_at']==
+                '2026-12-10T20:00:00Z' and
+            derivative_replay_denial['reviewed_at']==
+                '2026-12-10T20:05:00Z' and
+            derivative_replay_denial['split_basis']=='INGESTED_AT' and
+            derivative_replay_denial['observation_count']==3 and
+            derivative_replay_denial['training_count']==1 and
+            derivative_replay_denial['evaluation_count']==2 and
+            derivative_replay_denial['source_count']==1 and
+            derivative_replay_denial['earliest_quote_at']==
+                '2026-12-10T19:58:00Z' and
+            derivative_replay_denial['latest_quote_at']==
+                '2026-12-10T20:04:00Z' and
+            derivative_replay_denial['dataset_sha256'] is None and
+            derivative_replay_denial[
+                'accepted_for_research_replay'] is False and
+            derivative_replay_denial['validated_research_signal'] is False and
+            derivative_replay_denial['provider_requests_performed']==0 and
+            derivative_replay_denial['continuous_feed'] is False and
+            derivative_replay_denial['price_is_calibrated_probability'] is
+                False and
+            derivative_replay_denial[
+                'historical_result_is_future_profit_prediction'] is False and
+            derivative_replay_denial['limitations']==
+                DERIVATIVE_REPLAY_LIMITATIONS,
+            'HTTP_DERIVATIVE_REPLAY_STALE_DENIAL')
+        _require(all(derivative_replay_denial[key] is False
+            for key in DERIVATIVE_AUTHORITY_FLAGS),
+            'HTTP_DERIVATIVE_REPLAY_STALE_DENIAL_AUTHORITY')
         derivative_verification=result['derivative_council_verification']
         _require(type(derivative_verification) is dict and
             frozenset(derivative_verification)==
@@ -2915,6 +2984,7 @@ def _validate(profile, result):
              'safety_closure_cold_replayed',
              'alpaca_post_budget_scope_required',
              'late_open_order_blocked_before_reservation',
+             'foreign_position_blocked_before_reservation',
              'post_reservation_open_order_blocked_before_post',
              'late_risk_change_blocked_before_reservation',
              'post_reservation_risk_change_blocked_before_post',

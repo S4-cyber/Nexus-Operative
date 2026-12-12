@@ -157,6 +157,7 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
     (1,'post_transport_controls_rechecked'),
     (1,'open_order_reservations_absent_at_three_samples'),
     (1,'late_open_order_blocked_before_reservation'),
+    (1,'foreign_position_blocked_before_reservation'),
     (1,'post_reservation_open_order_blocked_before_post'),
     (1,'exact_asset_flag_types_required'),
     (1,'final_provider_owner_reproved_before_post'),

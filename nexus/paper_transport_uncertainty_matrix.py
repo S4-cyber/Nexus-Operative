@@ -114,6 +114,7 @@ POST_TRANSPORT_KEYS = frozenset((
     'safety_closure_request_head_bracketed',
     'alpaca_post_budget_scope_required',
     'late_open_order_blocked_before_reservation',
+    'foreign_position_blocked_before_reservation',
     'post_reservation_open_order_blocked_before_post',
     'late_risk_change_blocked_before_reservation',
     'post_reservation_risk_change_blocked_before_post',

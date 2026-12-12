@@ -173,6 +173,27 @@ def _asset(raw, payload):
         min_trade_increment=contract.text(step),price_increment=contract.text(tick))
 
 
+def _btc_position(positions_raw, expected_account_id):
+    """Normalize the complete supported position inventory or fail closed."""
+    inspection._collection_rows(positions_raw, expected_account_id)
+    btc = None
+    for row in positions_raw:
+        if row.get('symbol') not in ('BTC/USD', 'BTCUSD'):
+            _fail('UNSUPPORTED_POSITION_REVIEW_REQUIRED')
+        if (btc is not None or row.get('asset_class') != 'crypto' or
+                row.get('side') != 'long'):
+            _fail('BTC_POSITION_REVIEW_REQUIRED')
+        if row.get('qty_available') is None:
+            _fail('BTC_AVAILABILITY_MISSING')
+        quantity = contract.number(row.get('qty'), zero=True)
+        available = contract.number(row['qty_available'], zero=True)
+        if available > quantity:
+            _fail('BTC_AVAILABILITY_INVALID')
+        btc = dict(quantity=contract.text(quantity),
+                   available=contract.text(available))
+    return btc
+
+
 def _account_and_funds(account_raw, positions_raw, expected_account_id, payload):
     try:
         account = inspection._account(account_raw)
@@ -194,8 +215,10 @@ def _account_and_funds(account_raw, positions_raw, expected_account_id, payload)
            ('pending_transfer_in', 'pending_transfer_out', 'accrued_fees')):
         _fail('ACCOUNT_PENDING_FUNDS_OR_FEES_REVIEW_REQUIRED')
     try:
-        inspection._collection_rows(positions_raw, expected_account_id)
-    except (inspection.PaperInspectionError, TypeError, ValueError):
+        btc = _btc_position(positions_raw, expected_account_id)
+    except PaperSubmissionError:
+        raise
+    except (inspection.PaperInspectionError, TypeError, ValueError, KeyError):
         _fail('POSITIONS_INVALID')
     quantity = contract.number(payload['qty'])
     price = contract.number(payload['limit_price'])
@@ -208,19 +231,8 @@ def _account_and_funds(account_raw, positions_raw, expected_account_id, payload)
         if observed < required:
             _fail('OBSERVED_BUY_FUNDS_INSUFFICIENT')
     else:
-        available = Decimal(0); seen = False
-        for row in positions_raw:
-            if row.get('symbol') not in ('BTC/USD', 'BTCUSD'):
-                continue
-            if seen or row.get('asset_class') != 'crypto' or row.get('side') != 'long':
-                _fail('BTC_POSITION_REVIEW_REQUIRED')
-            if row.get('qty_available') is None:
-                _fail('BTC_AVAILABILITY_MISSING')
-            total = contract.number(row.get('qty'), zero=True)
-            available = contract.number(row['qty_available'], zero=True)
-            if available > total:
-                _fail('BTC_AVAILABILITY_INVALID')
-            seen = True
+        available = (Decimal(0) if btc is None else
+                     contract.number(btc['available'], zero=True))
         if available < quantity:
             _fail('OBSERVED_BTC_AVAILABLE_INSUFFICIENT')
 
@@ -255,23 +267,8 @@ def _risk_snapshot(account_raw, positions_raw, expected_account_id):
     """
     try:
         account = inspection._account(account_raw)
-        inspection._collection_rows(positions_raw, expected_account_id)
-        btc = []
-        for row in positions_raw:
-            if row.get('symbol') not in ('BTC/USD', 'BTCUSD'):
-                continue
-            if (row.get('asset_class') != 'crypto' or row.get('side') != 'long' or
-                    row.get('qty_available') is None):
-                _fail('BTC_POSITION_REVIEW_REQUIRED')
-            quantity = contract.number(row.get('qty'), zero=True)
-            available = contract.number(row['qty_available'], zero=True)
-            if available > quantity:
-                _fail('BTC_AVAILABILITY_INVALID')
-            btc.append(dict(quantity=contract.text(quantity),
-                available=contract.text(available)))
-        if len(btc) > 1:
-            _fail('BTC_POSITION_REVIEW_REQUIRED')
-        return dict(account=account, btc_position=btc[0] if btc else None)
+        btc = _btc_position(positions_raw, expected_account_id)
+        return dict(account=account, btc_position=btc)
     except PaperSubmissionError:
         raise
     except (inspection.PaperInspectionError, TypeError, ValueError, KeyError):
@@ -1226,16 +1223,19 @@ def _fixture_report():
     class Opener:
         def __init__(self,journal,fail=False,late_account=None,late_positions=None,
                      final_account=None,final_positions=None,final_asset=None,
+                     initial_positions=None,
                      initial_open_orders=None,late_open_orders=None,
                      final_open_orders=None):
             self.journal=journal;self.fail=fail;self.requests=[]
-            self.values=[account,positions,
+            selected_positions=(positions if initial_positions is None else
+                                initial_positions)
+            self.values=[account,selected_positions,
                 [] if initial_open_orders is None else initial_open_orders,asset,
                 account if late_account is None else late_account,
-                positions if late_positions is None else late_positions,
+                selected_positions if late_positions is None else late_positions,
                 [] if late_open_orders is None else late_open_orders,
                 account if final_account is None else final_account,
-                positions if final_positions is None else final_positions,
+                selected_positions if final_positions is None else final_positions,
                 asset if final_asset is None else final_asset,
                 [] if final_open_orders is None else final_open_orders,raw]
             self.marker_before_post=False;self.post_response_complete=False
@@ -1308,6 +1308,23 @@ def _fixture_report():
                 and not changed_journal.recovery()['requests'][0]['submission_attempt_marked']
                 and changed_budget.inspect()['attempts']==0
                 and not any(request.get_method()=='POST' for request in changed_opener.requests))
+        foreign_journal,foreign_selected=prepared(root/'foreign-position')
+        foreign_budget=PaperProviderPostBudget(
+            root/'foreign-position-post-budget.sqlite3')
+        foreign_opener=Opener(foreign_journal,initial_positions=[dict(
+            symbol='ETH/USD',asset_class='crypto',side='long',qty='2',
+            qty_available='2')])
+        foreign_position_blocked=False
+        try:submit_once(foreign_journal,'nx_submit_fixture',key,secret,
+            **options(foreign_selected,foreign_opener,foreign_budget))
+        except PaperSubmissionError as error:
+            foreign_position_blocked=(str(error)==
+                'PAPER_SUBMISSION_UNSUPPORTED_POSITION_REVIEW_REQUIRED'
+                and not foreign_journal.recovery()['requests'][0]
+                    ['submission_attempt_marked']
+                and foreign_budget.inspect()['attempts']==0
+                and not any(request.get_method()=='POST'
+                            for request in foreign_opener.requests))
         late_orders_journal,late_orders_selected=prepared(root/'late-open-orders')
         late_orders_budget=PaperProviderPostBudget(
             root/'late-open-orders-post-budget.sqlite3')
@@ -2227,6 +2244,8 @@ def _fixture_report():
             post_reservation_open_order_blocked_before_post=
                 post_reservation_open_order_blocked,
             late_risk_change_blocked_before_reservation=late_risk_change_blocked,
+            foreign_position_blocked_before_reservation=
+                foreign_position_blocked,
             post_reservation_risk_change_blocked_before_post=
                 post_reservation_change_blocked,
             post_reservation_asset_change_blocked_before_post=

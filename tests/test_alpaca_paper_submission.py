@@ -397,6 +397,26 @@ def test_account_asset_or_funds_failure_precedes_attempt_marker(prepared,values,
     assert prepared[0].path.read_bytes()==before
 
 
+@pytest.mark.parametrize('positions',[
+    [dict(symbol='ETH/USD',asset_class='crypto',side='long',qty='2',
+          qty_available='2')],
+    [dict(symbol='BTC/USD',asset_class='crypto',side='long',qty='3',
+          qty_available='3'),
+     dict(symbol='ETH/USD',asset_class='crypto',side='long',qty='2',
+          qty_available='2')],
+])
+def test_foreign_position_blocks_before_reservation_or_post(prepared,positions):
+    opener=Opener([account(),positions,asset(),account(),positions,
+                   account(),positions,asset(),response()])
+    request_before=prepared[0].path.read_bytes()
+    with pytest.raises(module.PaperSubmissionError,
+                       match='UNSUPPORTED_POSITION_REVIEW_REQUIRED'):
+        submit(prepared,opener)
+    assert not any(request.get_method()=='POST' for request,_ in opener.requests)
+    assert prepared[0].path.read_bytes()==request_before
+    assert prepared[2].inspect()['attempts']==0
+
+
 @pytest.mark.parametrize('late_account,late_positions,code',[
     (account(trading_blocked=True), [], 'ACCOUNT_PERMISSION_REVIEW_REQUIRED'),
     (account(cash='100',non_marginable_buying_power='100'), [], 'BUY_FUNDS_INSUFFICIENT'),

@@ -1,4 +1,31 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.515 — Admission-risk and replay-freshness closure
+
+The Alpaca paper submission boundary now validates the complete stable position
+collection through one shared BTC-only normalizer. A foreign or mixed position,
+duplicate BTC row, unsupported side/asset class or invalid available quantity
+fails before request reservation, provider-budget mutation or POST.
+
+Offline derivative/event replay retains the ordinary 900-second quoted-market
+freshness rule. Its separate bounded seven-day window controls replay chronology
+only and no longer makes a delayed market observation admissible. Rejection
+publishes no dataset digest or action authority.
+
+Deterministic red tests reproduced the former POSTs for ETH-only and mixed
+BTC/ETH collections and the former replay acceptance of a 25-minute-old event
+quote. Disposable release fixtures now require both fixed denials.
+
+No provider/account or credential access, order, wager, funds movement,
+dependency, cloud resource, button or modifiable parameter was added. Engagement
+and money movement remain OFF; limits, account checks, reducing exits, seven
+beginner tabs and black/bright-purple bottom-right hover help remain unchanged.
+
+This is development-cadence M2/M8/M9 local injected/synthetic evidence, not
+production-feed cadence, provider/source attestation, authenticated
+broker-paper, genuine-market, cloud or release acceptance. Weighted progress
+remains 38% exact (roughly 40%, 30–45% low confidence), with 0/9 stages accepted.
+Historical and synthetic results are not future profit predictions.
+
 ## v0.340.514 — Exact derivative/event Council scope
 
 Derivative/event Council comparison now requires one complete normalized

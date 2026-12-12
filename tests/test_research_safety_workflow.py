@@ -79,3 +79,19 @@ def test_browser_source_commit_validation_is_exact_and_fail_closed():
             assert str(error) == "BROWSER_SOURCE_COMMIT_INVALID"
         else:
             raise AssertionError("invalid browser evidence source was accepted")
+
+
+def test_browser_trial_readiness_fixture_matches_portal_safety_schema():
+    from tools.portal_browser_smoke import fixtures
+
+    report = fixtures("/api/paper/forward/trial-readiness?hours=72")
+    orders = report["order_capacity"]
+    assert report["independent_emergency_cut"] == {
+        "status": "CLEAR", "requested": False, "stable": True,
+        "canonical": False, "record_sha256": None, "read_only": True,
+    }
+    assert orders["lifecycle_intake_allowed"] is True
+    assert orders["ordinary_intents_remaining"] + orders["exit_intents_remaining"] == orders["intents_remaining"]
+    assert orders["exit_intents_remaining"] == int(
+        orders["exit_intent_reserve_active"] and orders["intents_remaining"] > 0
+    )

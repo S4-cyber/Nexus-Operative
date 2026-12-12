@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.512'
+REVISION = '0.340.513'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1801,7 +1801,7 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.remaining) for item in MILESTONES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.512 closes two concurrent local safety-read races. All four broker-paper owner validators now use positional reads where supported, or serialize the complete Windows seek/read/seek fallback, so an unchanged one-byte marker cannot be misclassified through a shared descriptor offset. Emergency status and the final paper-POST checkpoint now treat a canonical latch observed during bounded sibling enumeration as cut evidence and recheck the exact latch after the iterator context closes, so a concurrent publisher cannot leave a present latch reported CLEAR. Exact marker/path/directory identities, bounded enumeration, corruption/replacement denial and fail-closed exits remain unchanged; neither reader repairs evidence. No provider/account access, credentials, retry, order, wager, funds movement, cloud resource, dependency, button or parameter was added. This is M7/M8/M9 local same-host coordination and stop-integrity development, not distributed ownership, native-Windows application/installer acceptance, authenticated broker-paper, sustained genuine-market, production-feed, cloud or release acceptance. Runtime engagement remains OFF by default; limits, account checks, exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
+CURRENT_HARDENING = "v0.340.513 binds two release-critical read-only decisions to their final safety scope. Trial Readiness now samples the trusted independent emergency latch before and after durable recovery, validates the exact privacy-safe schema and reports only stable clear/canonical state; any canonical, malformed or changing cut blocks immediate and sustained trial room even when numeric capacity remains. The existing Research display validates and explains that cut without adding a control. Provider-POST reconciliation now performs its final scope digest and result construction inside the five-journal stable reader, so a journal metadata/content change during finalization fails closed instead of accompanying `journals_rechecked_unchanged=true`. Disposable release fixtures own both guarantees. No provider/account access, credentials, retry, order, wager, funds movement, cloud resource, dependency, button or parameter was added. This is M3/M7/M8/M9 local readiness and reconciliation integrity, not distributed stop/ownership, native-Windows application/installer acceptance, authenticated broker-paper, sustained genuine-market, production-feed, cloud or release acceptance. Runtime engagement remains OFF by default; limits, account checks, reducing exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; emergency status/recovery and the final independent paper-POST checkpoint now recognize the canonical latch if it appears during bounded sibling enumeration and recheck the exact latch after iterator close, preventing a concurrent cut publication from being reported clear without retry or repair' if item.id=='M7' else
@@ -2159,6 +2159,17 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
 DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + ' The bounded generation-scan fixture now isolates enumeration from the separately covered native Windows parent lease, retaining zero cut evidence and zero unrelated mutation. This is cross-platform test portability, not native Windows application, installer or release acceptance.')
     if stage['id']=='D3' else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + (
+        '; Trial Readiness now samples the trusted independent emergency latch before and after durable recovery, validates exact privacy-safe state and blocks immediate plus sustained room for a canonical, malformed or changing cut even when numeric capacity remains' if item.id in ('M3','M7') else
+        '; provider-POST reconciliation now performs final scope hashing and result construction inside the exact five-journal stable reader, so a selected journal change during finalization fails closed; disposable release fixtures own that finalization fence' if item.id=='M8' else
+        '; release evidence now independently requires emergency-cut-aware readiness denial and the provider-POST reconciliation final-hash journal fence without promoting any authority' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + (' Trial Readiness now refuses to publish local intake room while the independent emergency latch is canonical, malformed or changes during review; this is sampled same-host evidence, not sustained-operation or external stop acceptance.' if stage['id']=='D3' else ' Provider-POST reconciliation now binds its final result hashing to the exact selected journal set; this remains local synthetic evidence, not authenticated connected-paper reconciliation or acceptance.'))
+    if stage['id'] in ('D3','D4') else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 

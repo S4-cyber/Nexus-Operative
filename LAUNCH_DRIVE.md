@@ -1,4 +1,30 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.513 — Final readiness and reconciliation safety scope
+
+Trial Readiness now samples the trusted independent emergency latch before and
+after durable order recovery. Stable exact clear/canonical evidence is required;
+any canonical, malformed or changing cut blocks immediate and sustained trial
+room regardless of remaining numeric command/intent capacity. The existing
+Research display validates and explains that state without adding a control.
+
+Provider-POST reconciliation performs its final scope digest and result
+construction inside the exact five-journal stable reader. A selected journal
+change during final hashing fails closed and cannot be paired with a claim that
+the journal set was rechecked unchanged. Red tests reproduced both former
+outcomes, and disposable release fixtures now own the two guarantees.
+
+No provider/account or credential access, retry, order, wager, funds movement,
+dependency, cloud resource, button or modifiable parameter was added. Engagement
+and money movement remain OFF; limits, account checks, reducing exits, seven
+beginner tabs and black/bright-purple bottom-right hover help remain unchanged.
+
+This is development-cadence M3/M7/M8/M9 local readiness/reconciliation
+integrity, not production-feed cadence, distributed stop/ownership, native-
+Windows, authenticated broker-paper, genuine-market, cloud or release
+acceptance. Weighted progress remains 38% exact (roughly 40%, 30–45% low
+confidence), with 0/9 stages accepted. Historical and synthetic results are
+not future profit predictions.
+
 ## v0.340.512 — Concurrent safety-read closure
 
 All four broker-paper owner validators now read the fixed one-byte marker without

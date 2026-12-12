@@ -577,7 +577,7 @@ HTTP_FAILURE_PHASES = frozenset({
     'ENDPOINT_ROOT_REDIRECT', 'ENDPOINT_PORTAL', 'BOUNDARY', 'DEFAULTS',
     'PACING', 'DERIVATIVE_COUNCIL', 'DERIVATIVE_SCOPE_DENIAL',
     'DERIVATIVE_CONTRADICTION_DENIAL',
-    'DERIVATIVE_REPLAY_STALE',
+    'DERIVATIVE_REPLAY_STALE', 'DERIVATIVE_REPLAY_REVISION',
     'DERIVATIVE_VERIFY', 'PAPER_TOOLS',
     'EMERGENCY_CLI_PROCESS_CONTROL',
     'EMERGENCY_FINAL_CROSS_CHECK'})
@@ -1101,6 +1101,27 @@ def _http_trial():
                 'split_at':'2026-12-10T20:00:00Z',
                 'reviewed_at':'2026-12-10T20:05:00Z',
             })
+        revision_replay_times=(
+            ('TRAIN-1','2026-12-10T19:55:00Z','2026-12-10T19:55:10Z'),
+            ('TRAIN-2','2026-12-10T19:58:00Z','2026-12-10T19:58:10Z'),
+            ('EVAL-1','2026-12-10T20:01:00Z','2026-12-10T20:01:10Z'),
+            ('EVAL-2','2026-12-10T20:04:00Z','2026-12-10T20:04:10Z'),
+        )
+        revision_rows=[
+            {**json.loads(json.dumps(derivative_observations[0])),
+             'source_record_id':'KALSHI-REVISION-'+record_id,
+             'quote_at':quote_at,'ingested_at':ingested_at}
+            for record_id,quote_at,ingested_at in revision_replay_times]
+        revision_rewrite=json.loads(json.dumps(revision_rows[1]))
+        revision_rewrite['ingested_at']='2026-12-10T20:01:10Z'
+        revision_rows.insert(2,revision_rewrite)
+        derivative_replay_revision_denial=_http_phase(
+            'DERIVATIVE_REPLAY_REVISION',post_json,
+            '/api/research/derivatives/replay',{
+                'observations':revision_rows,
+                'split_at':'2026-12-10T20:00:00Z',
+                'reviewed_at':'2026-12-10T20:05:00Z',
+            })
         derivative_verification=_http_phase('DERIVATIVE_VERIFY',post_json,
             '/api/research/derivatives/council/verify',{
                 **derivative_policy,'receipt':derivative_council})
@@ -1192,6 +1213,8 @@ def _http_trial():
             derivative_council_contradiction_denial=
                 derivative_contradiction_denial,
             derivative_replay_stale_denial=derivative_replay_stale_denial,
+            derivative_replay_revision_denial=
+                derivative_replay_revision_denial,
             derivative_council_verification=derivative_verification,
             trial_readiness_halt_capacity_consistency=
                 trial_readiness_consistency,
@@ -2347,6 +2370,45 @@ def _validate(profile, result):
         _require(all(derivative_replay_denial[key] is False
             for key in DERIVATIVE_AUTHORITY_FLAGS),
             'HTTP_DERIVATIVE_REPLAY_STALE_DENIAL_AUTHORITY')
+        derivative_revision_denial=(
+            result['derivative_replay_revision_denial'])
+        _require(type(derivative_revision_denial) is dict and
+            frozenset(derivative_revision_denial)==
+                DERIVATIVE_REPLAY_REVIEW_KEYS and
+            derivative_revision_denial['mode']==
+                'DERIVATIVE_EVENT_OFFLINE_REPLAY_REVIEW' and
+            derivative_revision_denial['status']=='REJECTED' and
+            derivative_revision_denial['reasons']==
+                ['INVALID_REVISION_SEQUENCE'] and
+            derivative_revision_denial['split_at']==
+                '2026-12-10T20:00:00Z' and
+            derivative_revision_denial['reviewed_at']==
+                '2026-12-10T20:05:00Z' and
+            derivative_revision_denial['split_basis']=='INGESTED_AT' and
+            derivative_revision_denial['observation_count']==5 and
+            derivative_revision_denial['training_count']==2 and
+            derivative_revision_denial['evaluation_count']==3 and
+            derivative_revision_denial['source_count']==1 and
+            derivative_revision_denial['earliest_quote_at']==
+                '2026-12-10T19:55:00Z' and
+            derivative_revision_denial['latest_quote_at']==
+                '2026-12-10T20:04:00Z' and
+            derivative_revision_denial['dataset_sha256'] is None and
+            derivative_revision_denial[
+                'accepted_for_research_replay'] is False and
+            derivative_revision_denial['validated_research_signal'] is False and
+            derivative_revision_denial['provider_requests_performed']==0 and
+            derivative_revision_denial['continuous_feed'] is False and
+            derivative_revision_denial['price_is_calibrated_probability'] is
+                False and
+            derivative_revision_denial[
+                'historical_result_is_future_profit_prediction'] is False and
+            derivative_revision_denial['limitations']==
+                DERIVATIVE_REPLAY_LIMITATIONS,
+            'HTTP_DERIVATIVE_REPLAY_REVISION_DENIAL')
+        _require(all(derivative_revision_denial[key] is False
+            for key in DERIVATIVE_AUTHORITY_FLAGS),
+            'HTTP_DERIVATIVE_REPLAY_REVISION_DENIAL_AUTHORITY')
         derivative_verification=result['derivative_council_verification']
         _require(type(derivative_verification) is dict and
             frozenset(derivative_verification)==

@@ -285,6 +285,15 @@ def test_real_http_process_starts_stopped_without_data_credentials_or_external_i
     assert replay_denial['evaluation_count']==2
     assert replay_denial['dataset_sha256'] is None
     assert replay_denial['accepted_for_research_replay'] is False
+    revision_denial=report['derivative_replay_revision_denial']
+    assert frozenset(revision_denial)==trials.DERIVATIVE_REPLAY_REVIEW_KEYS
+    assert revision_denial['status']=='REJECTED'
+    assert revision_denial['reasons']==['INVALID_REVISION_SEQUENCE']
+    assert revision_denial['observation_count']==5
+    assert revision_denial['training_count']==2
+    assert revision_denial['evaluation_count']==3
+    assert revision_denial['dataset_sha256'] is None
+    assert revision_denial['accepted_for_research_replay'] is False
     verification=report['derivative_council_verification']
     assert verification['status']=='VERIFIED_RESEARCH_ONLY'
     assert verification['council_receipt_verified'] is True
@@ -292,7 +301,7 @@ def test_real_http_process_starts_stopped_without_data_credentials_or_external_i
     assert verification['receipt_sha256']==(
         'ea32f3fe443024a738aafa518087723936a7a26c62aed8118238b5e8ea5fc772')
     for receipt in (sources,council,scope_denial,contradiction_denial,
-                    replay_denial,verification):
+                    replay_denial,revision_denial,verification):
         assert all(receipt[key] is False for key in (
             'operator_signal_enabled','paper_orders_enabled',
             'live_orders_enabled','event_wagering_enabled',
@@ -343,6 +352,16 @@ def test_real_http_process_starts_stopped_without_data_credentials_or_external_i
     altered['derivative_replay_stale_denial']['paper_orders_enabled']=True
     with pytest.raises(trials.ReleaseTrialError,
             match='HTTP_DERIVATIVE_REPLAY_STALE_DENIAL_AUTHORITY'):
+        trials._validate('http',altered)
+    altered=copy.deepcopy(report)
+    altered['derivative_replay_revision_denial']['dataset_sha256']='0'*64
+    with pytest.raises(trials.ReleaseTrialError,
+            match='HTTP_DERIVATIVE_REPLAY_REVISION_DENIAL'):
+        trials._validate('http',altered)
+    altered=copy.deepcopy(report)
+    altered['derivative_replay_revision_denial']['event_wagering_enabled']=True
+    with pytest.raises(trials.ReleaseTrialError,
+            match='HTTP_DERIVATIVE_REPLAY_REVISION_DENIAL_AUTHORITY'):
         trials._validate('http',altered)
     altered=copy.deepcopy(report)
     altered['derivative_council_verification']['private_extension']=True
@@ -408,6 +427,20 @@ def test_saved_http_evidence_binds_derivative_council_receipts():
                     replay_denial,verification):
         assert all(receipt[key] is False
             for key in trials.DERIVATIVE_AUTHORITY_FLAGS)
+
+
+def test_saved_http_evidence_binds_derivative_revision_chronology_denial():
+    denial=http_report()['derivative_replay_revision_denial']
+    assert frozenset(denial)==trials.DERIVATIVE_REPLAY_REVIEW_KEYS
+    assert denial['status']=='REJECTED'
+    assert denial['reasons']==['INVALID_REVISION_SEQUENCE']
+    assert denial['observation_count']==5
+    assert denial['training_count']==2
+    assert denial['evaluation_count']==3
+    assert denial['dataset_sha256'] is None
+    assert denial['accepted_for_research_replay'] is False
+    assert all(denial[key] is False
+        for key in trials.DERIVATIVE_AUTHORITY_FLAGS)
 
 
 def test_http_validation_requires_strict_response_admission():

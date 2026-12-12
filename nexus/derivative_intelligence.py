@@ -657,7 +657,23 @@ def review_replay_window(observations, *, split_at, reviewed_at,
     receipts = []
     ingestion_times = []
     availability_versions = {}
+    observed_records = set()
     for row in rows:
+        restart_identity = None
+        revision = row.get("revision") if type(row) is dict else None
+        if (type(row) is dict and
+                all(type(key) is str for key in row) and
+                set(row) == _COMMON and type(revision) is str and
+                revision == "INITIAL"):
+            source = row.get("source")
+            try:
+                source_record_id = _text(
+                    row.get("source_record_id"), maximum=256)
+            except ValueError:
+                pass
+            else:
+                if type(source) is str and source in _BY_SOURCE:
+                    restart_identity = (source, source_record_id)
         ingestion_value = row.get("ingested_at") if type(row) is dict else None
         try:
             ingestion = _time(ingestion_value, "INVALID_INGESTION_TIME")
@@ -674,11 +690,15 @@ def review_replay_window(observations, *, split_at, reviewed_at,
             row,
             now=ingestion_value,
         )
+        if restart_identity in observed_records:
+            reasons.add("INVALID_REVISION_SEQUENCE")
         if (receipt.get("status") != "CURRENT" or
                 receipt.get("accepted_for_council_review") is not True):
             reasons.add("UNACCEPTED_OBSERVATION")
             continue
         receipts.append(receipt)
+        record_identity = (receipt["source"], receipt["source_record_id"])
+        observed_records.add(record_identity)
         availability_identity = (
             receipt["source"], receipt["source_record_id"],
             receipt["ingested_at"],

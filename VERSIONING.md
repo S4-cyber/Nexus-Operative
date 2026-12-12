@@ -1,4 +1,29 @@
 # Nexus Operative versioning and launch gates
+## v0.340.519
+
+`0.340.519` closes a derivative/event offline-replay revision-chronology gap.
+After one source record identity has been accepted, a later observation for the
+same source and source-record ID may not restart its history as `INITIAL`.
+The replay rejects that sequence with `INVALID_REVISION_SEQUENCE`, including
+when the rewrite crosses the ingestion-time training/evaluation split or fails
+an independent observation-admission check.
+
+Deterministic red evidence reproduced the former acceptance. Disposable
+real-loopback release evidence now requires the fixed rejection, no dataset
+digest, zero provider requests and every research/action authority false.
+
+No provider/account or credential access, polling, retry, order, wager, funds
+movement, dependency, cloud resource, button or modifiable parameter was added.
+Engagement remains OFF; limits, account checks, reducing exits, seven beginner
+tabs and black/bright-purple bottom-right hover help are unchanged.
+
+This is prerelease M2/M6/M9 local synthetic replay-integrity hardening at
+development cadence, not production-feed cadence, provider/source attestation,
+calibrated probability, authenticated broker-paper, sustained genuine-market,
+native-Windows, cloud or release acceptance. Progress remains 38% exact
+weighted (roughly 40%, 30–45% low confidence), with 0/9 stages accepted and no
+release, trading permission, profitability or launch-date claim.
+
 ## v0.340.518
 
 `0.340.518` closes the cooperating fixed-slot generation emergency-stop

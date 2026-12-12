@@ -1,4 +1,28 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.519 — Offline replay revision-chronology fence
+
+Derivative/event offline replay now rejects a later `INITIAL` observation for
+an already accepted source-record identity. A rewrite can no longer restart the
+record chronology after the ingestion-time training/evaluation split or mask
+the chronology denial behind another observation failure. Rejection publishes
+no dataset digest and grants no validated research signal or action authority.
+
+Deterministic red evidence reproduced the former acceptance. Disposable
+real-loopback release evidence now owns the fixed denial, zero provider
+requests and the complete false authority contract.
+
+No provider/account or credential access, polling, retry, order, wager, funds
+movement, dependency, cloud resource, button or modifiable parameter was added.
+Engagement remains OFF; limits, account checks, reducing exits, seven beginner
+tabs and black/bright-purple bottom-right hover help remain unchanged.
+
+This is development-cadence M2/M6/M9 local synthetic replay integrity, not
+production-feed cadence, provider/source attestation, calibrated probability,
+authenticated broker-paper, genuine-market, cloud or release acceptance.
+Weighted progress remains 38% exact (roughly 40%, 30–45% low confidence), with
+0/9 stages accepted. Historical and synthetic results are not future profit
+predictions.
+
 ## v0.340.518 — Fixed-slot generation emergency snapshot-close fence
 
 Emergency status/recovery now probes the complete fixed 1,024-slot generation

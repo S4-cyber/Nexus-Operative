@@ -344,6 +344,37 @@ def test_council_rejects_same_event_id_with_different_contract_scope(change):
     assert result["event_wagering_enabled"] is False
 
 
+def test_council_rejects_nonoverlapping_quote_intervals_as_contradictory():
+    first = event()
+    second = event(
+        "POLYMARKET_PUBLIC",
+        metrics={
+            **event("POLYMARKET_PUBLIC")["metrics"],
+            "bid": "0.61",
+            "ask": "0.64",
+            "last": "0.63",
+        },
+    )
+
+    result = review_council_bundle(
+        [first, second],
+        now=NOW,
+        resolution_terms_comparable=True,
+        sources_independent=True,
+        revisions_checked=True,
+        correlated_exposure_reviewed=True,
+        confidence="0.62",
+    )
+
+    assert result["status"] == "REVIEW_REQUIRED"
+    assert result["reasons"] == ["CONTRADICTORY_QUOTE_INTERVALS"]
+    assert result["evidence_sha256"] is None
+    assert result["validated_research_signal"] is False
+    assert result["operator_signal_enabled"] is False
+    assert result["paper_orders_enabled"] is False
+    assert result["event_wagering_enabled"] is False
+
+
 def test_council_receipt_binds_exact_evidence_and_review_policy_without_order_noise():
     first = event()
     second = event("POLYMARKET_PUBLIC")

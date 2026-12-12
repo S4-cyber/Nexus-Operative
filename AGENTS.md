@@ -1,4 +1,27 @@
 # Nexus Operative continuity instructions
+## v0.340.516 — Contradictory event-quote denial
+
+- Derivative/event Council review now rejects mutually exclusive quote
+  intervals for one exact normalized event contract and settlement scope. When
+  the highest valid source bid exceeds the lowest valid source ask, the result
+  is `REVIEW_REQUIRED` with `CONTRADICTORY_QUOTE_INTERVALS`.
+- The denial publishes no evidence digest or validated research signal and
+  leaves Operator, paper/live order, event-wagering, funds and release
+  authority false. Existing exact-scope, settlement, source-independence,
+  freshness, liquidity, revision and correlated-exposure checks remain intact.
+- A deterministic red test reproduced the former research-only validation.
+  Real-loopback disposable release evidence now owns the fixed denial and its
+  no-authority contract.
+- No provider/account access, credentials, polling, order, wager, funds
+  movement, dependency, cloud resource, button or modifiable parameter was
+  added. Engagement remains OFF; limits, account checks, reducing exits, seven
+  beginner tabs and black/bright-purple bottom-right hover help are unchanged.
+- This is M2/M9 local supplied-evidence integrity at development cadence, not
+  production-feed cadence, provider/source attestation, calibrated probability,
+  authenticated broker-paper, sustained-market, native-Windows, cloud or
+  release acceptance. Progress remains 38% exact weighted (roughly 40%,
+  30–45% low confidence), with 0/9 stages accepted.
+
 ## v0.340.515 — Admission-risk and replay-freshness closure
 
 - The Alpaca paper submission boundary now validates the complete stable

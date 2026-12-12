@@ -1,4 +1,31 @@
 # Nexus Operative versioning and launch gates
+## v0.340.516
+
+`0.340.516` makes derivative/event Council agreement fail closed when otherwise
+valid independent sources report mutually exclusive quoted intervals for one
+exact normalized event contract and settlement scope. If the highest valid bid
+exceeds the lowest valid ask, the result is `REVIEW_REQUIRED` with
+`CONTRADICTORY_QUOTE_INTERVALS`, no evidence digest and no validated research
+signal.
+
+Existing exact-scope, settlement, source-independence, freshness, liquidity,
+revision and correlated-exposure checks remain mandatory. Deterministic red
+evidence reproduced the former research-only validation; real-loopback
+disposable release evidence requires the corrected denial and every action
+authority false.
+
+No provider/account or credential access, polling, order, wager, funds movement,
+dependency, cloud resource, button or modifiable parameter was added. Engagement
+remains OFF; limits, account checks, reducing exits, seven beginner tabs and
+black/bright-purple bottom-right hover help are unchanged.
+
+This is prerelease M2/M9 local supplied-evidence integrity at development
+cadence, not production-feed cadence, provider/source attestation, calibrated
+probability, authenticated broker-paper, sustained genuine-market,
+native-Windows, cloud or release acceptance. Progress remains 38% exact
+weighted (roughly 40%, 30–45% low confidence), with 0/9 stages accepted and no
+release, trading permission, profitability or launch-date claim.
+
 ## v0.340.515
 
 `0.340.515` closes two admission gaps. The Alpaca paper submission boundary

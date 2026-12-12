@@ -504,6 +504,13 @@ def review_council_bundle(observations, *, now, resolution_terms_comparable,
     }
     if len(scopes) != 1:
         reasons.add("OBSERVATION_SCOPE_MISMATCH")
+    if (len(valid) >= 2 and len(terms) == 1 and len(scopes) == 1 and
+            all((row.get("identity") or {}).get("instrument_type") in _QUOTED
+                for row in valid)):
+        bids = [Decimal(row["metrics"]["bid"]) for row in valid]
+        asks = [Decimal(row["metrics"]["ask"]) for row in valid]
+        if max(bids) > min(asks):
+            reasons.add("CONTRADICTORY_QUOTE_INTERVALS")
     parsed_confidence = _number(confidence, reasons)
     if parsed_confidence is None or not Decimal(0) <= parsed_confidence <= Decimal(1):
         reasons.add("INVALID_CONFIDENCE")

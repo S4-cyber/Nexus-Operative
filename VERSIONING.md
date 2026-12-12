@@ -1,4 +1,32 @@
 # Nexus Operative versioning and launch gates
+## v0.340.510
+
+`0.340.510` bounds both emergency-intent sibling-directory readers. The fixed
+canonical latch remains the first observation. If it is absent, status and cold
+recovery examine at most 2,049 entries and classify overflow as unverified cut
+evidence instead of clear. Exact generation review applies the same 2,048-entry
+ceiling and rejects overflow before generation or reset decisions. Publication
+reserves every remaining fixed generation slot so concurrent cuts cannot both
+acknowledge the final directory headroom. Four-hex names outside the exact
+allocator range are malformed, not false occupied slots. Bounded iterators
+close and review remains read-only.
+
+Red tests proved the prior missing-latch path consumed every unrelated sibling
+before returning clear and that generation review had no total-entry ceiling.
+The focused emergency suite passes 192 tests with one expected platform skip.
+Fresh full local and exact-head hosted verification remains required.
+
+No provider/account or credential access, reset, retry, order, wager, funds
+movement, dependency, cloud resource, button or modifiable parameter was added.
+Engagement and money movement remain OFF; limits, account checks, fail-closed
+exits, seven beginner tabs and black/bright-purple bottom-right hover help are
+unchanged. This is prerelease M7/M9 local emergency-control availability and
+evidence integrity, not production-feed cadence, a native-filesystem time
+guarantee, distributed stop, broker-paper, sustained genuine-market, native-
+Windows, cloud or release acceptance. Progress remains 38% exact weighted
+(roughly 40%, 30–45% low confidence), with 0/9 stages accepted and no release,
+trading permission, profitability or launch-date claim.
+
 ## v0.340.509
 
 `0.340.509` binds terminal original-ID recovery publication to the exact

@@ -1,4 +1,32 @@
 # Nexus Operative continuity instructions
+## v0.340.510 — Bounded emergency-intent sibling scans
+
+- The canonical emergency latch remains the first constant-time observation.
+  When it is absent, status and cold recovery inspect at most 2,049 sibling
+  entries; directory overflow is `PRESENT_UNVERIFIED` cut evidence, never a
+  clear result.
+- Exact generation review uses the same 2,048-entry ceiling and fails with the
+  fixed directory-limit result before generation or reset decisions. A cut
+  reserves room for every remaining fixed generation slot, so concurrent
+  publishers cannot both acknowledge the last directory headroom. Well-shaped
+  hexadecimal names outside the allocator's exact slot range are malformed,
+  not false occupied capacity. Every bounded iterator is closed, and review
+  creates or changes no retained file.
+- Red tests proved the old missing-latch path consumed all unrelated siblings
+  and reported clear, while generation review had no total-entry ceiling. The
+  focused emergency suite passes 192 tests with one expected platform skip.
+- No provider/account access, credential access, reset, retry, order, wager,
+  funds movement, dependency, cloud resource, button or modifiable parameter
+  was added. Engagement and money movement remain OFF; limits, account checks,
+  exits, seven beginner tabs and black/bright-purple bottom-right hover help
+  are unchanged.
+- This is M7/M9 local emergency-control availability and evidence integrity,
+  not a native-filesystem time guarantee, distributed stop, native-Windows,
+  broker-paper, sustained-market, production-feed, cloud or release acceptance.
+  Progress remains 38% exact weighted (roughly 40%, 30–45% low confidence),
+  with 0/9 stages accepted. Fresh full local and exact-head hosted verification
+  remains mandatory.
+
 ## v0.340.509 — Exact-head recovery result binding
 
 - Checked terminal original-ID lookup completion now returns its exact committed

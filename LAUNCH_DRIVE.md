@@ -1,4 +1,32 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.510 — Bounded emergency-intent sibling scans
+
+The canonical emergency latch remains the first fast-path observation. When it
+is absent, status and cold recovery now inspect at most 2,049 siblings; an
+oversized directory is conservative `PRESENT_UNVERIFIED` cut evidence rather
+than clear. Exact generation review shares the fixed 2,048-entry ceiling and
+rejects overflow before generation or reset decisions. Publication reserves
+space for every remaining fixed generation slot, so concurrent cuts cannot
+both acknowledge the last directory headroom. Four-hex names outside the exact
+allocator slot range are malformed rather than false occupied capacity. Every
+iterator closes, and these review paths create or change no retained file.
+
+Red tests reproduced both gaps: the old missing-latch path consumed every
+unrelated sibling and returned clear, while generation review had no total-entry
+ceiling. The focused emergency suite passes 192 tests with one expected platform
+skip. Full local and exact-head hosted verification remains mandatory.
+
+No provider/account or credential access, reset, retry, order, wager, funds
+movement, dependency, cloud resource, button or modifiable parameter was added.
+Engagement and money movement remain OFF; limits, account checks, exits, seven
+beginner tabs and black/bright-purple bottom-right hover help are unchanged.
+
+This is development-cadence M7/M9 local emergency-control availability and
+evidence integrity, not production-feed cadence, a native-filesystem time
+guarantee, distributed-stop, native-Windows, authenticated broker-paper,
+genuine-market, cloud or release acceptance. Weighted progress remains 38%
+exact (roughly 40%, 30–45% low confidence), with 0/9 stages accepted.
+
 ## v0.340.509 — Exact-head recovery result binding
 
 Checked terminal original-ID lookup completion now returns its exact durable

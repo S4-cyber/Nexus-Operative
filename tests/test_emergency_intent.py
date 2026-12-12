@@ -3,6 +3,7 @@ import ctypes
 import os
 import sqlite3
 import stat
+import threading
 from contextlib import contextmanager
 from pathlib import Path
 import pytest
@@ -554,6 +555,138 @@ def test_intent_bounded_idempotent_and_existing_directory_is_not_silently_repair
     intent.persist(order)
     with pytest.raises(OSError):intent.clear(order)
     assert target.is_dir()
+
+
+def test_missing_latch_sibling_scan_exhaustion_is_bounded_and_conservative(
+        tmp_path,monkeypatch):
+    order=tmp_path/'orders.sqlite3';scans=[]
+    before=tuple(sorted(os.listdir(tmp_path)))
+    monkeypatch.setattr(intent,'MAX_DIRECTORY_ENTRIES',2,raising=False)
+
+    class Scan:
+        def __init__(self):
+            self.names=iter(('ordinary-a','ordinary-b','ordinary-c','ordinary-d'))
+            self.count=0;self.closed=False
+        def __enter__(self):return self
+        def __exit__(self,*_args):self.closed=True
+        def __iter__(self):return self
+        def __next__(self):
+            name=next(self.names);self.count+=1
+            return Path(name)
+
+    def scan(_directory):
+        result=Scan();scans.append(result);return result
+
+    monkeypatch.setattr(intent.os,'scandir',scan)
+
+    assert intent.requested(order) is True
+    review,identity=intent.review_sample(order)
+    assert review==dict(status='PRESENT_UNVERIFIED',requested=True,
+        canonical=False,record_sha256=None)
+    assert identity is None
+    assert [(item.count,item.closed) for item in scans]==[(3,True),(3,True)]
+    assert tuple(sorted(os.listdir(tmp_path)))==before
+
+
+def test_generation_review_rejects_oversized_sibling_directory_with_bounded_scan(
+        tmp_path,monkeypatch):
+    order=tmp_path/'orders.sqlite3';scans=[]
+    before=tuple(sorted(os.listdir(tmp_path)))
+    monkeypatch.setattr(intent,'MAX_DIRECTORY_ENTRIES',2,raising=False)
+
+    class Scan:
+        def __init__(self):
+            self.names=iter(('ordinary-a','ordinary-b','ordinary-c','ordinary-d'))
+            self.count=0;self.closed=False
+        def __enter__(self):return self
+        def __exit__(self,*_args):self.closed=True
+        def __iter__(self):return self
+        def __next__(self):
+            name=next(self.names);self.count+=1
+            return Path(name)
+
+    def scan(_directory):
+        result=Scan();scans.append(result);return result
+
+    monkeypatch.setattr(intent.os,'scandir',scan)
+
+    with pytest.raises(OSError,match='EMERGENCY_INTENT_DIRECTORY_LIMIT'):
+        intent.generation_snapshot(order)
+    assert [(item.count,item.closed) for item in scans]==[(3,True)]
+    assert tuple(sorted(os.listdir(tmp_path)))==before
+
+
+@pytest.mark.parametrize(('limit','succeeds'),((3,False),(4,True)))
+def test_generation_publication_reserves_readable_directory_headroom(
+        tmp_path,monkeypatch,limit,succeeds):
+    order=tmp_path/'orders.sqlite3'
+    (tmp_path/'ordinary-a').write_bytes(b'a')
+    (tmp_path/'ordinary-b').write_bytes(b'b')
+    # Exercise the shared descriptorless accounting independent of the native
+    # Windows lease marker; production scans count that marker automatically.
+    monkeypatch.setattr(intent,'_pin_directory',lambda _directory:None)
+    monkeypatch.setattr(intent,'MAX_DIRECTORY_ENTRIES',limit)
+    monkeypatch.setattr(intent,'MAX_GENERATIONS',1)
+
+    if succeeds:
+        intent.persist(order)
+        assert len(intent.generation_snapshot(order))==1
+    else:
+        with pytest.raises(OSError,match='EMERGENCY_INTENT_DIRECTORY_LIMIT'):
+            intent.persist(order)
+        assert intent.generation_snapshot(order)==()
+        assert intent.path(order).read_bytes()==intent.RECORD
+
+    assert intent.requested(order)
+    intent.clear(order)
+    assert not intent.requested(order)
+
+
+def test_concurrent_generation_publications_reserve_all_remaining_slots(
+        tmp_path,monkeypatch):
+    order=tmp_path/'orders.sqlite3';(tmp_path/'ordinary').write_bytes(b'x')
+    monkeypatch.setattr(intent,'_pin_directory',lambda _directory:None)
+    monkeypatch.setattr(intent,'MAX_DIRECTORY_ENTRIES',3)
+    monkeypatch.setattr(intent,'MAX_GENERATIONS',2)
+    original=intent._generation_names;barrier=threading.Barrier(2)
+
+    def simultaneous(*args,**kwargs):
+        result=original(*args,**kwargs)
+        if (kwargs.get('reserve_entries') or
+                kwargs.get('reserve_generation_slots')):
+            barrier.wait(timeout=5)
+        return result
+
+    monkeypatch.setattr(intent,'_generation_names',simultaneous)
+    errors=[]
+    def persist():
+        try:intent.persist(order)
+        except OSError as error:errors.append(str(error))
+
+    workers=[threading.Thread(target=persist) for _ in range(2)]
+    for worker in workers:worker.start()
+    for worker in workers:worker.join(timeout=10)
+
+    assert not any(worker.is_alive() for worker in workers)
+    assert len(errors)==2
+    assert all('EMERGENCY_INTENT_DIRECTORY_LIMIT' in error for error in errors)
+    assert intent.generation_snapshot(order)==()
+    assert intent.requested(order)
+    intent.clear(order)
+    assert not intent.requested(order)
+
+
+def test_generation_review_rejects_well_shaped_slot_outside_allocator_range(
+        tmp_path,monkeypatch):
+    order=tmp_path/'orders.sqlite3'
+    monkeypatch.setattr(intent,'MAX_GENERATIONS',2)
+    marker=tmp_path/(intent.GENERATION_PREFIX+'0002')
+    marker.write_bytes(intent.RECORD)
+
+    with pytest.raises(OSError,match='EMERGENCY_INTENT_GENERATION_MALFORMED'):
+        intent.generation_snapshot(order)
+    assert marker.read_bytes()==intent.RECORD
+    assert intent.requested(order)
 
 
 def test_cut_at_intent_clear_boundary_wins_reset_and_repersists(control,monkeypatch):

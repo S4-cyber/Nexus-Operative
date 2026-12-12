@@ -1,4 +1,29 @@
 # Nexus Operative versioning and launch gates
+## v0.340.514
+
+`0.340.514` makes derivative/event Council scope exact. Every accepted source
+observation must carry the same sanitized market kind, instrument type,
+normalized instrument ID, event ID, underlying and expiry, in addition to the
+existing matching settlement terms. A shared event ID no longer makes opposite
+outcomes or different expiries comparable.
+
+Scope mismatch remains `REVIEW_REQUIRED`, produces no evidence digest or
+validated research signal and leaves every Operator, order, wager, funds and
+release authority false. Deterministic red tests reproduced the former
+opposite-outcome and expiry acceptance before the correction.
+
+No provider/account or credential access, polling, order, wager, funds movement,
+dependency, cloud resource, button or modifiable parameter was added. Engagement
+and money movement remain OFF; limits, account checks, reducing exits, seven
+beginner tabs and black/bright-purple bottom-right hover help are unchanged.
+
+This is prerelease M2/M9 supplied local evidence integrity at development
+cadence, not production-feed cadence, provider/source attestation, calibrated
+probability, authenticated broker-paper, sustained genuine-market, native-
+Windows, cloud or release acceptance. Progress remains 38% exact weighted
+(roughly 40%, 30–45% low confidence), with 0/9 stages accepted and no release,
+trading permission, profitability or launch-date claim.
+
 ## v0.340.513
 
 `0.340.513` binds two release-critical read-only decisions to their final

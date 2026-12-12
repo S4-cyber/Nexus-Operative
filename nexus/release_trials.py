@@ -533,7 +533,8 @@ HTTP_FAILURE_PHASES = frozenset({
     'ENDPOINT_TRIAL_READINESS', 'TRIAL_READINESS_CONSISTENCY',
     'ENDPOINT_EXECUTION_RECOVERY', 'ENDPOINT_FORWARD_RECOVERY',
     'ENDPOINT_ROOT_REDIRECT', 'ENDPOINT_PORTAL', 'BOUNDARY', 'DEFAULTS',
-    'PACING', 'DERIVATIVE_COUNCIL', 'DERIVATIVE_VERIFY', 'PAPER_TOOLS',
+    'PACING', 'DERIVATIVE_COUNCIL', 'DERIVATIVE_SCOPE_DENIAL',
+    'DERIVATIVE_VERIFY', 'PAPER_TOOLS',
     'EMERGENCY_CLI_PROCESS_CONTROL',
     'EMERGENCY_FINAL_CROSS_CHECK'})
 
@@ -1027,6 +1028,11 @@ def _http_trial():
                 return _http_trial_json_response(response)
         derivative_council=_http_phase('DERIVATIVE_COUNCIL',post_json,
             '/api/research/derivatives/council',derivative_policy)
+        derivative_scope_policy=json.loads(json.dumps(derivative_policy))
+        derivative_scope_policy['observations'][1]['instrument_id']=\
+            'FED-DECISION-NO'
+        derivative_scope_denial=_http_phase('DERIVATIVE_SCOPE_DENIAL',post_json,
+            '/api/research/derivatives/council',derivative_scope_policy)
         derivative_verification=_http_phase('DERIVATIVE_VERIFY',post_json,
             '/api/research/derivatives/council/verify',{
                 **derivative_policy,'receipt':derivative_council})
@@ -1114,6 +1120,7 @@ def _http_trial():
             authority_inventory=authority_inventory,
             derivative_source_status=derivative_sources,
             derivative_council_receipt=derivative_council,
+            derivative_council_scope_denial=derivative_scope_denial,
             derivative_council_verification=derivative_verification,
             trial_readiness_halt_capacity_consistency=
                 trial_readiness_consistency,
@@ -2169,6 +2176,36 @@ def _validate(profile, result):
         _require(all(derivative_council[key] is False
             for key in DERIVATIVE_AUTHORITY_FLAGS),
             'HTTP_DERIVATIVE_COUNCIL_AUTHORITY')
+        derivative_scope_denial=result['derivative_council_scope_denial']
+        _require(type(derivative_scope_denial) is dict and
+            frozenset(derivative_scope_denial)==
+                DERIVATIVE_COUNCIL_RECEIPT_KEYS and
+            derivative_scope_denial['schema']==
+                'nexus.derivative-event-council-receipt.v1' and
+            derivative_scope_denial['mode']==
+                'DERIVATIVE_EVENT_COUNCIL_REVIEW' and
+            derivative_scope_denial['status']=='REVIEW_REQUIRED' and
+            derivative_scope_denial['reasons']==
+                ['OBSERVATION_SCOPE_MISMATCH'] and
+            derivative_scope_denial['source_count']==2 and
+            derivative_scope_denial['source_ids']==
+                ['KALSHI_PUBLIC','POLYMARKET_PUBLIC'] and
+            derivative_scope_denial['observation_count']==2 and
+            derivative_scope_denial['reviewed_at']==
+                '2026-12-10T20:00:00Z' and
+            derivative_scope_denial['confidence']=='0.62' and
+            derivative_scope_denial['evidence_sha256'] is None and
+            derivative_scope_denial['validated_research_signal'] is False and
+            derivative_scope_denial['price_is_calibrated_probability'] is
+                False and
+            derivative_scope_denial[
+                'historical_result_is_future_profit_prediction'] is False and
+            derivative_scope_denial['limitations']==
+                DERIVATIVE_COUNCIL_LIMITATIONS,
+            'HTTP_DERIVATIVE_SCOPE_DENIAL')
+        _require(all(derivative_scope_denial[key] is False
+            for key in DERIVATIVE_AUTHORITY_FLAGS),
+            'HTTP_DERIVATIVE_SCOPE_DENIAL_AUTHORITY')
         derivative_verification=result['derivative_council_verification']
         _require(type(derivative_verification) is dict and
             frozenset(derivative_verification)==

@@ -491,13 +491,18 @@ def review_council_bundle(observations, *, now, resolution_terms_comparable,
     terms = {row.get("settlement_terms_sha256") for row in valid}
     if len(terms) != 1:
         reasons.add("SETTLEMENT_TERMS_MISMATCH")
-    identities = {
-        (row.get("identity") or {}).get("event_id")
-        or ((row.get("identity") or {}).get("underlying"),
-            (row.get("identity") or {}).get("instrument_type"))
+    scopes = {
+        (
+            (row.get("identity") or {}).get("market_kind"),
+            (row.get("identity") or {}).get("instrument_type"),
+            (row.get("identity") or {}).get("instrument_id"),
+            (row.get("identity") or {}).get("event_id"),
+            (row.get("identity") or {}).get("underlying"),
+            row.get("expiry_at"),
+        )
         for row in valid
     }
-    if len(identities) != 1:
+    if len(scopes) != 1:
         reasons.add("OBSERVATION_SCOPE_MISMATCH")
     parsed_confidence = _number(confidence, reasons)
     if parsed_confidence is None or not Decimal(0) <= parsed_confidence <= Decimal(1):

@@ -1,4 +1,27 @@
 # Nexus Operative continuity instructions
+## v0.340.514 — Exact derivative/event Council scope
+
+- Council comparison now binds the complete sanitized normalized contract
+  scope: market kind, instrument type, instrument ID, event ID, underlying and
+  expiry. Matching event IDs alone can no longer make opposite outcomes,
+  different underlyings or different expiries comparable.
+- Scope mismatch remains `REVIEW_REQUIRED`, publishes no evidence digest or
+  validated research signal and grants no Operator, order, wager, funds or
+  release authority. Existing settlement-term, source-independence, revision,
+  correlated-exposure and confidence checks remain mandatory.
+- Deterministic red tests reproduced the former opposite-outcome and expiry
+  acceptance before the fail-closed correction. No provider/account access,
+  polling, credential, order, wager, funds movement, dependency, cloud resource,
+  button or modifiable parameter was added.
+- This is M2/M9 local supplied-evidence integrity at development cadence, not
+  production-feed cadence, source attestation, calibrated probability,
+  authenticated broker-paper, sustained-market, native-Windows, cloud or
+  release acceptance. Seven beginner tabs and black/bright-purple bottom-right
+  hover help remain unchanged; engagement and money movement remain OFF.
+- Progress remains 38% exact weighted (roughly 40%, 30–45% low confidence),
+  with 0/9 stages accepted. Fresh full local and exact-head hosted verification
+  remains mandatory.
+
 ## v0.340.513 — Final readiness and reconciliation safety scope
 
 - Trial Readiness samples the trusted independent emergency latch before and

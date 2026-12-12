@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.513'
+REVISION = '0.340.514'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1801,7 +1801,7 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.remaining) for item in MILESTONES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.513 binds two release-critical read-only decisions to their final safety scope. Trial Readiness now samples the trusted independent emergency latch before and after durable recovery, validates the exact privacy-safe schema and reports only stable clear/canonical state; any canonical, malformed or changing cut blocks immediate and sustained trial room even when numeric capacity remains. The existing Research display validates and explains that cut without adding a control. Provider-POST reconciliation now performs its final scope digest and result construction inside the five-journal stable reader, so a journal metadata/content change during finalization fails closed instead of accompanying `journals_rechecked_unchanged=true`. Disposable release fixtures own both guarantees. No provider/account access, credentials, retry, order, wager, funds movement, cloud resource, dependency, button or parameter was added. This is M3/M7/M8/M9 local readiness and reconciliation integrity, not distributed stop/ownership, native-Windows application/installer acceptance, authenticated broker-paper, sustained genuine-market, production-feed, cloud or release acceptance. Runtime engagement remains OFF by default; limits, account checks, reducing exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
+CURRENT_HARDENING = "v0.340.514 binds Council comparison to one complete normalized derivative or event-contract scope. Matching event IDs alone no longer make different outcomes, underlyings or expiries comparable: the full sanitized market kind, instrument type, normalized instrument ID, event ID, underlying and expiry must agree, alongside the existing settlement-terms check. A mismatch remains REVIEW_REQUIRED, produces no evidence digest or validated research signal and grants no Operator, order, wager, funds or release authority. Deterministic red tests reproduced the former opposite-outcome and expiry acceptance before the fail-closed correction. No provider/account access, credentials, polling, order, wager, funds movement, cloud resource, dependency, button or parameter was added. This is M2/M9 local supplied-evidence integrity at development cadence, not production-feed cadence, provider/source attestation, authenticated broker-paper, sustained genuine-market, native-Windows, cloud or release acceptance. Runtime engagement remains OFF by default; limits, account checks, reducing exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; emergency status/recovery and the final independent paper-POST checkpoint now recognize the canonical latch if it appears during bounded sibling enumeration and recheck the exact latch after iterator close, preventing a concurrent cut publication from being reported clear without retry or repair' if item.id=='M7' else
@@ -2170,6 +2170,16 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
 DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + (' Trial Readiness now refuses to publish local intake room while the independent emergency latch is canonical, malformed or changes during review; this is sampled same-host evidence, not sustained-operation or external stop acceptance.' if stage['id']=='D3' else ' Provider-POST reconciliation now binds its final result hashing to the exact selected journal set; this remains local synthetic evidence, not authenticated connected-paper reconciliation or acceptance.'))
     if stage['id'] in ('D3','D4') else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + (
+        '; derivative/event Council comparison now binds the complete sanitized normalized contract scope—market kind, instrument type, instrument ID, event ID, underlying and expiry—in addition to settlement terms, so a shared event ID cannot make an opposite outcome or different expiry comparable' if item.id=='M2' else
+        '; deterministic negative treatments independently require scope-mismatched derivative/event observations to remain REVIEW_REQUIRED with no evidence digest, validated signal or action authority' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Council evidence now requires one exact normalized derivative or event-contract identity and expiry across sources. Shared event IDs with different outcomes, underlyings or expiries fail closed before a research-only digest can be produced. This is supplied local evidence integrity at development cadence, not provider/source attestation, production-feed cadence, calibrated probability, wagering or trading authority.')
+    if stage['id'] in ('D1','D2') else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 

@@ -12,6 +12,8 @@ import threading
 
 _PROCESS_OWNER_GUARD = threading.Lock()
 _PROCESS_OWNER_KEYS = {}
+_MARKER_CONTENT_LOCK = threading.Lock()
+_POSITIONAL_READ = getattr(os, 'pread', None)
 
 
 class ProcessOwnerClaim:
@@ -154,9 +156,18 @@ def open_owner_file(path):
 def owner_marker_valid(fd):
     """Require the complete fixed owner marker without changing it."""
     try:
-        os.lseek(fd, 0, os.SEEK_SET)
-        marker = os.read(fd, 2)
-        os.lseek(fd, 0, os.SEEK_SET)
+        if _POSITIONAL_READ is not None:
+            # POSIX descriptors can share one open-file offset across threads
+            # and fork. Positional reads observe the immutable marker without
+            # consuming or depending on that shared position.
+            marker = _POSITIONAL_READ(fd, 2, 0)
+        else:
+            # Windows exposes no pread. Serialize the entire offset-based
+            # fallback so no concurrent validation can observe end-of-file.
+            with _MARKER_CONTENT_LOCK:
+                os.lseek(fd, 0, os.SEEK_SET)
+                marker = os.read(fd, 2)
+                os.lseek(fd, 0, os.SEEK_SET)
     except OSError:
         return False
     return marker == b'0'

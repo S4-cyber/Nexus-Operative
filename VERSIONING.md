@@ -1,4 +1,33 @@
 # Nexus Operative versioning and launch gates
+## v0.340.512
+
+`0.340.512` closes two concurrent local safety-read races. All four broker-paper
+owner validators use a positional read for their immutable one-byte marker where
+supported, while the Windows fallback serializes the full seek/read/seek
+transaction. Concurrent validators no longer share and consume one file offset.
+
+Emergency status/recovery and the final independent paper-POST checkpoint now
+recognize an exact canonical latch observed during the bounded sibling scan and
+perform their final exact-entry check only after the directory iterator closes.
+A canonical latch published inside a snapshot or during close, including a
+malformed exact entry, is conservative cut evidence and cannot be reported CLEAR.
+The scan remains bounded and read-only; no retry, repair or authority was added.
+
+Deterministic red treatments reproduced both prior outcomes. Four broker owner
+implementations cover the positional and fallback paths, and an integration
+treatment proves final scan-time latch publication blocks the provider POST.
+Exact identities, corruption/replacement denial and fail-closed exits remain.
+
+No provider/account or credential access, order, wager, funds movement,
+dependency, cloud resource, button or modifiable parameter was added. Engagement
+and money movement remain OFF; limits, account checks, seven beginner tabs and
+black/bright-purple bottom-right hover help are unchanged. This is prerelease
+M7/M8/M9 local coordination and stop-integrity work, not production-feed cadence,
+distributed ownership, authenticated broker-paper, sustained genuine-market,
+native-Windows, cloud or release acceptance. Progress remains 38% exact weighted
+(roughly 40%, 30–45% low confidence), with 0/9 stages accepted and no release,
+trading permission, profitability or launch-date claim.
+
 ## v0.340.511
 
 `0.340.511` uses an offset-independent positional read for the retained one-byte

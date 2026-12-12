@@ -1433,6 +1433,31 @@ def test_durable_emergency_stop_during_final_credential_sample_never_posts(
         submit(prepared,Opener())
 
 
+def test_canonical_stop_published_during_final_bounded_scan_never_posts(
+        prepared,monkeypatch):
+    journal,_,budget=prepared
+    target=emergency_intent.path(journal.path);opener=Opener()
+    original=emergency_intent.os.scandir;published=False
+
+    def publish_then_scan(directory):
+        nonlocal published
+        target.write_bytes(emergency_intent.RECORD);published=True
+        return original(directory)
+
+    monkeypatch.setattr(emergency_intent.os,'scandir',publish_then_scan)
+
+    with pytest.raises(module.PaperSubmissionError,
+                       match='PAPER_SUBMISSION_EMERGENCY_STOP_ACTIVE'):
+        submit(prepared,opener)
+
+    retained=journal.recovery()['requests'][0];history=budget.history()
+    assert published and emergency_intent.requested(journal.path)
+    assert retained['lookup_by_original_client_id_required']
+    assert not any(request.get_method()=='POST' for request,_ in opener.requests)
+    assert len(history)==1 and history[0]['outcome']=='NOT_SENT'
+    assert history[0]['actual_posts']==0
+
+
 def test_durable_stop_during_final_locked_replay_never_posts(
         prepared,monkeypatch):
     journal,_,budget=prepared

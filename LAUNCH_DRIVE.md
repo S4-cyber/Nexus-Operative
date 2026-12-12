@@ -1,4 +1,34 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.512 — Concurrent safety-read closure
+
+All four broker-paper owner validators now read the fixed one-byte marker without
+consuming a shared descriptor offset. Platforms with positional reads use them;
+the Windows fallback serializes the entire seek/read/seek transaction. Concurrent
+validation therefore cannot falsely classify an unchanged marker as owner loss.
+
+Emergency status/recovery and the final independent paper-POST checkpoint now
+treat the exact canonical latch as cut evidence when it appears during bounded
+sibling enumeration, and they recheck the latch only after the iterator context
+has closed. Publication inside an iterator snapshot or during iterator close,
+including a malformed exact entry, cannot return CLEAR. Enumeration remains
+bounded and read-only; there is no retry, repair or reset path.
+
+Deterministic red tests reproduced both defects. Four owner implementations cover
+both positional and serialized fallback paths. Emergency treatments cover exact
+latch publication before enumeration and during iterator close, and one
+provider-silent submission integration case proves no POST occurs.
+
+No provider/account or credential access, retry, order, wager, funds movement,
+dependency, cloud resource, button or modifiable parameter was added. Engagement
+and money movement remain OFF; limits, account checks, exits, seven beginner tabs
+and black/bright-purple bottom-right hover help are unchanged.
+
+This is development-cadence M7/M8/M9 same-host coordination and stop-integrity
+work, not production-feed cadence, distributed ownership, native-Windows,
+authenticated broker-paper, genuine-market, cloud or release acceptance. Weighted
+progress remains 38% exact (roughly 40%, 30–45% low confidence), with 0/9 stages
+accepted. Historical and synthetic results are not future profit predictions.
+
 ## v0.340.511 — Concurrent forward-owner marker reads
 
 The retained one-byte forward-owner marker now uses a positional read where the

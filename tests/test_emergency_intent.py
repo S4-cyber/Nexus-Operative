@@ -588,6 +588,40 @@ def test_missing_latch_sibling_scan_exhaustion_is_bounded_and_conservative(
     assert tuple(sorted(os.listdir(tmp_path)))==before
 
 
+def test_canonical_latch_published_before_sibling_enumeration_is_cut_evidence(
+        tmp_path,monkeypatch):
+    order=tmp_path/'orders.sqlite3';target=intent.path(order)
+    original=intent.os.scandir
+
+    def publish_then_scan(directory):
+        target.write_bytes(intent.RECORD)
+        return original(directory)
+
+    monkeypatch.setattr(intent.os,'scandir',publish_then_scan)
+
+    assert intent.requested(order) is True
+    assert target.read_bytes()==intent.RECORD
+
+
+def test_review_sample_rechecks_canonical_latch_after_snapshot_close_publishes_it(
+        tmp_path,monkeypatch):
+    order=tmp_path/'orders.sqlite3';target=intent.path(order)
+
+    class SnapshotBeforePublication:
+        def __enter__(self):return self
+        def __exit__(self,*_args):target.mkdir();return None
+        def __iter__(self):return self
+        def __next__(self):raise StopIteration
+
+    monkeypatch.setattr(intent.os,'scandir',
+        lambda _directory:SnapshotBeforePublication())
+
+    review,identity=intent.review_sample(order)
+    assert review==dict(status='PRESENT_UNVERIFIED',requested=True,
+        canonical=False,record_sha256=None)
+    assert identity is None and target.is_dir()
+
+
 def test_generation_review_rejects_oversized_sibling_directory_with_bounded_scan(
         tmp_path,monkeypatch):
     order=tmp_path/'orders.sqlite3';scans=[]

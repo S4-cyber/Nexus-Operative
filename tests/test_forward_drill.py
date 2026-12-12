@@ -111,7 +111,13 @@ def test_cross_process_disagreement_is_not_passed(monkeypatch):
 
 
 def test_cli_reports_injected_fixture_scope():
-    result=subprocess.run([sys.executable,'-m','nexus.forward_drill','--rounds','1'],capture_output=True,text=True,timeout=60)
+    # The complete CLI drill launches three sequential children, each with the
+    # production-independent 180-second fixture deadline, before running the
+    # remaining in-process crash/durability treatments.  Keep one finite outer
+    # bound without pre-empting those child hang detectors on slower Windows
+    # runners.  This changes no runtime, transport or safety deadline.
+    timeout=3*drill.CRASH_CHILD_TIMEOUT_SECONDS+180
+    result=subprocess.run([sys.executable,'-m','nexus.forward_drill','--rounds','1'],capture_output=True,text=True,timeout=timeout)
     assert result.returncode==0,result.stderr
     report=json.loads(result.stdout)
     assert report['mode']=='DISPOSABLE_FORWARD_RUNNER_DRILL' and report['cycles']==14

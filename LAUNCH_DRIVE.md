@@ -1,4 +1,32 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.521 — Consolidation acceptance fences
+
+The paper submission boundary now distinguishes an opaque lost response-write
+acknowledgement from an explicit response-journal commit durability failure. A
+readable response row whose durability barrier failed cannot authorize
+`RESPONSE_OBSERVED`; the one attempted POST closes as `OUTCOME_UNKNOWN`, keeps
+local review required and performs no retry.
+
+The Windows release job now binds its workflow-definition SHA to the requested
+source SHA and checks the tracked Git tree after regression, before distribution
+binding and immediately before upload. This prevents a dirty tracked checkout
+or different workflow revision from being labeled as the reviewed source by
+the current workflow. Manual dispatch must use the exact review branch in the
+**Use workflow from** selector and the same commit in `source_commit`.
+
+Red tests reproduced both former success paths. Fresh exact-head hosted
+regression, security and Windows packaging remain required for this new head.
+These checks are not code signing, independent provenance, physical durability,
+ordinary-user/native-window acceptance, actual broker-paper acceptance or 1.0
+approval.
+
+No provider/account access, credential, new network request, retry, order,
+wager, funds movement, dependency, cloud resource, button or modifiable
+parameter was added. Engagement remains OFF; limits, account checks, reducing
+exits, seven beginner tabs and black/bright-purple bottom-right hover help are
+unchanged. Progress remains 38% exact weighted (roughly 40%, 30–45% low
+confidence), with 0/9 stages accepted.
+
 ## v0.340.520 — Offline replay lineage-origin fence
 
 Offline derivative/event replay now requires the first admitted observation

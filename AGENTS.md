@@ -1,4 +1,26 @@
 # Nexus Operative continuity instructions
+## v0.340.521 — Consolidation acceptance fences
+
+- A readable response-journal row whose explicit commit durability barrier
+  failed is never treated as a durable provider response. The sole attempted
+  POST closes as `OUTCOME_UNKNOWN`, leaves local review required and never
+  retries or automatically continues.
+- The Windows release job requires its workflow-definition SHA to equal the
+  exact requested source SHA. It re-attests an unchanged tracked Git tree after
+  tests, before distribution binding and immediately before artifact upload.
+- Deterministic red tests reproduced both former success paths. A fresh
+  exact-head Windows EXE/installer run is still required; these controls do not
+  establish physical durability, code signing, ordinary-user/native-window
+  acceptance, authenticated broker-paper or release approval.
+- No provider/account access, credential, new network request, retry, order,
+  wager, funds movement, dependency, cloud resource, button or modifiable
+  parameter was added. Engagement remains OFF; limits, account checks,
+  reducing exits, seven beginner tabs and black/bright-purple bottom-right
+  hover help are unchanged.
+- This is M1/M8/M9 local reconciliation and release-evidence hardening at
+  development cadence. Progress remains 38% exact weighted (roughly 40%,
+  30–45% low confidence), with 0/9 stages accepted.
+
 ## v0.340.520 — Offline replay lineage-origin fence
 
 - The first admitted derivative/event replay observation for each exact source

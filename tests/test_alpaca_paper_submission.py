@@ -840,6 +840,27 @@ def test_lost_response_observation_ack_cold_replays_without_second_post(
     assert sum(request.get_method()=='POST' for request,_ in opener.requests)==1
 
 
+def test_response_observation_commit_durability_uncertain_is_not_cold_replayed(
+        prepared,monkeypatch):
+    original=BrokerRequestJournal.observe_checked
+    def durability_uncertain(self,*args,**kwargs):
+        original(self,*args,**kwargs)
+        raise ValueError('BROKER_JOURNAL_COMMIT_DURABILITY_UNCERTAIN')
+    monkeypatch.setattr(BrokerRequestJournal,'observe_checked',durability_uncertain)
+    opener=Opener()
+
+    with pytest.raises(ValueError,match=(
+            '^BROKER_JOURNAL_COMMIT_DURABILITY_UNCERTAIN$')):
+        submit(prepared,opener)
+
+    retained=prepared[0].recovery()['requests'][0]
+    history=prepared[2].history()
+    assert retained['snapshot']['status']=='new'
+    assert len(history)==1 and history[0]['outcome']=='OUTCOME_UNKNOWN'
+    assert history[0]['actual_posts']==1
+    assert sum(request.get_method()=='POST' for request,_ in opener.requests)==1
+
+
 def test_uncommitted_response_observation_is_fixed_unknown_review(
         prepared,monkeypatch):
     def fail_before_commit(*_args,**_kwargs):

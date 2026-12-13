@@ -1,4 +1,35 @@
 # Nexus Operative versioning and launch gates
+## v0.340.521
+
+`0.340.521` closes two release-stack acceptance gaps. A response-journal
+append that is immediately readable but reports
+`BROKER_JOURNAL_COMMIT_DURABILITY_UNCERTAIN` is no longer cold-replayed as a
+durably observed success. The single attempted POST is closed as
+`OUTCOME_UNKNOWN`, the local provider budget remains review-blocked, and no
+retry or automatic continuation occurs.
+
+The Windows release workflow also requires its own definition commit to equal
+the exact requested source commit. A cross-platform source-attestation tool
+checks exact HEAD, workflow SHA and tracked-tree cleanliness after regression,
+before distribution binding and immediately before artifact upload. A dirty
+tracked checkout or different workflow revision therefore cannot produce an
+artifact labeled as the requested source through this workflow.
+
+Red tests reproduced both former success paths. Disposable local release
+evidence owns the response-durability denial; a fresh exact-head Windows
+EXE/installer run remains mandatory. This is not code signing, independent
+provenance, physical power-loss proof, ordinary-user/native-window acceptance,
+authenticated broker-paper, sustained market realism or release approval.
+
+No provider/account or credential access, new network request, retry, order,
+wager, funds movement, dependency, cloud resource, button or modifiable
+parameter was added. Engagement remains OFF; limits, account checks, reducing
+exits, seven beginner tabs and black/bright-purple bottom-right hover help are
+unchanged. This remains prerelease M1/M8/M9 hardening at development cadence.
+Progress stays 38% exact weighted (roughly 40%, 30–45% low confidence), with
+0/9 stages accepted and no release, trading permission, profitability or
+launch-date claim.
+
 ## v0.340.520
 
 `0.340.520` closes the derivative/event offline-replay lineage-origin gap. The

@@ -173,13 +173,33 @@ def test_windows_workflow_retains_bounded_release_tail_and_always_uploads_diagno
     assert "source_commit:\n        description: 'Optional exact 40-character commit descended from the current development head'" in workflow
     assert "required: false\n        default: ''" in workflow
     assert 'fetch-depth: 0' in workflow
+    assert "NEXUS_WORKFLOW_REF: ${{ github.workflow_ref }}" in workflow
+    assert "NEXUS_WORKFLOW_SHA: ${{ github.workflow_sha }}" in workflow
     assert "REQUESTED_SOURCE_COMMIT: ${{ inputs.source_commit }}" in workflow
     assert "if ($requested -cnotmatch '^[0-9a-f]{40}$')" in workflow
     assert 'git fetch --no-tags origin development/windows-portal-foundation:refs/remotes/origin/development/windows-portal-foundation' in workflow
     assert 'git merge-base --is-ancestor $development $actual' in workflow
     assert 'Requested source commit is not descended from the current development head' in workflow
     assert 'Mutable development dispatch did not resolve to its refreshed head' in workflow
+    assert 'Workflow definition commit does not match checked-out source commit' in workflow
+    assert workflow.index('Workflow definition commit does not match checked-out source commit') < workflow.index('NEXUS_SOURCE_COMMIT=$actual')
     assert workflow.index('git merge-base --is-ancestor $development $actual') < workflow.index('NEXUS_SOURCE_COMMIT=$actual')
+    source_attestation = (
+        'python tools/source_attestation.py --expected-commit $env:NEXUS_SOURCE_COMMIT '
+        '--workflow-ref $env:NEXUS_WORKFLOW_REF --workflow-sha $env:NEXUS_WORKFLOW_SHA'
+    )
+    assert workflow.count(source_attestation) == 3
+    pre_package = workflow.index(source_attestation + ' --phase pre-package')
+    package = workflow.index('name: Package standalone EXE')
+    pre_distribution = workflow.index(source_attestation + ' --phase pre-distribution')
+    manifest_create = workflow.index(
+        'python -m nexus.artifact_manifest create --version $version --commit $sourceCommit '
+        '--output release/artifact-manifest.json')
+    pre_upload = workflow.index(source_attestation + ' --phase pre-upload')
+    upload = workflow.index('name: Upload distribution with source and checksum manifest')
+    assert pre_package < package < pre_distribution < manifest_create < pre_upload < upload
+    assert workflow.count(
+        "if ($LASTEXITCODE -ne 0) { throw 'Tracked source attestation failed before") == 3
     assert './tools/windows_installer_smoke.ps1' in workflow
     assert 'name: Validate installer phase evidence\n        timeout-minutes: 1' in workflow
     assert 'python tools/windows_installer_phase_review.py --input' in workflow

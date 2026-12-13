@@ -967,6 +967,7 @@ def submit_once(journal, client_order_id, api_key, api_secret, *,
                 expected_admission_ceiling=marker_admission_ceiling)
             marker_head = marker['head_sha256']
             marker_admission = marker['submission_admission']
+            observation_head = None
             session.reservation_check = lambda: _reservation_state_check(
                 bound_journal, bound_budget, client_order_id=client_order_id,
                 expected_request_head=marker_head,
@@ -1026,7 +1027,8 @@ def submit_once(journal, client_order_id, api_key, api_secret, *,
                 bound_journal.observe_checked(client_order_id, raw,
                     expected_head=marker_head,
                     expected_payload_sha256=expected_payload_sha256)
-            except Exception:
+            except BaseException as error:
+                raise_if_nonrecoverable_acknowledgement(error)
                 # A local response-commit acknowledgement can be lost.  Never
                 # repeat provider IO; prove the exact committed event below.
                 pass
@@ -1043,12 +1045,32 @@ def submit_once(journal, client_order_id, api_key, api_secret, *,
             # sample exactly; it must not need to re-grant permission or ignore
             # an emergency stop merely to retire the local provider budget.
             closure_admitted_at = session.previous[0]
-            closure_request = _safety_closure_request_receipt(bound_journal,
-                expected_account_id=expected_account_id,
-                client_order_id=client_order_id,
-                expected_payload_sha256=expected_payload_sha256,
-                expected_actual_posts=int(session.post_attempted))
-            request_after_head = closure_request['head_sha256']
+            response_commit_durability_uncertain = (
+                type(active_error) is ValueError and
+                str(active_error) ==
+                    'BROKER_JOURNAL_COMMIT_DURABILITY_UNCERTAIN' and
+                session.post_attempted)
+            if response_commit_durability_uncertain:
+                # The response row is readable but its explicit durability
+                # barrier failed.  Use that exact visible prefix only to close
+                # the provider budget as review-blocked OUTCOME_UNKNOWN; never
+                # reinterpret it as a durably observed successful response.
+                closure_request = _response_observation_receipt(
+                    bound_journal, store_binding_check,
+                    client_order_id=client_order_id, response=raw,
+                    expected_payload=payload,
+                    expected_previous_head=marker_head,
+                    expected_payload_sha256=expected_payload_sha256,
+                    failure_code='POST_BUDGET_SAFETY_CLOSURE_UNCERTAIN')
+                request_after_head = closure_request['head_sha256']
+            else:
+                closure_request = _safety_closure_request_receipt(
+                    bound_journal,
+                    expected_account_id=expected_account_id,
+                    client_order_id=client_order_id,
+                    expected_payload_sha256=expected_payload_sha256,
+                    expected_actual_posts=int(session.post_attempted))
+                request_after_head = closure_request['head_sha256']
             try:
                 bound_budget.finish(token, outcome=outcome,
                     request_after_head_sha256=request_after_head,
@@ -1077,11 +1099,20 @@ def submit_once(journal, client_order_id, api_key, api_secret, *,
                 expected_completed_at_floor=closure_admitted_at,
                 expected_completed_at_ceiling=closure_admitted_at,
                 failure_code='POST_BUDGET_SAFETY_CLOSURE_UNCERTAIN')
-            closure_request_after = _safety_closure_request_receipt(
-                bound_journal, expected_account_id=expected_account_id,
-                client_order_id=client_order_id,
-                expected_payload_sha256=expected_payload_sha256,
-                expected_actual_posts=int(session.post_attempted))
+            if response_commit_durability_uncertain:
+                closure_request_after = _response_observation_receipt(
+                    bound_journal, store_binding_check,
+                    client_order_id=client_order_id, response=raw,
+                    expected_payload=payload,
+                    expected_previous_head=marker_head,
+                    expected_payload_sha256=expected_payload_sha256,
+                    failure_code='POST_BUDGET_SAFETY_CLOSURE_UNCERTAIN')
+            else:
+                closure_request_after = _safety_closure_request_receipt(
+                    bound_journal, expected_account_id=expected_account_id,
+                    client_order_id=client_order_id,
+                    expected_payload_sha256=expected_payload_sha256,
+                    expected_actual_posts=int(session.post_attempted))
             if closure_request_after != closure_request:
                 _fail('POST_BUDGET_SAFETY_CLOSURE_UNCERTAIN')
             raise
@@ -1956,6 +1987,43 @@ def _fixture_report():
         finally:
             BrokerRequestJournal.begin_submission_checked=original_marker_begin
 
+        observation_durability_journal,observation_durability_selected=prepared(
+            root/'observation-durability')
+        observation_durability_budget=PaperProviderPostBudget(
+            root/'observation-durability-post-budget.sqlite3')
+        observation_durability_opener=Opener(observation_durability_journal)
+        observation_path=observation_durability_journal.path.resolve()
+        original_observe=BrokerRequestJournal.observe_checked
+        response_observation_commit_durability_review_blocked=False
+        def durability_observe(self,*args,**kwargs):
+            result=original_observe(self,*args,**kwargs)
+            if self.path.resolve()==observation_path:
+                raise ValueError(
+                    'BROKER_JOURNAL_COMMIT_DURABILITY_UNCERTAIN')
+            return result
+        BrokerRequestJournal.observe_checked=durability_observe
+        try:
+            submit_once(observation_durability_journal,'nx_submit_fixture',
+                key,secret,**options(observation_durability_selected,
+                    observation_durability_opener,
+                    observation_durability_budget))
+        except ValueError as error:
+            observation_history=observation_durability_budget.history()
+            observation_request=(observation_durability_journal.recovery()
+                ['requests'][0])
+            response_observation_commit_durability_review_blocked=(
+                str(error)=='BROKER_JOURNAL_COMMIT_DURABILITY_UNCERTAIN'
+                and sum(request.get_method()=='POST'
+                    for request in observation_durability_opener.requests)==1
+                and len(observation_history)==1
+                and observation_history[0]['outcome']=='OUTCOME_UNKNOWN'
+                and observation_history[0]['actual_posts']==1
+                and observation_durability_budget.inspect()[
+                    'review_required'] is True
+                and observation_request['snapshot']['status']=='new')
+        finally:
+            BrokerRequestJournal.observe_checked=original_observe
+
         terminal_journal,terminal_selected=prepared(root/'terminal-durability')
         terminal_budget=PaperProviderPostBudget(
             root/'terminal-durability-post-budget.sqlite3')
@@ -2195,6 +2263,8 @@ def _fixture_report():
                 provider_budget_commit_durability_stops_before_post,
             request_marker_commit_durability_stops_before_post=
                 request_marker_commit_durability_stops_before_post,
+            response_observation_commit_durability_review_blocked=
+                response_observation_commit_durability_review_blocked,
             response_budget_completion_commit_durability_stops_before_replay=
                 response_budget_completion_commit_durability_stops_before_replay,
             safety_closure_completion_process_control_preserved=

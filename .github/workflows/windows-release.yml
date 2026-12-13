@@ -25,6 +25,9 @@ permissions:
 jobs:
   test-and-build:
     runs-on: windows-latest
+    env:
+      NEXUS_WORKFLOW_REF: ${{ github.workflow_ref }}
+      NEXUS_WORKFLOW_SHA: ${{ github.workflow_sha }}
     # Exact development run 43595758062 passed the complete regression,
     # PyInstaller, install/reinstall, prior-version recovery, uninstall and
     # phase review before the old 120m deadline cancelled the source-bound
@@ -44,6 +47,9 @@ jobs:
           $actual = git rev-parse HEAD
           $eventName = '${{ github.event_name }}'
           $requested = "$env:REQUESTED_SOURCE_COMMIT".Trim()
+          if ($env:NEXUS_WORKFLOW_SHA -cne $actual) {
+            throw 'Workflow definition commit does not match checked-out source commit'
+          }
           if ($eventName -eq 'push' -and $actual -ne $env:GITHUB_SHA) {
             throw 'Checked-out source does not match triggering push SHA'
           }
@@ -107,6 +113,11 @@ jobs:
           Set-Content -Path "$env:RUNNER_TEMP/portal_validate.js" -Value $code -Encoding UTF8
           node --check "$env:RUNNER_TEMP/portal_validate.js"
           if ($LASTEXITCODE -ne 0) { throw 'PORTAL JavaScript syntax check failed' }
+      - name: Attest clean reviewed source before packaging
+        shell: pwsh
+        run: |
+          python tools/source_attestation.py --expected-commit $env:NEXUS_SOURCE_COMMIT --workflow-ref $env:NEXUS_WORKFLOW_REF --workflow-sha $env:NEXUS_WORKFLOW_SHA --phase pre-package
+          if ($LASTEXITCODE -ne 0) { throw 'Tracked source attestation failed before packaging' }
       - name: Package standalone EXE
         shell: pwsh
         run: |
@@ -187,6 +198,8 @@ jobs:
           if ([string]$releaseEvidenceVerification.report_sha256 -notmatch '^[0-9a-f]{64}$') {
             throw 'Distribution evidence validation receipt was incomplete'
           }
+          python tools/source_attestation.py --expected-commit $env:NEXUS_SOURCE_COMMIT --workflow-ref $env:NEXUS_WORKFLOW_REF --workflow-sha $env:NEXUS_WORKFLOW_SHA --phase pre-distribution
+          if ($LASTEXITCODE -ne 0) { throw 'Tracked source attestation failed before distribution binding' }
           python -m nexus.artifact_manifest create --version $version --commit $sourceCommit --output release/artifact-manifest.json release/NexusOperative.exe "release/NexusOperative-Setup-$version.exe" release/release-trial-evidence.json release/release-evidence-verification.json release/installer-phase-review.json release/installer-result-review.json release/windows-owner-profile-probe.ps1 release/windows-owner-profile-review.py
           if ($LASTEXITCODE -ne 0) { throw 'Manifest creation failed' }
           python -m nexus.artifact_manifest verify release/artifact-manifest.json release
@@ -216,6 +229,8 @@ jobs:
           if ($installers.Count -ne 1 -or $installers[0].FullName -cne $expected) {
             throw 'Distribution contains an unreviewed or ambiguous installer set'
           }
+          python tools/source_attestation.py --expected-commit $env:NEXUS_SOURCE_COMMIT --workflow-ref $env:NEXUS_WORKFLOW_REF --workflow-sha $env:NEXUS_WORKFLOW_SHA --phase pre-upload
+          if ($LASTEXITCODE -ne 0) { throw 'Tracked source attestation failed before upload' }
           python -m nexus.artifact_manifest verify release/artifact-manifest.json release
           if ($LASTEXITCODE -ne 0) { throw 'Final artifact manifest verification failed' }
           python -m nexus.artifact_manifest verify release/distribution-envelope.json release

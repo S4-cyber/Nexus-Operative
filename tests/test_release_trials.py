@@ -1331,6 +1331,7 @@ def test_pacing_profile_requires_single_attempt_submission_transport_fences():
                   'request_marker_admission_window_bound',
                   'provider_budget_commit_durability_stops_before_post',
                   'request_marker_commit_durability_stops_before_post',
+                  'response_observation_commit_durability_review_blocked',
                   'response_budget_completion_commit_durability_stops_before_replay',
                   'safety_closure_completion_process_control_preserved',
                   'safety_closure_commit_durability_stops_before_replay',
@@ -1383,6 +1384,8 @@ def test_single_attempt_submission_fixture_proves_terminal_durability_denial():
     assert report['passed'] is True
     assert report[
         'response_budget_completion_commit_durability_stops_before_replay'] is True
+    assert report[
+        'response_observation_commit_durability_review_blocked'] is True
     assert report['safety_closure_completion_process_control_preserved'] is True
     assert report[
         'safety_closure_commit_durability_stops_before_replay'] is True

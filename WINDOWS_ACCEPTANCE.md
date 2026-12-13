@@ -1,5 +1,22 @@
 # Windows distribution and acceptance evidence
 
+## Exact source and workflow attestation
+
+For a manual Windows build, select the review branch containing the exact
+requested source commit in GitHub's **Use workflow from** control, then pass
+that same lowercase 40-character commit as `source_commit`. The workflow fails
+before dependency installation when its own definition commit differs from the
+checked-out source commit. It also verifies the exact HEAD and tracked-tree
+cleanliness after the full regression/PORTAL checks, before distribution
+binding, and immediately before upload. Untracked build outputs are outside
+that check and remain governed by the manifest's closed artifact membership.
+
+These checks prevent a dirty tracked checkout or a different workflow revision
+from being labeled as the requested source. They are CI process evidence, not
+code signing, independent provenance, clean-machine acceptance or release
+approval. Retain the run URL and independently compare its workflow/source SHA
+with the manifest before reviewing a distribution.
+
 ## Installer semantic-result evidence
 
 The distribution now includes `release-trial-evidence.json`,
@@ -230,7 +247,7 @@ The installer workflow now creates a disposable linked paper fixture with inject
 
 ## Pinned prior-version data recovery
 
-Windows CI additionally checks out reviewed v0.64 commit `09bb7280cd2e654018d491db52e19660b2b8e180` into a separate source directory. A child Python process uses that source to create its own linked/archived paper fixture. The helper verifies the checkout's exact HEAD and rejects tracked changes. It records prior version and source commit in the baseline, backs up/restores a copy, then checks it through the new installed EXE's API using the same exact account/order/quote/policy comparisons. The original backup is reverified. Results live under the installer evidence artifact's `cross-version` directory.
+Windows CI additionally checks out reviewed v0.340.252 commit `5660ec19d66af6401d3bd4e6c271b6e8dc2bf461` into a separate source directory. This fixture predates the target while retaining the terminal-clock evidence required by current fail-closed recovery review. A child Python process uses that source to create its own linked/archived paper fixture. The helper verifies the checkout's exact HEAD and rejects tracked changes. It records prior version and source commit in the baseline, backs up/restores a copy, then checks it through the new installed EXE's API using the same exact account/order/quote/policy comparisons. The original backup is reverified. Results live under the installer evidence artifact's `cross-version` directory.
 
 This checks migration of one pinned prior source's generated data. It does not install the old Windows version or test replacing an old installation, default paths, native-window behavior or every historical schema. It uses current installed Python dependencies for fixture creation, not a reconstruction of the old runtime environment. Those broader acceptance cases remain open. Passing evidence must be from the new workflow's exact commit.
 

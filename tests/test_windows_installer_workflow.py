@@ -168,6 +168,66 @@ def _source_binding_script():
     return '\n'.join(line[10:] for line in block.split('        run: |\n',1)[1].splitlines())+'\n'
 
 
+def _trusted_tool_resolver_script():
+    workflow=(ROOT/'.github/workflows/windows-release.yml').read_text(encoding='utf-8')
+    block=workflow.split('      - name: Bind trusted release tool executables\n',1)[1]
+    block=block.split('      - name: Install and test\n',1)[0]
+    script='\n'.join(line[10:] for line in block.split('        run: |\n',1)[1].splitlines())+'\n'
+    resolver=script.split('function Resolve-TrustedReleaseTool',1)[1]
+    resolver=resolver.split("$pythonExecutable = Resolve-TrustedReleaseTool 'python'",1)[0]
+    return 'function Resolve-TrustedReleaseTool'+resolver
+
+
+@pytest.mark.skipif(sys.platform != 'win32', reason='Native PowerShell application resolution requires Windows')
+@pytest.mark.parametrize(('checkout_first','expected_success'),((False,True),(True,False)))
+def test_native_windows_trusted_tool_resolution_binds_one_path_ordered_application(
+        tmp_path,checkout_first,expected_success):
+    workspace=tmp_path/'reviewed checkout'
+    workspace.mkdir()
+    first=(workspace if checkout_first else tmp_path)/'first-tool.exe'
+    second=tmp_path/'second-tool.exe'
+    first.write_bytes(b'fixture')
+    second.write_bytes(b'fixture')
+    output=tmp_path/'trusted-tool-output.txt'
+    harness=tmp_path/'trusted-tool-harness.ps1'
+    harness.write_text(r'''param(
+    [Parameter(Mandatory=$true)][string]$Workspace,
+    [Parameter(Mandatory=$true)][string]$First,
+    [Parameter(Mandatory=$true)][string]$Second,
+    [Parameter(Mandatory=$true)][string]$Output
+)
+$ErrorActionPreference = 'Stop'
+$workspaceRoot = [IO.Path]::GetFullPath($Workspace)
+$workspacePrefix = $workspaceRoot.TrimEnd(
+  [char[]]@([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar)
+) + [IO.Path]::DirectorySeparatorChar
+function Get-Command {
+  param(
+    [string]$Name,
+    [object]$CommandType,
+    [switch]$All,
+    [System.Management.Automation.ActionPreference]$ErrorAction
+  )
+  [pscustomobject]@{ Source = $script:First }
+  [pscustomobject]@{ Source = $script:Second }
+}
+''' + _trusted_tool_resolver_script() + r'''
+$resolved = Resolve-TrustedReleaseTool 'python'
+[IO.File]::WriteAllText($Output, $resolved)
+''',encoding='utf-8')
+    completed=subprocess.run([
+        'pwsh','-NoLogo','-NoProfile','-NonInteractive','-File',os.fspath(harness),
+        '-Workspace',os.fspath(workspace),'-First',os.fspath(first),
+        '-Second',os.fspath(second),'-Output',os.fspath(output),
+    ],check=False,capture_output=True,text=True,timeout=30)
+    assert (completed.returncode == 0) is expected_success,(completed.stdout,completed.stderr)
+    if expected_success:
+        assert Path(output.read_text(encoding='utf-8')).resolve() == first.resolve()
+    else:
+        assert not output.exists()
+        assert 'Release tool executable must be outside the checkout: python' in completed.stderr
+
+
 def test_source_binding_quotes_git_tree_and_checks_native_command_status():
     script=_source_binding_script()
     for command in (
@@ -252,8 +312,15 @@ def test_windows_workflow_retains_bounded_release_tail_and_always_uploads_diagno
     assert 'NEXUS_PYTHON_EXECUTABLE=' not in workflow
     assert 'NEXUS_GIT_EXECUTABLE=' not in workflow
     assert '$env:NEXUS_SOURCE_COMMIT' not in workflow
-    assert 'Get-Command python -CommandType Application' in workflow
-    assert 'Get-Command git -CommandType Application' in workflow
+    assert 'function Resolve-TrustedReleaseTool([string]$Name)' in workflow
+    assert 'Get-Command $Name -CommandType Application -All -ErrorAction Stop' in workflow
+    assert '$commands = @(' in workflow
+    assert '[string]$commands[0].Source' in workflow
+    assert 'if ($commands.Count -lt 1 -or [string]::IsNullOrWhiteSpace($commandSource))' in workflow
+    assert "$pythonExecutable = Resolve-TrustedReleaseTool 'python'" in workflow
+    assert "$gitExecutable = Resolve-TrustedReleaseTool 'git'" in workflow
+    assert '(Get-Command python -CommandType Application -ErrorAction Stop).Source' not in workflow
+    assert '(Get-Command git -CommandType Application -ErrorAction Stop).Source' not in workflow
     assert '[StringComparison]::OrdinalIgnoreCase' in workflow
     assert '[IO.Path]::GetRelativePath' not in workflow
     executable_binding = workflow.index('name: Bind trusted release tool executables')

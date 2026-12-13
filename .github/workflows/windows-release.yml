@@ -110,21 +110,38 @@ jobs:
           $workspacePrefix = $workspaceRoot.TrimEnd(
             [char[]]@([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar)
           ) + [IO.Path]::DirectorySeparatorChar
-          $pythonExecutable = [IO.Path]::GetFullPath((Get-Command python -CommandType Application -ErrorAction Stop).Source)
-          $gitExecutable = [IO.Path]::GetFullPath((Get-Command git -CommandType Application -ErrorAction Stop).Source)
+          function Resolve-TrustedReleaseTool([string]$Name) {
+            # New runner images can expose more than one application with the
+            # same command name.  Bind the first PATH-ordered application
+            # explicitly instead of allowing PowerShell to coerce the complete
+            # Source collection into a non-existent "System.Object[]" path.
+            $commands = @(
+              Get-Command $Name -CommandType Application -All -ErrorAction Stop
+            )
+            $commandSource = if ($commands.Count -ge 1) {
+              [string]$commands[0].Source
+            } else {
+              ''
+            }
+            if ($commands.Count -lt 1 -or [string]::IsNullOrWhiteSpace($commandSource)) {
+              throw "Trusted release tool executable is unavailable: $Name"
+            }
+            $candidate = [IO.Path]::GetFullPath($commandSource)
+            if (!(Test-Path -LiteralPath $candidate -PathType Leaf)) {
+              throw "Trusted release tool executable is unavailable: $Name"
+            }
+            if ($candidate.Equals($workspaceRoot, [StringComparison]::OrdinalIgnoreCase) -or
+                $candidate.StartsWith($workspacePrefix, [StringComparison]::OrdinalIgnoreCase)) {
+              throw "Release tool executable must be outside the checkout: $Name"
+            }
+            return $candidate
+          }
+          $pythonExecutable = Resolve-TrustedReleaseTool 'python'
+          $gitExecutable = Resolve-TrustedReleaseTool 'git'
           $gitDirectory = [IO.Path]::GetFullPath((git rev-parse --absolute-git-dir))
           $gitIndexFile = [IO.Path]::GetFullPath((git rev-parse --path-format=absolute --git-path index))
           $expectedGitDirectory = [IO.Path]::GetFullPath((Join-Path $workspaceRoot '.git'))
           $expectedGitIndexFile = [IO.Path]::GetFullPath((Join-Path $expectedGitDirectory 'index'))
-          foreach ($candidate in @($pythonExecutable, $gitExecutable)) {
-            if (!(Test-Path -LiteralPath $candidate -PathType Leaf)) {
-              throw 'Trusted release tool executable is unavailable'
-            }
-            if ($candidate.Equals($workspaceRoot, [StringComparison]::OrdinalIgnoreCase) -or
-                $candidate.StartsWith($workspacePrefix, [StringComparison]::OrdinalIgnoreCase)) {
-              throw 'Release tool executable must be outside the checkout'
-            }
-          }
           if (!$gitDirectory.Equals($expectedGitDirectory, [StringComparison]::OrdinalIgnoreCase) -or
               !(Test-Path -LiteralPath $gitDirectory -PathType Container) -or
               !$gitIndexFile.Equals($expectedGitIndexFile, [StringComparison]::OrdinalIgnoreCase) -or

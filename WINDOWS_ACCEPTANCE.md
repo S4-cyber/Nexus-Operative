@@ -8,14 +8,32 @@ that same lowercase 40-character commit as `source_commit`. The workflow fails
 before dependency installation when its own definition commit differs from the
 checked-out source commit. It also verifies the exact HEAD and tracked-tree
 cleanliness after the full regression/PORTAL checks, before distribution
-binding, and immediately before upload. Untracked build outputs are outside
-that check and remain governed by the manifest's closed artifact membership.
+binding, and immediately before upload. Before each check the workflow removes
+local Python bytecode/build metadata. The attestor then rejects every untracked
+path except the explicit phase-scoped prior-source and generated-output roots;
+pre-package output directories are not permitted. The closed artifact manifest
+continues to govern the allowed distribution membership and bytes.
 
-These checks prevent a dirty tracked checkout or a different workflow revision
-from being labeled as the requested source. They are CI process evidence, not
-code signing, independent provenance, clean-machine acceptance or release
-approval. Retain the run URL and independently compare its workflow/source SHA
-with the manifest before reviewing a distribution.
+Python and Git executable paths are bound outside the checkout before the test
+step, together with the canonical repository, Git directory and index.
+Immutable prior-step outputs carry those identities and the reviewed source,
+while direct workflow context supplies the control identity; later steps cannot
+replace them through the mutable job environment. Each attestation uses the
+bound Python in isolated/no-site mode, removes inherited `GIT_*` controls,
+neutralizes system/global Git configuration, supplies the exact Git
+directory/worktree/index, disables and refuses replacement objects, and requires
+the resolved tree to equal the exact tree bound before tests. It must then
+return strict JSON matching every bound identity and phase. A checkout-local
+`sitecustomize`, standard-library shadow module, `python.exe` or `git.exe`,
+`core.worktree` redirect, replacement ref, or environment overwrite therefore
+cannot forge the attestation receipt.
+
+These checks prevent a dirty tracked checkout, an unreviewed packageable input
+or a different workflow revision from being labeled as the requested source.
+They are CI process evidence, not code signing, independent provenance,
+clean-machine acceptance or release approval. Retain the run URL and
+independently compare its workflow/source SHA with the manifest before
+reviewing a distribution.
 
 ## Installer semantic-result evidence
 

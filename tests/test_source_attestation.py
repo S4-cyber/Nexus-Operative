@@ -1,5 +1,7 @@
 import json
+import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 
@@ -8,6 +10,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "tools" / "source_attestation.py"
+GIT = shutil.which("git")
+assert GIT is not None
 
 
 def _git(repository, *arguments):
@@ -32,15 +36,27 @@ def _repository(tmp_path):
     return repository, _git(repository, "rev-parse", "HEAD")
 
 
-def _attest(repository, expected_commit, phase="pre-package", workflow_sha=None):
+def _attest(repository, expected_commit, phase="pre-package", workflow_sha=None,
+            environment=None, expected_tree=None):
     return subprocess.run(
         [
             sys.executable,
+            "-I",
+            "-S",
             str(SCRIPT),
             "--repository",
             str(repository),
+            "--git-executable",
+            GIT,
+            "--git-directory",
+            str(repository / ".git"),
+            "--git-index-file",
+            str(repository / ".git" / "index"),
             "--expected-commit",
             expected_commit,
+            "--expected-tree",
+            expected_tree or _git(
+                repository, "--no-replace-objects", "rev-parse", "HEAD^{tree}"),
             "--workflow-ref",
             "S4-cyber/Nexus-Operative/.github/workflows/windows-release.yml@refs/heads/review",
             "--workflow-sha",
@@ -52,6 +68,7 @@ def _attest(repository, expected_commit, phase="pre-package", workflow_sha=None)
         check=False,
         capture_output=True,
         text=True,
+        env=environment,
     )
 
 
@@ -107,6 +124,18 @@ def test_source_attestation_rejects_wrong_head(tmp_path):
     assert completed.stderr.strip() == "source attestation failed: checked-out source commit mismatch"
 
 
+def test_source_attestation_rejects_wrong_pretest_tree(tmp_path):
+    repository, expected_commit = _repository(tmp_path)
+
+    completed = _attest(
+        repository, expected_commit, expected_tree="a" * 40)
+
+    assert completed.returncode == 2
+    assert completed.stdout == ""
+    assert completed.stderr.strip() == (
+        "source attestation failed: source tree mismatch")
+
+
 def test_source_attestation_rejects_workflow_from_different_commit(tmp_path):
     repository, expected_commit = _repository(tmp_path)
 
@@ -133,11 +162,21 @@ def test_source_attestation_rejects_untrusted_workflow_identity(
     completed = subprocess.run(
         [
             sys.executable,
+            "-I",
+            "-S",
             str(SCRIPT),
             "--repository",
             str(repository),
+            "--git-executable",
+            GIT,
+            "--git-directory",
+            str(repository / ".git"),
+            "--git-index-file",
+            str(repository / ".git" / "index"),
             "--expected-commit",
             expected_commit,
+            "--expected-tree",
+            _git(repository, "--no-replace-objects", "rev-parse", "HEAD^{tree}"),
             "--workflow-ref",
             workflow_ref,
             "--workflow-sha",
@@ -157,6 +196,225 @@ def test_source_attestation_rejects_untrusted_workflow_identity(
         "source attestation failed: invalid workflow reference")
 
 
+@pytest.mark.parametrize(
+    "workflow_ref",
+    (
+        "S4-cyber/Nexus-Operative/.github/workflows/windows-release.yml@refs/heads/review/.shadow",
+        "S4-cyber/Nexus-Operative/.github/workflows/windows-release.yml@refs/heads/review/release.lock/next",
+    ),
+)
+def test_source_attestation_rejects_git_invalid_branch_components(
+        tmp_path, workflow_ref):
+    repository, expected_commit = _repository(tmp_path)
+
+    completed = subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            "-S",
+            str(SCRIPT),
+            "--repository",
+            str(repository),
+            "--git-executable",
+            GIT,
+            "--git-directory",
+            str(repository / ".git"),
+            "--git-index-file",
+            str(repository / ".git" / "index"),
+            "--expected-commit",
+            expected_commit,
+            "--expected-tree",
+            _git(repository, "--no-replace-objects", "rev-parse", "HEAD^{tree}"),
+            "--workflow-ref",
+            workflow_ref,
+            "--workflow-sha",
+            expected_commit,
+            "--phase",
+            "pre-package",
+        ],
+        cwd=ROOT,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    assert completed.returncode == 2
+    assert completed.stdout == ""
+    assert completed.stderr.strip() == (
+        "source attestation failed: invalid workflow reference")
+
+
+@pytest.mark.parametrize(
+    "relative_path",
+    (
+        "nexus/injected.py",
+        "nexus/__pycache__/injected.pyc",
+        "dashboard/injected.js",
+        "portable/injected.py",
+        "sitecustomize.py",
+    ),
+)
+def test_source_attestation_rejects_untracked_release_input(
+        tmp_path, relative_path):
+    repository, expected_commit = _repository(tmp_path)
+    injected = repository / relative_path
+    injected.parent.mkdir(parents=True, exist_ok=True)
+    injected.write_bytes(b"unreviewed release input\n")
+
+    completed = _attest(repository, expected_commit)
+
+    assert completed.returncode == 2
+    assert completed.stdout == ""
+    assert completed.stderr.strip() == (
+        "source attestation failed: untracked release input is not allowed")
+
+
+@pytest.mark.parametrize("phase", ("pre-package", "pre-distribution", "pre-upload"))
+def test_source_attestation_allows_only_phase_scoped_generated_outputs(
+        tmp_path, phase):
+    repository, expected_commit = _repository(tmp_path)
+    allowed = [
+        ".upgrade-source/prior.txt",
+        ".pytest_cache/CACHEDIR.TAG",
+    ]
+    if phase != "pre-package":
+        allowed.extend((
+            "build/generated.bin",
+            "dist/NexusOperative.exe",
+            "release/generated.json",
+            "NexusOperative.spec",
+        ))
+    for relative_path in allowed:
+        generated = repository / relative_path
+        generated.parent.mkdir(parents=True, exist_ok=True)
+        generated.write_bytes(b"generated\n")
+
+    completed = _attest(repository, expected_commit, phase=phase)
+
+    assert completed.returncode == 0, completed.stderr
+
+
+def test_source_attestation_rejects_build_output_before_packaging(tmp_path):
+    repository, expected_commit = _repository(tmp_path)
+    generated = repository / "dist" / "NexusOperative.exe"
+    generated.parent.mkdir()
+    generated.write_bytes(b"pre-existing\n")
+
+    completed = _attest(repository, expected_commit, phase="pre-package")
+
+    assert completed.returncode == 2
+    assert completed.stdout == ""
+    assert completed.stderr.strip() == (
+        "source attestation failed: untracked release input is not allowed")
+
+
+def test_source_attestation_rejects_unrecognized_phase(tmp_path):
+    repository, expected_commit = _repository(tmp_path)
+
+    completed = _attest(repository, expected_commit, phase="post-signing")
+
+    assert completed.returncode == 2
+    assert completed.stdout == ""
+    assert completed.stderr.strip() == (
+        "source attestation failed: invalid attestation phase")
+
+
+def test_isolated_attestor_rejects_script_directory_import_shadow(tmp_path):
+    repository, _ = _repository(tmp_path)
+    tools = repository / "tools"
+    tools.mkdir()
+    copied_script = tools / "source_attestation.py"
+    copied_script.write_bytes(SCRIPT.read_bytes())
+    _git(repository, "add", "tools/source_attestation.py")
+    _git(repository, "commit", "-m", "reviewed attestor")
+    expected_commit = _git(repository, "rev-parse", "HEAD")
+    (tools / "subprocess.py").write_text(
+        "raise SystemExit(0)\n", encoding="utf-8")
+    arguments = [
+        str(copied_script),
+        "--repository",
+        str(repository),
+        "--git-executable",
+        GIT,
+        "--git-directory",
+        str(repository / ".git"),
+        "--git-index-file",
+        str(repository / ".git" / "index"),
+        "--expected-commit",
+        expected_commit,
+        "--expected-tree",
+        _git(repository, "--no-replace-objects", "rev-parse", "HEAD^{tree}"),
+        "--workflow-ref",
+        "S4-cyber/Nexus-Operative/.github/workflows/windows-release.yml@refs/heads/review",
+        "--workflow-sha",
+        expected_commit,
+        "--phase",
+        "pre-package",
+    ]
+
+    unsafe = subprocess.run(
+        [sys.executable, *arguments],
+        cwd=repository,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    isolated = subprocess.run(
+        [sys.executable, "-I", "-S", *arguments],
+        cwd=repository,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    assert unsafe.returncode == 0
+    assert isolated.returncode == 2
+    assert isolated.stdout == ""
+    assert isolated.stderr.strip() == (
+        "source attestation failed: untracked release input is not allowed")
+
+
+def test_source_attestation_uses_explicit_git_outside_checkout(tmp_path):
+    repository, expected_commit = _repository(tmp_path)
+    (repository / "git.exe").write_bytes(b"untrusted executable\n")
+
+    completed = subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            "-S",
+            str(SCRIPT),
+            "--repository",
+            str(repository),
+            "--git-executable",
+            GIT,
+            "--git-directory",
+            str(repository / ".git"),
+            "--git-index-file",
+            str(repository / ".git" / "index"),
+            "--expected-commit",
+            expected_commit,
+            "--expected-tree",
+            _git(repository, "--no-replace-objects", "rev-parse", "HEAD^{tree}"),
+            "--workflow-ref",
+            "S4-cyber/Nexus-Operative/.github/workflows/windows-release.yml@refs/heads/review",
+            "--workflow-sha",
+            expected_commit,
+            "--phase",
+            "pre-package",
+        ],
+        cwd=repository,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    assert completed.returncode == 2
+    assert completed.stdout == ""
+    assert completed.stderr.strip() == (
+        "source attestation failed: untracked release input is not allowed")
+
+
 @pytest.mark.parametrize("index_flag", ("--assume-unchanged", "--skip-worktree"))
 def test_source_attestation_rejects_hidden_tracked_change(tmp_path, index_flag):
     repository, expected_commit = _repository(tmp_path)
@@ -170,3 +428,67 @@ def test_source_attestation_rejects_hidden_tracked_change(tmp_path, index_flag):
     assert completed.stdout == ""
     assert completed.stderr.strip() == (
         "source attestation failed: tracked index flags are not allowed")
+
+
+@pytest.mark.parametrize("redirect", ("local-config", "environment"))
+def test_source_attestation_binds_the_inspected_worktree(tmp_path, redirect):
+    repository, expected_commit = _repository(tmp_path)
+    clean_mirror = tmp_path / "clean-mirror"
+    clean_mirror.mkdir()
+    shutil.copy2(repository / "tracked.txt", clean_mirror / "tracked.txt")
+    environment = None
+    if redirect == "local-config":
+        _git(repository, "config", "core.worktree", str(clean_mirror))
+        _git(repository, "status", "--porcelain=v1", "--untracked-files=no")
+    else:
+        environment = os.environ.copy()
+        environment["GIT_WORK_TREE"] = str(clean_mirror)
+        subprocess.run(
+            [GIT, "status", "--porcelain=v1", "--untracked-files=no"],
+            cwd=repository,
+            env=environment,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+    injected = repository / "nexus" / "injected.py"
+    injected.parent.mkdir()
+    injected.write_text("UNREVIEWED = True\n", encoding="utf-8")
+
+    completed = _attest(
+        repository,
+        expected_commit,
+        environment=environment,
+    )
+
+    assert completed.returncode == 2
+    assert completed.stdout == ""
+    assert completed.stderr.strip() == (
+        "source attestation failed: untracked release input is not allowed")
+
+
+def test_source_attestation_rejects_git_replacement_tree(tmp_path):
+    repository, expected_commit = _repository(tmp_path)
+    expected_tree = _git(repository, "rev-parse", "HEAD^{tree}")
+    injected = repository / "nexus" / "injected.py"
+    injected.parent.mkdir()
+    injected.write_text("UNREVIEWED = True\n", encoding="utf-8")
+    _git(repository, "add", "nexus/injected.py")
+    replacement_tree = _git(repository, "write-tree")
+    replacement_commit = subprocess.run(
+        [GIT, "commit-tree", replacement_tree],
+        cwd=repository,
+        input="replacement tree\n",
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    _git(repository, "replace", expected_commit, replacement_commit)
+
+    completed = _attest(
+        repository, expected_commit, expected_tree=expected_tree)
+
+    assert completed.returncode == 2
+    assert completed.stdout == ""
+    assert completed.stderr.strip() == (
+        "source attestation failed: git replacement refs are not allowed")

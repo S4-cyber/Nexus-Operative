@@ -8,7 +8,22 @@
 - The Windows release job requires the exact Nexus Operative Windows workflow
   identity and its definition SHA to equal the exact requested source SHA. It
   re-attests an unchanged tracked Git tree after tests, before distribution
-  binding and immediately before artifact upload.
+  binding and immediately before artifact upload. Each boundary removes local
+  Python build metadata and bytecode caches, rejects every remaining untracked
+  path outside its narrow phase-scoped output set, and accepts only Git-valid
+  branch identities, so unreviewed package modules or dashboard assets cannot
+  enter the Windows bundle behind a clean tracked-tree receipt. The attestor
+  runs with isolated/no-site Python and absolute Python/Git executables bound
+  outside the checkout before tests. The canonical repository, Git directory
+  and index are bound at the same boundary. Those identities and the reviewed
+  source are carried through immutable prior-step outputs, not the later
+  mutable job environment. The attestor removes inherited `GIT_*` controls,
+  neutralizes system/global Git configuration, supplies the exact Git
+  directory/worktree/index itself, disables replacement objects and compares
+  the resulting tree to the exact pre-test tree before strictly matching the
+  JSON receipt. Checkout-local import/executable shadowing, `core.worktree`
+  redirection, replacement refs or environment replacement cannot forge that
+  receipt.
 - Deterministic red tests reproduced both former success paths. A fresh
   exact-head Windows EXE/installer run is still required; these controls do not
   establish physical durability, code signing, ordinary-user/native-window

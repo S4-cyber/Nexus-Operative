@@ -173,8 +173,24 @@ def test_windows_workflow_retains_bounded_release_tail_and_always_uploads_diagno
     assert "source_commit:\n        description: 'Optional exact 40-character commit descended from the current development head'" in workflow
     assert "required: false\n        default: ''" in workflow
     assert 'fetch-depth: 0' in workflow
-    assert "NEXUS_WORKFLOW_REF: ${{ github.workflow_ref }}" in workflow
-    assert "NEXUS_WORKFLOW_SHA: ${{ github.workflow_sha }}" in workflow
+    assert 'id: source-binding' in workflow
+    assert 'source_commit=$actual' in workflow
+    assert 'source_tree=$sourceTree' in workflow
+    assert 'id: trusted-tools' in workflow
+    assert 'python_executable=$pythonExecutable' in workflow
+    assert 'git_executable=$gitExecutable' in workflow
+    assert 'git_directory=$gitDirectory' in workflow
+    assert 'git_index_file=$gitIndexFile' in workflow
+    assert 'NEXUS_PYTHON_EXECUTABLE=' not in workflow
+    assert 'NEXUS_GIT_EXECUTABLE=' not in workflow
+    assert '$env:NEXUS_SOURCE_COMMIT' not in workflow
+    assert 'Get-Command python -CommandType Application' in workflow
+    assert 'Get-Command git -CommandType Application' in workflow
+    assert '[StringComparison]::OrdinalIgnoreCase' in workflow
+    assert '[IO.Path]::GetRelativePath' not in workflow
+    executable_binding = workflow.index('name: Bind trusted release tool executables')
+    install_and_test = workflow.index('name: Install and test')
+    assert executable_binding < install_and_test
     assert "REQUESTED_SOURCE_COMMIT: ${{ inputs.source_commit }}" in workflow
     assert "if ($requested -cnotmatch '^[0-9a-f]{40}$')" in workflow
     assert 'git fetch --no-tags origin development/windows-portal-foundation:refs/remotes/origin/development/windows-portal-foundation' in workflow
@@ -182,13 +198,68 @@ def test_windows_workflow_retains_bounded_release_tail_and_always_uploads_diagno
     assert 'Requested source commit is not descended from the current development head' in workflow
     assert 'Mutable development dispatch did not resolve to its refreshed head' in workflow
     assert 'Workflow definition commit does not match checked-out source commit' in workflow
-    assert workflow.index('Workflow definition commit does not match checked-out source commit') < workflow.index('NEXUS_SOURCE_COMMIT=$actual')
-    assert workflow.index('git merge-base --is-ancestor $development $actual') < workflow.index('NEXUS_SOURCE_COMMIT=$actual')
+    assert workflow.index('Workflow definition commit does not match checked-out source commit') < workflow.index('source_commit=$actual')
+    assert workflow.index('git merge-base --is-ancestor $development $actual') < workflow.index('source_commit=$actual')
     source_attestation = (
-        'python tools/source_attestation.py --expected-commit $env:NEXUS_SOURCE_COMMIT '
-        '--workflow-ref $env:NEXUS_WORKFLOW_REF --workflow-sha $env:NEXUS_WORKFLOW_SHA'
+        '& "$env:NEXUS_BOUND_PYTHON" -I -S tools/source_attestation.py '
+        '--repository "$env:NEXUS_BOUND_REPOSITORY" '
+        '--git-executable "$env:NEXUS_BOUND_GIT" '
+        '--git-directory "$env:NEXUS_BOUND_GIT_DIRECTORY" '
+        '--git-index-file "$env:NEXUS_BOUND_GIT_INDEX" '
+        '--expected-commit $env:NEXUS_BOUND_SOURCE_COMMIT '
+        '--expected-tree $env:NEXUS_BOUND_SOURCE_TREE '
+        '--workflow-ref $env:NEXUS_BOUND_WORKFLOW_REF '
+        '--workflow-sha $env:NEXUS_BOUND_WORKFLOW_SHA'
     )
     assert workflow.count(source_attestation) == 3
+    cache_cleanup = (
+        "Get-ChildItem -Path . -Recurse -Directory -Force "
+        "-Filter '__pycache__' | Remove-Item -Recurse -Force"
+    )
+    metadata_cleanup = (
+        "Remove-Item -Path nexus_operative.egg-info -Recurse -Force "
+        "-ErrorAction SilentlyContinue"
+    )
+    assert workflow.count(cache_cleanup) == 3
+    assert workflow.count(metadata_cleanup) == 3
+    assert workflow.count(
+        'NEXUS_BOUND_PYTHON: ${{ steps.trusted-tools.outputs.python_executable }}') == 3
+    assert workflow.count(
+        'NEXUS_BOUND_GIT: ${{ steps.trusted-tools.outputs.git_executable }}') == 3
+    assert workflow.count('NEXUS_BOUND_REPOSITORY: ${{ github.workspace }}') == 3
+    assert workflow.count(
+        'NEXUS_BOUND_GIT_DIRECTORY: ${{ steps.trusted-tools.outputs.git_directory }}') == 3
+    assert workflow.count(
+        'NEXUS_BOUND_GIT_INDEX: ${{ steps.trusted-tools.outputs.git_index_file }}') == 3
+    assert workflow.count(
+        'NEXUS_BOUND_SOURCE_COMMIT: ${{ steps.source-binding.outputs.source_commit }}') >= 3
+    assert workflow.count(
+        'NEXUS_BOUND_SOURCE_TREE: ${{ steps.source-binding.outputs.source_tree }}') >= 3
+    assert workflow.count('NEXUS_BOUND_WORKFLOW_REF: ${{ github.workflow_ref }}') == 3
+    assert workflow.count('NEXUS_BOUND_WORKFLOW_SHA: ${{ github.workflow_sha }}') == 3
+    attestation_steps = re.findall(
+        r'(?ms)^      - name: (?:Attest clean reviewed source before packaging|'
+        r'Create distribution checksum manifest|Validate exact installer upload set)\n'
+        r'.*?(?=^      - name: |^      - uses: |\Z)',
+        workflow,
+    )
+    assert len(attestation_steps) == 3
+    for step in attestation_steps:
+        assert (
+            'NEXUS_BOUND_SOURCE_TREE: '
+            '${{ steps.source-binding.outputs.source_tree }}'
+        ) in step
+    receipt_parse = (
+        '$attestation = $attestationText | ConvertFrom-Json -ErrorAction Stop'
+    )
+    assert workflow.count(receipt_parse) == 3
+    assert workflow.count("$attestation.mode -cne 'NEXUS_CLEAN_SOURCE_ATTESTATION'") == 3
+    cleanup_positions = []
+    start = 0
+    while len(cleanup_positions) < 3:
+        position = workflow.index(cache_cleanup, start)
+        cleanup_positions.append(position)
+        start = position + len(cache_cleanup)
     pre_package = workflow.index(source_attestation + ' --phase pre-package')
     package = workflow.index('name: Package standalone EXE')
     pre_distribution = workflow.index(source_attestation + ' --phase pre-distribution')
@@ -197,17 +268,19 @@ def test_windows_workflow_retains_bounded_release_tail_and_always_uploads_diagno
         '--output release/artifact-manifest.json')
     pre_upload = workflow.index(source_attestation + ' --phase pre-upload')
     upload = workflow.index('name: Upload distribution with source and checksum manifest')
+    assert all(cleanup < attestation for cleanup,attestation in zip(
+        cleanup_positions,(pre_package,pre_distribution,pre_upload)))
     assert pre_package < package < pre_distribution < manifest_create < pre_upload < upload
     assert workflow.count(
         "if ($LASTEXITCODE -ne 0) { throw 'Tracked source attestation failed before") == 3
     assert './tools/windows_installer_smoke.ps1' in workflow
     assert 'name: Validate installer phase evidence\n        timeout-minutes: 1' in workflow
     assert 'python tools/windows_installer_phase_review.py --input' in workflow
-    assert 'NEXUS_SOURCE_COMMIT=$actual' in workflow
-    assert '-SourceCommit $env:NEXUS_SOURCE_COMMIT' in workflow
+    assert 'source_commit=$actual' in workflow
+    assert '-SourceCommit $env:NEXUS_BOUND_SOURCE_COMMIT' in workflow
     assert '-StandaloneExecutable "$PWD/dist/NexusOperative.exe"' in workflow
     assert '--installer $installer --expected-version $version' in workflow
-    assert '--expected-source-commit $env:NEXUS_SOURCE_COMMIT' in workflow
+    assert '--expected-source-commit $env:NEXUS_BOUND_SOURCE_COMMIT' in workflow
     assert 'installer-phase-review.json' in workflow
     assert 'Copy-Item "$env:RUNNER_TEMP/nexus-installer-evidence/installer-phase-review.json" release/installer-phase-review.json' in workflow
     assert 'python tools/windows_installer_result_review.py --input' in workflow
@@ -223,7 +296,7 @@ def test_windows_workflow_retains_bounded_release_tail_and_always_uploads_diagno
     assert '--release-trial-evidence release/release-trial-evidence.json' in workflow
     assert '$distributionBinding.release_trial_evidence_sha256 -cne $releaseEvidenceVerification.report_sha256' in workflow
     assert 'Distribution evidence semantic receipt mismatch' in workflow
-    assert '--expected-source-commit $env:NEXUS_SOURCE_COMMIT' in workflow
+    assert '--expected-source-commit $env:NEXUS_BOUND_SOURCE_COMMIT' in workflow
     assert 'distribution-binding-review.json' in workflow
     phase_copy = workflow.index('Copy-Item "$env:RUNNER_TEMP/nexus-installer-evidence/installer-phase-review.json" release/installer-phase-review.json')
     manifest_create = workflow.index('python -m nexus.artifact_manifest create --version $version --commit $sourceCommit --output release/artifact-manifest.json')

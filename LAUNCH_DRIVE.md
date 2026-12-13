@@ -12,9 +12,23 @@ The Windows release job now binds the exact Nexus Operative
 source SHA, and checks the tracked Git tree after regression, before
 distribution binding and immediately before upload. This prevents a dirty
 tracked checkout, different workflow or different workflow revision from being
-labeled as the reviewed source by the current workflow. Manual dispatch must
-use the exact review branch in the **Use workflow from** selector and the same
-commit in `source_commit`.
+labeled as the reviewed source by the current workflow. Each check also removes
+local Python bytecode/build metadata and rejects every other untracked path
+outside a narrow phase-scoped generated-output set. An unreviewed `nexus`,
+dashboard, portable or root import file therefore cannot enter PyInstaller
+behind a clean tracked-tree receipt. The workflow binds Python and Git
+executables outside the checkout plus the canonical repository, Git directory
+and index before tests, then carries those identities and the reviewed source
+through immutable prior-step outputs rather than the later mutable job
+environment. The attestor removes inherited `GIT_*` controls, neutralizes
+system/global Git configuration, supplies the exact Git directory/worktree/index
+and uses isolated/no-site Python. Replacement objects are disabled and refused,
+and the resolved tree must equal the exact tree bound before tests before the
+workflow strictly parses and matches the JSON receipt. Checkout-local
+import/executable shadowing, `core.worktree` redirection, replacement refs or
+environment replacement therefore cannot forge its inspection. Manual dispatch
+must use the exact review branch in the **Use workflow from** selector and the
+same commit in `source_commit`.
 
 Red tests reproduced both former success paths. Fresh exact-head hosted
 regression, security and Windows packaging remain required for this new head.

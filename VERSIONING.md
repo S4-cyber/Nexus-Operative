@@ -13,9 +13,23 @@ and `windows-release.yml` workflow identity, and requires its own definition
 commit to equal the exact requested source commit. A cross-platform
 source-attestation tool checks exact HEAD, workflow identity, workflow SHA and
 tracked-tree cleanliness after regression, before distribution binding and
-immediately before artifact upload. A dirty tracked checkout, different
-workflow or different workflow revision therefore cannot produce an artifact
-labeled as the requested source through this workflow.
+immediately before artifact upload. It accepts only Git-valid workflow branch
+identities, removes generated Python bytecode/build metadata at each boundary
+and rejects every other untracked path outside the narrow output set permitted
+for that phase. A dirty tracked checkout, unreviewed packageable source,
+different workflow or different workflow revision therefore cannot produce an
+artifact labeled as the requested source through this workflow. Python and Git
+are bound as absolute executables outside the checkout before tests, together
+with the canonical repository, Git directory and index. Immutable prior-step
+outputs carry those identities and the reviewed source rather than the later
+mutable job environment; direct workflow context supplies the control identity.
+The attestor removes inherited `GIT_*` controls, neutralizes system/global Git
+configuration, supplies the exact Git directory/worktree/index and runs under
+isolated/no-site Python. Replacement objects are disabled and refused, and the
+resolved tree must equal the exact pre-test tree. Every boundary strictly parses
+and matches its JSON receipt, so checkout-local import/executable shadowing,
+`core.worktree` redirection, replacement refs or environment replacement cannot
+forge its result.
 
 Red tests reproduced both former success paths. Disposable local release
 evidence owns the response-durability denial; a fresh exact-head Windows

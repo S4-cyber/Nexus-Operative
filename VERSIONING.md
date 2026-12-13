@@ -1,4 +1,34 @@
 # Nexus Operative versioning and launch gates
+## v0.340.523
+
+`0.340.523` closes a saved-credential continuity gap across six explicitly
+confirmed read-only broker-paper paths. Account inspection, original-ID
+recovery, activity collection, asset-rule inspection, quote observation and
+Activity SSE now re-read and constant-time compare the exact opaque saved vault
+record immediately before each provider operation or stream read and before
+accepting the final result.
+
+A replaced record, unavailable backend or busy local vault stops before the
+next request/read and suppresses result publication. Failures remain
+private-safe and never trigger automatic retry. Caller permission and
+independent emergency-stop checks retain their existing priority; the short
+vault lock is never held across network I/O, and final capture/readback checks
+remain in place.
+
+The regression treatments use injected vault and transport seams only. They do
+not attest a real OS keyring, provider, authorized paper account, stream,
+broker-wide coordination or retained market evidence. Fresh exact-head hosted
+Windows regression and installer validation remain required.
+
+No order, wager, funds movement, dependency, cloud resource, button or
+modifiable parameter changed. Engagement remains OFF; limits, account checks,
+reducing exits, seven beginner tabs and black/bright-purple bottom-right hover
+help are unchanged. This is prerelease M8/D4 local continuity hardening, not
+authenticated broker-paper, sustained genuine-market, native-Windows, cloud or
+release acceptance. Progress stays 38% exact weighted (roughly 40%, 30–45% low
+confidence), with 0/9 stages accepted and no release, trading permission,
+profitability or launch-date claim.
+
 ## v0.340.522
 
 `0.340.522` completes the forward-drill CLI timeout repair. A successful

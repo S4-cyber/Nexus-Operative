@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.522'
+REVISION = '0.340.523'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1800,8 +1800,31 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
         '; original-request reconciliation now preserves the validated durable submission-admission marker and rejects retained fills or order snapshots earlier than that lower bound while legacy untimed history remains readable without invented timing credit; ambiguous provider-POST recovery and retained recovery-history review now apply that same exact nanosecond lower bound before granting recovery evidence credit' if item.id=='M8' else ''),
     item.remaining) for item in MILESTONES)
 
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; every explicitly confirmed saved-credential account '
+        'inspection, original-ID recovery, activity collection, asset-rule '
+        'inspection, quote observation and Activity SSE path now re-reads '
+        'and constant-time compares the exact opaque vault record immediately '
+        'before each provider operation or stream read and before final result '
+        'publication; replacement, backend unavailability or local vault '
+        'contention stops fail closed without retry, result credit or secret '
+        'text while existing permission and emergency-stop priority remains '
+        'intact, with injected regressions only and no real keyring/provider '
+        'attestation' if item.id=='M8' else ''), item.remaining)
+    for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Six saved-credential read and recovery '
+        'paths now sample the exact opaque vault record at every provider '
+        'boundary and before final publication. Replacement, unavailable '
+        'backend or local contention stops the next operation and suppresses '
+        'success without retry or secret disclosure. This is injected '
+        'same-host continuity evidence, not real keyring, broker-paper, '
+        'native-Windows, distributed coordination or release acceptance.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.522 closes two hosted Windows regression reliability gaps. The complete forward CLI fixture can launch seven sequential bounded child processes, not three; its finite outer allowance is derived from an explicit seven-role contract plus fixed orchestration headroom, so it cannot pre-empt any unchanged 180-second child hang detector. The source attestor now also supplies a platform-explicit Git newline contract while retaining neutral system/global configuration: native Windows CRLF checkout bytes are normalized against the reviewed LF tree instead of falsely appearing dirty, while genuine tracked/index mutations and unreviewed inputs still fail closed. Deterministic structural and semantic coverage own both contracts and the actual disposable CLI drill remains required. No production timeout, provider/account credential, network request, retry, order, wager, funds movement, cloud resource, dependency, button or parameter changed. This is M1/M9 regression/attestation hardening at development cadence, not native-Windows, installer, authenticated broker-paper, sustained genuine-market, cloud or release acceptance. Runtime engagement remains OFF by default; limits, account checks, reducing exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
+CURRENT_HARDENING = "v0.340.523 closes a saved-credential continuity gap across six explicitly confirmed read-only broker-paper paths. Account inspection, original-ID recovery, activity collection, asset-rule inspection, quote observation and Activity SSE now re-read the exact opaque saved vault record immediately before each outbound request or stream read and again before accepting the final result. A replacement, unavailable backend or busy local vault therefore stops before the next provider operation and suppresses result publication; existing caller permission/emergency-stop checks keep their priority and every failure remains private-safe. Final capture/readback checks remain in place, no lock is held across network I/O and no automatic retry is introduced. Deterministic injected regressions cover replacement plus unavailable/busy vault states, but do not attest a real keyring, provider, account or stream. No order, wager, funds movement, cloud resource, dependency, button or parameter changed. This is M8/D4 saved-vault continuity hardening at development cadence, not authenticated broker-paper, sustained genuine-market, native-Windows, installer, cloud or release acceptance. Runtime engagement remains OFF by default; limits, account checks, reducing exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; emergency status/recovery and the final independent paper-POST checkpoint now recognize the canonical latch if it appears during bounded sibling enumeration and recheck the exact latch after iterator close, preventing a concurrent cut publication from being reported clear without retry or repair' if item.id=='M7' else

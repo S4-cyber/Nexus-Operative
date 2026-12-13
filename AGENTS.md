@@ -1,4 +1,28 @@
 # Nexus Operative continuity instructions
+## v0.340.523 — Saved-vault request continuity
+
+- Six explicitly confirmed saved-credential broker-paper paths now re-read and
+  constant-time compare the exact opaque vault record immediately before every
+  provider operation or stream read and before accepting the final result:
+  account inspection, original-ID recovery, activity collection, asset rules,
+  quote observation and Activity SSE.
+- A replaced record, unavailable backend or busy local vault stops fail closed
+  before the next request/read, suppresses result publication, emits no secret
+  text and never retries automatically. Existing permission and independent
+  emergency-stop checks retain their priority, and no lock spans network I/O.
+- Coverage uses injected vault and transport seams only. It does not attest an
+  OS keyring, provider, account, stream, broker-wide coordination or durable
+  market evidence. Fresh exact-head hosted Windows regression and installer
+  validation remain required.
+- No order, wager, funds movement, dependency, cloud resource, button or
+  modifiable parameter changed. Engagement remains OFF; limits, account checks,
+  reducing exits, seven beginner tabs and black/bright-purple bottom-right
+  hover help are unchanged.
+- This is M8/D4 local continuity hardening, not authenticated broker-paper,
+  sustained-market, native-Windows, cloud or release acceptance. Progress
+  remains 38% exact weighted (roughly 40%, 30–45% low confidence), with 0/9
+  stages accepted.
+
 ## v0.340.522 — Windows regression reliability
 
 - The disposable forward CLI regression can launch seven sequential bounded

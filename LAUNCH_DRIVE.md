@@ -1,4 +1,37 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.523 — Saved-vault request continuity
+
+Six explicitly confirmed read-only broker-paper paths previously fenced only
+the locally captured credential epoch during a multi-request operation. A
+second process or external keyring action could replace the saved record
+without changing that in-process epoch, allowing the next provider operation
+to use the originally captured pair and deferring detection until final
+readback.
+
+Account inspection, original-ID recovery, activity collection, asset-rule
+inspection, quote observation and Activity SSE now re-read and constant-time
+compare the exact opaque saved record immediately before each request or stream
+read and again before publishing the result. Replacement, backend
+unavailability or local vault contention stops fail closed before the next
+provider operation, suppresses success, exposes no secret text and schedules no
+automatic retry. Existing caller permission and independent emergency-stop
+checks retain their priority. The short vault lock is released before network
+I/O, and the original final capture/readback checks remain defense in depth.
+
+Deterministic regressions use injected vault and transport seams to cover
+replacement plus unavailable and busy vault states. They do not attest an OS
+keyring, provider identity, authorized paper account, stream entitlement,
+broker-wide coordination or retained market evidence. Fresh exact-head hosted
+Windows regression and installer validation remain required.
+
+This is development-cadence M8/D4 local credential-continuity hardening. It is
+not authenticated broker-paper, sustained genuine-market, native-Windows,
+cloud or release acceptance. No order, wager, funds movement, dependency,
+cloud resource, button or modifiable parameter changed. Engagement remains
+OFF; limits, account checks, reducing exits, seven beginner tabs and
+black/bright-purple bottom-right hover help are unchanged. Progress remains 38%
+exact weighted (roughly 40%, 30–45% low confidence), with 0/9 stages accepted.
+
 ## v0.340.522 — Windows regression reliability
 
 The disposable forward CLI test was still structurally under-budgeted after

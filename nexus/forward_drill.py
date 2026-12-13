@@ -14,6 +14,19 @@ import time
 from nexus.recovery_drill import fingerprint
 
 CRASH_CHILD_TIMEOUT_SECONDS=180
+# Every role below is launched sequentially by one successful ``run``.  Keep
+# the list explicit so callers which add a finite outer timeout cannot
+# accidentally pre-empt one of the bounded child hang detectors.
+CLI_CHILD_PROCESS_ROLES=(
+    'baseline_exercise',
+    'fresh_process_replay',
+    'fault_injection',
+    'no_fill_crash',
+    'repeated_interruption_fill_crash',
+    'repeated_interruption_no_fill_crash',
+    'exchange_admission_crash',
+)
+CLI_CHILD_PROCESS_COUNT=len(CLI_CHILD_PROCESS_ROLES)
 
 LIMITATIONS=('Serial injected quotes with synthetic time; cycle timings include runner, evidence and durable linked ledger. '
     'Fault treatments use the actual worker loop with accelerated local scheduling and abrupt child termination, but no '

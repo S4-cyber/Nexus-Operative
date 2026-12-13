@@ -1,4 +1,5 @@
 import json
+import importlib.util
 import os
 from pathlib import Path
 import shutil
@@ -12,6 +13,11 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "tools" / "source_attestation.py"
 GIT = shutil.which("git")
 assert GIT is not None
+
+SPEC = importlib.util.spec_from_file_location("source_attestation", SCRIPT)
+assert SPEC is not None and SPEC.loader is not None
+SOURCE_ATTESTATION = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(SOURCE_ATTESTATION)
 
 
 def _git(repository, *arguments):
@@ -70,6 +76,68 @@ def _attest(repository, expected_commit, phase="pre-package", workflow_sha=None,
         text=True,
         env=environment,
     )
+
+
+@pytest.mark.parametrize(
+    ("host_name", "expected"),
+    (("nt", "true"), ("posix", "false")),
+)
+def test_source_attestation_pins_platform_checkout_line_endings(
+        host_name, expected):
+    assert SOURCE_ATTESTATION._platform_autocrlf(host_name) == expected
+
+
+def test_source_attestation_applies_platform_checkout_line_endings(tmp_path):
+    command = SOURCE_ATTESTATION._git_command(
+        Path(GIT), tmp_path, tmp_path / ".git", "status")
+
+    assert (
+        "-c",
+        f"core.autocrlf={SOURCE_ATTESTATION._platform_autocrlf()}",
+    ) in tuple(zip(command, command[1:]))
+
+
+def test_source_attestation_accepts_native_windows_crlf_checkout(
+        tmp_path, monkeypatch):
+    repository = tmp_path / "windows-source"
+    repository.mkdir()
+    _git(repository, "init")
+    _git(repository, "config", "user.email", "test@example.invalid")
+    _git(repository, "config", "user.name", "Nexus Test")
+    _git(repository, "config", "core.autocrlf", "true")
+    tracked = repository / "tracked.txt"
+    tracked.write_bytes(b"reviewed\r\n")
+    _git(repository, "add", "tracked.txt")
+    _git(repository, "commit", "-m", "native Windows checkout")
+    expected_commit = _git(repository, "rev-parse", "HEAD")
+    expected_tree = _git(repository, "rev-parse", "HEAD^{tree}")
+    _git(repository, "config", "core.autocrlf", "false")
+    assert tracked.read_bytes() == b"reviewed\r\n"
+    assert subprocess.run(
+        [GIT, "show", "HEAD:tracked.txt"],
+        cwd=repository,
+        check=True,
+        capture_output=True,
+    ).stdout == b"reviewed\n"
+    monkeypatch.setattr(
+        SOURCE_ATTESTATION, "_platform_autocrlf", lambda host_name=None: "true")
+
+    receipt = SOURCE_ATTESTATION.attest(
+        repository,
+        git_executable=Path(GIT).resolve(),
+        git_directory=repository / ".git",
+        git_index_file=repository / ".git" / "index",
+        expected_commit=expected_commit,
+        expected_tree=expected_tree,
+        workflow_ref=(
+            "S4-cyber/Nexus-Operative/.github/workflows/"
+            "windows-release.yml@refs/heads/review"
+        ),
+        workflow_sha=expected_commit,
+        phase="pre-package",
+    )
+
+    assert receipt["tracked_source_clean"] is True
 
 
 def test_source_attestation_reports_clean_exact_head_and_tree(tmp_path):

@@ -1,4 +1,36 @@
 # Nexus Operative versioning and launch gates
+## v0.340.522
+
+`0.340.522` completes the forward-drill CLI timeout repair. A successful
+disposable drill can launch seven sequential subprocesses, not three: baseline
+exercise, fresh-process replay, fault injection, no-fill crash, two
+repeated-interruption crash phases and exchange-admission crash. The finite
+outer regression allowance now derives from an explicit seven-role contract
+plus fixed orchestration headroom, so it cannot pre-empt any unchanged
+180-second child hang detector on a slow Windows runner.
+
+Deterministic structural coverage owns the complete role list and the actual
+CLI fixture remains mandatory. No child assertion, crash treatment, production
+timeout or runtime safety boundary was weakened. Fresh exact-head hosted
+Windows regression and installer validation remain required.
+
+It also corrects a Windows-only source-attestation false rejection observed on
+the parent exact-head run. The attestor still neutralizes untrusted
+system/global Git configuration, but now explicitly selects native Windows
+checkout conversion (`core.autocrlf=true`) and disables it elsewhere. This
+keeps normalized LF source trees clean when the Windows worktree contains
+native CRLF bytes without accepting genuine tracked or staged changes.
+
+No provider/account or credential access, network request, retry, order, wager,
+funds movement, dependency, cloud resource, button or modifiable parameter was
+added. Engagement remains OFF; limits, account checks, reducing exits, seven
+beginner tabs and black/bright-purple bottom-right hover help are unchanged.
+This is prerelease M1/M9 regression/attestation hardening at development cadence,
+not native-Windows, installer, authenticated broker-paper, sustained-market,
+cloud or release acceptance. Progress stays 38% exact weighted (roughly 40%,
+30–45% low confidence), with 0/9 stages accepted and no release, trading
+permission, profitability or launch-date claim.
+
 ## v0.340.521
 
 `0.340.521` closes two release-stack acceptance gaps. A response-journal

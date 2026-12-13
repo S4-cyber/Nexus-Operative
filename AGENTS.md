@@ -1,4 +1,29 @@
 # Nexus Operative continuity instructions
+## v0.340.522 — Windows regression reliability
+
+- The disposable forward CLI regression can launch seven sequential bounded
+  subprocesses: baseline, replay, fault injection, no-fill crash, two
+  repeated-interruption crashes and exchange-admission crash. Its finite outer
+  allowance is derived from that explicit role list plus fixed orchestration
+  headroom, rather than counting only three children.
+- Every child retains its existing 180-second hang detector; the actual CLI
+  fixture and deterministic structural role check both remain mandatory. Fresh
+  exact-head hosted Windows regression is still required.
+- Windows source attestation now pins `core.autocrlf=true` on Windows and
+  `false` elsewhere while continuing to ignore untrusted system/global Git
+  configuration. This preserves native CRLF checkout normalization and avoids
+  falsely labeling an unchanged tracked tree dirty; real tracked changes,
+  index flags, source/tree mismatches and unreviewed inputs still fail closed.
+- No runtime timeout, provider/account access, credential, network request,
+  retry, order, wager, funds movement, dependency, cloud resource, button or
+  modifiable parameter changed. Engagement remains OFF; limits, account checks,
+  reducing exits, seven beginner tabs and black/bright-purple bottom-right
+  hover help are unchanged.
+- This is M1/M9 regression/attestation hardening at development cadence, not
+  native-Windows, installer, broker-paper, sustained-market, cloud or release
+  acceptance. Progress remains 38% exact weighted (roughly 40%, 30–45% low
+  confidence), with 0/9 stages accepted.
+
 ## v0.340.521 — Consolidation acceptance fences
 
 - A readable response-journal row whose explicit commit durability barrier

@@ -84,6 +84,11 @@ def _git_environment(index_file: Path) -> dict[str, str]:
     return environment
 
 
+def _platform_autocrlf(host_name: str | None = None) -> str:
+    """Match Git's native checkout conversion without trusting host config."""
+    return "true" if (host_name or os.name) == "nt" else "false"
+
+
 def _git_command(git_executable: Path, repository: Path,
                  git_directory: Path, *arguments: str) -> list[str]:
     return [
@@ -93,6 +98,7 @@ def _git_command(git_executable: Path, repository: Path,
         f"--work-tree={repository}",
         "-c", f"core.worktree={repository}",
         "-c", "core.bare=false",
+        "-c", f"core.autocrlf={_platform_autocrlf()}",
         "-c", "core.fsmonitor=false",
         "-c", "core.untrackedCache=false",
         *arguments,

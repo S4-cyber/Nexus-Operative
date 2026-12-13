@@ -1,4 +1,39 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.522 — Windows regression reliability
+
+The disposable forward CLI test was still structurally under-budgeted after
+its initial Windows timeout repair. One successful drill can launch seven
+sequential bounded subprocesses: baseline exercise, fresh-process replay,
+fault injection, no-fill crash, both repeated-interruption crash phases and
+exchange-admission crash. The old formula counted only three 180-second child
+budgets and could therefore terminate a valid slow Windows run before a later
+child's own hang detector expired.
+
+The outer test allowance is now derived from an explicit seven-role contract
+plus 180 seconds of fixed orchestration headroom. All child deadlines remain
+180 seconds, the real disposable CLI drill remains part of regression, and a
+deterministic structural test owns the complete role list. No production
+runtime or transport deadline changed and no assertion was removed.
+
+The same hosted run exposed a separate clean-checkout false rejection in the
+Windows source attestor. Its intentionally neutral Git environment had also
+removed the native checkout newline conversion, so CRLF worktree bytes could
+be compared against normalized LF index bytes as a tracked change. The
+attestor now supplies an explicit platform contract: `core.autocrlf=true` on
+Windows and `false` elsewhere. A semantic fixture proves that a normalized LF
+tree with a native CRLF checkout remains clean, while existing tests continue
+to reject genuine tracked/index mutations and unreviewed inputs.
+
+This is development-cadence M1/M9 regression/attestation hardening. Fresh exact-head
+hosted Windows regression and installer validation are still required. It is
+not native-Windows, installer, authenticated broker-paper, sustained-market,
+cloud or release acceptance. No provider/account access, credentials, network
+request, retry, order, wager, funds movement, dependency, cloud resource,
+button or modifiable parameter was added. Engagement remains OFF; limits,
+account checks, reducing exits, seven beginner tabs and black/bright-purple
+bottom-right hover help are unchanged. Progress remains 38% exact weighted
+(roughly 40%, 30–45% low confidence), with 0/9 stages accepted.
+
 ## v0.340.521 — Consolidation acceptance fences
 
 The paper submission boundary now distinguishes an opaque lost response-write

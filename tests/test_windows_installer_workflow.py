@@ -161,6 +161,74 @@ try {
         assert not error_result.exists()
 
 
+def _source_binding_script():
+    workflow=(ROOT/'.github/workflows/windows-release.yml').read_text(encoding='utf-8')
+    block=workflow.split('      - name: Bind evidence to an exact reviewed source commit\n',1)[1]
+    block=block.split('      - name: Check out pinned prior-version recovery fixture source\n',1)[0]
+    return '\n'.join(line[10:] for line in block.split('        run: |\n',1)[1].splitlines())+'\n'
+
+
+def test_source_binding_quotes_git_tree_and_checks_native_command_status():
+    script=_source_binding_script()
+    for command in (
+        'git rev-parse --verify HEAD',
+        "git --no-replace-objects rev-parse --verify 'HEAD^{tree}'",
+        'git rev-parse --verify refs/remotes/origin/development/windows-portal-foundation',
+    ):
+        assert re.search(re.escape(command)+r'\n\s*if \(\$LASTEXITCODE -ne 0\)',script)
+    assert "if ($sourceTree -cnotmatch '^[0-9a-f]{40}$')" in script
+    assert 'if ($workflowSha -cne $actual)' in script
+    assert 'git merge-base --is-ancestor $development $actual' in script
+
+
+@pytest.mark.skipif(sys.platform != 'win32', reason='Native PowerShell source binding requires Windows')
+@pytest.mark.parametrize(('event_name','matching_workflow'),(
+    ('push',True),('workflow_dispatch',True),('workflow_dispatch',False),
+))
+def test_native_windows_source_binding_uses_literal_git_tree(
+        tmp_path,event_name,matching_workflow):
+    repo=tmp_path/'fixture with spaces'
+    repo.mkdir()
+    env={key:value for key,value in os.environ.items() if not key.upper().startswith('GIT_')}
+
+    def git(*args):
+        return subprocess.run(['git',*args],cwd=repo,env=env,check=True,
+            capture_output=True,text=True,timeout=20).stdout.strip()
+
+    def commit(message):
+        git('-c','user.name=Nexus fixture','-c','user.email=fixture@example.invalid',
+            '-c','commit.gpgsign=false','commit','--allow-empty','--quiet','-m',message)
+
+    git('init','--quiet','--object-format=sha1')
+    commit('fixture base')
+    git('branch','development/windows-portal-foundation')
+    (repo/'fixture.txt').write_text('synthetic\n',encoding='utf-8')
+    git('add','fixture.txt')
+    commit('fixture candidate')
+    expected_commit=git('rev-parse','--verify','HEAD')
+    expected_tree=git('show','-s','--format=%T',expected_commit)
+    # The manual-dispatch branch refresh is exercised without any external network.
+    git('remote','add','origin',os.fspath(repo))
+    output=tmp_path/'source-binding-output.txt'
+    script_path=tmp_path/'source-binding.ps1'
+    workflow_sha=expected_commit if matching_workflow else '0'*40
+    script=_source_binding_script().replace('$'+'{{ github.event_name }}',event_name)
+    script=script.replace('$'+'{{ github.workflow_sha }}',workflow_sha)
+    script_path.write_text("$ErrorActionPreference = 'Stop'\n"+script,encoding='utf-8')
+    env.update(GITHUB_SHA=expected_commit,GITHUB_OUTPUT=os.fspath(output),
+        REQUESTED_SOURCE_COMMIT=expected_commit if event_name=='workflow_dispatch' else '')
+    completed=subprocess.run(['pwsh','-NoLogo','-NoProfile','-NonInteractive',
+        '-File',os.fspath(script_path)],cwd=repo,env=env,check=False,
+        capture_output=True,text=True,timeout=60)
+    if not matching_workflow:
+        assert completed.returncode != 0
+        assert not output.exists()
+        return
+    assert completed.returncode == 0,(completed.stdout,completed.stderr)
+    assert output.read_text(encoding='utf-8-sig').splitlines()==[
+        'source_commit='+expected_commit,'source_tree='+expected_tree]
+
+
 def test_windows_workflow_retains_bounded_release_tail_and_always_uploads_diagnostics():
     workflow=(ROOT/'.github/workflows/windows-release.yml').read_text(encoding='utf-8')
     assert 'timeout-minutes: 150' in workflow

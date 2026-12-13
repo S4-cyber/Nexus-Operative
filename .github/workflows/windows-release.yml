@@ -42,8 +42,12 @@ jobs:
           REQUESTED_SOURCE_COMMIT: ${{ inputs.source_commit }}
         shell: pwsh
         run: |
-          $actual = git rev-parse HEAD
-          $sourceTree = git --no-replace-objects rev-parse HEAD^{tree}
+          $actual = git rev-parse --verify HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Could not resolve reviewed source commit' }
+          if ($actual -cnotmatch '^[0-9a-f]{40}$') { throw 'Reviewed source commit identity is invalid' }
+          # Quote the revision: PowerShell otherwise parses the braces as a script block.
+          $sourceTree = git --no-replace-objects rev-parse --verify 'HEAD^{tree}'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not resolve reviewed source tree' }
           $eventName = '${{ github.event_name }}'
           $workflowSha = '${{ github.workflow_sha }}'
           $requested = "$env:REQUESTED_SOURCE_COMMIT".Trim()
@@ -59,7 +63,9 @@ jobs:
           if ($eventName -eq 'workflow_dispatch') {
             git fetch --no-tags origin development/windows-portal-foundation:refs/remotes/origin/development/windows-portal-foundation
             if ($LASTEXITCODE -ne 0) { throw 'Could not refresh the reviewed development head' }
-            $development = git rev-parse refs/remotes/origin/development/windows-portal-foundation
+            $development = git rev-parse --verify refs/remotes/origin/development/windows-portal-foundation
+            if ($LASTEXITCODE -ne 0) { throw 'Could not resolve refreshed development head' }
+            if ($development -cnotmatch '^[0-9a-f]{40}$') { throw 'Refreshed development identity is invalid' }
             if ($requested) {
               if ($requested -cnotmatch '^[0-9a-f]{40}$') {
                 throw 'Manual source commit must be one exact lowercase 40-character SHA'

@@ -11,6 +11,11 @@ import sys
 
 COMMIT = re.compile(r"[0-9a-f]{40}")
 PHASE = re.compile(r"[a-z][a-z0-9-]{0,63}")
+WORKFLOW_REF_PREFIX = (
+    "S4-cyber/Nexus-Operative/.github/workflows/"
+    "windows-release.yml@refs/heads/"
+)
+WORKFLOW_BRANCH = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,254}")
 
 
 class SourceAttestationError(ValueError):
@@ -55,7 +60,14 @@ def attest(
         raise SourceAttestationError("invalid workflow commit")
     if workflow_sha != expected_commit:
         raise SourceAttestationError("workflow commit mismatch")
-    if not workflow_ref or any(char in workflow_ref for char in "\r\n\0"):
+    workflow_branch = (
+        workflow_ref.removeprefix(WORKFLOW_REF_PREFIX)
+        if workflow_ref.startswith(WORKFLOW_REF_PREFIX)
+        else ""
+    )
+    if (WORKFLOW_BRANCH.fullmatch(workflow_branch) is None or
+            ".." in workflow_branch or "//" in workflow_branch or
+            workflow_branch.endswith(("/", ".", ".lock"))):
         raise SourceAttestationError("invalid workflow reference")
     if PHASE.fullmatch(phase) is None:
         raise SourceAttestationError("invalid attestation phase")

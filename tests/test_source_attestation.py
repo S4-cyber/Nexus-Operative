@@ -117,6 +117,46 @@ def test_source_attestation_rejects_workflow_from_different_commit(tmp_path):
     assert completed.stderr.strip() == "source attestation failed: workflow commit mismatch"
 
 
+@pytest.mark.parametrize(
+    "workflow_ref",
+    (
+        "S4-cyber/Nexus-Operative/.github/workflows/public-repo-security.yml@refs/heads/review",
+        "fork/Nexus-Operative/.github/workflows/windows-release.yml@refs/heads/review",
+        "S4-cyber/Nexus-Operative/.github/workflows/windows-release.yml@refs/tags/review",
+        "S4-cyber/Nexus-Operative/.github/workflows/windows-release.yml@refs/heads/review..shadow",
+    ),
+)
+def test_source_attestation_rejects_untrusted_workflow_identity(
+        tmp_path, workflow_ref):
+    repository, expected_commit = _repository(tmp_path)
+
+    completed = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPT),
+            "--repository",
+            str(repository),
+            "--expected-commit",
+            expected_commit,
+            "--workflow-ref",
+            workflow_ref,
+            "--workflow-sha",
+            expected_commit,
+            "--phase",
+            "pre-package",
+        ],
+        cwd=ROOT,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    assert completed.returncode == 2
+    assert completed.stdout == ""
+    assert completed.stderr.strip() == (
+        "source attestation failed: invalid workflow reference")
+
+
 @pytest.mark.parametrize("index_flag", ("--assume-unchanged", "--skip-worktree"))
 def test_source_attestation_rejects_hidden_tracked_change(tmp_path, index_flag):
     repository, expected_commit = _repository(tmp_path)

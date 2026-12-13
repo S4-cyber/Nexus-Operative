@@ -8,12 +8,14 @@ durably observed success. The single attempted POST is closed as
 `OUTCOME_UNKNOWN`, the local provider budget remains review-blocked, and no
 retry or automatic continuation occurs.
 
-The Windows release workflow also requires its own definition commit to equal
-the exact requested source commit. A cross-platform source-attestation tool
-checks exact HEAD, workflow SHA and tracked-tree cleanliness after regression,
-before distribution binding and immediately before artifact upload. A dirty
-tracked checkout or different workflow revision therefore cannot produce an
-artifact labeled as the requested source through this workflow.
+The Windows release workflow also requires the exact Nexus Operative repository
+and `windows-release.yml` workflow identity, and requires its own definition
+commit to equal the exact requested source commit. A cross-platform
+source-attestation tool checks exact HEAD, workflow identity, workflow SHA and
+tracked-tree cleanliness after regression, before distribution binding and
+immediately before artifact upload. A dirty tracked checkout, different
+workflow or different workflow revision therefore cannot produce an artifact
+labeled as the requested source through this workflow.
 
 Red tests reproduced both former success paths. Disposable local release
 evidence owns the response-durability denial; a fresh exact-head Windows

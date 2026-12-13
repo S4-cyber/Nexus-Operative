@@ -7,12 +7,14 @@ readable response row whose durability barrier failed cannot authorize
 `RESPONSE_OBSERVED`; the one attempted POST closes as `OUTCOME_UNKNOWN`, keeps
 local review required and performs no retry.
 
-The Windows release job now binds its workflow-definition SHA to the requested
-source SHA and checks the tracked Git tree after regression, before distribution
-binding and immediately before upload. This prevents a dirty tracked checkout
-or different workflow revision from being labeled as the reviewed source by
-the current workflow. Manual dispatch must use the exact review branch in the
-**Use workflow from** selector and the same commit in `source_commit`.
+The Windows release job now binds the exact Nexus Operative
+`windows-release.yml` identity and workflow-definition SHA to the requested
+source SHA, and checks the tracked Git tree after regression, before
+distribution binding and immediately before upload. This prevents a dirty
+tracked checkout, different workflow or different workflow revision from being
+labeled as the reviewed source by the current workflow. Manual dispatch must
+use the exact review branch in the **Use workflow from** selector and the same
+commit in `source_commit`.
 
 Red tests reproduced both former success paths. Fresh exact-head hosted
 regression, security and Windows packaging remain required for this new head.

@@ -5,9 +5,10 @@
   failed is never treated as a durable provider response. The sole attempted
   POST closes as `OUTCOME_UNKNOWN`, leaves local review required and never
   retries or automatically continues.
-- The Windows release job requires its workflow-definition SHA to equal the
-  exact requested source SHA. It re-attests an unchanged tracked Git tree after
-  tests, before distribution binding and immediately before artifact upload.
+- The Windows release job requires the exact Nexus Operative Windows workflow
+  identity and its definition SHA to equal the exact requested source SHA. It
+  re-attests an unchanged tracked Git tree after tests, before distribution
+  binding and immediately before artifact upload.
 - Deterministic red tests reproduced both former success paths. A fresh
   exact-head Windows EXE/installer run is still required; these controls do not
   establish physical durability, code signing, ordinary-user/native-window

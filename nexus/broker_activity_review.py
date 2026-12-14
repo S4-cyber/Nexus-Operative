@@ -6,7 +6,7 @@ Requested creation windows are not observed execution/fee coverage.
 from decimal import localcontext
 
 from nexus import alpaca_activity_normalizer as adapter
-from nexus.alpaca_paper_contract import TERMINAL, number, sha
+from nexus.alpaca_paper_contract import TERMINAL, number, sha, timestamp_order_ns
 from nexus.broker_activity_store import BrokerActivityStore, _raw
 
 MAX_REVIEW_ORDERS = 1000
@@ -93,9 +93,11 @@ def _snapshot_fill_time_disagrees(order, fills):
     if boundary is None:
         return False
     prefix, next_fill = boundary
-    snapshot_time = order['updated_at']
-    return (any(fill['occurred_at'] > snapshot_time for fill in prefix) or
-        (next_fill is not None and next_fill['occurred_at'] < snapshot_time))
+    snapshot_time = timestamp_order_ns(order['updated_at'])
+    return (any(timestamp_order_ns(fill['occurred_at']) > snapshot_time
+                for fill in prefix) or
+        (next_fill is not None and
+         timestamp_order_ns(next_fill['occurred_at']) < snapshot_time))
 
 
 def review(store):

@@ -7,7 +7,9 @@ import re
 from nexus import alpaca_activity_normalizer as adapter
 from nexus.alpaca_paper_contract import number, text, sha
 from nexus.broker_activity_store import BrokerActivityStore
-from nexus.broker_activity_review import _review_snapshot, _snapshot_average_disagrees
+from nexus.broker_activity_review import (
+    _review_snapshot, _snapshot_average_disagrees,
+    _snapshot_fill_time_disagrees)
 from nexus.broker_request_journal import BrokerRequestJournal, ZERO
 
 FLAGS=('source_attested','activity_coverage_verified','fee_coverage_complete',
@@ -17,6 +19,7 @@ FLAGS=('source_attested','activity_coverage_verified','fee_coverage_complete',
 CHECKS=('passed','original_request_linked','explicit_fills_checked',
         'offsetting_bad_price_detected','intermediate_snapshot_notional_rejected',
         'intermediate_request_snapshot_notional_rejected',
+        'intermediate_request_snapshot_fill_time_rejected',
         'intermediate_snapshot_fill_time_rejected',
         'intermediate_snapshot_prefix_after_time_rejected',
         'intermediate_snapshot_successor_before_time_rejected',
@@ -99,6 +102,9 @@ def _review_exact(journal,store,*,expected_request_head,expected_activity_head):
         if any(_snapshot_average_disagrees(observed,fills)
                 for observed in request['snapshots']):
             reasons.add('REQUEST_SNAPSHOT_CUMULATIVE_FILL_AVERAGE_DISAGREEMENT')
+        if any(_snapshot_fill_time_disagrees(observed,fills)
+                for observed in request['snapshots']):
+            reasons.add('REQUEST_SNAPSHOT_CUMULATIVE_FILL_TIME_DISAGREEMENT')
         with localcontext() as context:
             context.prec=80;quantity=number(payload['qty']);limit=number(payload['limit_price']);total=number('0',zero=True)
             for observed in matched:
@@ -133,7 +139,7 @@ def _review_exact(journal,store,*,expected_request_head,expected_activity_head):
     untracked=sorted(set(orders)-set(bound))
     if untracked:blockers.add('UNTRACKED_ACTIVITY_ORDERS_REQUIRE_REVIEW')
     if _requests(journal)!=requests or store.inspect()!=retained:_fail('JOURNALS_CHANGED_DURING_REVIEW')
-    scope=dict(policy='nexus.request-activity-review.v5',account_sha256=journal.account_digest,
+    scope=dict(policy='nexus.request-activity-review.v6',account_sha256=journal.account_digest,
         request_head_sha256=expected_request_head,activity_head_sha256=expected_activity_head)
     reasons=sorted(blockers|{'ACTIVITY_COVERAGE_UNVERIFIED','FEE_LINK_AND_TIMING_UNVERIFIED','HOLD_AND_ACCOUNT_RECONCILIATION_REQUIRED'})
     return dict(mode='BROKER_REQUEST_ACTIVITY_REVIEW',status='REVIEW_REQUIRED',read_only=True,
@@ -218,6 +224,31 @@ def fixture_report():
             request_intermediate_review[
                 'local_request_activity_agreement'] is False and
             request_intermediate_unchanged)
+        request_chronology=BrokerRequestJournal(
+            root/'request-chronology.sqlite3',account)
+        request_chronology.prepare(plan)
+        request_chronology.mark_submission_uncertain('nx_link_fixture')
+        request_chronology.observe('nx_link_fixture',dict(
+            raw,status='partially_filled',filled_qty='1',
+            filled_avg_price='98',
+            updated_at='2026-10-17T18:00:00.999999999Z'))
+        request_chronology.observe('nx_link_fixture',raw)
+        request_chronology_paths=(request_chronology.path,s.path)
+        request_chronology_before=tuple(
+            path.read_bytes() for path in request_chronology_paths)
+        request_chronology_review=review(
+            request_chronology,s,
+            expected_request_head=request_chronology.recovery()[
+                'head_sha256'],
+            expected_activity_head=s.inspect()['head_sha256'])
+        request_chronology_unchanged=(request_chronology_before==tuple(
+            path.read_bytes() for path in request_chronology_paths))
+        request_chronology_rejected=(
+            'REQUEST_SNAPSHOT_CUMULATIVE_FILL_TIME_DISAGREEMENT' in
+            request_chronology_review['agreement_blockers'] and
+            request_chronology_review[
+                'local_request_activity_agreement'] is False and
+            request_chronology_unchanged)
         def chronology_case(name, first_time, second_time, snapshot_time,
                             terminal_time):
             chronology=BrokerActivityStore(root/name,account)
@@ -273,12 +304,14 @@ def fixture_report():
             {'FILL_BEFORE_SUBMISSION_ADMISSION',
              'ORDER_SNAPSHOT_BEFORE_SUBMISSION_ADMISSION'} <=
             set(timed_review['agreement_blockers']))
-        return dict(source='TEMPORARY_REQUEST_ACTIVITY_LINK_FIXTURE',passed=r['local_request_activity_agreement'] and unchanged and 'INDIVIDUAL_FILL_LIMIT_DISAGREEMENT' in rejected['agreement_blockers'] and intermediate_rejected and request_intermediate_rejected and chronology_rejected and pre_submission_rejected,
+        return dict(source='TEMPORARY_REQUEST_ACTIVITY_LINK_FIXTURE',passed=r['local_request_activity_agreement'] and unchanged and 'INDIVIDUAL_FILL_LIMIT_DISAGREEMENT' in rejected['agreement_blockers'] and intermediate_rejected and request_intermediate_rejected and request_chronology_rejected and chronology_rejected and pre_submission_rejected,
             original_request_linked=r['local_request_activity_agreement'],explicit_fills_checked=r['request_reviews'][0]['explicit_fill_count']==2,
             offsetting_bad_price_detected='INDIVIDUAL_FILL_LIMIT_DISAGREEMENT' in rejected['agreement_blockers'],
             intermediate_snapshot_notional_rejected=intermediate_rejected,
             intermediate_request_snapshot_notional_rejected=
                 request_intermediate_rejected,
+            intermediate_request_snapshot_fill_time_rejected=
+                request_chronology_rejected,
             intermediate_snapshot_fill_time_rejected=chronology_rejected,
             intermediate_snapshot_prefix_after_time_rejected=prefix_after_rejected,
             intermediate_snapshot_successor_before_time_rejected=successor_before_rejected,

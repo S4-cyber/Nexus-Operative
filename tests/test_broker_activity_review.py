@@ -204,6 +204,37 @@ def test_zero_fill_snapshot_at_or_before_first_fill_is_admissible(snapshot_time)
     assert not review._snapshot_average_disagrees(order, [first_fill])
 
 
+def test_fill_time_comparison_normalizes_equivalent_offsets():
+    order = {
+        'filled_quantity': '1',
+        'average_fill_price': '1',
+        'updated_at': '2026-10-17T19:00:01+01:00',
+    }
+    fills = [{
+        'cumulative_quantity': '1', 'quantity': '1', 'price': '1',
+        'occurred_at': '2026-10-17T18:00:01Z',
+    }, {
+        'cumulative_quantity': '2', 'quantity': '1', 'price': '1',
+        'occurred_at': '2026-10-17T18:00:02Z',
+    }]
+
+    assert not review._snapshot_fill_time_disagrees(order, fills)
+
+
+def test_fill_time_comparison_normalizes_offsets_before_detecting_conflict():
+    order = {
+        'filled_quantity': '1',
+        'average_fill_price': '1',
+        'updated_at': '2026-10-17T19:00:00+01:00',
+    }
+    fill = {
+        'cumulative_quantity': '1', 'quantity': '1', 'price': '1',
+        'occurred_at': '2026-10-17T18:00:01Z',
+    }
+
+    assert review._snapshot_fill_time_disagrees(order, [fill])
+
+
 def test_zero_fill_snapshot_does_not_guess_duplicate_first_boundary():
     order = {
         'filled_quantity': '0',

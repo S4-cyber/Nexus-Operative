@@ -346,8 +346,7 @@ RETAINED_ACTIVITY_REVIEW_LIMITATIONS = ('Retained supplied observations only. '
     'spending or resume permission.')
 SAFE_FAILURE_CODE = re.compile(r'RELEASE_TRIAL_[A-Z0-9_]+\Z')
 CHILD_FAILURE_LINE = re.compile(
-    r'^nexus\.release_trials\.ReleaseTrialError: (RELEASE_TRIAL_[A-Z0-9_]+)$',
-    re.MULTILINE)
+    r'nexus\.release_trials\.ReleaseTrialError: (RELEASE_TRIAL_[A-Z0-9_]+)')
 NESTED_OFFLINE_AUTHORITY_FIELDS = frozenset((
     'activity_coverage_verified','automatic_continuation',
     'boundary_semantics_verified','broker_account_reconciled',
@@ -399,7 +398,18 @@ def _safe_failure_code(error):
 
 def _child_failure(profile, child):
     """Preserve only our typed fixed code; discard every other child byte."""
-    for value in reversed(CHILD_FAILURE_LINE.findall(child.stderr or '')):
+    stderr = child.stderr
+    lines = stderr.splitlines() if type(stderr) in (bytes, str) else ()
+    for line in reversed(lines):
+        if type(line) is bytes:
+            try:
+                line = line.decode('ascii')
+            except UnicodeDecodeError:
+                continue
+        match = CHILD_FAILURE_LINE.fullmatch(line)
+        if match is None:
+            continue
+        value = match.group(1)
         if SAFE_FAILURE_CODE.fullmatch(value):
             raise ReleaseTrialError(value)
     raise ReleaseTrialError('RELEASE_TRIAL_' + profile.upper() + '_CHILD_FAILED')
@@ -4368,6 +4378,7 @@ def _validate(profile, result):
             'offsetting_bad_price_detected',
             'intermediate_snapshot_notional_rejected',
             'intermediate_request_snapshot_notional_rejected',
+            'intermediate_request_snapshot_fill_time_rejected',
             'intermediate_snapshot_fill_time_rejected',
             'intermediate_snapshot_prefix_after_time_rejected',
             'intermediate_snapshot_successor_before_time_rejected',
@@ -5020,7 +5031,7 @@ def run(*, expected_version=None):
             timed_out = False
             try:
                 child = subprocess.run([sys.executable, '-c', expression], cwd=root, env=env,
-                                       capture_output=True, text=True,
+                                       capture_output=True,
                                        timeout=_profile_timeout_seconds(profile))
             except subprocess.TimeoutExpired:
                 timed_out = True
@@ -5031,8 +5042,19 @@ def run(*, expected_version=None):
                     'RELEASE_TRIAL_' + profile.upper() + '_CHILD_TIMEOUT') from None
             if child.returncode != 0:
                 _child_failure(profile, child)
-            try: result = json.loads(child.stdout)
-            except ValueError: raise ReleaseTrialError('RELEASE_TRIAL_INVALID_CHILD_REPORT') from None
+            invalid_report = False
+            try:
+                stdout = (child.stdout.decode('utf-8')
+                    if type(child.stdout) is bytes else child.stdout)
+                if type(stdout) is not str:
+                    raise ValueError('child stdout type')
+                result = json.loads(stdout)
+            except (UnicodeError, ValueError, TypeError):
+                invalid_report = True
+            if invalid_report:
+                # Raise only after leaving the decoder/parser handler so raw
+                # child bytes/text cannot survive through ``__context__``.
+                raise ReleaseTrialError('RELEASE_TRIAL_INVALID_CHILD_REPORT')
             _validate(profile, result)
             results[profile] = result; timings[profile] = round(time.perf_counter()-started, 3)
     _require(source_digest(root) == source, 'SOURCE_CHANGED_DURING_RUN')

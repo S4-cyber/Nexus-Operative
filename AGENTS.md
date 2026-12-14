@@ -1,4 +1,28 @@
 # Nexus Operative continuity instructions
+## v0.340.526 — Exact chronology and private child-output boundary
+
+- Exact retained request/fill prefix chronology is compared by canonical UTC
+  nanoseconds instead of raw RFC3339 spelling. Equivalent timezone offsets
+  agree; a snapshot claiming a credited prefix before its fill or after an
+  uncredited successor is rejected with a fixed blocker.
+- The changed reconciliation verdict contract is identified as
+  `nexus.request-activity-review.v6`. Snapshots without an exact retained fill
+  prefix remain unverified, and journals remain byte-stable.
+- Release-profile children are captured as bytes. Malformed JSON and invalid
+  UTF-8 are discarded before the fixed invalid-report error is raised, leaving
+  no raw output in exception cause or context.
+- Nonzero children still fail before decoding and expose only an exact typed
+  fixed-code line, including Windows CRLF amid unrelated non-ASCII diagnostics.
+  Timeouts remain first, bounded and retry-free.
+- No provider/account access, order, wager, funds movement, dependency, cloud
+  resource, button or modifiable parameter changed. Engagement remains OFF;
+  limits, account checks, reducing exits, seven beginner tabs and
+  black/bright-purple bottom-right hover help are unchanged.
+- This is M4/M8/M9 and D4/D9 local evidence-integrity hardening, not
+  authenticated broker-paper, complete activity coverage, sustained-market,
+  native-Windows, cloud or release acceptance. Progress remains 38% exact
+  weighted (roughly 40%, 30–45% low confidence), with 0/9 stages accepted.
+
 ## v0.340.525 — Intermediate request-snapshot reconciliation
 
 - Durable request/activity review now retains every bounded replayed request

@@ -1,4 +1,41 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.526 — Exact chronology and private child-output boundary
+
+Request/activity review now orders admitted request snapshots and explicit
+fills by exact UTC nanoseconds rather than comparing their retained RFC3339
+spellings. This closes both directions of an offset ambiguity: equivalent
+instants expressed with different offsets no longer produce a false blocker,
+and a request snapshot that is actually earlier than its credited fill can no
+longer pass because its local hour sorts later as text. At an exact retained
+cumulative-fill boundary, a snapshot before any credited prefix fill or after
+an uncredited successor receives the fixed chronology blocker. A snapshot
+without an exact retained prefix remains unverified. The verdict contract is
+now `nexus.request-activity-review.v6`; retained journals are read-only and
+byte-stable, and no fill, price, fee, retry or ledger mutation is inferred.
+
+The release-profile process boundary is also byte-safe. Child stdout is
+captured as bytes and decoded strictly only after timeout and nonzero-exit
+handling. Malformed JSON or invalid UTF-8 is discarded before the fixed
+`RELEASE_TRIAL_INVALID_CHILD_REPORT` is raised, so parser/decoder objects and
+raw output cannot remain in exception cause or context. A nonzero child exposes
+only an exact typed fixed-code line, including Windows CRLF even when unrelated
+diagnostic lines contain non-ASCII bytes. Timeouts remain the first hard
+non-pass; no retry or deadline expansion was introduced.
+
+Deterministic red/green tests use disposable local histories and mocked child
+results only. They cover equivalent offsets, a hidden contradictory offset,
+malformed JSON, invalid UTF-8, CRLF and unrelated binary diagnostics. They do
+not attest provider chronology, account ownership, complete activity, funds,
+authenticated broker-paper, sustained genuine-market behavior, native Windows,
+installer, cloud or release acceptance.
+
+This is development-cadence M4/M8/M9 and D4/D9 evidence-integrity hardening.
+No order, wager, funds movement, dependency, cloud resource, button or
+modifiable parameter changed. Engagement remains OFF; limits, account checks,
+reducing exits, seven beginner tabs and black/bright-purple bottom-right hover
+help are unchanged. Progress remains 38% exact weighted (roughly 40%, 30–45%
+low confidence), with 0/9 stages accepted.
+
 ## v0.340.525 — Intermediate request-snapshot reconciliation
 
 Request/activity review previously projected only the latest durable request

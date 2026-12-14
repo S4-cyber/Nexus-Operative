@@ -1,4 +1,35 @@
 # Nexus Operative versioning and launch gates
+## v0.340.526
+
+`0.340.526` closes exact-time and child-output privacy gaps in local release
+evidence. Exact retained request/fill prefix chronology now compares UTC
+nanoseconds rather than raw RFC3339 strings. Equivalent offsets agree, while a
+request snapshot that claims a credited prefix before its fill or after an
+uncredited successor remains fail-closed. The changed verdict contract advances
+to request/activity review policy v6. Snapshots without an exact retained fill
+prefix remain unverified; no missing event, fee, retry or ledger value is
+invented.
+
+Release-profile children now return bytes to the parent. After bounded timeout
+and nonzero-exit checks, stdout is decoded strictly and parsed. Malformed JSON
+or invalid UTF-8 is discarded before one fixed invalid-report error is raised,
+leaving no raw output in cause or context. A nonzero child continues to expose
+only an exact typed fixed-code line, including CRLF-terminated lines surrounded
+by non-ASCII diagnostics. Timeout/nonzero precedence is unchanged and no retry
+or deadline expansion is introduced.
+
+Deterministic red/green fixtures are disposable and offline. They do not attest
+a provider, account, complete activity, fee associations, funds, broker-paper,
+genuine-market realism, native Windows, installer, cloud or release acceptance.
+
+No order, wager, funds movement, dependency, cloud resource, button or
+modifiable parameter changed. Engagement remains OFF; limits, account checks,
+reducing exits, seven beginner tabs and black/bright-purple bottom-right hover
+help are unchanged. This is prerelease M4/M8/M9 and D4/D9 evidence-integrity
+hardening. Progress stays 38% exact weighted (roughly 40%, 30–45% low
+confidence), with 0/9 stages accepted and no release, trading permission,
+profitability or launch-date claim.
+
 ## v0.340.525
 
 `0.340.525` closes an intermediate request-snapshot reconciliation gap. The

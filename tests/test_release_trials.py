@@ -947,11 +947,17 @@ def test_nonzero_child_failure_is_sanitized_and_never_reported_as_passed(monkeyp
     assert 'SECRET' not in str(error.value)
 
 
-def test_nonzero_child_preserves_only_nested_fixed_failure_code(monkeypatch):
-    child = subprocess.CompletedProcess([], 1, 'PRIVATE_STDOUT',
-        'private path\nnexus.release_trials.ReleaseTrialError: '
-        'RELEASE_TRIAL_POST_ACTIVITY_REVIEW_FENCES\n'
-        'ValueError: RELEASE_TRIAL_SECRET_MUST_NOT_ESCAPE')
+@pytest.mark.parametrize('stderr', [
+    ('private path\nnexus.release_trials.ReleaseTrialError: '
+     'RELEASE_TRIAL_POST_ACTIVITY_REVIEW_FENCES\n'
+     'ValueError: RELEASE_TRIAL_SECRET_MUST_NOT_ESCAPE'),
+    (b'private \xff path\r\nnexus.release_trials.ReleaseTrialError: '
+     b'RELEASE_TRIAL_POST_ACTIVITY_REVIEW_FENCES\r\n'
+     b'ValueError: RELEASE_TRIAL_SECRET_MUST_NOT_ESCAPE'),
+])
+def test_nonzero_child_preserves_only_nested_fixed_failure_code(
+        monkeypatch, stderr):
+    child = subprocess.CompletedProcess([], 1, 'PRIVATE_STDOUT', stderr)
     monkeypatch.setattr(trials.subprocess, 'run', lambda *a, **k: child)
     with pytest.raises(ValueError,
             match='^RELEASE_TRIAL_POST_ACTIVITY_REVIEW_FENCES$') as error:
@@ -1065,6 +1071,51 @@ def test_windows_reconciliation_timeout_uses_headroom_and_sanitized_code(
         trials.run()
     assert observed == [600]
     assert 'SECRET' not in str(error.value)
+    assert error.value.__cause__ is None
+    assert error.value.__context__ is None
+
+
+def test_malformed_child_json_does_not_survive_exception_context(monkeypatch):
+    attempts = []
+
+    def malformed(*args, **kwargs):
+        attempts.append((args, kwargs))
+        return subprocess.CompletedProcess(
+            args[0], 0, stdout='{"private":"SECRET_MUST_NOT_ESCAPE"',
+            stderr='')
+
+    monkeypatch.setattr(trials, 'PROFILES', ('activity',))
+    monkeypatch.setattr(trials, 'source_digest',
+        lambda _root: {'files': 1, 'sha256': '0'*64})
+    monkeypatch.setattr(trials.subprocess, 'run', malformed)
+
+    with pytest.raises(trials.ReleaseTrialError,
+            match='^RELEASE_TRIAL_INVALID_CHILD_REPORT$') as error:
+        trials.run()
+
+    assert len(attempts) == 1
+    assert error.value.__cause__ is None
+    assert error.value.__context__ is None
+
+
+def test_invalid_child_utf8_does_not_escape_raw_bytes(monkeypatch):
+    attempts = []
+
+    def malformed(*args, **kwargs):
+        attempts.append((args, kwargs))
+        return subprocess.CompletedProcess(
+            args[0], 0, stdout=b'\xffSECRET_MUST_NOT_ESCAPE', stderr=b'')
+
+    monkeypatch.setattr(trials, 'PROFILES', ('activity',))
+    monkeypatch.setattr(trials, 'source_digest',
+        lambda _root: {'files': 1, 'sha256': '0'*64})
+    monkeypatch.setattr(trials.subprocess, 'run', malformed)
+
+    with pytest.raises(trials.ReleaseTrialError,
+            match='^RELEASE_TRIAL_INVALID_CHILD_REPORT$') as error:
+        trials.run()
+
+    assert len(attempts) == 1
     assert error.value.__cause__ is None
     assert error.value.__context__ is None
 
@@ -2124,6 +2175,9 @@ def test_activity_profile_requires_fill_type_remainder_negative_fence():
         'REQUEST_ACTIVITY_LINK'),
     (('request_activity_link',
         'intermediate_request_snapshot_notional_rejected'),
+        'REQUEST_ACTIVITY_LINK'),
+    (('request_activity_link',
+        'intermediate_request_snapshot_fill_time_rejected'),
         'REQUEST_ACTIVITY_LINK'),
     (('request_activity_link','intermediate_snapshot_fill_time_rejected'),
         'REQUEST_ACTIVITY_LINK'),

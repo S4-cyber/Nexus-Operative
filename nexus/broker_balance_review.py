@@ -26,7 +26,8 @@ REVIEW_PUBLIC_KEYS=frozenset(('mode','status','read_only','source',
     'duplicate_records_ignored','review_reasons','account_fields_double_checked',
     'limitations',*REVIEW_FLAGS))
 NEGATIVE_CHECKS=('missing_available_btc_is_unknown',
-    'cash_disagreement_detected','strict_projection_order_terms_enforced')
+    'cash_disagreement_detected','strict_projection_order_terms_enforced',
+    'cross_snapshot_client_id_rebinding_rejected')
 PUBLIC_FIXTURE_KEYS=frozenset(('passed','review','negative_checks',
     'timestamp_profile','source','broker_connected','live_orders_enabled'))
 REVIEW_LIMITATIONS='Supplied sequential consistency only. Compare explicit fills/linked fees with total inventory, never availability. Quantity-minus-availability is an observed difference, not an authenticated hold ledger. Buy limit principal caps are not broker holds, required execution prices or fee-inclusive spendable funds; incoming buys/sell proceeds are not credited as available. Missing orders, transfers, settlement, fees, corrections and source coverage require independent acceptance. Microsecond linked-history profile only; no REST fee links or posting instants are invented.'
@@ -127,7 +128,8 @@ def review(orders, executions, fees, *, expected_account_id, opening_balances, o
         _canonical_record(projection.execution_record, 'occurred_at'))
     fee_map, fee_duplicates = projection.unique(fees, MAX_FEES, 'activity_id',
         _canonical_record(projection.fee_record, 'occurred_at'))
-    if len({r['client_order_id'] for r in order_map.values()}) != len(order_map): _fail('CLIENT_ID_CONFLICT')
+    clients={r['client_order_id']:oid for oid,r in order_map.items()}
+    if len(clients) != len(order_map): _fail('CLIENT_ID_CONFLICT')
     summary = inspection._report(account_before, positions, open_orders, account_after, expected, 'SUPPLIED_UNATTESTED')
     account = inspection._account(account_before)
     reported_cash = summary['observed_inventory']['cash']
@@ -158,7 +160,7 @@ def review(orders, executions, fees, *, expected_account_id, opening_balances, o
         with localcontext() as context:
             context.prec = 80
             unavailable_btc = total_btc - available_btc
-    open_map = {}; clients = {}; open_duplicates = 0
+    open_map = {}; open_duplicates = 0
     for raw in open_orders:
         row = _open_order(raw); snapshot = row['snapshot']; oid = snapshot['broker_order_id']
         if _stamp(snapshot['updated_at']) > end: _fail('OPEN_SNAPSHOT_AFTER_OBSERVATION')
@@ -302,10 +304,26 @@ def fixture_report():
     changed = dict(account, cash='1000')
     mismatch = review(**data, expected_account_id=account['id'], account_before=changed, account_after=dict(changed),
                       positions=[], open_orders=[])
+    conflicting_open=dict(id='11234567-89ab-cdef-0123-456789abcdef',
+        client_order_id=data['orders'][0]['client_order_id'],
+        symbol='BTC/USD',asset_class='crypto',side='buy',type='limit',
+        time_in_force='ioc',qty='1',limit_price='1',status='new',
+        filled_qty='0',filled_avg_price=None,updated_at=data['observed_at'])
+    cross_snapshot_rejected=False
+    try:
+        review(**data, expected_account_id=account['id'],
+            account_before=account, account_after=dict(account), positions=[],
+            open_orders=[conflicting_open])
+    except ValueError as error:
+        cross_snapshot_rejected=(
+            str(error)=='BROKER_BALANCE_REVIEW_CLIENT_ID_CONFLICT')
     checks = dict(missing_available_btc_is_unknown=missing['observed_inventory']['reported_available_btc'] is None
                   and 'POSITION_AVAILABILITY_MISSING' in missing['review_reasons'],
                   cash_disagreement_detected='DECLARED_BALANCE_DISAGREEMENT' in mismatch['review_reasons'],
-                  strict_projection_order_terms_enforced=_strict_projection_order_terms_enforced())
+                  strict_projection_order_terms_enforced=
+                      _strict_projection_order_terms_enforced(),
+                  cross_snapshot_client_id_rebinding_rejected=
+                      cross_snapshot_rejected)
     return dict(passed=result['linked_history_review']['cash_path']['declared_path_consistency_ok'] and all(checks.values()), review=result,
                 negative_checks=checks,timestamp_profile=projection.timestamp_fixture_report(),
                 source='FIXED_SUPPLIED_LINKED_FEE_FIXTURE', broker_connected=False, live_orders_enabled=False)

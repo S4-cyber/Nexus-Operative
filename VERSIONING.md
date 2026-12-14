@@ -1,4 +1,31 @@
 # Nexus Operative versioning and launch gates
+## v0.340.527
+
+`0.340.527` closes a cross-snapshot client-order identity gap in supplied
+balance reconciliation. Historical execution orders and open-order snapshots
+now share one normalized client-ID-to-broker-ID map. Reusing a historical
+client ID for another open broker order fails with the fixed identity-conflict
+code before cash projection; matching identities remain valid across views.
+
+A genuinely new open client ID remains review-required and outside supplied
+execution history. No missing order, fee, hold, balance, transfer or source
+coverage is inferred. The disposable balance fixture and consumer-owned saved
+release profile require the denial as a strict boolean while all account,
+funds, routing, ledger, live and release authority stays false.
+
+Deterministic red/green fixtures are supplied synthetic evidence only. They do
+not attest a provider, account, complete activity or fee coverage, holds,
+spendable funds, broker-paper, genuine-market realism, native Windows,
+installer, cloud or release acceptance.
+
+No order, wager, funds movement, dependency, cloud resource, button or
+modifiable parameter changed. Engagement remains OFF; limits, account checks,
+reducing exits, seven beginner tabs and black/bright-purple bottom-right hover
+help are unchanged. This is prerelease M4/M8/M9 and D4/D9 reconciliation
+hardening. Progress stays 38% exact weighted (roughly 40%, 30–45% low
+confidence), with 0/9 stages accepted and no release, trading permission,
+profitability or launch-date claim.
+
 ## v0.340.526
 
 `0.340.526` closes exact-time and child-output privacy gaps in local release

@@ -1,4 +1,36 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.527 — Cross-snapshot client identity fence
+
+Supplied balance reconciliation previously enforced client-order-ID uniqueness
+inside historical execution orders and separately inside the open-order
+snapshot. Resetting that identity map between the two views allowed a filled
+historical client ID to be reused by a different open broker order without the
+specific identity-conflict denial.
+
+The review now seeds one normalized client-ID-to-broker-ID map from historical
+orders and extends the same map while reading open orders. Cross-view rebinding
+fails immediately with the fixed `BROKER_BALANCE_REVIEW_CLIENT_ID_CONFLICT`
+code before any cash-path projection. A matching client and broker identity
+remains valid across views; a genuinely new open identity remains explicit
+`OPEN_ORDER_OUTSIDE_SUPPLIED_EXECUTION_HISTORY` review evidence. Inputs are
+detached and unchanged, and no missing order, fee, hold, balance, transfer or
+source coverage is inferred or repaired.
+
+The disposable balance fixture reproduces the conflicting historical/open
+views and the release consumer owns the exact negative-fence schema. Missing,
+false or non-boolean evidence fails the balance profile. The fixture uses only
+supplied synthetic rows and does not contact a provider or account.
+
+This is development-cadence M4/M8/M9 and D4/D9 reconciliation-evidence
+hardening, not authenticated broker-paper, complete activity/fee coverage,
+spendable-funds verification, sustained genuine-market behavior, native
+Windows, installer, cloud or release acceptance. No order, wager, funds
+movement, dependency, cloud resource, button or modifiable parameter changed.
+Engagement remains OFF; limits, account checks, reducing exits, seven beginner
+tabs and black/bright-purple bottom-right hover help are unchanged. Progress
+remains 38% exact weighted (roughly 40%, 30–45% low confidence), with 0/9
+stages accepted.
+
 ## v0.340.526 — Exact chronology and private child-output boundary
 
 Request/activity review now orders admitted request snapshots and explicit

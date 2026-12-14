@@ -1,4 +1,27 @@
 # Nexus Operative continuity instructions
+## v0.340.527 — Cross-snapshot client identity fence
+
+- Supplied balance review now uses one normalized client-order-ID map across
+  historical execution orders and the open-order snapshot.
+- A historical client ID cannot be rebound to a different open broker order.
+  The review fails immediately with the fixed `CLIENT_ID_CONFLICT` code before
+  cash projection; the same client/broker identity remains valid across views.
+- A genuinely new open client ID remains explicit review-required evidence
+  outside supplied execution history. No missing order, fee, hold, balance or
+  source coverage is inferred or repaired.
+- The disposable balance fixture and consumer-owned saved-evidence schema
+  require the cross-snapshot denial as a strict boolean. All broker, account,
+  holds, spending, routing, ledger, retry, live and release authority is false.
+- No provider/account access, order, wager, funds movement, dependency, cloud
+  resource, button or modifiable parameter changed. Engagement remains OFF;
+  limits, account checks, reducing exits, seven beginner tabs and
+  black/bright-purple bottom-right hover help are unchanged.
+- This is M4/M8/M9 and D4/D9 local reconciliation-evidence hardening, not
+  authenticated broker-paper, complete activity/fee coverage, spendable-funds,
+  sustained-market, native-Windows, cloud or release acceptance. Progress
+  remains 38% exact weighted (roughly 40%, 30–45% low confidence), with 0/9
+  stages accepted.
+
 ## v0.340.526 — Exact chronology and private child-output boundary
 
 - Exact retained request/fill prefix chronology is compared by canonical UTC

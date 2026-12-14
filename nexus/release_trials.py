@@ -5117,7 +5117,7 @@ def _validate(profile, result):
             recovered['durable_order_outcomes_reconciled'] is True and
             recovered['durable_fill_attempts_bound'] is True and
             recovered['cut_evidence_stable'] is True and
-            recovered['cut_binding_verified'] is False and
+            recovered['cut_binding_verified'] is True and
             recovered['order_snapshot_stable'] is True and
             recovered['source_modes']==['INJECTED_TRANSPORT_UNATTESTED'],
             'RESTORE_ACCOUNTING')

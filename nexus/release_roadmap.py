@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.529'
+REVISION = '0.340.530'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1824,7 +1824,15 @@ DELIVERY_STAGES = tuple((dict(stage,
     if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.529 makes the saved balance-profile consumer own the exact nested reconciliation contract instead of trusting producer-shaped dictionaries. The release validator now requires the fixed unverified outer reasons, exact linked-history and fee-reserved cash-path key sets, fixed supplied-fixture balances/counts/scopes, empty nested reason lists, valid digest bindings, successful consistency/debit/aggregate checks and every nested account, funds, routing, ledger and live authority false. Unknown fields, missing baseline limitations, contradictory reasons, false debit coverage, altered fixture arithmetic or self-promoting nested authority fail closed even if the producer's two former headline booleans remain true. Broker runtime behavior is unchanged; this is consumer-side saved-evidence integrity only. No provider/account access, order, wager, funds movement, cloud resource, dependency, button or parameter changed. This is M4/M8/M9 and D4/D9 reconciliation-evidence hardening at development cadence, not authenticated broker-paper, complete activity/fee coverage, spendable-funds verification, sustained genuine-market, native-Windows, installer, cloud or release acceptance. Runtime engagement remains OFF by default; limits, account checks, reducing exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
+CURRENT_HARDENING = "v0.340.530 makes the disposable recovery baseline adopt the same process-local emergency-cut fence that application startup publishes after replaying a durable halt. This keeps exact reconciliation and review-receipt hashes stable across source recovery, backup/restore and the packaged Windows process without relaxing order, account, quote, event, policy or halt assertions. The hosted installer failure remains real evidence until a fresh exact-head Windows run passes install, reinstall, recovery, uninstall, manifests and artifact upload. No provider/account access, order, wager, funds movement, cloud resource, dependency, button or parameter changed. This is M1/M4 and D1 local recovery/installer hardening at development cadence, not ordinary-owner Windows, authenticated broker-paper, sustained genuine-market, cloud or release acceptance. Runtime engagement remains OFF by default; limits, account checks, reducing exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; the disposable backup/restore recovery baseline now publishes the same process-local emergency-cut fence as application startup after replaying a durable halt, so source and packaged-process reconciliation and review-receipt hashes remain exact without dropping any order, account, quote, event, policy or stop assertion' if item.id in ('M1','M4') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Source-level recovery now adopts the same process-local stop barrier as packaged application startup before sealing restored evidence. This fixes the observed Windows packaged-recovery hash disagreement while preserving exact fail-closed recovery checks; fresh source-bound Windows installer evidence remains required.')
+    if stage['id']=='D1' else stage) for stage in DELIVERY_STAGES)
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; emergency status/recovery and the final independent paper-POST checkpoint now recognize the canonical latch if it appears during bounded sibling enumeration and recheck the exact latch after iterator close, preventing a concurrent cut publication from being reported clear without retry or repair' if item.id=='M7' else

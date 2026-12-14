@@ -48,6 +48,12 @@ def _review(session):
     gateway=DurableOrderGateway(root/'order_lifecycle.sqlite3')
     report=gateway.recovery_report()
     runner=PaperForwardRunner(gateway)
+    # Match the application startup fence: a replay-verified durable halt must
+    # publish the independent process-local cut before evidence is sealed.
+    # Otherwise the direct baseline records a CLEAR cut while the packaged
+    # application correctly records PROCESS_SIGNAL, making identical restored
+    # journals produce different reconciliation and receipt hashes.
+    if report['halted']:runner.request_cut()
     evidence=runner.evidence_report(session)
     orders=gateway.session_orders(session)
     if not report['halted'] or not report['portfolio_reconciled']:
@@ -63,7 +69,7 @@ def _review(session):
             not events['durable_fill_attempts_bound']):
         raise ValueError('RECOVERY_DRILL_EVENT_RECONCILIATION_FAILED')
     if (not receipt['local_consistency_ok'] or receipt['reason_count'] or
-            not receipt['cut_evidence_stable'] or receipt['independent_cut_binding_verified'] or
+            not receipt['cut_evidence_stable'] or not receipt['independent_cut_binding_verified'] or
             not receipt['order_snapshot_stable_during_review']):
         raise ValueError('RECOVERY_DRILL_REVIEW_RECEIPT_FAILED')
     return dict(session=session,halted=True,portfolio_reconciled=True,forward_stopped=True,
@@ -80,7 +86,7 @@ def _review(session):
                 review_reason_codes_sha256=receipt['reason_codes_sha256'],
                 quote_outcome_bijection=True,durable_order_outcomes_reconciled=True,
                 durable_fill_attempts_bound=True,
-                cut_evidence_stable=True,cut_binding_verified=False,
+                cut_evidence_stable=True,cut_binding_verified=True,
                 order_snapshot_stable=True,
                 source_modes=evidence['quote_evidence']['source_modes'])
 

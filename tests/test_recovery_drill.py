@@ -39,6 +39,7 @@ def test_disposable_drill_preserves_caller_data_and_environment(tmp_path,monkeyp
     assert recovered['modeled_buy_orders']==recovered['modeled_sell_orders']==1
     assert recovered['quote_observations']==8
     assert recovered['source_modes']==['INJECTED_TRANSPORT_UNATTESTED']
+    assert recovered['cut_binding_verified'] is True
     cold=report['cold_halt_independence']
     assert cold['passed'] and cold['verified_halt_without_portfolio']
     assert cold['clear_requires_portfolio_reconciliation']

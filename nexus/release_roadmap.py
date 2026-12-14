@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.524'
+REVISION = '0.340.525'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1824,7 +1824,7 @@ DELIVERY_STAGES = tuple((dict(stage,
     if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.524 closes an in-process release-trial timeout privacy gap and owns the Windows reconciliation timeout contract end to end. The Windows reconciliation-acceptance child alone retains its bounded 600-second allowance while all other profile/platform combinations retain 240 seconds; the direct orchestration regression proves the selected allowance and fixed profile-specific timeout code. A secret-bearing TimeoutExpired is now left completely behind before the public ReleaseTrialError is raised, so neither cause nor context retains child stderr, command details or private paths. Timeout remains a hard non-pass and no retry or deadline expansion is introduced. Deterministic injected regressions cover this exception boundary without provider, account or market access. No order, wager, funds movement, cloud resource, dependency, button or parameter changed. This is M1/M9 release-evidence privacy hardening at development cadence, not native-Windows, installer, authenticated broker-paper, sustained genuine-market, cloud or release acceptance. Runtime engagement remains OFF by default; limits, account checks, reducing exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
+CURRENT_HARDENING = "v0.340.525 closes a durable request/activity reconciliation gap without contacting a provider. Every bounded replayed request observation, including a FOUND original-ID lookup result, is now retained in the in-memory replay projection and compared whenever an exact retained explicit-fill cumulative prefix exists. A later correct terminal average can no longer hide an earlier contradictory cumulative average; the fixed privacy-safe blocker keeps the complete review in REVIEW_REQUIRED. A snapshot without that exact retained prefix remains unverified and cannot establish historical coverage or agreement. Snapshot history remains bounded by the existing tracker limit, journals are read-only and byte-stable, and no fill, price, retry or ledger value is inferred. Deterministic disposable red/green evidence covers both contradictory and matching partial averages, with all provider, account, funds, routing, live and release authority false. No order, wager, funds movement, cloud resource, dependency, button or parameter changed. This is M4/M8/M9 durable reconciliation hardening at development cadence, not authenticated broker-paper, complete activity coverage, sustained genuine-market, native-Windows, installer, cloud or release acceptance. Runtime engagement remains OFF by default; limits, account checks, reducing exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; emergency status/recovery and the final independent paper-POST checkpoint now recognize the canonical latch if it appears during bounded sibling enumeration and recheck the exact latch after iterator close, preventing a concurrent cut publication from being reported clear without retry or repair' if item.id=='M7' else
@@ -2294,6 +2294,16 @@ DELIVERY_STAGES = tuple((dict(stage,
         ' The release orchestrator now owns the Windows reconciliation-acceptance 600-second child allowance end to end while ordinary profiles remain bounded at 240 seconds. This is deterministic selector evidence pending fresh exact-head native CI, not Windows or installer acceptance.' if stage['id']=='D1' else
         ' A child timeout now becomes only its fixed profile-specific public code after the secret-bearing process exception has left scope; cause and context remain empty. This is local release-evidence privacy hardening, not independent release acceptance.' if stage['id']=='D9' else ''))
     if stage['id'] in ('D1','D9') else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + (
+        '; durable request/activity review now retains every bounded replayed request snapshot and, when an exact retained explicit-fill prefix exists, rejects an intermediate cumulative average that disagrees with it, preventing a later matching terminal average from hiding the contradiction while leaving unmatched prefixes explicitly unverified' if item.id in ('M4','M8') else
+        '; disposable release evidence independently requires the contradictory intermediate request-snapshot denial, byte-stable journals and every provider/account/funds/routing/live/release authority false' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Request/activity reconciliation now retains every bounded request-journal observation, including original-ID lookup results, and compares its cumulative average when an exact retained explicit-fill prefix exists. A later correct terminal average cannot erase an earlier contradiction; snapshots without that prefix remain unverified. This is local read-only evidence integrity, not authenticated broker activity, complete coverage, funds reconciliation or routing authority.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 

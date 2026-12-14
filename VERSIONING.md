@@ -1,4 +1,32 @@
 # Nexus Operative versioning and launch gates
+## v0.340.525
+
+`0.340.525` closes an intermediate request-snapshot reconciliation gap. The
+validated request-journal replay now retains every bounded normalized
+observation, including a FOUND original-ID lookup result, for read-only
+comparison with explicit retained fills.
+
+Every request snapshot at an exact cumulative-fill prefix must match that
+prefix's weighted average. A later correct terminal average therefore cannot
+erase an earlier contradictory partial average. The fixed blocker preserves
+`REVIEW_REQUIRED`; matching prefixes remain locally consistent. Snapshot
+history remains bounded by the existing tracker limit, journals remain
+byte-stable, and no fill, price, fee, retry or ledger value is inferred. A
+snapshot without an exact retained fill prefix remains unverified and is not
+evidence of historical agreement or complete activity coverage.
+
+Deterministic red/green fixtures use disposable SQLite only. They do not attest
+a provider, account, complete activity, fee associations, funds, broker-paper,
+genuine-market realism, native Windows, installer, cloud or release acceptance.
+
+No order, wager, funds movement, dependency, cloud resource, button or
+modifiable parameter changed. Engagement remains OFF; limits, account checks,
+reducing exits, seven beginner tabs and black/bright-purple bottom-right hover
+help are unchanged. This is prerelease M4/M8/M9 and D4 local reconciliation
+hardening. Progress stays 38% exact weighted (roughly 40%, 30–45% low
+confidence), with 0/9 stages accepted and no release, trading permission,
+profitability or launch-date claim.
+
 ## v0.340.524
 
 `0.340.524` closes an in-process privacy gap at the release-trial timeout

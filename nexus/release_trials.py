@@ -4367,6 +4367,7 @@ def _validate(profile, result):
             'passed','original_request_linked','explicit_fills_checked',
             'offsetting_bad_price_detected',
             'intermediate_snapshot_notional_rejected',
+            'intermediate_request_snapshot_notional_rejected',
             'intermediate_snapshot_fill_time_rejected',
             'intermediate_snapshot_prefix_after_time_rejected',
             'intermediate_snapshot_successor_before_time_rejected',

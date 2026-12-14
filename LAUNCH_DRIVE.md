@@ -1,4 +1,39 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.525 — Intermediate request-snapshot reconciliation
+
+Request/activity review previously projected only the latest durable request
+snapshot. A contradictory partial-fill cumulative average could therefore be
+hidden by a later terminal snapshot whose aggregate average matched the
+explicit retained fills, even though both request observations remained in the
+validated journal.
+
+The replay projection now retains every bounded normalized request observation,
+including an observation produced by a FOUND original-ID lookup. Each snapshot
+that lands on an exact explicit-fill cumulative prefix must agree with that
+prefix's weighted average. A contradiction emits one fixed privacy-safe
+blocker and keeps the overall read-only review `REVIEW_REQUIRED`; a matching
+partial prefix remains accepted locally. The existing tracker cap bounds the
+history, journals remain byte-stable, and the review never invents a fill,
+incremental price, fee, retry or ledger mutation. A snapshot without an exact
+retained fill prefix remains unverified and cannot establish historical
+agreement or complete activity coverage.
+
+The red treatment used disposable SQLite histories with a partial request
+snapshot of one BTC at 97, a terminal request snapshot of two BTC at 99, and
+explicit fills of one BTC at 98 plus one BTC at 100. The prior review reported
+agreement; the corrected review rejects the partial contradiction. The control
+using a partial average of 98 remains locally consistent. No transport,
+provider, credential or real account was used.
+
+This is development-cadence M4/M8/M9 and D4 local reconciliation hardening,
+not authenticated broker-paper, complete activity coverage, sustained
+genuine-market, native-Windows, installer, cloud or release acceptance. No
+order, wager, funds movement, dependency, cloud resource, button or modifiable
+parameter changed. Engagement remains OFF; limits, account checks, reducing
+exits, seven beginner tabs and black/bright-purple bottom-right hover help are
+unchanged. Progress remains 38% exact weighted (roughly 40%, 30–45% low
+confidence), with 0/9 stages accepted.
+
 ## v0.340.524 — Sanitized release-trial timeout boundary
 
 Windows reconciliation acceptance legitimately owns a larger bounded child

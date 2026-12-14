@@ -14,7 +14,8 @@ START='2026-10-17T00:00:00Z';END='2026-10-18T00:00:00Z'
 
 
 def stores(tmp_path,side='BUY',prices=('98','100'),leaves=('1','0'),*,
-        submission_admission=None,pre_submission_observation=None):
+        submission_admission=None,pre_submission_observation=None,
+        request_intermediate_average=None):
     j=BrokerRequestJournal(tmp_path/'requests.sqlite3',ACCOUNT);s=BrokerActivityStore(tmp_path/'activities.sqlite3',ACCOUNT)
     p=plan(side,limit_price='100' if side=='BUY' else '98');j.prepare(p)
     if submission_admission is None:
@@ -26,6 +27,10 @@ def stores(tmp_path,side='BUY',prices=('98','100'),leaves=('1','0'),*,
         j.observe('nx_fixture',response(1,side=side.lower(),
             limit_price=p['payload']['limit_price'],status='new',filled_qty='0',
             filled_avg_price=None,updated_at=pre_submission_observation))
+    if request_intermediate_average is not None:
+        j.observe('nx_fixture',response(1,side=side.lower(),
+            limit_price=p['payload']['limit_price'],status='partially_filled',
+            filled_qty='1',filled_avg_price=request_intermediate_average))
     avg=str((Decimal(prices[0])+Decimal(prices[1]))/2)
     raw=response(2,side=side.lower(),limit_price=p['payload']['limit_price'],status='filled',filled_qty='2',filled_avg_price=avg)
     j.observe('nx_fixture',raw);order=j.recovery()['requests'][0]['snapshot']
@@ -72,6 +77,60 @@ def test_intermediate_snapshot_notional_conflict_blocks_request_agreement(tmp_pa
         'MERGED_ACTIVITY_NORMALIZATION_UNAVAILABLE',
         'SNAPSHOT_CUMULATIVE_FILL_AVERAGE_DISAGREEMENT']
     assert result['broker_account_reconciled'] is False
+    assert before == {path.name: path.read_bytes() for path in tmp_path.iterdir()}
+
+
+@pytest.mark.parametrize(('average','blockers'),[
+    ('97',['REQUEST_SNAPSHOT_CUMULATIVE_FILL_AVERAGE_DISAGREEMENT']),
+    ('98',[]),
+])
+def test_intermediate_request_snapshot_average_is_bound_to_explicit_fill_prefix(
+        tmp_path, average, blockers):
+    journal, activity, _, _ = stores(
+        tmp_path, request_intermediate_average=average)
+    before = {path.name: path.read_bytes() for path in tmp_path.iterdir()}
+
+    result = review(journal, activity)
+
+    assert result['agreement_blockers'] == blockers
+    assert result['local_request_activity_agreement'] is (not blockers)
+    assert before == {path.name: path.read_bytes() for path in tmp_path.iterdir()}
+
+
+def test_found_lookup_snapshot_average_is_bound_after_cold_replay(tmp_path):
+    journal = BrokerRequestJournal(tmp_path/'requests.sqlite3', ACCOUNT)
+    prepared = plan(limit_price='100')
+    journal.prepare(prepared)
+    journal.mark_submission_uncertain('nx_fixture')
+    lookup = journal.begin_lookup('nx_fixture', evaluated_at=1000)
+    journal.finish_lookup('nx_fixture', lookup['lookup_token'],
+        evaluated_at=1001, status_code=200,
+        response=response(1, status='partially_filled', filled_qty='1',
+            filled_avg_price='97'))
+    terminal = response(2, status='filled', filled_qty='2',
+        filled_avg_price='99')
+    journal.observe('nx_fixture', terminal)
+
+    activity = BrokerActivityStore(tmp_path/'activities.sqlite3', ACCOUNT)
+    rows = [dict(
+        id=f'20261017180000000::01234567-89ab-cdef-0123-{index:012d}',
+        activity_type='FILL', order_id=terminal['id'], symbol='BTCUSD',
+        side='buy', type='partial_fill' if index == 1 else 'fill',
+        qty='1', price=price, cum_qty=str(index),
+        leaves_qty='1' if index == 1 else '0',
+        transaction_time=f'2026-10-17T18:00:0{index}Z',
+        description='PRIVATE_DESCRIPTION')
+        for index, price in ((1, '98'), (2, '100'))]
+    order = journal.recovery()['requests'][0]['snapshot']
+    activity.retain(rows, [order], after=START, until=END)
+    cold = BrokerRequestJournal(journal.path, ACCOUNT)
+    before = {path.name: path.read_bytes() for path in tmp_path.iterdir()}
+
+    result = review(cold, activity)
+
+    assert result['agreement_blockers'] == [
+        'REQUEST_SNAPSHOT_CUMULATIVE_FILL_AVERAGE_DISAGREEMENT']
+    assert result['local_request_activity_agreement'] is False
     assert before == {path.name: path.read_bytes() for path in tmp_path.iterdir()}
 
 
@@ -214,7 +273,7 @@ def test_canonically_equivalent_terms_agree_across_all_activity_snapshots(tmp_pa
 def test_request_activity_policy_identifies_all_snapshot_term_review(tmp_path):
     j,s,_,_=stores(tmp_path)
     result=review(j,s)
-    assert result['policy']=='nexus.request-activity-review.v4'
+    assert result['policy']=='nexus.request-activity-review.v5'
 
 
 def test_fill_and_snapshot_before_submission_admission_are_rejected(tmp_path):
@@ -297,6 +356,7 @@ def test_distinct_replay_matches_complete_primary_review(tmp_path):
 def test_disposable_release_fixture():
     r=module.fixture_report();assert r['passed'] and r['offsetting_bad_price_detected']
     assert r['intermediate_snapshot_notional_rejected'] and r['pre_submission_activity_rejected']
+    assert r['intermediate_request_snapshot_notional_rejected']
     assert r['intermediate_snapshot_fill_time_rejected']
     assert r['intermediate_snapshot_prefix_after_time_rejected']
     assert r['intermediate_snapshot_successor_before_time_rejected']

@@ -524,7 +524,7 @@ class BrokerRequestJournal:
             identity=plan['payload']['client_order_id']
             if identity in requests:raise ValueError('BROKER_JOURNAL_DUPLICATE_PREPARE')
             if len(requests)>=MAX_REQUESTS:raise ValueError('BROKER_JOURNAL_REQUEST_CAP')
-            requests[identity]=dict(plan=plan,tracker=contract.SnapshotTracker(plan),uncertain=False,
+            requests[identity]=dict(plan=plan,tracker=contract.SnapshotTracker(plan),snapshots=[],uncertain=False,
                 submission_admission=None,pre_submission_observation_detected=False,
                 lookup=dict(attempts=0,pending=None,last_at=0,next_at=0,blocked=False,last_result=None,last_outcome=None,interruptions=0,last_interruption=None))
             return
@@ -556,6 +556,7 @@ class BrokerRequestJournal:
         if _observation(raw,request['plan']['payload'])!=raw:raise ValueError('BROKER_JOURNAL_PAYLOAD_INVALID')
         result=request['tracker'].observe(raw)
         if result['duplicate']:raise ValueError('BROKER_JOURNAL_DUPLICATE_OBSERVATION')
+        request['snapshots'].append(dict(result['snapshot']))
         request['pre_submission_observation_detected'] = (
             request['pre_submission_observation_detected'] or
             snapshot_precedes_submission(dict(

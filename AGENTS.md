@@ -1,4 +1,28 @@
 # Nexus Operative continuity instructions
+## v0.340.525 — Intermediate request-snapshot reconciliation
+
+- Durable request/activity review now retains every bounded replayed request
+  observation, including observations reached through a FOUND original-ID
+  lookup, in its read-only in-memory projection.
+- Every request snapshot with an exact explicit-fill cumulative prefix must
+  agree with that prefix's weighted average. A later matching terminal average
+  can no longer hide an earlier contradictory partial-fill average; the fixed
+  blocker keeps the complete review `REVIEW_REQUIRED`.
+- A snapshot without an exact retained fill prefix remains unverified; it is
+  not evidence of historical agreement or complete activity coverage.
+- The history is bounded by the existing snapshot tracker limit. Journals stay
+  byte-stable, and no missing fill, incremental price, fee, retry or ledger
+  value is inferred. Red/green fixtures cover contradictory and matching
+  prefixes with all external authority false.
+- No provider/account access, order, wager, funds movement, dependency, cloud
+  resource, button or modifiable parameter changed. Engagement remains OFF;
+  limits, account checks, reducing exits, seven beginner tabs and
+  black/bright-purple bottom-right hover help are unchanged.
+- This is M4/M8/M9 and D4 local reconciliation hardening, not authenticated
+  broker-paper, complete activity coverage, sustained-market, native-Windows,
+  cloud or release acceptance. Progress remains 38% exact weighted (roughly
+  40%, 30–45% low confidence), with 0/9 stages accepted.
+
 ## v0.340.524 — Sanitized release-trial timeout boundary
 
 - The Windows reconciliation-acceptance release child retains its bounded

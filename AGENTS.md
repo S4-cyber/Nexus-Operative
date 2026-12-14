@@ -8,6 +8,9 @@
   between source recovery, backup/restore and the packaged application. Order,
   account, quote, event, policy, archive, halt and linked-portfolio assertions
   remain mandatory; no mismatch is ignored or normalized away.
+- The installed verifier and its packaged-recovery fixture now require that
+  recovered cut binding explicitly. Their adversarial cases flip the binding
+  to false, so a no-op mutation cannot masquerade as rejection coverage.
 - Windows release run 49376173599 supplied the red acceptance evidence: full
   regression, source attestation, standalone EXE, install, paper-tool smoke,
   first start, reinstall and reinstalled start passed, then packaged recovery

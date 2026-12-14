@@ -4143,7 +4143,7 @@ def test_recovery_trial_consumes_exact_restored_scope():
         ('review_receipt_sha256','0'*63,'RECOVERY_EVIDENCE_BINDING'),
         ('review_reason_codes_sha256','0'*63,'RECOVERY_EVIDENCE_BINDING'),
         ('cut_evidence_stable',False,'RESTORE_ACCOUNTING'),
-        ('cut_binding_verified',True,'RESTORE_ACCOUNTING'),
+        ('cut_binding_verified',False,'RESTORE_ACCOUNTING'),
         ('order_snapshot_stable',False,'RESTORE_ACCOUNTING')):
         changed=copy.deepcopy(result);changed['recovered'][field]=value
         with pytest.raises(ValueError,match=code):trials._validate('recovery',changed)

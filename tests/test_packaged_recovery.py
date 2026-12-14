@@ -10,6 +10,7 @@ def fixture(tmp_path,monkeypatch):
     expected=_child(tmp_path)
     monkeypatch.setenv('NEXUS_PORTABLE_DATA',str(tmp_path))
     g=DurableOrderGateway(tmp_path/'order_lifecycle.sqlite3');r=PaperForwardRunner(g)
+    if g.recovery_report()['halted']:r.request_cut()
     def fetch(base,path):
         if path=='/api/execution/recovery':return g.recovery_report()
         if path.endswith('/evidence'):return r.evidence_report(expected['session'])
@@ -35,7 +36,7 @@ def test_installed_checker_rejects_baseline_mismatch(tmp_path,monkeypatch,field)
 
 
 @pytest.mark.parametrize(('field','value'),(
-    ('cut_evidence_stable',False),('cut_binding_verified',True),
+    ('cut_evidence_stable',False),('cut_binding_verified',False),
     ('order_snapshot_stable',False)))
 def test_installed_checker_rejects_unstable_review_receipt(
         tmp_path,monkeypatch,field,value):

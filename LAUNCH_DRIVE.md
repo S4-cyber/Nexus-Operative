@@ -17,6 +17,11 @@ barrier clear. The baseline review now adopts the same recovered cut before
 sealing evidence. Exact reconciliation and receipt hashes must still match;
 no assertion is removed and the process remains halted and OFF.
 
+The installed verifier and its packaged-recovery fixture now require that
+recovered cut binding as true. The fixture mirrors application startup before
+sealing evidence, and both the installed and saved-evidence adversarial cases
+mutate the binding to false instead of repeating the valid baseline.
+
 No provider/account access, order, wager, funds movement, dependency, cloud
 resource, button or modifiable parameter changed. Limits, account checks,
 reducing exits, seven beginner tabs and black/bright-purple bottom-right hover

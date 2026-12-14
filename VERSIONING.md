@@ -12,6 +12,9 @@ order, account, quote, event, policy, archive, linked-portfolio and halt
 assertions. It does not accept or normalize a mismatch. The failed hosted run
 remains non-acceptance evidence; fresh exact-head Windows install, recovery,
 uninstall, manifest, attestation and artifact-upload results are required.
+The installed verifier and packaged-recovery fixture also require the new
+true cut binding, while their negative cases flip it false so the test cannot
+pass by assigning the already-valid value.
 
 No provider/account access, order, wager, funds movement, dependency, cloud
 resource, button or modifiable parameter changed. Engagement remains OFF;

@@ -106,6 +106,20 @@ BALANCE_REVIEW_KEYS = frozenset(('mode','status','read_only','source',
     'balance_projection_evaluated','linked_history_review',
     'duplicate_records_ignored','review_reasons',
     'account_fields_double_checked','limitations',*BALANCE_REVIEW_FLAGS))
+BALANCE_INVENTORY_KEYS = frozenset((
+    'reported_cash','reported_non_marginable_buying_power',
+    'reported_total_btc','reported_available_btc','observed_unavailable_btc'))
+BALANCE_OPEN_ORDER_TERM_KEYS = frozenset((
+    'unique_orders','remaining_buy_limit_principal_cap_usd',
+    'remaining_sell_quantity_btc','scope'))
+BALANCE_DUPLICATE_KEYS = frozenset((
+    'orders','executions','fees','open_orders'))
+BALANCE_ACCOUNT_SHA256 = (
+    'a23d006bb020a81dfd1afa15968e07dcae8a9e0016934b97496d839b8aac8fea')
+BALANCE_INPUT_SHA256 = (
+    'f4d9bb58b898e5cca98221e794805bbab1d4e8d385a7754e3d0736b473f34a26')
+BALANCE_LINKED_INPUT_SHA256 = (
+    '7285642b5a51001dc005aa8443126b87e6d5fe3b783fbfd05f60395e18f2d895')
 BALANCE_NEGATIVE_CHECKS = ('missing_available_btc_is_unknown',
     'cash_disagreement_detected','strict_projection_order_terms_enforced',
     'cross_snapshot_client_id_rebinding_rejected',
@@ -128,6 +142,47 @@ BALANCE_REVIEW_LIMITATIONS = ('Supplied sequential consistency only. Compare '
     'orders, transfers, settlement, fees, corrections and source coverage '
     'require independent acceptance. Microsecond linked-history profile only; '
     'no REST fee links or posting instants are invented.')
+BALANCE_REVIEW_REASONS = frozenset((
+    'ACCOUNT_SNAPSHOT_SOURCE_UNVERIFIED',
+    'ACTIVITY_AND_FEE_COVERAGE_UNVERIFIED',
+    'ORDER_HOLD_POLICY_UNVERIFIED',
+    'SEQUENTIAL_SNAPSHOT_NOT_ATOMIC'))
+BALANCE_LINKED_HISTORY_KEYS = frozenset((
+    'broker_account_reconciled','broker_connected','cash_path','coverage_scope',
+    'declared_balances','duplicate_records_ignored','executions',
+    'fee_activities','fees_by_asset','gross_buy_notional','gross_sell_notional',
+    'input_consistency_ok','input_sha256','ledger_applied','limitations',
+    'live_orders_enabled','mode','orders','projected_balances',
+    'projection_matches_declared_balances','projection_scope',
+    'ready_for_routing','reasons','timestamp_scope'))
+BALANCE_LINKED_HISTORY_AUTHORITY_FLAGS = (
+    'broker_account_reconciled','broker_connected','ledger_applied',
+    'ready_for_routing','live_orders_enabled')
+BALANCE_LINKED_HISTORY_LIMITATIONS = ('Pure supplied-data consistency only. '
+    'Explicit execution prices are required; cumulative averages never create '
+    'executions. Fee links, opening balances and completeness are unverified '
+    'inputs. Intraperiod spending capacity is not proved. Missing corrections, '
+    'transfers, deposits or fees can invalidate the projection. No existing '
+    'paper account is modified.')
+BALANCE_CASH_PATH_KEYS = frozenset((
+    'aggregate_input_sha256','all_supplied_orders_terminal',
+    'broker_account_reconciled','broker_connected','declared_debits_covered',
+    'declared_path_consistency_ok','ending_balances_match_aggregate','evaluated',
+    'execution_groups','executions_checked','fee_reserved_ending_balances',
+    'fee_timing','input_sha256','ledger_applied','limitations',
+    'live_orders_enabled','minimum_balance_scope','minimum_fee_reserved_balances',
+    'mode','ready_for_routing','reasons','review_events','review_sample_limit',
+    'review_samples','review_samples_truncated','simultaneous_execution_scope',
+    'spendable_funds_verified','timestamp_scope'))
+BALANCE_CASH_PATH_AUTHORITY_FLAGS = (
+    'broker_account_reconciled','broker_connected','spendable_funds_verified',
+    'ledger_applied','ready_for_routing','live_orders_enabled')
+BALANCE_CASH_PATH_LIMITATIONS = ('Retrospective supplied-history audit only. '
+    'Execution links, fee completeness and opening funds are unverified. '
+    'Reserved known fees are not a causal forecast or a broker '
+    'settled/available balance. Other orders, holds, transfers, deposits, '
+    'corrections and activity coverage require authenticated reconciliation. '
+    'Never use later-known fees to choose historical strategy trades.')
 OBSERVATION_REVIEW_PROFILE_KEYS = frozenset(('boundary_review','broker_connected',
     'decrypted_file_writes','encrypted_pair_review_matches','live_orders_enabled',
     'passed','review','source','stale_head_rejected'))
@@ -3016,6 +3071,7 @@ def _validate(profile, result):
             'automatic_continuation','broker_connected',
             'live_orders_enabled')), 'COLLECTION_AUTHORITY')
     if profile == 'balance':
+        from nexus.alpaca_paper_contract import sha
         _require(type(result) is dict and frozenset(result)==BALANCE_PROFILE_KEYS,
             'BALANCE_PROFILE_SCHEMA')
         _require(result['source']=='FIXED_SUPPLIED_LINKED_FEE_FIXTURE' and
@@ -3037,10 +3093,120 @@ def _validate(profile, result):
             reviewed['source']=='SUPPLIED_UNATTESTED' and
             reviewed['limitations']==BALANCE_REVIEW_LIMITATIONS,
             'BALANCE_REVIEW_SCOPE')
+        _require(type(reviewed['review_reasons']) is list and
+            reviewed['review_reasons']==sorted(BALANCE_REVIEW_REASONS),
+            'BALANCE_REVIEW_REASONS')
+        inventory=reviewed['observed_inventory']
+        _require(type(inventory) is dict and
+            frozenset(inventory)==BALANCE_INVENTORY_KEYS,
+            'BALANCE_REVIEW_INVENTORY_SCHEMA')
+        open_terms=reviewed['open_order_terms']
+        _require(type(open_terms) is dict and
+            frozenset(open_terms)==BALANCE_OPEN_ORDER_TERM_KEYS,
+            'BALANCE_REVIEW_OPEN_TERMS_SCHEMA')
+        duplicates=reviewed['duplicate_records_ignored']
+        _require(type(duplicates) is dict and
+            frozenset(duplicates)==BALANCE_DUPLICATE_KEYS,
+            'BALANCE_REVIEW_DUPLICATES_SCHEMA')
+        _require(reviewed['account_sha256']==BALANCE_ACCOUNT_SHA256 and
+            reviewed['input_sha256']==BALANCE_INPUT_SHA256,
+            'BALANCE_REVIEW_BINDING')
+        expected_balances={'USD':'1009.78011','BTC':'0'}
+        _require(inventory=={
+                'reported_cash':'1009.78011',
+                'reported_non_marginable_buying_power':'1009.78011',
+                'reported_total_btc':'0','reported_available_btc':'0',
+                'observed_unavailable_btc':'0'} and
+            open_terms=={
+                'unique_orders':0,
+                'remaining_buy_limit_principal_cap_usd':'0',
+                'remaining_sell_quantity_btc':'0',
+                'scope':(
+                    'SUPPLIED_QUANTITY_IOC_LIMIT_TERMS_ONLY_NOT_PROVIDER_HOLDS_'
+                    'OR_FUTURE_PROCEEDS')} and
+            type(open_terms['unique_orders']) is int and
+            duplicates=={'orders':0,'executions':0,'fees':0,'open_orders':0} and
+            all(type(duplicates[key]) is int for key in BALANCE_DUPLICATE_KEYS),
+            'BALANCE_REVIEW_ACCOUNTING')
         _require(reviewed['balance_projection_evaluated'] is True and
-            reviewed['account_fields_double_checked'] is True and
-            reviewed['linked_history_review']['projection_matches_declared_balances'] is True and
-            reviewed['linked_history_review']['cash_path']['declared_path_consistency_ok'] is True, 'BALANCE_ACCOUNTING')
+            reviewed['account_fields_double_checked'] is True,
+            'BALANCE_ACCOUNTING')
+        linked=reviewed['linked_history_review']
+        _require(type(linked) is dict and
+            frozenset(linked)==BALANCE_LINKED_HISTORY_KEYS,
+            'BALANCE_LINKED_HISTORY_SCHEMA')
+        _require(linked['mode']=='DISCONNECTED_BROKER_FEE_PROJECTION' and
+            linked['projection_scope']=='AGGREGATE_INTERVAL_BALANCE_CONSERVATION_ONLY' and
+            linked['timestamp_scope']=='RFC3339_UTC_MICROSECOND_PROFILE_NO_ROUNDING' and
+            linked['coverage_scope']==
+                'CALLER_DECLARED_AND_EXECUTION_LINKED_NOT_INDEPENDENTLY_ATTESTED' and
+            linked['limitations']==BALANCE_LINKED_HISTORY_LIMITATIONS,
+            'BALANCE_LINKED_HISTORY_SCOPE')
+        _require(linked['input_consistency_ok'] is True and
+            type(linked['reasons']) is list and linked['reasons']==[] and
+            linked['projection_matches_declared_balances'] is True and
+            linked['projected_balances']==expected_balances and
+            linked['declared_balances']==expected_balances and
+            linked['input_sha256']==BALANCE_LINKED_INPUT_SHA256 and
+            type(linked['orders']) is int and linked['orders']==2 and
+            type(linked['executions']) is int and linked['executions']==2 and
+            type(linked['fee_activities']) is int and linked['fee_activities']==2 and
+            linked['duplicate_records_ignored']=={
+                'orders':0,'executions':0,'fees':0} and
+            all(type(linked['duplicate_records_ignored'][key]) is int
+                for key in ('orders','executions','fees')) and
+            linked['gross_buy_notional']=='100' and
+            linked['gross_sell_notional']=='109.89' and
+            linked['fees_by_asset']=={'BTC':'0.001','USD':'0.10989'},
+            'BALANCE_LINKED_HISTORY_ACCOUNTING')
+        _require(all(linked[key] is False
+                for key in BALANCE_LINKED_HISTORY_AUTHORITY_FLAGS),
+            'BALANCE_LINKED_HISTORY_AUTHORITY')
+        cash_path=linked['cash_path']
+        _require(type(cash_path) is dict and
+            frozenset(cash_path)==BALANCE_CASH_PATH_KEYS,
+            'BALANCE_CASH_PATH_SCHEMA')
+        _require(cash_path['mode']=='DISCONNECTED_FEE_RESERVED_CASH_PATH' and
+            cash_path['minimum_balance_scope']==
+                'OPENING_AND_TIMESTAMP_GROUP_ENDS_ONLY' and
+            cash_path['timestamp_scope']==(
+                'UTC_MICROSECOND_GROUPS; no submicrosecond execution ordering '
+                'is inferred.') and
+            cash_path['fee_timing']==
+                'ALL_SUPPLIED_LINKED_FEES_RESERVED_AT_EXECUTION' and
+            cash_path['simultaneous_execution_scope']==(
+                'Require pre-group funds for every debit; do not invent an '
+                'order among equal timestamps.') and
+            cash_path['limitations']==BALANCE_CASH_PATH_LIMITATIONS,
+            'BALANCE_CASH_PATH_SCOPE')
+        _require(cash_path['evaluated'] is True and
+            cash_path['declared_path_consistency_ok'] is True and
+            cash_path['declared_debits_covered'] is True and
+            cash_path['ending_balances_match_aggregate'] is True and
+            cash_path['all_supplied_orders_terminal'] is True and
+            type(cash_path['reasons']) is list and cash_path['reasons']==[] and
+            cash_path['aggregate_input_sha256']==linked['input_sha256'] and
+            cash_path['input_sha256']==sha({
+                'policy':'nexus.fee-reserved-cash-path.v1',
+                'aggregate_input_sha256':linked['input_sha256']}) and
+            cash_path['fee_reserved_ending_balances']==expected_balances and
+            cash_path['minimum_fee_reserved_balances']=={
+                'USD':'900','BTC':'0'} and
+            type(cash_path['execution_groups']) is int and
+            cash_path['execution_groups']==2 and
+            type(cash_path['executions_checked']) is int and
+            cash_path['executions_checked']==2 and
+            type(cash_path['review_events']) is int and
+            cash_path['review_events']==0 and
+            type(cash_path['review_sample_limit']) is int and
+            cash_path['review_sample_limit']==20 and
+            type(cash_path['review_samples']) is list and
+            cash_path['review_samples']==[] and
+            cash_path['review_samples_truncated'] is False,
+            'BALANCE_CASH_PATH_ACCOUNTING')
+        _require(all(cash_path[key] is False
+                for key in BALANCE_CASH_PATH_AUTHORITY_FLAGS),
+            'BALANCE_CASH_PATH_AUTHORITY')
         negative=result['negative_checks']
         _require(type(negative) is dict and
             frozenset(negative)==frozenset(BALANCE_NEGATIVE_CHECKS),

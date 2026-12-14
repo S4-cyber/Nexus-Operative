@@ -1,4 +1,32 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.529 — Consumer-owned nested balance evidence
+
+The balance release profile previously pinned the outer review dictionary but
+read only two success booleans from its nested linked-history and cash-path
+reports. A producer-shaped report could therefore add unknown nested fields,
+carry contradictory reasons, report failed input consistency or debit
+coverage, or replace the fixed fixture arithmetic while still passing the
+saved-evidence consumer.
+
+The consumer now owns exact nested key sets, fixed conservative modes, scopes
+and limitations, the four unverified outer review reasons, fixed fixture
+balances/counts, empty reason lists, valid hash binding and every relevant
+projection, debit and aggregate-consistency result. Nested broker, account,
+spendable-funds, routing, ledger and live authority must remain false. Producer
+growth cannot expand the accepted release contract without an explicit
+consumer review.
+
+This changes release-evidence validation only, not broker reconciliation
+runtime behavior. No provider/account access, order, wager, funds movement,
+dependency, cloud resource, button or modifiable parameter changed. Engagement
+remains OFF; limits, account checks, reducing exits, seven beginner tabs and
+black/bright-purple bottom-right hover help are unchanged. This is
+development-cadence M4/M8/M9 and D4/D9 hardening, not authenticated
+broker-paper, complete activity/fee coverage, spendable-funds verification,
+sustained genuine-market behavior, native Windows, installer, cloud or release
+acceptance. Progress remains 38% exact weighted (roughly 40%, 30–45% low
+confidence), with 0/9 stages accepted.
+
 ## v0.340.528 — Bidirectional cross-snapshot identity fence
 
 The previous supplied balance fence prevented one client order ID from being

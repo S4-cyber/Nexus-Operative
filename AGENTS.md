@@ -1,4 +1,28 @@
 # Nexus Operative continuity instructions
+## v0.340.529 — Consumer-owned nested balance evidence
+
+- The saved balance-profile validator now owns exact linked-history and
+  fee-reserved cash-path schemas instead of trusting producer-shaped nested
+  dictionaries.
+- The consumer requires the four fixed unverified outer review reasons,
+  exact supplied-fixture balances and counts, empty nested reason lists,
+  valid digest binding, successful projection/debit/aggregate checks and
+  fixed conservative scope/limitation text.
+- Unknown nested fields, missing baseline reasons, contradictory accounting,
+  false debit coverage, altered internally consistent fixture balances and
+  any nested broker, account, spendable-funds, ledger, routing or live
+  authority fail closed.
+- Broker reconciliation runtime behavior is unchanged. No provider/account
+  access, order, wager, funds movement, dependency, cloud resource, button or
+  modifiable parameter changed. Engagement remains OFF; limits, account
+  checks, reducing exits, seven beginner tabs and black/bright-purple
+  bottom-right hover help are unchanged.
+- This is M4/M8/M9 and D4/D9 local saved-evidence hardening, not authenticated
+  broker-paper, complete activity/fee coverage, spendable funds, sustained
+  genuine-market, native-Windows, installer, cloud or release acceptance.
+  Progress remains 38% exact weighted (roughly 40%, 30–45% low confidence),
+  with 0/9 stages accepted.
+
 ## v0.340.528 — Bidirectional cross-snapshot identity fence
 
 - Supplied balance review now rejects both halves of historical/open-order

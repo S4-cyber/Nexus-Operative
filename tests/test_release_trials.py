@@ -2960,6 +2960,141 @@ def test_balance_release_scope_does_not_trust_producer_limitations(
         trials._validate('balance',result)
 
 
+def test_balance_release_requires_exact_unverified_review_reasons(
+        balance_release_result):
+    unexpected=copy.deepcopy(balance_release_result)
+    unexpected['review']['review_reasons'].append(
+        'OPEN_ORDER_HISTORY_SNAPSHOT_DISAGREEMENT')
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_BALANCE_REVIEW_REASONS$'):
+        trials._validate('balance',unexpected)
+
+    missing=copy.deepcopy(balance_release_result)
+    missing['review']['review_reasons'].remove(
+        'ACCOUNT_SNAPSHOT_SOURCE_UNVERIFIED')
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_BALANCE_REVIEW_REASONS$'):
+        trials._validate('balance',missing)
+
+
+@pytest.mark.parametrize(('path','value','code'),(
+    (('account_sha256',),'0'*64,
+        'RELEASE_TRIAL_BALANCE_REVIEW_BINDING'),
+    (('input_sha256',),'0'*64,
+        'RELEASE_TRIAL_BALANCE_REVIEW_BINDING'),
+    (('observed_inventory','private_extension'),True,
+        'RELEASE_TRIAL_BALANCE_REVIEW_INVENTORY_SCHEMA'),
+    (('observed_inventory','reported_cash'),'0',
+        'RELEASE_TRIAL_BALANCE_REVIEW_ACCOUNTING'),
+    (('open_order_terms','private_extension'),True,
+        'RELEASE_TRIAL_BALANCE_REVIEW_OPEN_TERMS_SCHEMA'),
+    (('open_order_terms','remaining_buy_limit_principal_cap_usd'),'999',
+        'RELEASE_TRIAL_BALANCE_REVIEW_ACCOUNTING'),
+    (('open_order_terms','unique_orders'),False,
+        'RELEASE_TRIAL_BALANCE_REVIEW_ACCOUNTING'),
+    (('duplicate_records_ignored','private_extension'),True,
+        'RELEASE_TRIAL_BALANCE_REVIEW_DUPLICATES_SCHEMA'),
+    (('duplicate_records_ignored','orders'),1,
+        'RELEASE_TRIAL_BALANCE_REVIEW_ACCOUNTING'),
+    (('duplicate_records_ignored','orders'),False,
+        'RELEASE_TRIAL_BALANCE_REVIEW_ACCOUNTING'),
+    (('linked_history_review','private_extension'),True,
+        'RELEASE_TRIAL_BALANCE_LINKED_HISTORY_SCHEMA'),
+    (('linked_history_review','input_sha256'),'1'*64,
+        'RELEASE_TRIAL_BALANCE_LINKED_HISTORY_ACCOUNTING'),
+    (('linked_history_review','input_consistency_ok'),False,
+        'RELEASE_TRIAL_BALANCE_LINKED_HISTORY_ACCOUNTING'),
+    (('linked_history_review','projection_matches_declared_balances'),False,
+        'RELEASE_TRIAL_BALANCE_LINKED_HISTORY_ACCOUNTING'),
+    (('linked_history_review','reasons'),
+        ['DECLARED_BALANCE_DISAGREEMENT'],
+        'RELEASE_TRIAL_BALANCE_LINKED_HISTORY_ACCOUNTING'),
+    (('linked_history_review','projected_balances'),{'USD':'0','BTC':'0'},
+        'RELEASE_TRIAL_BALANCE_LINKED_HISTORY_ACCOUNTING'),
+    (('linked_history_review','orders'),3,
+        'RELEASE_TRIAL_BALANCE_LINKED_HISTORY_ACCOUNTING'),
+    (('linked_history_review','duplicate_records_ignored','orders'),False,
+        'RELEASE_TRIAL_BALANCE_LINKED_HISTORY_ACCOUNTING'),
+    (('linked_history_review','mode'),'BROKER_BALANCES_VERIFIED',
+        'RELEASE_TRIAL_BALANCE_LINKED_HISTORY_SCOPE'),
+    (('linked_history_review','coverage_scope'),'BROKER_ATTESTED',
+        'RELEASE_TRIAL_BALANCE_LINKED_HISTORY_SCOPE'),
+    (('linked_history_review','limitations'),'Broker balances verified.',
+        'RELEASE_TRIAL_BALANCE_LINKED_HISTORY_SCOPE'),
+    (('linked_history_review','broker_connected'),True,
+        'RELEASE_TRIAL_BALANCE_LINKED_HISTORY_AUTHORITY'),
+    (('linked_history_review','cash_path','private_extension'),True,
+        'RELEASE_TRIAL_BALANCE_CASH_PATH_SCHEMA'),
+    (('linked_history_review','cash_path','declared_debits_covered'),False,
+        'RELEASE_TRIAL_BALANCE_CASH_PATH_ACCOUNTING'),
+    (('linked_history_review','cash_path','evaluated'),False,
+        'RELEASE_TRIAL_BALANCE_CASH_PATH_ACCOUNTING'),
+    (('linked_history_review','cash_path','ending_balances_match_aggregate'),
+        False,'RELEASE_TRIAL_BALANCE_CASH_PATH_ACCOUNTING'),
+    (('linked_history_review','cash_path','aggregate_input_sha256'),'0'*64,
+        'RELEASE_TRIAL_BALANCE_CASH_PATH_ACCOUNTING'),
+    (('linked_history_review','cash_path','input_sha256'),'0'*64,
+        'RELEASE_TRIAL_BALANCE_CASH_PATH_ACCOUNTING'),
+    (('linked_history_review','cash_path','fee_reserved_ending_balances'),
+        {'USD':'0','BTC':'0'},
+        'RELEASE_TRIAL_BALANCE_CASH_PATH_ACCOUNTING'),
+    (('linked_history_review','cash_path','execution_groups'),3,
+        'RELEASE_TRIAL_BALANCE_CASH_PATH_ACCOUNTING'),
+    (('linked_history_review','cash_path','reasons'),
+        ['INSUFFICIENT_USD_BEFORE_EXECUTION'],
+        'RELEASE_TRIAL_BALANCE_CASH_PATH_ACCOUNTING'),
+    (('linked_history_review','cash_path','mode'),'SPENDABLE_FUNDS_VERIFIED',
+        'RELEASE_TRIAL_BALANCE_CASH_PATH_SCOPE'),
+    (('linked_history_review','cash_path','minimum_balance_scope'),
+        'CONTINUOUS','RELEASE_TRIAL_BALANCE_CASH_PATH_SCOPE'),
+    (('linked_history_review','cash_path','fee_timing'),'CAUSAL',
+        'RELEASE_TRIAL_BALANCE_CASH_PATH_SCOPE'),
+    (('linked_history_review','cash_path','limitations'),
+        'Spendable funds verified.','RELEASE_TRIAL_BALANCE_CASH_PATH_SCOPE'),
+    (('linked_history_review','cash_path','spendable_funds_verified'),True,
+        'RELEASE_TRIAL_BALANCE_CASH_PATH_AUTHORITY'),
+))
+def test_balance_release_rejects_unreviewed_nested_accounting_state(
+        balance_release_result,path,value,code):
+    result=copy.deepcopy(balance_release_result)
+    target=result['review']
+    for key in path[:-1]:
+        target=target[key]
+    target[path[-1]]=value
+
+    with pytest.raises(ValueError,match='^'+code+'$'):
+        trials._validate('balance',result)
+
+
+def test_balance_release_rejects_internally_consistent_forged_fixture_balances(
+        balance_release_result):
+    result=copy.deepcopy(balance_release_result)
+    linked=result['review']['linked_history_review']
+    forged={'USD':'0','BTC':'0'}
+    linked['projected_balances']=copy.deepcopy(forged)
+    linked['declared_balances']=copy.deepcopy(forged)
+    linked['cash_path']['fee_reserved_ending_balances']=copy.deepcopy(forged)
+    linked['cash_path']['minimum_fee_reserved_balances']=copy.deepcopy(forged)
+
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_BALANCE_LINKED_HISTORY_ACCOUNTING$'):
+        trials._validate('balance',result)
+
+
+def test_balance_release_rejects_internally_consistent_forged_nested_digests(
+        balance_release_result):
+    result=copy.deepcopy(balance_release_result)
+    linked=result['review']['linked_history_review']
+    linked['input_sha256']='1'*64
+    linked['cash_path']['aggregate_input_sha256']='1'*64
+    linked['cash_path']['input_sha256']=(
+        'f2ade3a2207f2c2439e5314b472e22ec66d138201a9d25bde132829df242961a')
+
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_BALANCE_LINKED_HISTORY_ACCOUNTING$'):
+        trials._validate('balance',result)
+
+
 def test_balance_trial_requires_both_accounting_and_negative_fences_without_spending_authority():
     from nexus.broker_balance_review import fixture_report
     result=fixture_report();trials._validate('balance',result)

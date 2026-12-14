@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.528'
+REVISION = '0.340.529'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1824,7 +1824,7 @@ DELIVERY_STAGES = tuple((dict(stage,
     if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.528 makes the supplied historical/open-order identity fence bidirectional without contacting a provider. One historical broker order ID can no longer appear in the open snapshot under a different client order ID; the fixed CLIENT_ID_CONFLICT denial now precedes cash projection in both mapping directions. Ordinary status, quantity and timing snapshot disagreements remain explicit review reasons, while matching identities and genuinely new open identities retain their existing conservative treatment. The disposable balance fixture and consumer-owned saved-evidence schema require distinct client-to-broker and broker-to-client cross-snapshot denials as strict booleans while every broker, account, holds, spending, routing, ledger, live, retry and release authority remains false. Inputs remain detached and unchanged, accounting is not repaired, and no missing order, fee, hold, balance or source coverage is inferred. No order, wager, funds movement, cloud resource, dependency, button or parameter changed. This is M4/M8/M9 and D4/D9 reconciliation-evidence hardening at development cadence, not authenticated broker-paper, complete activity/fee coverage, spendable-funds verification, sustained genuine-market, native-Windows, installer, cloud or release acceptance. Runtime engagement remains OFF by default; limits, account checks, reducing exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
+CURRENT_HARDENING = "v0.340.529 makes the saved balance-profile consumer own the exact nested reconciliation contract instead of trusting producer-shaped dictionaries. The release validator now requires the fixed unverified outer reasons, exact linked-history and fee-reserved cash-path key sets, fixed supplied-fixture balances/counts/scopes, empty nested reason lists, valid digest bindings, successful consistency/debit/aggregate checks and every nested account, funds, routing, ledger and live authority false. Unknown fields, missing baseline limitations, contradictory reasons, false debit coverage, altered fixture arithmetic or self-promoting nested authority fail closed even if the producer's two former headline booleans remain true. Broker runtime behavior is unchanged; this is consumer-side saved-evidence integrity only. No provider/account access, order, wager, funds movement, cloud resource, dependency, button or parameter changed. This is M4/M8/M9 and D4/D9 reconciliation-evidence hardening at development cadence, not authenticated broker-paper, complete activity/fee coverage, spendable-funds verification, sustained genuine-market, native-Windows, installer, cloud or release acceptance. Runtime engagement remains OFF by default; limits, account checks, reducing exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; emergency status/recovery and the final independent paper-POST checkpoint now recognize the canonical latch if it appears during bounded sibling enumeration and recheck the exact latch after iterator close, preventing a concurrent cut publication from being reported clear without retry or repair' if item.id=='M7' else
@@ -2339,6 +2339,18 @@ DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + (
         ' Supplied historical/open-order identity is now bidirectional: neither a client order ID nor a broker order ID may change its counterpart across snapshots before cash projection. This is local detached evidence integrity, not authenticated broker or spendable-funds acceptance.' if stage['id']=='D4' else
         ' Saved offline balance evidence now requires both cross-snapshot mapping directions to fail closed while every authority remains false. This is local evidence integrity, not independent release acceptance.' if stage['id']=='D9' else ''))
+    if stage['id'] in ('D4','D9') else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + (
+        '; the saved balance-profile consumer now owns exact linked-history and fee-reserved cash-path schemas, fixed supplied-fixture arithmetic, conservative scopes, empty reason lists, digest linkage and successful consistency/debit/aggregate results rather than trusting producer-shaped nested dictionaries' if item.id in ('M4','M8') else
+        '; release evidence rejects unknown nested balance fields, changed baseline reasons, contradictory nested accounting and any nested broker, funds, routing, ledger or live authority under consumer-owned contracts' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + (
+        ' The saved balance-profile consumer now independently pins nested reconciliation schemas, supplied-fixture accounting and conservative scope. Contradictory reasons, failed debit coverage, altered fixture balances or nested authority fail closed. This is local evidence integrity, not authenticated broker/account reconciliation or spendable-funds acceptance.' if stage['id']=='D4' else
+        ' Offline release evidence now validates the complete nested balance and cash-path contract instead of two headline booleans. Producer schema growth cannot self-authorize acceptance; every external authority remains false.' if stage['id']=='D9' else ''))
     if stage['id'] in ('D4','D9') else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'

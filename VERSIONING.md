@@ -1,4 +1,28 @@
 # Nexus Operative versioning and launch gates
+## v0.340.529
+
+`0.340.529` makes the saved balance-profile consumer own the complete nested
+linked-history and fee-reserved cash-path acceptance contract. Unknown keys,
+missing baseline review reasons, contradictory nested reasons, failed input or
+debit consistency, altered fixed-fixture balances/counts, broken digest
+binding and nested authority now fail closed.
+
+The required outer reasons remain explicitly unverified. Exact conservative
+modes, scopes and limitations are pinned independently of producer constants,
+and every broker, account, spendable-funds, routing, ledger and live flag stays
+false. This is saved-evidence integrity only; broker reconciliation runtime
+behavior is unchanged.
+
+No provider/account access, order, wager, funds movement, dependency, cloud
+resource, button or modifiable parameter changed. Engagement remains OFF;
+limits, account checks, reducing exits, seven beginner tabs and
+black/bright-purple bottom-right hover help are unchanged. This is prerelease
+M4/M8/M9 and D4/D9 hardening, not authenticated broker-paper, complete
+activity/fee coverage, spendable funds, genuine-market realism, native
+Windows, installer, cloud or release acceptance. Progress stays 38% exact
+weighted (roughly 40%, 30–45% low confidence), with 0/9 stages accepted and no
+release, trading permission, profitability or launch-date claim.
+
 ## v0.340.528
 
 `0.340.528` completes the bidirectional historical/open-order identity fence

@@ -108,7 +108,8 @@ BALANCE_REVIEW_KEYS = frozenset(('mode','status','read_only','source',
     'account_fields_double_checked','limitations',*BALANCE_REVIEW_FLAGS))
 BALANCE_NEGATIVE_CHECKS = ('missing_available_btc_is_unknown',
     'cash_disagreement_detected','strict_projection_order_terms_enforced',
-    'cross_snapshot_client_id_rebinding_rejected')
+    'cross_snapshot_client_id_rebinding_rejected',
+    'cross_snapshot_broker_id_client_rebinding_rejected')
 BALANCE_TIMESTAMP_CHECKS = ('unsupported_precision_rejected',
     'timezone_equivalents_deduplicated','timezone_canonical_digest_stable',
     'rest_nanoseconds_preserved')

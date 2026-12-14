@@ -2969,8 +2969,11 @@ def test_balance_trial_requires_both_accounting_and_negative_fences_without_spen
         with pytest.raises(ValueError,match='BALANCE_AUTHORITY'): trials._validate('balance',altered)
     assert result['negative_checks'][
         'cross_snapshot_client_id_rebinding_rejected'] is True
+    assert result['negative_checks'][
+        'cross_snapshot_broker_id_client_rebinding_rejected'] is True
     for field in ('missing_available_btc_is_unknown','cash_disagreement_detected',
-                  'cross_snapshot_client_id_rebinding_rejected'):
+                  'cross_snapshot_client_id_rebinding_rejected',
+                  'cross_snapshot_broker_id_client_rebinding_rejected'):
         altered=copy.deepcopy(result);altered['negative_checks'][field]=False
         with pytest.raises(ValueError,match='BALANCE_NEGATIVE_FENCES'): trials._validate('balance',altered)
 

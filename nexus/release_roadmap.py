@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.527'
+REVISION = '0.340.528'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1824,7 +1824,7 @@ DELIVERY_STAGES = tuple((dict(stage,
     if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.527 closes a cross-snapshot client-order identity gap in supplied balance reconciliation without contacting a provider. Historical execution orders and the open-order snapshot now share one normalized client-ID-to-broker-ID map. Reusing a historical client ID for a different open broker order fails immediately with the fixed CLIENT_ID_CONFLICT code before cash projection; the same client and broker identity remains valid across views, and a genuinely new open client ID remains explicit review-required evidence outside supplied execution history. The disposable balance fixture and consumer-owned saved-evidence schema require this denial as a strict boolean while every broker, account, holds, spending, routing, ledger, live and retry authority remains false. Inputs remain detached and unchanged, accounting is not repaired, and no missing order, fee, hold, balance or source coverage is inferred. No order, wager, funds movement, cloud resource, dependency, button or parameter changed. This is M4/M8/M9 and D4/D9 reconciliation-evidence hardening at development cadence, not authenticated broker-paper, complete activity/fee coverage, spendable-funds verification, sustained genuine-market, native-Windows, installer, cloud or release acceptance. Runtime engagement remains OFF by default; limits, account checks, reducing exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
+CURRENT_HARDENING = "v0.340.528 makes the supplied historical/open-order identity fence bidirectional without contacting a provider. One historical broker order ID can no longer appear in the open snapshot under a different client order ID; the fixed CLIENT_ID_CONFLICT denial now precedes cash projection in both mapping directions. Ordinary status, quantity and timing snapshot disagreements remain explicit review reasons, while matching identities and genuinely new open identities retain their existing conservative treatment. The disposable balance fixture and consumer-owned saved-evidence schema require distinct client-to-broker and broker-to-client cross-snapshot denials as strict booleans while every broker, account, holds, spending, routing, ledger, live, retry and release authority remains false. Inputs remain detached and unchanged, accounting is not repaired, and no missing order, fee, hold, balance or source coverage is inferred. No order, wager, funds movement, cloud resource, dependency, button or parameter changed. This is M4/M8/M9 and D4/D9 reconciliation-evidence hardening at development cadence, not authenticated broker-paper, complete activity/fee coverage, spendable-funds verification, sustained genuine-market, native-Windows, installer, cloud or release acceptance. Runtime engagement remains OFF by default; limits, account checks, reducing exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; emergency status/recovery and the final independent paper-POST checkpoint now recognize the canonical latch if it appears during bounded sibling enumeration and recheck the exact latch after iterator close, preventing a concurrent cut publication from being reported clear without retry or repair' if item.id=='M7' else
@@ -2327,6 +2327,18 @@ DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + (
         ' Historical execution orders and the open-order snapshot now share one normalized client-ID identity map. Rebinding a client ID to another broker order fails before balance projection; no order, fee, hold or cash value is repaired or inferred. This is local supplied reconciliation integrity, not authenticated broker/account evidence or spendable-funds verification.' if stage['id']=='D4' else
         ' Saved offline balance evidence now independently requires the cross-snapshot client-ID rebinding denial while preserving every authority flag false. This is local evidence integrity, not independent release acceptance.' if stage['id']=='D9' else ''))
+    if stage['id'] in ('D4','D9') else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + (
+        '; the supplied historical/open-order identity fence is now bidirectional: a historical broker order ID cannot reappear under a different open client order ID, and both mapping conflicts fail before cash projection' if item.id in ('M4','M8') else
+        '; disposable balance evidence independently requires distinct client-to-broker and broker-to-client cross-snapshot identity denials under an exact consumer-owned schema with every external authority false' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + (
+        ' Supplied historical/open-order identity is now bidirectional: neither a client order ID nor a broker order ID may change its counterpart across snapshots before cash projection. This is local detached evidence integrity, not authenticated broker or spendable-funds acceptance.' if stage['id']=='D4' else
+        ' Saved offline balance evidence now requires both cross-snapshot mapping directions to fail closed while every authority remains false. This is local evidence integrity, not independent release acceptance.' if stage['id']=='D9' else ''))
     if stage['id'] in ('D4','D9') else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'

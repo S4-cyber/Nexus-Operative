@@ -215,6 +215,14 @@ def test_open_client_id_cannot_rebind_historical_broker_identity():
         'review_reasons']
 
 
+def test_historical_broker_identity_cannot_rebind_open_client_identity():
+    value=nonflat()
+    value['open_orders'][0]['client_order_id']='different_open_client'
+    original=copy.deepcopy(value)
+    with pytest.raises(ValueError,match='CLIENT_ID_CONFLICT'): run(value)
+    assert value==original
+
+
 def test_equality_forging_open_client_id_is_rejected_without_input_mutation():
     class ForgedId(str):
         def __hash__(self):return hash('open_fixture')
@@ -297,6 +305,8 @@ def test_fixture_report_is_disposable_and_keeps_all_authority_false():
     assert report['passed'] and not report['broker_connected'] and not report['live_orders_enabled']
     assert report['negative_checks'][
         'cross_snapshot_client_id_rebinding_rejected'] is True
+    assert report['negative_checks'][
+        'cross_snapshot_broker_id_client_rebinding_rejected'] is True
     assert not report['review']['ready_for_routing']
 
 

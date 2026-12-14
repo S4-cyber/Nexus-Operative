@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 186457)
-Total output lines: 7018
-
 # Nexus Operative continuity instructions
 ## v0.340.530 — Recovered-cut reconciliation stability
 
@@ -4554,7 +4551,1410 @@ market/broker latency and throughput authority.
 
 The complete affected capacity/release/version scope passed 173 tests; the
 synchronized Windows/installer/browser-workflow/evidence/API scope passed 105
-tests. …46457 tokens truncated…he direct owner/Trial Readiness scope passed 41 and the broader ownership/forward/emergency/recovery/reconciliation/release/roadmap scope passed 386. All sixteen bounded offline profiles and saved-evidence verification match 401 source files / `7060fd9b6b44cd0053b1f88e1a0ac41f2c99967b13f8d0e89b3dc643bcdd10ba`; `validation/release_trials_0_340_271.json` SHA256 is `28b8dfd69a0eea8464cf64835de5f3b0f90c7be459587910fb3fe4c06f942fea`. Compilation, dependency integrity, generated-roadmap equality and all fourteen Node controllers passed. The 161-member wheel reports v0.340.271 and has SHA256 `ac3c4fa243557a825f3c1f05297277e49912a2a4a618a10b34a5b1492cd27e21`. The 990-path/blob staged-candidate artifact audit and 4,268-line introduced high-confidence signature scan found zero findings; the locally reachable history audit exceeded its configured byte cap. Local Gitleaks and Inno Setup are unavailable. A system Chromium exists, but Playwright's configured Chromium executable `/home/agent/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome` is absent, so browser acceptance is unverified; native Windows and installer execution are also unavailable locally. These are local/synthetic checks, not actual broker, genuine-feed, sustained-market, native Windows owner-profile, funding, live, cloud or release acceptance.
+tests. Final full regression passed 6,562 tests with two platform skips and one
+existing dependency warning in 1,172.06 seconds. All sixteen bounded offline
+profiles passed; saved evidence matched 422 source files /
+`a3cc4168a9b6ab8fe68a839e35dd89c5ef796f62c28ad41f7a8aa5ac24f62cc6`
+and report SHA-256 is
+`fbd4f1248e1eb5551abbe5010c2c06c5f2c66b50c93b69faefcd58ed22771bc8`.
+Both 30-offer treatments admitted and completed eight bounded items, rejected
+22 overflow offers, retained 67 commands, and attested 18 monotonic samples
+with the emergency halt inside the window. The ordinary and atomic windows
+were 215.231 ms and 117.165 ms on this temporary runner; these are
+machine-specific synthetic observations, not performance, throughput, market
+moves or broker latency. The 165-member v0.340.359 wheel reports the
+synchronized version and has SHA-256
+`faffb355f965363bcfe1cb5f2d0f9b08fd800ff0f6a061e6953a14fcf74af66b`.
+
+Exact-source predecessor PR #75 passed public security/Gitleaks, saved
+evidence, real-browser help acceptance and both complete Windows regression
+shards. Fresh exact-source hosted execution remains mandatory for this
+increment. This is M3.2/M5.1 offline timing-evidence hardening, not sustained
+pressure, native Windows power-loss/profile acceptance, broker-paper
+acceptance, genuine-feed trial realism, funding/live/cloud readiness,
+performance, profitability or release approval. No control or editable
+parameter was added. Engagement and optional AI remain OFF by default; limits,
+account checks, fail-closed entries, reducing exits, independent emergency
+stop, seven beginner tabs and black/bright-purple bottom-right hover help
+remain intact. Rough implementation remains about 40%, with an exact weighted
+index of 38% (30-45%, low confidence), and 0/9 stages independently accepted.
+
+## v0.340.358 burst capacity-bound evidence
+
+The bounded linked-ledger burst treatments now retain and validate their exact
+post-run durable-capacity snapshot. Active and retained command counts, retained
+intent IDs, ordinary and total headroom equations and the fixed 1,001-command
+halt/cancel/expiry reserve must agree with the replayed journal. The release
+profile consumes an exact capacity schema and rejects changed reserve or bound
+evidence. Capacity diagnostics now fail closed on booleans, negative values,
+impossible command/intent counts and inconsistent retained-history bounds.
+
+The direct capacity/burst/benchmark/archival/release-validator scope passed 171
+tests, and the synchronized release/version/roadmap/Windows-workflow scope
+passed 265 tests, each with two existing dependency warnings. All sixteen bounded offline profiles
+passed; saved evidence matched 422 source files /
+`4cf158f042083d5bf7e23e3dd04c2c8013cb5011706d71b367d1a04f0b71860e`
+and report SHA-256 is
+`84709503954872c8ba921ce4361652267370415c8501869e34885fb1002e5fb5`.
+Both 30-offer treatments admitted eight bounded items, rejected 22 overflow
+offers, retained 67 durable commands and 16 intent IDs after the stop, and
+reported the full 1,001-command control reserve. These are temporary local
+synthetic measurements, not sustained pressure, broker or market latency.
+The 165-member v0.340.358 wheel reports the synchronized version and has
+SHA-256
+`4ab5836cd02f351d4fea7349d5dad723e23a5a6ded453c8ebbe479381c2f6f68`.
+
+The first full regression correctly exposed that the retained-history cap is
+independent of the active-epoch cap. Capacity input validation now permits that
+more restrictive retained bound while still rejecting counts outside either
+limit; the direct archival regression is retained. Final full regression passed
+6,561 tests with two platform skips and two existing warnings in 1,014.57
+seconds.
+
+Exact-source predecessor PR #74 passed public security/Gitleaks, saved evidence,
+browser/help acceptance and both complete Windows regression shards. Fresh
+exact-source hosted execution remains mandatory for this increment. This is
+M3.2/M5.1 offline evidence hardening, not sustained or native Windows pressure
+acceptance, broker-paper acceptance, genuine-feed trial realism,
+funding/live/cloud readiness, performance, profitability or release approval.
+No button or editable parameter was added. Engagement and optional AI remain
+OFF by default; limits, account checks, fail-closed entries, reducing exits,
+independent emergency stop, seven beginner tabs and black/bright-purple
+bottom-right hover help remain intact. Weighted implementation remains 38%
+(30-45%, low confidence), with 0/9 stages independently accepted.
+
+## v0.340.357 admission-authority inventory
+
+The read-only `GET /api/authority/inventory` endpoint now binds twelve
+source-declared admission authorities to the exact FastAPI route table. Each
+entry exposes its safe default, required gates, automatic-start/resume posture,
+reducing-exit posture and external-authority flags. A missing declared route
+fails closed. Inventory reads perform no credential, provider, storage or
+broker I/O. Broker connection, live orders, money movement, spendable funds,
+release approval and learned-policy promotion remain false everywhere.
+
+The direct authority/tier/forward/funding/emergency/order/broker-read/advisory
+scope passed 186 tests. The synchronized authority/release-evidence/trials/
+version/roadmap/Windows-workflow scope passed 234 tests, and the ordered CI
+inventory passed 20 Node tests; two existing dependency deprecation warnings
+remain. Compilation, deterministic roadmap equality and diff checks passed.
+All sixteen bounded offline profiles passed; saved
+evidence matched 422 source files /
+`bdc202053733c64b8136bdd857e9b622751386845ed4344c06f197bc8c272f75`
+and report SHA-256 is
+`fc120a97664eb289540b8cc7a21466289d9ba884703cc33fa5dd0250845e7b86`.
+The profile output explicitly keeps broker, live-order, money-movement,
+Windows, sustained-forward and release acceptance false.
+The 165-member v0.340.357 wheel reports the synchronized version and has
+SHA-256
+`d73708c520cef3acc26f61a721bcdf4bdd715acc12fb61724daba03be96dcb9c`.
+
+Full regression exposed one safe but ambiguous emergency-cut race: a fill
+blocked behind a real SQLite writer rolled back and cancelled after the cut,
+but an optional post-cut forward diagnostic raced closed ownership and
+reported a generic storage failure. The fill boundary now returns the
+authoritative `EMERGENCY_CUT_REQUESTED` veto directly after the independent
+cut owns durable halt/cancel audit. The exact race passed five repetitions and
+73 related tests with one platform skip; the final full suite passed 6,553
+tests with two platform skips and two existing warnings in 984.79 seconds.
+
+This is M3.1 reviewability hardening, not proof of complete runtime-authority
+coverage, broker-paper acceptance, genuine-feed sustained-trial realism,
+native Windows acceptance, funding/live/cloud readiness, performance,
+profitability or release approval. No button or editable parameter was added.
+Engagement and optional AI remain OFF by default; limits, account checks,
+fail-closed entries, reducing exits, independent emergency stop, seven
+beginner tabs and black/bright-purple bottom-right hover help remain intact.
+Weighted implementation remains 38% (30-45%, low confidence), with 0/9 stages
+independently accepted. Fresh exact-source hosted CI remains mandatory.
+
+## v0.340.356 deterministic vault-test isolation
+
+The second deterministic Windows regression shard exposed a process-state
+leak between otherwise independent tests. A credential-rotation test
+intentionally ended with the process-local optional-AI vault hint at
+`OBSERVED_PRESENT`; the later zero-setup onboarding test then inherited that
+hint and appeared configured despite both environment switches being absent.
+Every credential-vault test now begins and ends with the passive observation
+unset. The exact hosted selection/order is covered directly. Production status,
+vault mutation, credential selection and request behavior are unchanged.
+
+The exact shard-order reproduction passed 5 selected tests with 9 deselected;
+the direct vault/onboarding/provider/startup/sharding scope passed 48 tests and
+the synchronized release/version/roadmap scope passed 59. The combined
+vault/onboarding/artifact/release-evidence/trials/Windows-workflow scope passed
+284 tests, and the ordered CI inventory passed 20 Node tests; two existing
+dependency deprecation warnings remain. All sixteen bounded profiles passed.
+Saved-evidence verification matched 420 source files /
+`3f5972a50a2d6f175d4c2c1e28ee31ef304e639fd2f2a0debc8fdb52f6fadca4`;
+report SHA-256 is
+`13e7c0b845716a0b3a76dd1bc819a5a7b2335969b32e1a2ffa34e4aa61a3641f`.
+Compilation, deterministic roadmap equality and diff checks passed. The
+164-member v0.340.356 wheel reports the synchronized version and has SHA-256
+`e5c34568f55be7af60eb37aa4b3bc9e6e28bf04319793062b8509c13cde46c91`.
+The staged 1,096-path public-artifact audit found zero findings. Local Gitleaks
+and native Windows/Inno Setup remain unavailable, so fresh exact-source hosted
+security and Windows execution remain mandatory.
+
+This is M1/M9 test-isolation and release-pipeline hardening, not native Windows
+installer acceptance, broker-paper acceptance, genuine-feed sustained-trial
+realism, funding/live/cloud readiness, performance, profitability or release
+approval. No UI control or editable parameter changed. Engagement remains OFF
+by default; environment AI still requires explicit opt-in, onboarding performs
+no vault/provider I/O, and limits, account checks, fail-closed entries,
+risk-reducing exits, independent emergency stop, seven beginner tabs and
+black/bright-purple bottom-right hover help remain intact. Weighted
+implementation remains 38% (30-45%, low confidence), with 0/9 stages
+independently accepted. Fresh exact-source hosted execution of both regression
+shards and all other required jobs remains mandatory; native Windows installer
+acceptance remains separate.
+
+## v0.340.355 portable artifact race classification
+
+Windows hosted regression exposed that a simulated artifact-path replacement
+can raise a sharing violation while the already validated descriptor is being
+rechecked. Artifact manifest creation now distinguishes lifecycle phases:
+opening and initial descriptor validation still report
+`INVALID_ARTIFACT_FILE`, while descriptor read, final descriptor inspection or
+close failures after validation report `ARTIFACT_CHANGED_DURING_READ`. Both
+paths deny manifest creation; the latter accurately preserves the integrity
+boundary instead of treating a post-validation race as an initial input error.
+
+The direct artifact/sharding scope passed 51 tests. The synchronized
+artifact/release-evidence/trials/version/roadmap/Windows-workflow scope passed
+253 tests, and the ordered CI inventory passed 20 Node tests; two existing
+dependency deprecation warnings remain. All sixteen bounded profiles passed.
+Saved-evidence verification matched 420 source files /
+`041fee5f23737c2921465bfa4159d4657bc256cbca17dc27f864527cbc25fe92`;
+report SHA-256 is
+`4fb4efbeeaf856d2b5718f5fb541a86a02c57d385db076ac37999d8652e20739`.
+Compilation, deterministic roadmap equality and diff checks passed. The
+164-member v0.340.355 wheel reports the synchronized version and has SHA-256
+`62a9a57bf3920a626113d6f0e5c27e4ac79f904d55dbc5b99b7289272ff28cd2`.
+The staged 1,095-path public-artifact audit found zero findings. Local Gitleaks
+and native Windows/Inno Setup remain unavailable, so fresh exact-source hosted
+security and Windows execution remain mandatory.
+
+This is M1/M9 distribution-integrity hardening, not native Windows installer
+acceptance, broker-paper acceptance, genuine-feed sustained-trial realism,
+funding/live/cloud readiness, performance, profitability or release approval.
+No UI control or editable parameter changed. Engagement remains OFF by default;
+limits, account checks, fail-closed entries, risk-reducing exits, independent
+emergency stop, seven beginner tabs and black/bright-purple bottom-right hover
+help remain intact. Weighted implementation remains 38% (30-45%, low
+confidence), with 0/9 stages independently accepted. Fresh exact-source hosted
+execution of both regression shards and every other required job remains
+mandatory; the native Windows installer lane remains separately undispatched.
+
+## v0.340.354 deterministic Windows regression sharding
+
+The complete Windows pull-request regression now collects the full pytest suite
+in each of two jobs and deterministically assigns every exact node ID to one
+execution shard. Malformed, partial or empty shard arguments fail closed. The
+exact-head and ordered-step inventory reviewers require both named shard jobs,
+so a missing, cancelled, skipped or failed shard cannot be mistaken for a
+complete regression. This reduces the per-job timeout exposure observed in the
+prior monolithic lane without dropping test membership or checkout binding.
+
+This is M9 release-pipeline hardening, not native Windows application
+acceptance, broker-paper acceptance, genuine-feed sustained-trial realism,
+funding/live/cloud readiness, performance, profitability or release approval.
+No UI control or editable parameter changed. Engagement remains OFF by default;
+limits, account checks, fail-closed entries, risk-reducing exits, independent
+emergency stop, seven beginner tabs and black/bright-purple bottom-right hover
+help remain intact. Weighted implementation remains 38% (30-45%, low
+confidence), with 0/9 stages independently accepted. Fresh exact-source hosted
+execution must prove both shards and all other release jobs; the native Windows
+installer lane remains separately undispatched.
+
+## v0.340.353 Activity SSE cursor-directory continuity boundary
+
+The explicit Activity SSE checkpoint coordinator now freezes the exact
+non-symlink cursor parent-directory identity, or proves the parent remains
+absent, before the sole provider read. It rechecks that physical scope after
+admission, transport, private event freezing, reconnect review and retained
+acknowledgement. Replacing an existing directory, or creating a previously
+absent parent during provider I/O, cannot inherit checkpoint authority even
+when the cursor file itself is preserved. This complements the independent
+cursor-file identity/byte binding and the cursor store's descriptor-bound
+commit, lost-ack recovery and ownership checks. Saved reconciliation evidence
+requires the fresh-parent rejection.
+
+This is injected local M8 reconciliation hardening, not provider source or
+delivery attestation, broker-paper acceptance, genuine-feed sustained-trial
+realism, native Windows acceptance, funding/live/cloud readiness, performance,
+profitability or release approval. No UI control or editable parameter changed.
+Engagement remains OFF by default; limits, account checks, fail-closed entries,
+risk-reducing exits, independent emergency stop, seven beginner tabs and
+black/bright-purple bottom-right hover help remain intact. Weighted
+implementation remains 38% (30-45%, low confidence), with 0/9 stages
+independently accepted. Fresh exact-source evidence and hosted CI are mandatory;
+the native Windows lane remains separately undispatched.
+
+## v0.340.352 Activity SSE cursor-file continuity boundary
+
+The explicit Activity SSE checkpoint coordinator now freezes an existing
+bounded single-link cursor database identity and bytes, or proves a fresh path
+remains absent, before the sole provider read. It rechecks that physical scope
+after admission, transport, private event freezing and reconnect review and at
+the final pre-checkpoint handoff. A byte-identical pathname replacement can no
+longer inherit the retained logical head and advance a different journal. The
+cursor store's descriptor-bound commit, lost-ack recovery and cold binding
+checks remain separate and unchanged.
+
+This is injected local M8 reconciliation hardening, not provider source or
+delivery attestation, broker-paper acceptance, genuine-feed sustained-trial
+realism, native Windows acceptance, funding/live/cloud readiness, performance,
+profitability or release approval. No UI control or editable parameter changed.
+Engagement remains OFF by default; limits, account checks, fail-closed entries,
+risk-reducing exits, independent emergency stop, seven beginner tabs and
+black/bright-purple bottom-right hover help remain intact. Weighted
+implementation remains 38% (30-45%, low confidence), with 0/9 stages
+independently accepted. Fresh exact-source evidence and hosted CI are mandatory;
+the native Windows lane remains separately undispatched.
+
+## v0.340.351 exact authority, journal and cross-session boundaries
+
+Saved paid-provider requests now hold the vault mutation lock through the
+bounded transport call, so disconnect or rotation cannot return while an old
+saved secret remains in use. Execution-quality review freezes all four selected
+journal paths and rechecks bounded identities and bytes after every semantic
+reader, including failures. Sustained-trial review performs a chronological
+cross-session public-quote consistency pass so session rotation cannot reset
+the 15-percent/90-second jump heuristic. Artifact creation rechecks the public
+pathname after descriptor hashing, Windows phase/binding JSON rejects
+hardlinks, and simulated-intent notionals reject Boolean/string coercion before
+route mutation.
+
+This is local injected boundary hardening, not broker-paper acceptance,
+genuine-feed sustained-trial realism, native Windows acceptance,
+funding/live/cloud readiness, performance, profitability or release approval.
+No UI control or editable parameter changed. Engagement remains OFF by default;
+limits, account checks, fail-closed entries, reducing exits, the independent
+emergency cut, seven beginner tabs and black/bright-purple bottom-right hover
+help remain intact. The weighted implementation estimate remains 38% (30-45%,
+low confidence), with 0/9 stages independently accepted. Fresh exact-source
+local evidence and hosted CI are mandatory; the native Windows lane remains
+separately undispatched.
+
+## v0.340.350 reducing-exit, credential-source and final-upload boundaries
+
+Emergency cuts continue to block every new paper entry, but the local portfolio
+route no longer strands an existing long: the sell-only exit still validates a
+fresh public quote and performs one atomic reducing ledger mutation while cut
+or halt state is latched. Optional paid research resolves one credential once;
+an environment key is never selected unless its explicit opt-in is ON. Exact
+post-reconciliation review resolves journal parents without dereferencing the
+caller-selected leaf, preserving no-follow identity checks across the three
+ancillary stores. Retained injected and unknown observations now count as
+operational incidents. The public-history audit parses every bounded blob as a
+possible JSON document, including BOM-prefixed private reports. The Windows
+release lane re-verifies both the inner artifact manifest and outer envelope
+after the exact installer-set check and immediately before the sole
+executable-bearing upload.
+
+This is local injected boundary hardening, not broker-paper acceptance,
+genuine-feed sustained-trial realism, native Windows acceptance,
+funding/live/cloud readiness, performance, profitability or release approval.
+No UI control or editable parameter changed. Engagement remains OFF by default;
+limits, account checks, fail-closed entries, reducing exits, the independent
+emergency cut, seven beginner tabs and black/bright-purple bottom-right hover
+help remain intact. The weighted implementation estimate remains 38% (30-45%,
+low confidence), with 0/9 stages independently accepted. Fresh exact-source
+local evidence and hosted CI are mandatory before this increment is described
+as verified; the native Windows lane remains separately undispatched.
+
+## v0.340.349 cut-ordering, consent, open-session and release-tree boundaries
+
+Guarded durable order mutations now re-sample the independent emergency latch
+after acquiring the SQLite write lock, so a cut published during contention
+vetoes the waiting submit or fill. Optional paid-provider preview consent is a
+bounded, duplicate-free exact JSON object checked after the local-origin gate
+and before provider authorization. A retained RUNNING trial remains an open
+incident even when its last update predates the review window. Release source
+fingerprints reject symlinks, non-regular files, identity swaps and paths
+outside the reviewed root; the public artifact audit rejects non-regular Git
+entries in the current tree and reachable history. The Windows distribution
+lane requires exactly one installer match with the reviewed versioned name
+immediately before its sole executable-bearing upload.
+
+The exact candidate passed 6,486 tests with 2 platform skips and two dependency
+warnings in 882.03 seconds. The synchronized affected/release scope passed 519
+tests with one platform skip and the same warnings. All sixteen bounded profiles passed. Saved-evidence
+verification matched 418 source files /
+`81b0467e97718e5750e45b8777e93b2d17ba0c264d8d67d01cc0d6289e662be5`;
+report SHA-256 is
+`b7d040715e55ef4c00343e4757923edf0b6f7ec21cf7da7c4c5e0cc9adede1b8`.
+Compilation, dependency integrity, deterministic roadmap output, Portal syntax
+and all fourteen Node controller smokes passed. The 164-member v0.340.349 wheel
+reports the synchronized version and has SHA-256
+`41cdb14963030baebc6f4fc0c4b341cf4944fac1754cd3bf51938e9eb8c24adf`.
+The staged candidate audit found no artifact findings across 1,087 paths/blobs;
+the reachable-history audit found none across 1,108 paths, 10,913 blobs,
+1,216 commits and 1,414,832,379 bytes. The introduced high-confidence
+credential scan found zero signatures. Local Gitleaks remains unavailable, so
+the checksum-pinned hosted scan is mandatory.
+
+PR #65 exact head `d9dd5ebe3bcbc1d89ebdacc07b96f1b8486d26bd`
+has green hosted security/Gitleaks, saved-evidence, browser/help and complete
+regression jobs. Fresh exact-head hosted gates are mandatory for this
+candidate. The push/manual native Windows installer lane remains undispatched.
+
+This is injected local M3/M4/M7/M9 boundary evidence, not broker-paper
+acceptance, genuine-feed sustained-trial realism, native Windows acceptance,
+funding/live/cloud readiness, performance, profitability or release approval.
+No UI control or editable parameter changed. Engagement remains OFF by default;
+limits, account checks, fail-closed exits, independent emergency stop, seven
+beginner tabs and black/bright-purple bottom-right hover help remain intact.
+Implementation stays weighted 38% (30-45%, low confidence), with 0/9 stages
+independently accepted.
+
+## v0.340.348 canonical durability, trial-session and installer-file boundaries
+
+Durable order commands now reject polymorphic values before storage creation
+and apply the same canonical JSON values retained for cold replay. Quote clocks
+and persistent paper settings require finite exact built-in numerics before
+exposure or mutation. Sustained-trial review counts every overlapping session
+lifecycle, including empty running or cleanup sessions. Funding preview rejects
+coercion, fractional cents and extra fields and explicitly grants no bank,
+transfer, funding, money-movement or live-order authority. Broker UUID inputs
+require exact strings before journal creation. Windows installer phase and
+distribution review require a stable regular single-link file and bind its
+pre-open identity to the opened descriptor, rejecting hardlinked aliases.
+
+The exact candidate passed 6,477 tests with 2 platform skips and two dependency
+warnings in 900.31 seconds. The combined affected scope passed 438 tests and
+the release/roadmap/evidence scope passed 188, both with the same warnings. All
+sixteen bounded profiles passed. Saved-evidence verification matched 418 source
+files / `9eef981d241ab714ed030e376d1598dd7b717ec0d5a4c7f810e5da6c6e1cdcec`;
+report SHA-256 is
+`ecfb6f9252b09dc7964f1b4d45c65bdb4633a5b91a5c7ad36c3499e05fe9817d`.
+Compilation, dependency integrity, deterministic roadmap output, Portal syntax
+and all fourteen Node controller smokes passed. The 164-member v0.340.348 wheel
+reports the synchronized version and has SHA-256
+`d3dd99119755a3ad2baa098e992207280378bae1347ccfba0403948e8b9abb9b`.
+
+PR #64 exact parent `332a73f2174210201333a711ad3021b825398d0e`
+has green hosted security/Gitleaks, saved evidence and browser/help jobs; its
+complete regression remains active and unclaimed. PR #63's equivalent
+regression was cancelled and is not a pass. Fresh exact-head hosted gates are
+mandatory for this candidate. The push/manual native Windows lane remains
+undispatched.
+
+This is injected local M1/M3/M4/M5/M7/M8/M9 boundary evidence, not
+broker-paper acceptance, genuine-feed sustained-trial realism, native Windows
+acceptance, funding/live/cloud readiness, performance, profitability or
+release approval. No UI control or editable parameter changed. Engagement
+remains OFF by default; limits, account checks, fail-closed exits, independent
+emergency stop, seven beginner tabs and black/bright-purple bottom-right hover
+help remain intact. Implementation stays weighted 38% (30-45%, low
+confidence), with 0/9 stages independently accepted.
+
+## v0.340.347 recovery-identity, bounded-fill and evidence-authority boundaries
+
+Broker lookup clocks, completion tokens and transport outcomes now require
+exact built-in scalar types before mutation and during recovery, preventing a
+warm write from becoming unreplayable after restart. Paper execution rejects
+polymorphic tier, symbol and direction identities and caps each modeled
+execution cost below 10,000 bps, preserving positive fills and reliable exits.
+Optional AI credential saves require exact input and exact equal vault readback
+before configuration is reported, including after an earlier confirmed save.
+Release fingerprints now cover executable `ops/*.mjs` inventory and valid YAML
+workflow files. Windows ordinary-user review independently hashes the actually
+executing reviewer and requires it to equal the manifest-bound shipped tool.
+
+The exact candidate passed 6,462 tests with 2 platform skips and two dependency
+warnings in 906.36 seconds. All sixteen bounded profiles passed. Saved-evidence
+verification matched 417 source files /
+`882e98887107d969b4d47069ad99da72036150edc2c3065b5424560449deeccc`;
+report SHA-256 is
+`512065ba010f5acb7ad4b76d604251c00c4cbc1d5d77bddba40d136ef2bb25e4`.
+Compilation, dependency integrity, deterministic roadmap output, Portal syntax
+and all fourteen Node controller smokes passed. The 164-member v0.340.347 wheel
+reports the synchronized version and has SHA-256
+`a36de79f7dff7174cea2301e3c56f1a9173e81094b0aca52d1a584d980d19085`.
+The public artifact audit found no findings in 1,083 reachable files and the
+introduced-line high-confidence credential scan found zero findings. Local
+Gitleaks remains unavailable, so the checksum-pinned hosted scan is mandatory.
+
+PR #62 exact head `ace4fc00138ad7703f62e0a4d1823d5f58a9fd81` passed
+hosted security/Gitleaks, saved evidence, browser/help and complete regression.
+PR #63 exact head `d7f706c81686d224ddfb587b8e46721db30bc4f8`
+has passed hosted security/Gitleaks, saved evidence and browser/help; its
+complete regression remains active and unclaimed. Fresh exact-head hosted gates
+remain mandatory for this candidate. The push/manual native Windows lane
+remains undispatched.
+
+This is injected local M1/M3/M5/M7/M9 boundary evidence, not broker-paper
+acceptance, genuine-feed sustained-trial realism, native Windows acceptance,
+funding/live/cloud readiness, performance, profitability or release approval.
+No UI control or editable parameter changed. Engagement remains OFF by default;
+limits, account checks, fail-closed exits, independent emergency stop, seven
+beginner tabs and black/bright-purple bottom-right hover help remain intact.
+Implementation stays weighted 38% (30-45%, low confidence), with 0/9 stages
+independently accepted.
+
+## v0.340.346 reset-audit, broker-wire and owner-envelope boundaries
+
+A halt reset whose final audit write fails now immediately re-latches the
+process cut and attempts to restore both durable stop barriers before returning
+a fixed 503, so a failed reset cannot leave execution ambiguously unhalted.
+Broker plans, observations, projections and open-order links require exact
+built-in text before journal mutation or reconciliation. Paper reader,
+submission and saved-vault credentials require exact built-in strings before
+header construction, network, vault or journal access. Windows ordinary-user
+review now verifies the outer distribution envelope against the exact raw inner
+manifest and binding-review bytes before claiming exact distribution binding.
+
+The exact candidate passed 6,447 tests with 2 platform skips and two dependency
+warnings in 963.43 seconds. Focused validation passed 442 tests. All sixteen
+bounded profiles passed. Saved-evidence verification matched 415 source files /
+`cc3d0a8ebe8307adc24929f29aae89e30a801842be01d58542b82d40950dd8fc`;
+report SHA-256 is
+`cf8724a518862bc6fd43343e1e1beb6c98fd354f0256e0daa6c5ca6b31af381e`.
+Compilation, dependency integrity, deterministic roadmap output, Portal syntax
+and all fourteen Node controller smokes passed. The 164-member v0.340.346 wheel
+SHA-256 is
+`311669f30cccad709b9fd7b2bbdd61a446cdc32b3de190a0a66af30430d37db6`.
+
+PR #62 exact parent `ace4fc00138ad7703f62e0a4d1823d5f58a9fd81` has passed
+hosted security/Gitleaks, saved evidence and browser/help; its complete
+regression remains active and unclaimed. Fresh exact-head hosted gates remain
+mandatory for this candidate, and the push/manual native Windows lane remains
+undispatched.
+
+This is injected local M1/M3/M4/M9 boundary evidence, not broker-paper
+acceptance, genuine-feed sustained-trial realism, native Windows acceptance,
+funding/live/cloud readiness, performance, profitability or release approval.
+No UI control or editable parameter changed. Engagement remains OFF by default;
+limits, account checks, fail-closed exits, independent emergency stop, seven
+beginner tabs and black/bright-purple bottom-right hover help remain intact.
+Implementation stays weighted 38% (30-45%, low confidence), with 0/9 stages
+independently accepted.
+
+## v0.340.345 request-identity, balance-head and distribution-envelope boundaries
+
+Broker request client IDs now require exact built-in strings both at public
+admission and replay application, preventing equality-forging subclasses from
+selecting another retained request, persisting a different literal identity and
+making cold replay fail. Retained gross-balance review rejects non-exact history
+heads before any retained read. Windows packaging creates and verifies an outer
+distribution envelope over exactly the inner payload manifest and distribution
+binding review, so post-review substitution invalidates the shipped envelope
+without a circular digest.
+
+The exact candidate passed 6,434 tests with 2 platform skips and two dependency
+warnings in 978.24 seconds. Focused validation passed 97 tests and the
+synchronized affected/version/roadmap scope passed 108. All sixteen bounded
+profiles passed. Saved-evidence verification matched 415 source files /
+`a6656009ef278df090a83adacfc2ba5a773fd06b143095c60263b46a9ca55b64`;
+report SHA-256 is
+`f465312b190931267bc7618351fda3ded4f42796fe5c749b928a3cce6670f660`.
+Compilation, dependency integrity, deterministic roadmap output, Portal syntax
+and all fourteen Node controller smokes passed. The 164-member v0.340.345 wheel
+SHA-256 is
+`a4c8fa30a3e3041d0c3f9dff3ef4a9d9886c70f5e06324abf5df32d16c9f381e`.
+
+PR #61 exact parent `41e1d78e0102f475a0294dca2242d70651af40ce`
+has passed hosted security/Gitleaks, saved evidence and browser/help; its
+complete regression remains active and unclaimed. Fresh exact-head hosted gates
+remain mandatory for this candidate, and the push/manual native Windows lane
+remains undispatched.
+
+This is injected local M1/M4/M8/M9 boundary evidence, not broker-paper
+acceptance, genuine-feed sustained-trial realism, native Windows acceptance,
+funding/live/cloud readiness, performance, profitability or release approval.
+No UI control or editable parameter changed. Engagement remains OFF by default;
+limits, account checks, fail-closed exits, independent emergency stop, seven
+beginner tabs and black/bright-purple bottom-right hover help remain intact.
+Implementation stays weighted 38% (30-45%, low confidence), with 0/9 stages
+independently accepted.
+
+## v0.340.344 interruption-token and Windows distribution boundaries
+
+Broker lookup interruption tokens and expected heads, paper-read pacing tokens,
+and retained paper-activity heads now require exact built-in lowercase 64-hex
+strings before storage access. Equality-forging string subclasses therefore
+cannot commit forged interruption state, bypass stale-head fences, create a
+retained store, or make a valid journal unreplayable. The Windows release
+workflow no longer publishes a second installer-only artifact: its single
+executable-bearing upload contains both executables together with the checksum
+manifest and distribution-binding review.
+
+The exact candidate passed 6,431 tests with 2 platform skips and two dependency
+warnings in 964.66 seconds. Focused validation passed 162 tests and the
+synchronized affected/version/roadmap scope passed 173. All sixteen bounded
+profiles passed. Saved-evidence verification matched 415 source files /
+`3ee944a6f5a706d3fd549886fc4414fd7a8cbdf081d8b11df70fa2f73d02a893`;
+report SHA-256 is
+`15fbefb00c8d1dbf8aa6143e404f2bc85c9cc973a516929fbfcba8e97947c0b4`.
+Compilation, dependency integrity, deterministic roadmap output, Portal syntax
+and all fourteen Node controller smokes passed. The 164-member v0.340.344 wheel
+SHA-256 is
+`9bbd3b5e389e7e80dacc066c374d05140fd1fb978f951ce6f62403f2c8cdf193`.
+
+Fresh exact-head hosted security, saved-evidence, browser/help and complete
+regression gates remain mandatory after publication. The push/manual native
+Windows installer lane remains undispatched. This is injected local
+M3/M8/M9 boundary evidence, not broker-paper acceptance, genuine-feed
+sustained-trial realism, native Windows acceptance, funding/live/cloud
+readiness, performance, profitability or release approval. No UI control or
+editable parameter changed. Engagement remains OFF by default; limits, account
+checks, fail-closed exits, independent emergency stop, seven beginner tabs and
+black/bright-purple bottom-right hover help remain intact. Implementation stays
+weighted 38% (30-45%, low confidence), with 0/9 stages independently accepted.
+
+## v0.340.343 halt-exit, reconciliation-head and Windows artifact boundaries
+
+Three compatible M1/M3/M4/M8/M9 seams now fail closed. A genuine drawdown halt
+continues to reject every new PaperEngine open, but a validated close can reduce
+existing simulated exposure while the halt remains latched. Observation-pair
+and accepted-history reconciliation require exact built-in lowercase 64-hex
+activity heads before retained journal reads, preventing equality-forging
+subclasses from bypassing stale-head fences. The Windows release workflow no
+longer uploads a standalone executable before installer, release-evidence,
+manifest and distribution-binding checks; the final manifest-bound distribution
+is the only retained executable artifact.
+
+The exact candidate passed 6,426 tests with 2 platform skips and two dependency
+warnings in 956.97 seconds. Focused validation passed 124 tests, the broader
+broker-paper/retained-activity/Windows/release scope passed 2,712, and the
+synchronized affected/version scope passed 167. All sixteen bounded profiles
+passed. Saved-evidence verification matched 415 source files /
+`69b85da7dfb85cc36e942c05f53a575d3df1f0f333339e2266fb81554fe6bd84`;
+report SHA-256 is
+`56d0f1abeb904b7509cb5a7281ea964928e37ebd6d06dbbb23287863f39bbecc`.
+Compilation, dependency integrity, deterministic roadmap output, Portal syntax,
+all fourteen Node controller smokes and the 19-case CI inventory passed. The
+164-member v0.340.343 wheel SHA-256 is
+`c20a3fd5701147141eb6590c939ed25920a03a33ce3b97f9822d381bbbae9a70`.
+The final staged-tree audit and introduced-line credential scan found no
+private artifact or high-confidence credential. Local Gitleaks was unavailable,
+so fresh hosted checksum-pinned Gitleaks remains mandatory.
+
+PR #59 exact parent `8e139208776674bf77ea32607049fa4a767ab8f4`
+has passed hosted public security/Gitleaks. Its complete research-safety
+regression remains running and is not claimed as passed. Fresh exact-head hosted
+gates remain mandatory after publication. The push/manual native Windows lane
+remains undispatched.
+
+This is injected local boundary evidence, not broker-paper acceptance,
+genuine-feed sustained-trial realism, native Windows acceptance,
+funding/live/cloud readiness, performance, profitability or release approval.
+No UI control or editable parameter changed. Engagement remains OFF by default;
+limits, account checks, fail-closed exits, independent emergency stop, seven
+beginner tabs and black/bright-purple bottom-right hover help remain intact.
+Implementation stays weighted 38% (30-45%, low confidence), with 0/9 stages
+independently accepted.
+
+## v0.340.342 rejected-risk, browser-attribution and private-report boundaries
+
+Three independent M3/M8/M9 release seams now fail closed. PaperEngine computes
+a candidate equity high-water mark without committing it until exposure and
+cash admission succeed, so a rejected open cannot poison later drawdown checks;
+a genuine drawdown still commits the independent emergency halt. Browser/help
+acceptance requires an explicit exact lowercase 40-hex source commit and the
+Windows pull-request job supplies the same head expression used for checkout.
+The public full-history audit rejects raw `READ_ONLY_BROKER_SUBMISSION_REVIEW`
+reports even when renamed, without echoing private client order IDs.
+
+The exact candidate passed 6,423 tests with 2 platform skips and two dependency
+warnings in 917.12 seconds. Focused validation passed 106 tests, the broader
+downstream journal/acceptance/release scope passed 157, and the synchronized
+affected/version scope passed 149. All sixteen bounded profiles passed.
+Saved-evidence verification matched 415 source files /
+`0012dfa1e356dbf4b9d295bd02ab7f4a7521621bb315ac60455319d9be087d46`;
+report SHA-256 is
+`f3cf7c041d35d18293dd5536733e18bd29de3507bba722a9ddf0d6917e80b12a`.
+Compilation, dependency integrity, deterministic roadmap output, Portal syntax,
+all fourteen Node controller smokes and the 19-case CI inventory passed. The
+164-member v0.340.342 wheel SHA-256 is
+`328470e259f5a6cbe80eaa5d0c65a6455f7e12b864bdf6afd9adf4f3b072c1ef`.
+The final staged-tree audit and introduced-line credential scan found no
+private artifact or high-confidence credential. Local Gitleaks was unavailable,
+so fresh hosted checksum-pinned Gitleaks remains mandatory.
+
+PR #58 exact parent `d32b36fca76d4909ef287c05ac2dae978b52b74f`
+has passed hosted public security/Gitleaks. Its complete research-safety
+regression remains running and is not claimed as passed. Fresh exact-head hosted
+security/Gitleaks, browser/help, saved-evidence and complete Windows regression
+remain mandatory after publication; the push/manual Windows
+EXE/installer/distribution workflow remains undispatched.
+
+This is injected local boundary evidence, not broker-paper acceptance,
+genuine-feed sustained-trial realism, native Windows acceptance,
+funding/live/cloud readiness, performance, profitability or release approval.
+No UI control or editable parameter changed. Engagement remains OFF by default;
+limits, account checks, fail-closed exits, independent emergency stop, seven
+beginner tabs and black/bright-purple bottom-right hover help remain intact.
+Implementation stays weighted 38% (30-45%, low confidence), with 0/9 stages
+independently accepted.
+
+## v0.340.341 direct-input mutation and disclosure boundaries
+
+Four compatible M3/M4/M7/M8 seams now fail closed before simulated account
+mutation, public URL construction, public diagnostic copying or Activity SSE
+checkpoint copying. PaperEngine capital, fee, cost, notional, market and mark
+values share a finite `1e-18` through `1e12` envelope; rejected extreme opens
+and closes leave cash, positions, history, peak and halt state unchanged. Public
+ticker products require exact built-in allowlisted text before cache, flight,
+transport or URL construction. Public quote-bundle summaries require one exact
+built-in review mapping/schema and capture exact text/count values once.
+Activity SSE checkpoint events pass exact envelope validation into a detached
+snapshot before any caller-controlled `__deepcopy__` protocol.
+
+The exact candidate passed 6,418 tests with 2 platform skips and two dependency
+warnings in 894.98 seconds. Focused validation passed 243 tests, the broader
+downstream API/trial/reconciliation scope passed 783, and the synchronized
+affected/version scope passed 254. All sixteen bounded profiles passed.
+Saved-evidence verification matched 415 source files /
+`2fe37b377a2cc36a11dbdd8374254137a92fd1616254fe807d56c0050a94553d`;
+report SHA-256 is
+`78273c0d5e6c5d558581aac9cef29c92a68d4f27da475051504065ff289876d7`.
+Compilation, dependency integrity, deterministic roadmap output, Portal syntax,
+all fourteen Node controller smokes and the 19-case CI inventory passed. The
+164-member v0.340.341 wheel SHA-256 is
+`ed83f6ff980bb40f25c07e01b4b9c93745fa8920620fdd550508e43b5e091160`.
+The final staged-tree artifact audit covered 1,078 paths with zero findings;
+the 4,386-line introduced high-confidence credential scan also found none.
+Local Gitleaks was unavailable, so fresh hosted checksum-pinned Gitleaks
+remains mandatory before promotion.
+
+PR #57 exact parent `99bde3cb39f02f04facaa0ae88942bd76dc3b5f0`
+has passed hosted public security/Gitleaks, browser-help and saved-evidence
+jobs. Its complete Windows regression remains running and is not claimed as
+passed. Fresh exact-head hosted jobs remain mandatory for this increment; the
+push/manual Windows EXE/installer/distribution workflow remains undispatched.
+
+This is injected local boundary evidence, not broker-paper acceptance,
+genuine-feed sustained-trial realism, native Windows acceptance,
+funding/live/cloud readiness, performance, profitability or release approval.
+No UI control or editable parameter changed. Engagement remains OFF by default;
+limits, account checks, fail-closed exits, independent emergency stop, seven
+beginner tabs and black/bright-purple bottom-right hover help remain intact.
+Implementation stays weighted 38% (30-45%, low confidence), with 0/9 stages
+independently accepted.
+
+## v0.340.340 provider-envelope snapshot and price bounds
+
+Public ticker parsing and paper-forward quote admission now share a finite
+inclusive `1e-18` through `1e12` price envelope before float publication,
+cache sharing, retained evidence or modeled entry arithmetic. Extreme finite
+provider values therefore fail closed instead of underflowing, overflowing or
+reaching order arithmetic. Supplied Activity SSE link review now preflights the
+exact account before event access and accepts only exact built-in containers,
+keys and scalar fields into one detached validated snapshot. Polymorphic or
+changing inputs cannot present different budget and normalization views, and
+the installed checkpoint rejects them before provider I/O or cursor storage.
+
+The exact candidate passed 6,398 tests with 2 platform skips and two dependency
+warnings in 922.38 seconds. The formerly stale-evidence failure scope passed
+400 tests after fresh evidence generation. All sixteen bounded profiles passed;
+saved-evidence verification matched 415 source files /
+`df56c9a9f6b2861abe0f07c72d4256b4adeca7989541e40576a347d2ec5debc3`,
+with report SHA-256
+`4ef56553c26d6f40f15fe665ef79b4edbc3afe015ad81a766285df9b2531ae6d`.
+Compilation, dependency integrity, deterministic roadmap output, Portal syntax,
+all fourteen Node controller smokes and the 19-case CI inventory passed. The
+164-member v0.340.340 wheel SHA-256 is
+`a2a45176980e22ecf068c7175eb7f6f26f7a2312ba6c2d3af01d67da1c5faba8`.
+The final public-artifact audit covered 1,077 paths / 109,144,946 bytes with
+zero findings; the 4,414-line introduced high-confidence credential scan also
+found none. Local Gitleaks was unavailable, so fresh hosted checksum-pinned
+Gitleaks remains mandatory.
+
+PR #56 exact parent `41eba7a3607ca52798d3ae00b8e448af195ff1a7`
+has passed hosted public security/Gitleaks, browser-help and saved-evidence
+jobs. Its complete Windows regression is still running and is not claimed as
+passed. Fresh exact-head hosted jobs remain mandatory for this increment; the
+push/manual Windows EXE/installer/distribution workflow remains undispatched.
+
+This is injected local M7/M8 boundary evidence, not broker-paper acceptance,
+genuine-feed sustained-trial realism, native Windows acceptance,
+funding/live/cloud readiness, performance, profitability or release approval.
+No UI control or editable parameter changed. Engagement remains OFF by default;
+limits, account checks, fail-closed exits, independent emergency stop, seven
+beginner tabs and black/bright-purple bottom-right hover help remain intact.
+Implementation stays weighted 38% (30-45%, low confidence), with 0/9 stages
+independently accepted.
+
+## v0.340.339 paper protocol exact-type admission
+
+Three compatible paper-path admission seams now fail closed before comparison,
+normalization, durable mutation or modeled execution. Simulated order IDs,
+products, sides, providers, tiers, event IDs and event kinds require exact
+built-in strings. Paper-forward input requires an exact built-in mapping with
+exact provenance and permission fields plus finite positive built-in prices and
+a bounded built-in receipt time. Activity SSE persisted/since cursors require
+exact built-in strings before transcript review. Equality-forging strings,
+coercible numeric strings, Boolean numeric values, non-finite values, mapping
+subclasses and non-built-in keys are rejected; invalid quote evidence retains
+only the fixed invalid marker. A huge integer receipt time also fails closed
+without overflowing its finite-value check.
+
+The exact candidate passed 6,376 tests with 2 platform skips and two dependency
+warnings in 899.83 seconds. All sixteen bounded profiles passed. Saved-evidence
+verification matched 415 source files /
+`f70fa96bd59c6d73f0f500a64980407ed308eab73401a8565ca3ee95f1207aad`;
+report SHA-256 is
+`963ee52295d76a0d2f8446399d37f21069e9b34be3773ad206a7911f7f6b3f25`.
+Compilation, dependency integrity, deterministic roadmap output, Portal syntax,
+all fourteen Node controller smokes and the 19-case CI inventory passed. The
+164-member v0.340.339 wheel SHA-256 is
+`ba7b97b31007c623299f1f9f5c906d7d4bfb80a0e72b72a71e4c51ad05d6c58c`.
+The staged-tree artifact audit covered 1,076 paths / 108,940,770 bytes with
+zero findings; the 4,517-line introduced high-confidence credential scan also
+found none. Hosted checksum-pinned Gitleaks remains mandatory.
+
+PR #55 exact parent `cdbdaa432d2596f2ab8a369a49dec7934462063f`
+has passed hosted public security/Gitleaks, browser-help and saved-evidence
+jobs. Its complete Windows regression remains in progress and is not claimed
+as passed. Fresh exact-head hosted jobs remain mandatory for this increment;
+the push/manual Windows EXE/installer/distribution workflow remains
+undispatched.
+
+This is injected local M4/M7/M8 boundary evidence, not broker-paper
+acceptance, genuine-feed sustained-trial realism, native Windows acceptance,
+funding/live/cloud readiness, performance, profitability or release approval.
+No UI control or editable parameter changed. Engagement remains OFF by default;
+limits, account checks, fail-closed exits, independent emergency stop, seven
+beginner tabs and black/bright-purple bottom-right hover help remain intact.
+Implementation stays weighted 38% (30–45%, low confidence), with 0/9 stages
+independently accepted.
+
+## v0.340.338 tier-entry admission boundary
+
+Simulated tier-entry permission now requires one exact built-in tier plus a
+finite, strictly positive exact built-in integer, float or Decimal notional
+before any settings or permission-state read. Boolean, stringified, non-finite,
+zero, negative and equality-forging inputs fail with fixed diagnostics and
+create no settings state. Durable-order and paper-forward callers convert their
+already validated stored values to Decimal before admission. The direct
+tier/forward/durable/preflight/portfolio scope passed 96 tests and the
+synchronized release/version/roadmap scope passed 107, both with two dependency
+warnings. The exact candidate passed 6,349 tests with 2 platform skips and the
+same warnings in 915.45 seconds.
+
+All sixteen bounded profiles passed. Saved-evidence verification matched 415
+source files / `2a25dcc8d1ad3114ba1ac5066752f15625a760fa0a64a48c97597f66c0c01452`;
+report SHA-256 is
+`8dfe22369592a0bd4161856a011336ff781569eec4d9767e224095fae1751d1f`.
+Compilation, dependency integrity, deterministic roadmap output, Portal syntax,
+all fourteen Node controller smokes and the 19-case CI inventory passed. The
+164-member v0.340.338 wheel SHA-256 is
+`883ec0d843c4755be42e8f0d6cd64340e7fe997fddc22c7698e3a7f1c7e1eb09`.
+The final 1,075-path / 108,733,285-byte staged-tree public-artifact audit and
+4,289-line introduced high-confidence credential scan found zero findings.
+Fresh exact-head hosted
+security/Gitleaks, browser, saved-evidence and full Windows regression remain
+mandatory after publication.
+
+This is injected local M3 risk-boundary evidence, not broker-paper acceptance,
+genuine-feed sustained-trial realism, native Windows acceptance,
+funding/live/cloud readiness, performance, profitability or release approval.
+No UI control changed. Engagement remains OFF by default; limits, account
+checks, fail-closed exits, independent emergency stop, seven beginner tabs and
+black/bright-purple bottom-right hover help remain intact. Implementation stays
+weighted 38% (30–45%, low confidence), with 0/9 stages independently accepted.
+
+## v0.340.337 public account-evidence summary type boundary
+
+The allowlisted public account-evidence summary now requires exact built-in
+top-level keys, mode, policy and status text plus exact built-in gross-currency
+keys before comparison, decimal conversion or public copying. Equality-forging
+string subclasses and custom keys fail with the fixed public-summary diagnostic,
+so attacker-controlled private policy/status text cannot cross the privacy
+boundary. Direct account-evidence and downstream provider-reconciliation
+validation passed 409 tests; the synchronized component/version/roadmap scope
+passed 420, both with two dependency warnings. The exact candidate passed 6,339
+tests with 2 platform skips and the same warnings in 926.21 seconds.
+
+All sixteen bounded profiles passed. Saved-evidence verification matched 415
+source files / `5a2b2dc716ebea4bd23ba130a53560acc36dbeaf82a0ab73c16633c41696dcf3`;
+report SHA-256 is
+`2102999857c8c1fcdbd1cc5ad22708fab405dc44116c47874b67722bde1b0bad`.
+Compilation, dependency integrity, deterministic roadmap output, Portal syntax
+and all fourteen Node controller smokes passed. The 164-member v0.340.337 wheel
+SHA-256 is
+`f7aa5a0185b7478160dce69790a22cd36c6d2a265825f3c0174bb6e4e5c3caad`.
+The final 1,074-path / 108,535,028-byte staged-tree public-artifact audit and
+4,286-added-line high-confidence credential scan found zero findings. Fresh
+exact-head hosted security/Gitleaks, browser, evidence and Windows regression
+remain mandatory after publication.
+
+This is injected local M4 data-minimization hardening, not authentication of
+private evidence, broker-paper acceptance, genuine-feed sustained-trial
+evidence, native Windows acceptance, funding/live/cloud readiness, performance,
+profitability or release approval. No UI control changed. Engagement remains OFF
+by default; limits, account checks, fail-closed exits, independent emergency
+stop, seven beginner tabs and black/bright-purple bottom-right hover help remain
+intact. Implementation stays weighted 38% (30–45%, low confidence), with 0/9
+stages independently accepted.
+
+## v0.340.336 Activity SSE reconnect-reason preflight
+
+The installed Activity SSE path now requires one exact built-in allowlisted
+reconnect reason before any caller callback, journal inspection or creation,
+credential-vault access, durable retry reservation or provider GET. Unknown,
+null and equality-forging string-subclass values fail closed without consuming
+the one bounded request or creating cursor/budget state. Focused reconnect,
+credential and acceptance validation passed 905 tests; the synchronized final
+scope passed 914, both with two dependency warnings. The dependency-complete
+exact candidate passed 6,334 tests with 2 platform skips and the same warnings
+in 931.22 seconds.
+
+All sixteen bounded offline profiles passed. Saved-evidence verification
+matched 415 source files /
+`4c5e9ffd1746b7a5711eb55edf95a1db1424ce5961d0256af1328acb0cb4bbdf`;
+report SHA-256 is
+`e005e3ef4f7474af8722d99f4fb78153fd9b0351083b213ca453100b09b0e8ca`.
+Compilation, dependency integrity, deterministic roadmap output, Portal syntax,
+all fourteen Node controller smokes and the 19-case ordered CI inventory passed.
+The 164-member v0.340.336 wheel SHA-256 is
+`c1bdaf9876a6076c83111f3885cd3e91ec6c848c4a95347739e7ce8ea045ec31`.
+The 1,073-path / 108,337,061-byte current-tree public-artifact audit found zero
+findings; the introduced-line credential scan and fresh exact-head hosted
+security/Gitleaks remain mandatory for this commit.
+
+This is injected local M8.2 uncertainty-boundary evidence, not provider identity,
+stream entitlement or delivery completeness, broker-paper acceptance,
+genuine-feed sustained-trial evidence, native Windows acceptance,
+funding/live/cloud readiness, performance, profitability or release approval.
+No UI control changed. Engagement remains OFF by default; limits, account
+checks, fail-closed exits, independent emergency stop, seven beginner tabs and
+black/bright-purple bottom-right hover help remain intact. Implementation stays
+weighted 38% (30–45%, low confidence), with 0/9 stages independently accepted.
+
+## v0.340.335 bounded paper risk-screen input and JSON boundary
+
+The public paper risk screen now requires one exact built-in request schema,
+built-in string keys, exact Boolean claims, exact tier text, exact built-in
+numeric values and finite field-specific magnitude bounds. Numeric strings,
+custom conversion/equality objects, Boolean quantities, mapping subclasses,
+missing or extra fields, non-finite values and excessive exponents fail closed.
+The public cost is finite or null, so hostile evidence can no longer produce a
+paper candidate with infinity or crash JSON serialization. Direct and loopback
+API boundary validation passed 20 tests and the synchronized release/API scope
+passed 200, both with two dependency deprecation warnings. The complete exact
+candidate passed 6,319 tests with 2 platform skips and the same warnings in
+852.42 seconds.
+
+All sixteen bounded profiles passed and saved-evidence verification matched 415
+source files / `0389c0bfbddc00aad1f2530e86fdce85d0a73e57b8c0e0f8a80c49ff9af05178`;
+report SHA-256 is
+`9ec3d28e10751c8e6b7a074000b936846b5fc302331e5a48655c15dcb85d5dd3`.
+Compilation, dependency integrity, deterministic roadmap equality, Portal
+syntax, all fourteen Node controllers and the 19-case ordered CI inventory
+passed. The 164-member v0.340.335 wheel SHA-256 is
+`688bfb00b3e4ff96ad138d97abd73aa81cc63abbc1526c32d006a00cf2c7d522`.
+The current-tree public-artifact audit and 4,443-added-line high-confidence
+credential scan found zero findings. Local Gitleaks is unavailable; exact-head
+hosted pinned Gitleaks and the remaining CI/native gates remain mandatory.
+
+This is local M3 bounded-risk hardening, not market-data authentication,
+profitability evidence, broker-paper acceptance, genuine-feed sustained trial
+acceptance, native Windows acceptance, funding/live/cloud readiness or release
+approval. Engagement stays OFF by default; limits, account checks, fail-closed
+exits and emergency-stop independence are unchanged. No UI control changed:
+seven beginner tabs and black/bright-purple bottom-right hover help remain
+intact. Implementation remains weighted 38% (30–45%, low confidence) and 0/9
+stages independently accepted.
+
+## v0.340.334 Activity SSE checkpoint acknowledgement type binding
+
+The explicit one-attempt Activity SSE checkpoint now treats its internal envelope,
+transport and reconnect-review returns as untrusted acknowledgements. Exact built-in
+schemas, text and sequence types, Boolean states, bounded integer counts and count/digest
+relationships are required before any provider read or cursor write can be acknowledged.
+Custom-equality text/tuple subclasses, Boolean-as-count values, missing fields and authority
+promotion fail closed; a malformed initial acknowledgement remains network/storage silent
+and a malformed downstream acknowledgement never checkpoints. This is local injected
+M8.2 hardening, not provider identity, entitlement, delivery completeness, broker-paper
+acceptance, sustained market evidence, native Windows acceptance, funding/live/cloud
+readiness or release approval. OFF defaults, limits, account checks, fail-closed exits and
+emergency-stop independence remain unchanged. No UI control changed: seven beginner tabs
+and black/bright-purple bottom-right hover help remain intact. Implementation remains
+weighted 38% (30–45%, low confidence) and 0/9 stages independently accepted.
+
+The exact v0.340.334 candidate passed 6,310 tests with 2 platform skips and two
+dependency warnings in 849.21 seconds; the synchronized release/evidence/SSE scope passed
+739 and the complete Activity SSE scope passed 1,024. All sixteen bounded profiles and
+saved-evidence verification matched 415 source files /
+`41151b2c064fba6842f953ac09ed2739214d2fa713789af548c7c67d6815801b`; report SHA-256 is
+`f0d6b6c306bec4250600de41a3a5add1dd53a6c3d9c0baf5251139541a838e04`.
+Compilation, dependency integrity, deterministic roadmap equality, Portal syntax, all
+fourteen Node controllers and the 19-case CI inventory suite passed. The 164-member wheel
+SHA-256 is `9840cf0e461da554af42cc80a93ce61b75262097c26e68e053fed4a61bd209ff`.
+The 1,070-path artifact audit and changed-line high-confidence scan found zero findings;
+hosted pinned Gitleaks, exact-head CI and native Windows/installer gates remain required.
+
+## Active M1-M9 execution discipline
+
+Before every development edit, recover the fresh development head, active stacked reviews,
+exact-head CI and current blockers, then read the read-only
+`snapshot()['milestone_execution_plan']` and `snapshot()['milestone_work_batches']` together
+with the D1-D9 acceptance stages. Select the largest coherent safe batch from the highest
+priority milestone that does not overlap an active write. External broker, genuine-feed,
+native-Windows or independent-review blockers do not justify stalling: continue separate
+offline candidates while preserving the blocker and required evidence exactly. Parallelize
+independent read-only inspection and tests, but serialize repository writes and publish only
+with an expected-head lease.
+
+Every M1-M9 task remains `REVIEW_REQUIRED` until its stated evidence is independently
+available; code, version numbers, test counts, synthetic scores and local hashes are not task
+acceptance. Do not raise the weighted 38% baseline merely for implementing or testing a task.
+Keep release approval, trading permission and launch-date prediction separate, preserve OFF
+defaults, limits, account checks, fail-closed exits, independent emergency stop, seven beginner
+tabs and black/bright-purple bottom-right hover help, and never publish private broker/account
+evidence or credentials.
+
+## v0.340.321 provider transaction acknowledgement binding
+
+Provider POST and GET write contexts now retain their captured SQLite main-file identity through transaction finalization, require the exact main connection and file before close, and sample the same pathname identity again after close. Existing and new contexts both reject an uncommitted return. A during-transaction replacement or injected post-commit identity fault fails closed, preserves the replacement, and leaves any committed pending reservation unavailable for automatic retry or capacity reuse; exception unwinding also rechecks an existing main path. Hosted Windows regression exposed that the disposable provider-result fixture compared a long frozen journal path with the temporary root's 8.3 spelling; it now derives each private relative manifest name against either the caller's lexical root or that exact root's resolved spelling, rejecting paths outside both, with an alias-path regression. The release-trial wrapper also preserves only reviewed fixed paper-tool failure codes without exposing child output, paths or private inputs. This is a sampled local acknowledgement boundary and evidence-path correction, not an atomic directory lease against a non-cooperating change after the final sample, native Windows durability, provider-wide coordination, broker/account/source acceptance, routing, funds, live or release authority. Runtime OFF defaults, limits, account checks, fail-closed exits and emergency-stop independence are unchanged. No UI controls changed: seven beginner tabs and black/bright-purple bottom-right hover help remain intact. Broker-paper, genuine-feed 72-hour trials, native ordinary-user Windows acceptance, funding/live/cloud and owner release approval remain outstanding. Implementation remains weighted 38% (30–45%, low confidence) and 0/9 stages independently accepted.
+
+## v0.340.320 provider-GET store binding and first-write recovery
+
+The shared local provider-GET budget now freezes its selected parent while retaining the final leaf for no-follow inspection, binds the exact path, provider scope and digest through ownership, and requires the captured regular single-link main-file identity plus exact SQLite main pathname throughout setup. Failed first setup or transaction cleanup uses only the captured path and removes only the unchanged empty regular single-link main file when no rollback, WAL or shared-memory sidecar exists. Mutable aliases, inode replacement, a foreign SQLite connection, provider-scope mutation or a retargeted store object therefore fails closed without redirecting a journal write, deleting a decoy or poisoning an exact operator retry with a schema-less file. No provider GET is performed or retried, no session capacity is reclaimed and no broker-wide pacing, account, source, routing, funds, live or release authority is granted. Runtime OFF defaults, limits, account checks, fail-closed exits and emergency-stop independence are unchanged. No UI controls changed: seven beginner tabs and black/bright-purple bottom-right hover help remain intact. Broker-paper, genuine-feed 72-hour trials, native ordinary-user Windows acceptance, funding/live/cloud and owner release approval remain outstanding. Implementation remains weighted 38% (30–45%, low confidence) and 0/9 stages independently accepted.
+
+## v0.340.319 provider-POST store binding and Windows emergency child lease
+
+The local provider-POST pacing journal now freezes its selected parent while retaining the final leaf for no-follow inspection, binds the exact path, provider scope and digest through owner acquisition, and requires the captured regular single-link main-file identity plus exact SQLite main pathname throughout setup. Failed-first-write cleanup uses only the captured path, so a mutable parent alias, inode replacement, foreign connection or retargeted store object cannot redirect a write or cause rollback cleanup to delete a decoy. Retargeting rolls back and fails closed. Windows run 43634033695 proved that the directory handle alone did not deny parent rename. The emergency-latch lease now also holds a validated fixed regular single-link child guard without delete sharing until final acknowledgement; directory, reparse and hardlinked guards fail closed, and both handles close on every exit. This is a corrective native gate candidate, not Windows acceptance until a fresh exact-source run passes. No provider request is retried or rearmed, no capacity is reclaimed and no broker-wide pacing, account, routing, funds, live or release authority is granted. Runtime OFF defaults, limits, account checks, fail-closed exits and emergency-stop independence are unchanged. No UI controls changed: seven beginner tabs and black/bright-purple bottom-right hover help remain intact. Broker-paper, genuine-feed 72-hour trials, native ordinary-user Windows acceptance, funding/live/cloud and owner release approval remain outstanding. Implementation remains weighted 38% (30–45%, low confidence) and 0/9 stages independently accepted.
+
+## v0.340.318 provider-POST first-write recovery
+
+The local provider-POST pacing journal now contains failed first setup and transaction attempts without leaving a schema-less empty SQLite pathname that blocks an exact clean retry. Cleanup is restricted to the captured new regular single-link identity when it remains empty and no rollback, WAL or shared-memory sidecar exists. Replacement, bytes, links, sidecars, close failure or cleanup uncertainty retain the path and fail closed for explicit review. No provider request is retried or rearmed, no capacity is reclaimed and no broker-wide pacing, account, routing, funds, live or release authority is granted. Runtime OFF defaults, limits, account checks, fail-closed exits and emergency-stop independence are unchanged. No UI controls changed: seven beginner tabs and black/bright-purple bottom-right hover help remain intact. Broker-paper, genuine-feed 72-hour trials, native ordinary-user Windows acceptance, funding/live/cloud and owner release approval remain outstanding. Implementation remains weighted 38% (30–45%, low confidence) and 0/9 stages independently accepted.
+
+## v0.340.317 exact Windows emergency-parent lease
+
+The native emergency-latch lease now opens the exact public Windows parent path with `OPEN_REPARSE_POINT` instead of following a pre-resolved path, and validates the resulting handle as a directory without reparse attributes before any latch entry access. A late junction or symlink replacement therefore fails closed rather than leasing its redirected target. The Windows regression contract also now recognizes ordinary access denial when the still-open latch file itself blocks a parent rename; that is conservative prevention, not evidence that the sampled-identity fence failed. PR #28's Windows regression failure remains recorded and is not dismissed as flaky. POSIX directory descriptors and fsync remain unchanged. This is not administrator/ACL isolation, distributed coordination or physical-power-loss proof. Runtime OFF defaults, limits, account checks, fail-closed exits and emergency-stop independence are unchanged. No UI controls changed: seven beginner tabs and black/bright-purple bottom-right hover help remain intact. Broker-paper, genuine-feed 72-hour trials, native ordinary-user Windows acceptance, funding/live/cloud and owner release approval remain outstanding. Implementation remains weighted 38% (30–45%, low confidence) and 0/9 stages independently accepted.
+
+## v0.340.316 native Windows emergency-latch directory lease
+
+Emergency-latch persist and clear now hold a native Windows backup-semantics handle on the resolved parent directory without delete/rename sharing throughout entry access and final identity acknowledgement. A cooperating process cannot retarget the latch pathname by renaming that directory until the lease closes; handle acquisition, identity drift and close uncertainty fail closed. POSIX directory descriptors and fsync remain mandatory and unchanged. A native Windows regression requires rename denial while leased and successful rename after close. This is not administrator/ACL isolation, distributed coordination or physical-power-loss proof. Runtime OFF defaults, limits, account checks, fail-closed exits and emergency-stop independence are unchanged. No UI controls changed: seven beginner tabs and black/bright-purple bottom-right hover help remain intact. Broker-paper, genuine-feed 72-hour trials, native ordinary-user Windows acceptance, funding/live/cloud and owner release approval remain outstanding. Implementation remains weighted 38% (30–45%, low confidence) and 0/9 stages independently accepted.
+
+## v0.340.315 Windows emergency-latch parent binding
+
+Emergency-latch persist and clear operations now sample one resolved parent-directory identity before entry access and require that same public parent before acknowledging completion. This check remains mandatory when Windows cannot provide the POSIX directory descriptor/fsync boundary. Even an already-absent clear must recheck the parent before returning, preventing a retargeted path from being mistaken for a successful reset while the original latch survives elsewhere. Parent drift raises fixed fail-closed storage uncertainty; the application retains its process-local cut and independently attempts the durable SQLite halt. POSIX descriptor ownership and directory fsync remain unchanged. This is sampled local path integrity, not an atomic Windows directory lease, ACL/administrator protection or physical-power-loss proof. Runtime OFF defaults, limits, account checks, fail-closed exits and emergency-stop independence are unchanged. No UI controls changed: seven beginner tabs and black/bright-purple bottom-right hover help remain intact. Broker-paper, genuine-feed 72-hour trials, native ordinary-user Windows acceptance, funding/live/cloud and owner release approval remain outstanding. Implementation remains weighted 38% (30–45%, low confidence) and 0/9 stages independently accepted.
+
+## v0.340.314 immutable Windows review dispatch
+
+The owner-dispatched Windows release lane can now validate an immutable stacked review commit before promotion. An optional source must be one exact lowercase 40-character SHA, must equal the checkout and must descend from the freshly fetched `development/windows-portal-foundation` head before any repository code executes. With no commit supplied, the checkout must equal that refreshed development head. Push-triggered exact-SHA binding, the finite 150-minute job budget, separate 20-minute distribution-evidence bound and every regression, EXE, installer, recovery, distribution-binding and upload gate remain mandatory. This enables a future exact-source run; it is not Windows or release acceptance by itself. Runtime behavior, OFF defaults, limits, account checks, fail-closed exits and emergency-stop independence are unchanged. No UI controls changed: seven beginner tabs and black/bright-purple bottom-right hover help remain intact. Broker-paper, genuine-feed 72-hour trials, native ordinary-user Windows acceptance, funding/live/cloud and owner release approval remain outstanding. Implementation remains weighted 38% (30–45%, low confidence) and 0/9 stages independently accepted.
+
+## v0.340.313 bounded Windows distribution tail
+
+Exact development Windows run 43595758062 passed the complete regression, Portal syntax, standalone private-tool checks, EXE startup, installer build, install/reinstall, pinned prior-version recovery, data-preserving uninstall and installer phase review before the old 120-minute outer deadline cancelled the release-trial/manifest tail. The source-bound lane now keeps every existing gate with a finite 150-minute outer budget and a separate 20-minute distribution-evidence bound. The cancelled run is not Windows or release acceptance; fresh exact-source execution must complete the manifest, distribution binding and uploads. Runtime behavior, OFF defaults, limits, account checks, fail-closed exits and emergency-stop independence are unchanged. No UI controls changed: seven beginner tabs and black/bright-purple bottom-right hover help remain intact. Broker-paper, genuine-feed 72-hour trials, native ordinary-user Windows acceptance, funding/live/cloud and owner release approval remain outstanding. Implementation remains weighted 38% (30–45%, low confidence) and 0/9 stages independently accepted.
+
+## v0.340.312 emergency canonical tail sample
+
+Every standalone emergency-stop data-root or absent-root ancestor identity sample now finishes with one more exact canonical-path resolution after its trailing `lstat`. A parent directory renamed and replaced by a symlink back to the same inode after the earlier resolution can no longer authorize root creation or the first latch write before the next root guard detects the alias. Two deterministic regressions cover absent-root creation and existing-root storage. Existing latch-first ordering, canonical latch validation, independent durable-halt and final-latch attempts, OFF defaults, bounded risk, account checks and fail-closed exits remain unchanged. No UI controls changed: seven beginner tabs and black/bright-purple bottom-right hover help remain intact. This is sampled local filesystem hardening, not an atomic continuous monitor, full ancestor descriptor lease, ACL/administrator boundary or physical-power-loss proof. Broker-paper, genuine-feed 72-hour trials, native ordinary-user Windows acceptance, funding/live/cloud and owner release approval remain outstanding. Implementation remains weighted 38% (30–45%, low confidence) and 0/9 stages independently accepted. Fresh exact-source evidence, security, full Windows regression, browser and installer checks are required before promotion.
+
+## v0.340.311 canonical emergency-root path sampling
+
+The standalone emergency stop now requires every sampled data-root or absent-root ancestor path to resolve to its exact canonical pathname before and after identity inspection. Renaming an intermediate parent and replacing it with a symlink back to the same directory inode can no longer preserve a stale pinned-path claim, create a previously absent root through that alias or reach SQLite after the first intent latch. Three deterministic regressions cover those seams. Existing latch-first ordering, canonical latch validation, independent durable-halt and final-latch attempts, OFF defaults, bounded risk, account checks and fail-closed exits remain unchanged. No UI controls changed: seven beginner tabs and black/bright-purple bottom-right hover help remain intact. This is sampled local filesystem hardening, not an atomic continuous monitor, full ancestor descriptor lease, ACL/administrator boundary or physical-power-loss proof. Broker-paper, genuine-feed 72-hour trials, native ordinary-user Windows acceptance, funding/live/cloud and owner release approval remain outstanding. Implementation remains weighted 38% (30–45%, low confidence) and 0/9 stages independently accepted. Fresh exact-source evidence, security, full Windows regression, browser and installer checks are required before promotion.
+
+## v0.340.310 absent emergency-root creation lease
+
+The standalone emergency stop now leases the nearest existing resolved ancestor when its selected data root does not yet exist, rechecks that ancestor around parent-hierarchy creation and pins the immediate parent across exclusive root creation. An observed ancestor replacement during priority or directory creation, or movement of the just-created root, stops before latch or SQLite access with a fixed fail-closed diagnostic. Three regressions exercise those seams. Existing-root identity sampling, canonical latch validation, independent durable halt and final-latch attempts, OFF defaults, bounded risk, account checks and fail-closed exits remain unchanged. No UI controls changed: seven beginner tabs and black/bright-purple bottom-right hover help remain intact. This is sampled local filesystem hardening, not an atomic continuous monitor, administrator boundary or physical-power-loss proof. Broker-paper, genuine-feed 72-hour trials, native ordinary-user Windows acceptance, funding/live/cloud and owner release approval remain outstanding. Implementation remains weighted 38% (30–45%, low confidence) and 0/9 stages independently accepted. Fresh exact-source evidence, security, full Windows regression, browser and installer checks are required before promotion.
+
+## v0.340.309 emergency data-root sample bracketing
+
+The standalone emergency stop now rechecks the exact data-root identity immediately after its pre-halt canonical-latch sample, after durable SQLite cancellation and after its final canonical-latch sample. Moving the same latch inode into a replacement root during either sample cannot preserve a stale VERIFIED claim, and a pre-halt root replacement cannot cause the replacement SQLite path to be opened. Two regressions cover both race seams while preserving an independently completed halt on the retired root. Existing conservative cut presence, canonical fixed-record validation, final latch reassertion, OFF defaults, bounded risk, account checks and fail-closed exits remain unchanged. No UI controls changed: seven beginner tabs and black/bright-purple bottom-right hover help remain intact. This is sampled local filesystem hardening, not an atomic continuous monitor, administrator boundary or physical-power-loss proof. Broker-paper, genuine-feed 72-hour trials, native ordinary-user Windows acceptance, funding/live/cloud and owner release approval remain outstanding. Implementation remains weighted 38% (30–45%, low confidence) and 0/9 stages independently accepted. Fresh exact-source evidence, security, full Windows regression, browser and installer checks are required before promotion.
+
+## v0.340.308 verified emergency-latch record
+
+The standalone emergency stop now distinguishes conservative cut presence from verified durable-latch evidence. Any latch entry still blocks paper intake and does not suppress the independent durable-halt attempt, but VERIFIED requires the exact fixed record in a regular single-link file that survives stable no-follow identity, content and metadata checks before durable handoff and final reporting. Symlink, hardlink, directory, malformed and in-place-mutated entries remain fail-closed cut requests but cannot manufacture verified ordering or final-presence claims. Six regression cases cover those entry types and mutation while preserving the durable halt. Existing priority-fault containment, data-root identity, final latch reassertion, OFF defaults, bounded risk, account checks and fail-closed exits remain unchanged. No UI controls changed: seven beginner tabs and black/bright-purple bottom-right hover help remain intact. Broker-paper, genuine-feed 72-hour trials, native ordinary-user Windows acceptance, funding/live/cloud and owner release approval remain outstanding. Implementation remains weighted 38% (30–45%, low confidence) and 0/9 stages independently accepted. Fresh exact-source evidence, security, full Windows regression, browser and installer checks are required before promotion.
+
+## v0.340.307 read-only recovery hardlink fence
+
+Read-only order-history and linked-portfolio recovery now rejects multiple hardlinks before SQLite opens or attaches the selected file. The same selected leaf identity and single-link count are rechecked after opening and after each bounded review, so an alias added during recovery or reconciliation fails closed. Four regressions cover initial and mid-read hardlinks, byte preservation and successful recovery after alias removal. Existing parent-root identity, symlink, regular-file, read-only SQLite, journal-mode, snapshot and authority-denial checks remain mandatory. This is sampled local filesystem hardening, not an atomic continuous monitor, administrator boundary, physical-power-loss proof or provider acceptance. No UI controls changed: seven beginner tabs, black/bright-purple bottom-right hover help, OFF engagement defaults, bounded risk, account checks and independent emergency stop remain unchanged. Broker-paper, genuine-feed 72-hour trials, native ordinary-user Windows acceptance, funding/live/cloud and owner release approval remain outstanding. Implementation remains weighted 38% (30–45%, low confidence) and 0/9 stages independently accepted. Fresh exact-source evidence, security, full Windows regression, browser and installer checks are required before promotion.
+
+## v0.340.306 provider selected-leaf path validation
+
+The provider POST activity, fee-reference and known-fee reserve read-only reviews now freeze each selected parent directory without resolving away the final filename. Existing no-follow identity and bounded fingerprint checks can reject direct leaf symlinks, hardlinks and mid-review symlink substitutions. Twenty-seven parametrized regression cases exercise those boundaries and assert private journal preservation. This is sampled local path hardening, not an atomic multi-file snapshot or administrator boundary. No UI controls changed: seven beginner tabs, black/bright-purple bottom-right hover help, OFF engagement defaults, bounded risk, account checks and independent emergency stop remain unchanged. Broker-paper, genuine-feed 72-hour trials, native ordinary-user Windows acceptance, funding/live/cloud and owner release approval remain outstanding. Implementation remains weighted 38% (30–45%, low confidence) and 0/9 stages independently accepted. Fresh exact-source release evidence, security, full Windows regression, browser and installer checks are required before promotion; no result is claimed in advance.
+
+## v0.340.305 private observation parent-path binding
+
+The private observation encryption tool checked resolved source and output paths but retained caller parent-alias spellings across the hidden passphrase prompt. A mutable parent alias could redirect the later exclusive encrypted or plaintext copy creation away from the path that passed preflight.
+
+v0.340.305 freezes each resolved parent before reading or prompting while retaining the selected leaf name for O_NOFOLLOW/O_EXCL rejection. Direct leaf symlinks, existing outputs, malformed observations, incorrect passphrases and protected checkout/install paths still fail closed. The tool still never overwrites or deletes the original.
+
+No Portal control or modifiable parameter changed, so seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain unchanged. OFF defaults, bounded limits, account checks, fail-closed exits and the independent emergency cut remain intact. This is sampled local private-evidence path-scope hardening, not an ACL/administrator boundary, secure deletion, broker/account or source acceptance, genuine-feed realism, a sustained 72-hour trial, profitability, funding/live/cloud readiness or release approval. Rough implementation remains weighted 38% (roughly 30–45%, low confidence), with 0/9 major stages fully accepted. Release approval and trading permission remain false; historical results and synthetic scores are not future profit predictions.
+
+The direct encryption and portable-observation scope passed 82 tests and the finalized release/version/roadmap/evidence/Windows-workflow scope passed 185, both with two existing dependency warnings. All sixteen bounded offline profiles and saved-evidence verification match 403 source files / `84142cee52e78b4d8fb0f7030cc578670e615882b8dac40b221b3acdbcf79c62`; `validation/release_trials_0_340_305.json` SHA256 is `660ca27c425eb82be4e37e25230153e20714b44c53068e80f6225b9f31ae67a0`. Compilation, dependency integrity, deterministic-roadmap equality and Portal JavaScript syntax passed. The 162-member v0.340.305 wheel reports the synchronized version and has SHA256 `4bfaf38e6168a082a13454bd98e06ff583da30b16ba5f58421582b2a5e7c1ecb`. Public-artifact and hosted exact-source gates remain mandatory.
+
+## v0.340.304 activity-acceptance parent-path binding
+
+The activity-acceptance probe validated resolved private paths but retained the caller's original parent-alias spelling when constructing pacing, activity-retention and acceptance journals or opening the private order input. A mutable parent alias could therefore redirect a later component resolution away from the path set that passed preflight.
+
+v0.340.304 resolves and freezes each selected parent before composition while retaining the final filename separately so a symlink at the selected leaf is still rejected by no-follow inspection. Existing related-path, bounded-file, exact-head, account-binding, replay, read-only failure and authority-denial checks remain mandatory.
+
+No Portal control or modifiable parameter changed, so seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain unchanged. OFF defaults, bounded limits, account checks, fail-closed exits and the independent emergency cut remain intact. This is sampled local activity-acceptance path-scope hardening, not an atomic multi-file snapshot, ACL/administrator boundary, broker/account acceptance, genuine-feed realism, a sustained 72-hour trial, profitability, funding/live/cloud readiness or release approval. Rough implementation remains weighted 38% (roughly 30–45%, low confidence), with 0/9 major stages fully accepted. Release approval and trading permission remain false; historical results and synthetic scores are not future profit predictions.
+
+The direct acceptance/path suite passed 159 tests, the broader request/replay/account/quality/pacing scope passed 228, and the finalized release/version/roadmap/evidence/Windows-workflow scope passed 185, each with two existing dependency warnings. All sixteen bounded offline profiles and saved-evidence verification match 403 source files / `2f96c5c0073a00702ad7f085b51ba93f21827b70c3c5f6d706871a02b6b09f64`; `validation/release_trials_0_340_304.json` SHA256 is `bb8917776a8172fa080d3a25e0c6594b7c26e4fcb97ecd2d702545a07dbf77ce`. Compilation, dependency integrity, deterministic-roadmap equality and Portal JavaScript syntax passed. The 162-member v0.340.304 wheel reports the synchronized version and has SHA256 `439e68511d68d9a05975987b425528b767200e5a6a1b88d114c5166aaf67130f`. Public-artifact and hosted exact-source gates remain mandatory.
+
+## v0.340.303 provider reconciliation chain parent-alias binding
+
+The provider-POST activity, fee-reference and known-fee reserve compositions froze caller path objects and repeatedly checked their five-file sets, but retained original parent-alias spellings for the pacing, activity and acceptance journals. A parent alias could switch to different stable journals inside one semantic subread and switch back before the next sampled identity check.
+
+v0.340.303 resolves all three ancillary journal paths once in each composition before file identity capture or any nested semantic call. Downstream activity, reconciliation, accepted-history and fee-reference readers receive only those pinned resolved paths. Existing bounded fingerprints, exact heads, store bindings, independent replays, read-only failure checks and authority denials remain mandatory.
+
+No Portal control or modifiable parameter changed, so seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain unchanged. OFF defaults, bounded limits, account checks, fail-closed exits and the independent emergency cut remain intact. This is sampled local reconciliation-chain path-scope hardening, not an atomic multi-file snapshot, ACL/administrator boundary, broker/account acceptance, genuine-feed realism, a sustained 72-hour trial, profitability, funding/live/cloud readiness or release approval. Rough implementation remains weighted 38% (roughly 30–45%, low confidence), with 0/9 major stages fully accepted. Release approval and trading permission remain false; historical results and synthetic scores are not future profit predictions.
+
+The direct three-composition suite passed 166 tests with two existing dependency warnings; the broader provider/release surface reached 648 passes before the not-yet-generated versioned evidence fixture correctly blocked 22 evidence setups, then the finalized evidence/version/roadmap/Windows-workflow suite passed 95 with the same warnings. All sixteen bounded offline profiles and saved-evidence verification match 403 source files / `3ede2aad04936b35017098a9091e75c76a24b03a174cc5d6aeff5adfab7541d2`; `validation/release_trials_0_340_303.json` SHA256 is `9d52193640a0554c31d99bdb3ad2fcd4b934d5b80ca5cf714729a440c9c6ea53`. Compilation, dependency integrity, deterministic-roadmap equality and Portal JavaScript syntax passed. The 162-member v0.340.303 wheel reports the synchronized version and has SHA256 `9eb3ca90e902999c098d4583abe52fd8fd40284da67b33e32711cb49d769fa98`. The staged 1,024-path / 1,024-blob (101,937,027-byte) public-artifact audit and introduced high-confidence credential-pattern scan found zero findings. Local Gitleaks and native Windows/Inno Setup remain unavailable; fresh exact-source hosted security, evidence/browser, Windows regression and installer execution remain mandatory.
+
+## v0.340.302 provider-post reconciliation parent-alias binding
+
+The provider-POST reconciliation composer froze caller path objects and repeatedly checked the selected five-file set, but it retained the original parent-alias spellings for three ancillary journals. A parent alias could switch to different stable journals inside one semantic subread and switch back before the next sampled identity check.
+
+v0.340.302 resolves the pacing, activity and acceptance journal paths once before identity capture or any component call. Status, POST/activity and guarded account-evidence subreads receive only those pinned resolved paths. Existing file identities, bounded fingerprints, exact heads, store bindings, read-only failure checks and authority denials remain mandatory.
+
+No Portal control or modifiable parameter changed, so seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain unchanged. OFF defaults, bounded limits, account checks, fail-closed exits and the independent emergency cut remain intact. This is sampled local reconciliation path-scope hardening, not an atomic multi-file snapshot, ACL/administrator boundary, broker/account acceptance, genuine-feed realism, a sustained 72-hour trial, profitability, funding/live/cloud readiness or release approval. Rough implementation remains weighted 38% (roughly 30–45%, low confidence), with 0/9 major stages fully accepted. Release approval and trading permission remain false; historical results and synthetic scores are not future profit predictions.
+
+The direct provider-POST reconciliation module passed 341 tests with one existing Starlette/httpx warning; the synchronized provider/release/version/roadmap/Windows-workflow scope passed 130 with the same warning. All sixteen bounded offline profiles and saved-evidence verification match 403 source files / `b90d43513f1be64742ccd407005b6ce611d15a7868378979e73ab12259a60b16`; `validation/release_trials_0_340_302.json` SHA256 is `1f04acfd3e1f0a6fd0dfcf568d140b961b0b5f6e36c514df08510237db3741c4`. Compilation, dependency integrity, deterministic-roadmap equality and Portal JavaScript syntax passed. The 162-member v0.340.302 wheel reports the synchronized version and has SHA256 `fb58ed10e22182fb5b28c433769c9dc80cb548cc669aecbaab2ed3ef03624ab2`. The staged 1,023-path / 1,023-blob public-artifact audit and high-confidence introduced credential-pattern scan found zero findings. Local Gitleaks and native Windows/Inno Setup remain unavailable; fresh exact-source hosted security, evidence/browser, Windows regression and installer execution are mandatory before publication.
+
+## v0.340.301 reconciliation semantic-path binding
+
+The accepted-history reconciliation review pinned the resolved pacing, activity and acceptance journal files before composition, but its semantic status calls still received the caller's original path spellings. A mutable parent alias could therefore redirect those subreads after the journal set was fingerprinted while the pinned files themselves remained unchanged.
+
+v0.340.301 passes the pre-resolved regular single-link journal paths through every acceptance-status subread and the nested four-observation stability review. Caller aliases can no longer retarget semantic replay after scope capture. Existing identity, fingerprint, exact-head, store-binding, read-only failure and authority checks remain mandatory.
+
+No Portal control or modifiable parameter changed, so seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain unchanged. OFF defaults, bounded limits, account checks, fail-closed exits and the independent emergency cut remain intact. This is sampled local reconciliation path-scope hardening, not an atomic multi-file snapshot, ACL/administrator boundary, broker/account acceptance, genuine-feed realism, a sustained 72-hour trial, profitability, funding/live/cloud readiness or release approval. Rough implementation remains weighted 38% (roughly 30–45%, low confidence), with 0/9 major stages fully accepted. Release approval and trading permission remain false; historical results and synthetic scores are not future profit predictions.
+
+The direct reconciliation module passed 53 tests and the broader reconciliation/observation/release/version/roadmap/Windows-workflow scope passed 624 with one existing Starlette/httpx warning. All sixteen bounded offline profiles and saved-evidence verification match 403 source files / `929104d40ac3e99d7e936c6d9dad65290f5ce47ce8a43abc62e25e06e4ba10d3`; `validation/release_trials_0_340_301.json` SHA256 is `fceecaeb441ed5f2fa671e70f21ac193c8160ddd43fec06cd0f36c900ad89167`. Compilation, dependency integrity, deterministic-roadmap equality and Portal JavaScript syntax passed. The 162-member v0.340.301 wheel reports the synchronized version and has SHA256 `95c81ad0d42f52abdf20d4a14e771c8dc53bbf0efe7f205a374dd06b3feaac3a`. The staged 1,022-path / 1,022-blob public-artifact audit and high-confidence introduced credential-pattern scan found zero findings. Local Gitleaks and native Windows/Inno Setup remain unavailable; fresh exact-source hosted security, evidence/browser, Windows regression and installer execution are mandatory before publication.
+
+## v0.340.300 paper pacing main-connection binding
+
+The paper-read pacing writer preflighted its public SQLite path before opening it, but it did not require the resulting connection to report that exact path as its only `main` database or compare the connection's existing serialized main content with the exact bounded public main file before application mutation. A pathname/connection substitution or faulty connection seam could therefore direct a valid-looking append at a different or changed store.
+
+v0.340.300 pins the pre-resolved single-link main-file identity across connection and setup boundaries, requires one exact SQLite `main` binding, and compares bounded serialized connection bytes with a no-follow fingerprint of the public main file before any Nexus append. A retained rollback journal is recovered under the same lease; after `BEGIN IMMEDIATE` performs SQLite's recovery, the recovered connection and exact main-file bytes must agree before application mutation. Binding/content disagreements fail closed with fixed codes, and raw path errors at the size boundary are contained. Existing DELETE mode, size bounds, account/schema binding, hash-chain replay, ownership fencing, cooldown, pending-review and recovery requirements remain mandatory.
+
+No Portal control or modifiable parameter changed, so seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain unchanged. OFF defaults, bounded limits, account checks, fail-closed exits and the independent emergency cut remain intact. This is sampled local journal hardening, not an atomic administrator boundary, broker/account acceptance, genuine-feed realism, a sustained 72-hour trial, profitability, funding/live/cloud readiness or release approval. Rough implementation remains about 40% (weighted 38%; 30–45%, low confidence), with 0/9 major stages fully accepted. Release approval and trading permission remain false; historical results and synthetic scores are not future profit predictions.
+
+Complete local validation passed 6,026 tests with one expected non-Windows skip and one existing Starlette/httpx warning in 939.29 seconds; the broader pacing/reconciliation surface passed 1,478, the direct pacing/request/result focus passed 225 and the new path/content/recovery checks passed five. The research-workflow/roadmap contract passed 11 after exact-source v0.340.299 was cancelled at its former 90-minute Windows limit with 5,423 passes / 90% in 89m06s; the bounded outer budget is now 120 minutes and a timeout remains a non-pass. All sixteen bounded offline profiles and saved-evidence verification match 403 source files / `d295e98664cb2a82b4b9e0a328ea93788407b700ce46abfc20430d582ba4af01`; `validation/release_trials_0_340_300.json` SHA256 is `4ac4488e2da8a3d470cd437720574cc86fc00a4e8e2b22b505c050fc4f5b1cd9`. Compilation, dependency integrity, deterministic-roadmap equality and Portal JavaScript syntax passed. The 162-member v0.340.300 wheel reports the synchronized version and has SHA256 `ffe4ba657b8e0c151fdb851c762e8e02da73a5c1f0ad848dd072fdb2f4b0e773`. The staged 1,021-path / 1,021-blob public-artifact audit and high-confidence introduced credential-pattern scan found zero findings. Local Gitleaks and native Windows/Inno Setup remain unavailable; fresh exact-source hosted security, evidence/browser, Windows regression and installer execution are mandatory before publication.
+
+
+## v0.340.299 emergency final-intent reporting identity
+
+The standalone emergency command previously sampled whether the final independent latch was present, but a concurrent explicit clear or replacement after that observation could leave `emergency_intent_present=true` and permit `VERIFIED` even though the exact observed entry no longer existed when the public result was assembled.
+
+v0.340.299 retains the no-follow identity of the exact final latch entry and samples that same entry again immediately before public result construction. A missing or replaced entry at that final sample clears the public presence flag and prevents `VERIFIED`; an already confirmed durable SQLite halt remains independently true and keeps the conservative `halted` result true. A later explicit reset remains possible. Stable data-root identity, proven latch-before-halt identity and exact durable-halt acknowledgement remain mandatory.
+
+The command remains local paper-only and starts no desktop, network, credential, broker, reset, live-order or money-movement path. OFF defaults, fixed limits, account checks, fail-closed exits and emergency-stop independence remain intact. No button or editable parameter changed, so seven beginner tabs and black/bright-purple bottom-right hover help remain unchanged. This is a sampled local reporting-boundary check, not an atomic cross-process lock, administrator boundary, distributed stop service, physical-power-loss proof, native ordinary-profile or sustained-pressure acceptance, broker or sustained-market acceptance, funding/live/cloud readiness or release approval. Rough implementation remains about 40% (weighted 38%; 30–45%, low confidence), with 0/9 stages accepted.
+
+Exact-source v0.340.298 passed hosted public security/Gitleaks, all sixteen saved-evidence profiles, real-browser help, the complete Windows PR and development regressions, and the development EXE/installer lane. The PR regression passed 5,962 tests with 62 platform skips and one warning; the development regression and installer executions each passed 5,962 with 62 skips and one warning. Independently downloaded artifacts matched the exact source commit and retained all authority flags false. These are CI/synthetic gates, not clean-machine native-window ordinary-user, broker, sustained-market, funding/live/cloud or release acceptance. Fresh exact-source v0.340.299 gates remain mandatory.
+
+Complete local validation passed 6,024 tests with one expected non-Windows skip and one existing Starlette/httpx warning in 1,464.51 seconds; the synchronized emergency/version/roadmap/Windows-packaging focus passed 118. All sixteen bounded offline profiles and independent saved-evidence verification match 403 source files / `5ec65c05783893ad6203beb201af6672004c37347d655c3f96dc853015db4f59`; `validation/release_trials_0_340_299.json` SHA256 is `30635da590849c8ada6785fb87f0dff309841b52218a660272164d6210f9d681`. Compilation, dependency integrity, deterministic-roadmap equality and Portal JavaScript syntax passed. The 162-member v0.340.299 wheel reports the synchronized version and has SHA256 `ab4b272b32aa7beb31e5ee4c6d8d7805911b06a499faa17fdccc169e5ef3bd55`. The staged 1,020-path / 1,020-blob public-artifact audit and high-confidence credential-pattern scan found zero findings. Local Gitleaks and native Windows/Inno Setup remain unavailable; fresh exact-source hosted security, evidence/browser, Windows regression and installer execution are mandatory.
+
+## v0.340.298 emergency intent-to-halt handoff identity
+
+The standalone emergency command observed the independent latch after persistence, but it did not retain that exact entry through the handoff to durable SQLite cancellation. An explicit reset or other concurrent local actor could remove the observed latch before the halt began; the final reassertion would recreate it while public evidence still claimed that intake remained fenced ahead of cancellation.
+
+v0.340.298 samples the no-follow latch entry after the exact-boolean presence check and rechecks that same filesystem identity immediately before the durable halt. A missing or replaced entry clears `intent_preceded_durable_halt` and prevents `VERIFIED`, while the durable halt and final latch remain independent nested attempts. Stable data-root identity, exact durable-halt acknowledgement and exact final-latch presence remain mandatory.
+
+The command remains local paper-only and starts no desktop, network, credential, broker, reset, live-order or money-movement path. OFF defaults, fixed limits, account checks, fail-closed exits and emergency-stop independence remain intact. No button or editable parameter changed, so seven beginner tabs and black/bright-purple bottom-right hover help remain unchanged. This is sampled local handoff-integrity hardening, not an atomic cross-process lock, administrator boundary, distributed stop service, physical-power-loss proof, native ordinary-profile or sustained-pressure acceptance, broker or sustained-market acceptance, funding/live/cloud readiness or release approval. Rough implementation remains about 40% (weighted 38%; 30–45%, low confidence), with 0/9 stages accepted.
+
+Complete local validation passed 6,023 tests with one expected non-Windows skip and one existing Starlette/httpx warning in 1,746.41 seconds; the synchronized emergency/version/roadmap/Windows-packaging focus passed 99 and the evidence/history focus passed 361. All sixteen bounded offline profiles and independent saved-evidence verification match 403 source files / `860889986fcc4869acfee7947655ab872447585032da8328517c01f5658ca919`; `validation/release_trials_0_340_298.json` SHA256 is `09dcc1094eac79aaaba189c02674880176ffd5443fff32d23058f8e7a0e48e38`. Exact-source parent v0.340.297 passed hosted public security/Gitleaks, bounded saved evidence, Portal browser/help, complete Windows PR and development regressions, and the development EXE/installer lane. The development regression and installer executions each passed 5,961 tests with 62 platform skips and one warning; the PR regression also passed 5,961 with 62 skips and one warning. Independently downloaded development evidence matched source `363f0df65e75514f92449a7f2495eae13011303c`; the distribution and installer-evidence ZIP SHA256 values are `2f805a9479aa9b168ab6b4591d5ac351849383056640ae79c63e074e40a4967e` and `ecdb8eb84771332d4d892601191ee9c51c635ed7d165214e618e7a66ad16ec91`, and installer SHA256 is `3d02fa74039ac815225763b9ad29baa52b4fef999c4b67e0d6f4b27996a6d616`. The 10-phase/20-record installer review used one session and observed a 52.998-second maximum below its 300-second bound. These are CI/synthetic gates, not clean-machine native-window ordinary-user, broker, sustained-market, funding/live/cloud or release acceptance. Fresh exact-source v0.340.298 gates remain mandatory.
+
+Compilation, dependency integrity, deterministic-roadmap equality, Portal syntax and all fourteen Node controllers passed. The 162-member v0.340.298 wheel reports the synchronized version and has SHA256 `69c1bd215471117194d53497d4056ed5002f599aff2fae3091099418af90aa57`. The staged 1,019-path / 1,019-blob public-artifact audit and high-confidence credential-pattern scan found zero findings; local Gitleaks is unavailable.
+
+## v0.340.297 verified pre-halt intent ordering
+
+The standalone emergency command called the independent intent writer before the durable SQLite halt, but it treated an ordinary return from `persist()` as proof that the latch was actually observable. A faulty or replaced helper could silently write nothing, allow the durable halt to run and later create the final latch while the public result incorrectly claimed that the latch preceded cancellation.
+
+v0.340.297 observes the independent latch immediately after the first persistence attempt and accepts only the exact boolean `True` before setting `intent_preceded_durable_halt`. A silent first write, an unreadable status or a malformed truthy status keeps ordering unconfirmed and prevents `VERIFIED`; the durable halt and final latch remain nested independent attempts. Stable data-root identity, exact durable-halt acknowledgement and exact final-latch presence remain mandatory.
+
+The command remains local paper-only and starts no desktop, network, credential, broker, reset, live-order or money-movement path. OFF defaults, fixed limits, account checks, fail-closed exits and emergency-stop independence remain intact. No button or editable parameter changed, so seven beginner tabs and black/bright-purple bottom-right hover help remain unchanged. This is sampled local ordering-evidence hardening, not an administrator boundary, distributed stop service, physical-power-loss proof, native ordinary-profile or sustained-pressure acceptance, broker or sustained-market acceptance, funding/live/cloud readiness or release approval. Rough implementation remains about 40% (weighted 38%; 30–45%, low confidence), with 0/9 stages accepted.
+
+Final local validation passed 6,022 tests with one expected non-Windows skip and one existing Starlette/httpx deprecation warning in 1,595.30 seconds; the synchronized emergency/version/roadmap/workflow scope passed 72. All sixteen bounded offline profiles and saved-evidence verification match 403 source files / `e5676ea262d3b7b3c0b8a4f00622013021b6e742645e5fd386f179c23b68ccae`; `validation/release_trials_0_340_297.json` SHA256 is `6da7eedfdfb3025e2dece98595947b20d187779472c476c8509ba1797ec04e4d`. Compilation, dependency integrity, deterministic-roadmap generation and Portal syntax passed. The 162-member v0.340.297 wheel reports the synchronized version and has SHA256 `b3e8d3e7ffb7b4d111e58408651c7f20af4b4af4aa31b33e802ee812ab7fcc39`. The staged 1,018-path / 1,018-blob public-artifact audit and 4,181-line high-confidence credential scan found zero findings; local Gitleaks is unavailable. Exact-source parent v0.340.296 passed hosted public security/Gitleaks, saved evidence, browser/help and both complete Windows regressions: 5,959 tests passed with 62 platform skips and one warning in each. Its development installer lane also passed standalone EXE, installer, install/reinstall, current- and pinned-prior-version recovery, data-preserving uninstall, 10-phase/20-record sequence review and source/artifact binding. Independently downloaded evidence matched source `417eecde038b149e9bd26332008d20f491e3d117`; installer SHA256 is `cf5acac0c874b0a105a4312fe1748f7f76426a493fb72f0ace171f5c36a81c16`. These are CI/synthetic gates, not clean-machine native-window ordinary-user, broker, sustained-market, funding/live/cloud or release acceptance, and no parent result transfers acceptance to v0.340.297.
+
+## v0.340.296 emergency-intent evidence boundary
+
+The standalone emergency command normalized ordinary helper exceptions and durable-halt acknowledgements, but it still assigned the final intent-reader result directly into public evidence. A malformed truthy result such as integer `1` could consequently influence verification and escape through fields that are contractually boolean.
+
+v0.340.296 accepts only the exact boolean `True` from final intent inspection, both on the ordinary path and after fault recovery. `None`, truthy integers, strings, mappings, sequences and other malformed values remain unconfirmed. They cannot promote the cut to `VERIFIED`, and `passed`, `halted`, `emergency_intent_present` and the remaining public cut-state flags retain an exact boolean schema. Existing pinned-root, latch-before-halt, explicit durable-halt and final-latch requirements remain mandatory.
+
+The command remains local paper-only and starts no desktop, network, credential, broker, reset, live-order or money-movement path. OFF defaults, fixed limits, account checks, fail-closed exits and emergency-stop independence remain intact. No button or editable parameter changed, so seven beginner tabs and black/bright-purple bottom-right hover help remain unchanged. This is local evidence/trust-boundary hardening, not an administrator boundary, distributed stop service, physical-power-loss proof, native ordinary-profile or sustained-pressure acceptance, broker or sustained-market acceptance, funding/live/cloud readiness or release approval. Rough implementation remains about 40% (weighted 38%; 30–45%, low confidence), with 0/9 stages accepted.
+
+Final local validation passed 6,020 tests with one expected non-Windows skip and one existing Starlette/httpx deprecation warning in 1,733.75 seconds. All sixteen bounded offline profiles and saved-evidence verification match 403 source files / `4dcf090dff235893f13152401c7f1985a2ab3fdce87a1956b8d59d694325cf71`; `validation/release_trials_0_340_296.json` SHA256 is `705f00ddbde4759e3505aa35d3a78fa8fb836eda3f329bc0c4c1af08101efbfa`. Compilation, dependency integrity, deterministic-roadmap equality, Portal syntax and all fourteen controllers passed. The 162-member v0.340.296 wheel reports the synchronized version and has SHA256 `872a7ec0b27e41d2a11a6de7c95fd2d0d6ff52def01a337b88d0691cea377b39`. The staged 1,017-path / 1,017-blob public-artifact audit and 4,162-line high-confidence credential scan found zero findings; local Gitleaks is unavailable. Exact-source parent v0.340.295 passed public security/Gitleaks, saved evidence, browser/help and the complete Windows PR regression: 5,954 tests passed with 62 platform skips and one warning. Its development-branch Windows EXE/installer lane remains a separate required gate. Parent results do not transfer acceptance to v0.340.296; fresh exact-source gates remain mandatory.
+
+## v0.340.295 emergency authoritative-phase fault containment
+
+The standalone emergency command already contained priority-helper faults, but an unexpected ordinary exception from intent persistence, the durable gateway or final intent inspection could still escape the command boundary. A malformed gateway return could also be treated as an implementation error rather than a conservative unconfirmed cut.
+
+v0.340.295 contains every ordinary authoritative phase behind the local emergency boundary while preserving the nested attempt order. The independent latch, durable halt and final latch are still attempted through their existing `finally` paths; only an exact built-in dictionary whose `halted` member is the boolean `True` can confirm the durable halt. Unexpected helper exceptions, `None`, integer truth values and other malformed acknowledgements return structured `UNCONFIRMED` evidence and cannot become `VERIFIED`. Process exits, interrupts and other `BaseException` subclasses are not swallowed.
+
+The command remains local paper-only and starts no desktop, network, credential, broker, reset, live-order or money-movement path. OFF defaults, fixed limits, account checks, fail-closed exits and emergency-stop independence remain intact. No button or editable parameter changed, so seven beginner tabs and black/bright-purple bottom-right hover help remain unchanged. This is ordinary local exception-boundary hardening, not an administrator boundary, distributed stop service, physical-power-loss proof, native ordinary-profile or sustained-pressure acceptance, broker or sustained-market acceptance, funding/live/cloud readiness or release approval. Rough implementation remains about 40% (weighted 38%; 30–45%, low confidence), with 0/9 stages accepted.
+
+Final local validation passed 6,015 tests with one expected non-Windows skip and one existing Starlette/httpx deprecation warning in 1,961.51 seconds. All sixteen bounded offline profiles and saved-evidence verification match 403 source files / `b42bc2c8c746fde1694ee99988439a75b3ca0d329f43aa5fac7d3ce21f1df2a2`; `validation/release_trials_0_340_295.json` SHA256 is `c2672b046a87ad61e6def53720fd183b2dcdfe6ba3f86fbdd527949409670b20`. Compilation, dependency integrity, deterministic-roadmap equality, Portal syntax and all fourteen controllers passed. The 162-member v0.340.295 wheel reports the synchronized version and has SHA256 `b0ae11cb241a00afad4d7416521f2892e2204fc071a9b213deef958dd2c86d82`. The staged 1,016-path / 1,016-blob public-artifact audit and 4,198-line high-confidence credential scan found zero findings; local Gitleaks is unavailable. Exact-source parent v0.340.294 also passed public security/Gitleaks, research/evidence/browser and the full Windows build/installer lane: 5,949 tests passed with 62 platform skips and all EXE, install, reinstall, recovery, uninstall and artifact-binding phases completed. Those hosted results do not transfer acceptance to v0.340.295; fresh exact-source gates remain mandatory.
+
+## v0.340.294 emergency-priority fault containment
+
+The standalone emergency command treats process-priority elevation as best-effort scheduling only. The helper already contained known Windows API failures, but an unexpected ordinary exception or malformed return could still escape before the independent intent latch and durable halt ran.
+
+v0.340.294 contains the complete helper boundary in the standalone command. Exceptions, non-dict responses, non-boolean flags and inconsistent attempted/confirmed/class tuples become a conservative `STANDARD`/unconfirmed diagnostic, after which the pinned-root intent and SQLite halt continue. Priority does not contribute to cut success; `VERIFIED` still requires latch-before-halt ordering, durable halt, final latch presence and an unchanged data-root identity.
+
+The command remains local paper-only and starts no desktop, network, credential, broker, reset, live-order or money-movement path. OFF defaults, fixed limits, account checks, fail-closed exits and emergency-stop independence remain intact. No button or editable parameter changed, so seven beginner tabs and black/bright-purple bottom-right hover help remain unchanged. This is local exception-boundary hardening, not an administrator boundary, distributed stop service, physical-power-loss proof, native ordinary-profile or sustained-pressure acceptance, broker or sustained-market acceptance, funding/live/cloud readiness or release approval. Rough implementation remains about 40% (weighted 38%; 30–45%, low confidence), with 0/9 stages accepted.
+
+Complete local validation passed 6,010 tests with one expected non-Windows skip and one existing Starlette/httpx deprecation warning in 1,615.64 seconds; the synchronized emergency/version/roadmap/Windows-workflow scope passed 86. All sixteen bounded offline profiles and saved-evidence verification match 403 source files / `d6aad154e28d96238fd1e04051845cd14cb193c9731615b5c16190760689eab0`; `validation/release_trials_0_340_294.json` SHA256 is `43b196291b3d68bbbd5e4c1237aa5e36c1ed5d350cbb4b1ae97e70c782f3955a`. Compilation, dependency integrity, generated-roadmap equality, Portal syntax and all fourteen controllers passed. The 162-member v0.340.294 wheel SHA256 is `d7e1a9978bd0528d48db3918a975f5965e8c9b3546f909e3323cb3e1df8312f7`. The staged 1,015-path public-artifact audit and 4,172-line high-confidence credential scan found zero findings; local Gitleaks is unavailable. Fresh exact-source hosted gates remain mandatory before publication.
+
+## v0.340.293 standalone emergency-root identity fence
+
+Exact-source v0.340.292 public security/Gitleaks, bounded offline release evidence, Portal browser/help, complete native-Windows regression and installer lanes passed. The regression reported 5,941 passes and 62 platform skips. The installer lane independently repeated that suite, packaged the EXE and Inno Setup installer, completed install/reinstall/uninstall plus same-version and pinned v0.340.252 data recovery, and retained 10-phase/20-record evidence bound to source commit `d1850387ec2b67774be99375beedd93b47c7f97a`. These are CI and disposable recovery results, not ordinary-user/native-window, broker, sustained-market or release acceptance.
+
+The standalone emergency process previously resolved the configured data root once but did not retain its filesystem identity across best-effort priority elevation and later latch/SQLite work. A concurrently replaced public root could therefore receive a new halt and intent and allow the process to report `VERIFIED` even though a runner still using the displaced root received neither. v0.340.293 samples an existing resolved root before the priority request, exclusively creates a root observed absent only afterward, and rechecks the original directory identity before and after intent and durable-order operations. Identity drift returns `UNCONFIRMED`, sets `data_root_path_pinned=false`, and does not touch the replacement store after the drift is detected.
+
+The standalone command remains local paper-only and starts no desktop, network, credential, broker, reset, live-order or money-movement path. Existing latch-first ordering, SQLite halt, final latch reassertion, OFF defaults, limits, account checks, fail-closed exits and emergency-stop independence remain intact. No button or editable parameter changed, so seven beginner tabs and black/bright-purple bottom-right hover help remain unchanged. This is sampled local pathname hardening, not an administrator boundary, distributed stop service, physical-power-loss proof, native ordinary-profile or sustained-pressure acceptance, broker or sustained-market acceptance, funding/live/cloud readiness or release approval. Rough implementation remains about 40% (weighted 38%; 30–45%, low confidence), with 0/9 stages accepted.
+
+Final local validation passed 6,005 tests with one expected non-Windows skip and one existing Starlette/httpx deprecation warning in 1,634.83 seconds; the emergency, intent/storage/lane, packaged-tool, local-HTTP and Windows-workflow focus passed 82. All sixteen bounded offline profiles and saved-evidence verification match 403 source files / `8bea554173c2a18bd8526e7f320ed4b8f1f31ad355b6679e81d6e96ebfae2f27`; `validation/release_trials_0_340_293.json` SHA256 is `376786fbffc90a36de940e4d51053c5a9a7645376e1525d733ea0f3d54b292fd`. Compilation, dependency integrity, generated-roadmap equality, Portal syntax and all fourteen Node controllers passed. The 162-member wheel reports v0.340.293 and has SHA256 `eeb8bcb5811bf22b296112192d883c5a18737e03fffd5237484aa3f4ad89db16`. The staged 1,014-path public-artifact audit and introduced-line high-confidence credential scan found zero findings; local Gitleaks is unavailable. Fresh exact-source hosted security, Windows, evidence/browser and installer gates remain mandatory.
+
+## v0.340.292 compatible cross-version recovery fixture
+
+Exact-source v0.340.291 public security/Gitleaks, bounded offline release evidence, Portal browser/help and complete native-Windows regression passed. The exact-head installer lane also passed 5,941 tests with 62 platform skips, Portal syntax, PyInstaller, standalone paper tools, EXE startup, Inno Setup, install, installed tools, first start, reinstall, reinstalled start and same-version recovery, but failed the prior-version recovery phase. This reproduced an earlier installer failure on the initial publication, whose executable source matched but whose `VERSIONING.md` was known to be truncated.
+
+That phase used v0.64 retained data from commit `09bb7280cd2e654018d491db52e19660b2b8e180`. The fixture predates mandatory trusted terminal-clock evidence, so current consistency review correctly refused it with `TERMINAL_EVENT_CLOCK_UNTRUSTED`. v0.340.292 pins the disposable recovery fixture to v0.340.252 commit `5660ec19d66af6401d3bd4e6c271b6e8dc2bf461`, which remains genuinely prior-version while containing the required clock binding. Local current-application recovery passed with halt state, reconciliation and account/order/policy/quote hashes preserved. The production clock requirement remains fail-closed and is not defaulted or weakened.
+
+No UI control, permission, account check, limit, exit or emergency-stop boundary changed. Seven beginner tabs, black/bright-purple bottom-right hover help, OFF defaults and fail-closed behavior remain intact. This does not establish a prior-installer binary upgrade, broker, genuine-feed, sustained-market, profitability, native Windows installer, funding/live/cloud or release acceptance. Rough implementation remains about 40% (weighted 38%; 30–45%, low confidence), with 0/9 stages accepted. Fresh exact-source hosted Windows installer evidence is required.
+
+Local validation passed 6,002 tests with one expected non-Windows skip and one existing Starlette/httpx deprecation warning in 1,564.41 seconds; the direct workflow/recovery-source/roadmap/version scope passed 15. All sixteen bounded offline profiles and saved-evidence verification match 403 source files / `da0cecbd12271f7cc6b441ea73765460811b981829d2eab5b75677abce83a40a`; `validation/release_trials_0_340_292.json` SHA256 is `33086606434aaf94f9b8d9d95cf5c5588d09c91241b35ed2129ebcd8370e3d71`. Compilation, dependency integrity, generated-roadmap equality, Portal JavaScript syntax and all fourteen Node controllers passed. The 162-member wheel reports v0.340.292 and has SHA256 `7007c56eec299c4ffd9a976b9bad0a92d6c5ef4368b0db6c2141dcafeed62f3d`. Exact-source hosted security, Windows evidence/browser, both complete 5,941-pass/62-skip regression executions, EXE/Inno packaging and all installer phases later passed. The independently downloaded installer rehashed to `3eea5d1dc4e987bfa04130b8191982606795b6b9f83202a80eed7ba8ab9f6dfd`; the evidence and distribution ZIPs rehashed to `f4f8a5982307643dcf8b6dfa10f9f96007d3fb4f319c583affc3f093d6a1549c` and `993f8bc8fadd932161e22cb49daede975fbc1116ef3c0c2bb1afa8fa1188e971`. Native ordinary-user/window, broker, sustained-market and release acceptance remain open.
+
+## v0.340.291 Windows Trial Readiness owner-descriptor binding
+
+Exact-source v0.340.290 passed hosted public security/Gitleaks, bounded offline release evidence and Portal browser/help. Its complete Windows regression and installer lanes each retained the same two terminal Trial Readiness failures after 5,937 passes and 62 platform skips. The read-only file-set fence attempted to reopen the already byte-locked Forward owner marker during stable retained-history review, and the active-owner test snapshot attempted the same forbidden second-handle read. The installer lane stopped before packaging, so neither full regression nor installer acceptance passed.
+
+v0.340.291 samples the exact owner-marker identity before acquiring its review lease, excludes only that marker from generic second-handle reopening while locked, and requires the owning ForwardOwnership descriptor to match the sampled identity. The descriptor continues to validate the fixed marker byte, public pathname, directory identity and context finalization. A replacement between initial sampling and lease acquisition fails as a file-set change. Active-owner test snapshots now inspect the marker through the descriptor that owns the byte-range lock.
+
+No UI control, permission, account check, limit, exit or emergency-stop boundary changed. Seven beginner tabs, black/bright-purple bottom-right hover help, OFF defaults and fail-closed behavior remain intact. This does not establish broker, genuine-feed, sustained-market, profitability, Windows installer, funding/live/cloud or release acceptance. Rough implementation remains about 40% (weighted 38%; 30–45%, low confidence), with 0/9 stages accepted. Fresh exact-source hosted Windows evidence is required.
+
+Final local validation passed 6,002 tests with one expected non-Windows skip and one existing Starlette/httpx deprecation warning in 1,215.72 seconds. The expanded readiness/ownership/release scope passed 266 tests and the synchronized release/version/roadmap/Windows-workflow scope passed 137. All sixteen bounded offline profiles and saved-evidence verification match 403 source files / `6c975820276da994584f87e362216be1039ac3d809b2d094ed0a731de49264fe`; `validation/release_trials_0_340_291.json` SHA256 is `a50313e29fb6ad9a94746413bdc6b7b4145075e32ce668a5a57aa42e47a03c9a`. Compilation, dependency integrity, generated-roadmap equality, Portal JavaScript syntax and all fourteen Node controllers passed. The 162-member wheel reports v0.340.291 and has SHA256 `a789c171737891a3de74290455c477a1c55678f4e398036ca6ad343926c73473`. The 1,011-path candidate artifact audit found zero findings; local Gitleaks and native Windows/Inno Setup remain unavailable. Fresh exact-source hosted security, Windows regression/evidence/browser and installer execution are mandatory.
+
+## v0.340.290 Windows owner mutation regression and CI budgets
+
+Exact-source v0.340.289 passed hosted public security, bounded offline release evidence and Portal browser/help, but its complete Windows regression and installer lanes were cancelled at the one-hour boundary. Each lane exposed the same remaining failure: the deterministic post-lock marker-corruption test attempted to rewrite the locked marker through a second path handle. Windows correctly denied that handle with `PermissionError`, while the production owner descriptor remained valid. The research lane reached 4,710 passes and the installer lane 5,064 passes before cancellation; neither cancelled lane is accepted.
+
+v0.340.290 mutates the synthetic corruption byte through the descriptor that owns the byte-range lock, then requires the production revalidation read to reject the changed marker. The production ownership ordering and fail-closed behavior are unchanged. Measured terminal progress replaces the stale one-hour outer limits with finite 90-minute regression and 120-minute regression-plus-installer budgets; individual installer child processes remain independently bounded.
+
+No UI control, permission, account check, limit, exit or emergency-stop boundary changed. Seven beginner tabs, black/bright-purple bottom-right hover help, OFF defaults and fail-closed behavior remain intact. This does not establish broker, genuine-feed, sustained-market, profitability, Windows installer, funding/live/cloud or release acceptance. Rough implementation remains about 40% (weighted 38%; 30–45%, low confidence), with 0/9 stages accepted. Fresh exact-source hosted Windows evidence is required.
+
+## v0.340.289 Windows inherited-owner lock ordering
+
+Exact-source v0.340.288 public security, offline release evidence and Portal browser/help passed. Its native-Windows complete regression and installer lanes both reached the one-hour boundary with the same five ownership failures: reads through a second handle to an externally byte-locked marker raised `PermissionError`, which was misclassified as corrupt/unavailable, and three test snapshots directly read that locked byte. The cancelled conclusions are retained as failed acceptance evidence, not treated as infrastructure passes.
+
+v0.340.289 takes the existing one-byte OS lock before reading or durably revalidating an inherited Forward or paper-read owner marker. A fresh empty paper-read marker is still initialized before the one-byte lock; malformed unlocked markers remain rejected without repair. Windows-safe test snapshots compare owner-file identity, link count and size without treating lock-mutated timestamps as stable, while the owning descriptor verifies marker content. Deterministic ordering tests require inherited preparation/reads to occur only after locking and prove a busy marker is never read.
+
+No UI control, permission, account check, limit, exit or emergency-stop boundary changed. Seven beginner tabs, black/bright-purple bottom-right hover help, OFF defaults and fail-closed behavior remain intact. This does not establish broker, genuine-feed, sustained-market, profitability, Windows installer, funding/live/cloud or release acceptance. Rough implementation remains about 40% (weighted 38%; 30–45%, low confidence), with 0/9 stages accepted. Fresh exact-source hosted Windows evidence is required.
+
+## v0.340.288 Windows owner coordination and portable evidence repair
+
+The recovered v0.340.286 hosted lanes passed public security/Gitleaks and Portal browser/help, but the Windows offline-evidence job failed on same-process Activity SSE cursor ownership. The complete Windows regression later finished with 66 failures: most were cascades from validating saved POSIX durability evidence against the Windows reader platform, while the remainder exposed same-process owner opens before the local claim, mutable Windows lock metadata in Trial Readiness, and POSIX-only rename mechanics in Windows recovery tests. The installer lane was cancelled while install testing was active. Exact v0.340.287 had no hosted run, so none of these gates was treated as accepted.
+
+v0.340.288 reserves every broker-paper owner path process-locally before opening or preparing its marker, alongside the existing cross-process OS lock. Forward ownership uses the same ordering and keeps emergency-stop ownership independent. Saved owner-durability evidence now records an exact generating-platform scope and revalidates against that scope, so offline evidence remains portable without claiming native Windows acceptance. Trial Readiness keeps the owner path identity-bound but excludes OS-mutated lock metadata from its byte fingerprint. Windows recovery tests inject the same fail-closed root-identity disagreement without attempting to rename open SQLite files.
+
+No new button or modifiable parameter was added, so seven beginner-friendly tabs and the existing black/bright-purple bottom-right hover help remain unchanged. OFF defaults, bounded limits, account checks, fail-closed exits and independent emergency-stop behavior remain mandatory. This is local coordination and portability hardening, not broker/account or genuine-feed acceptance, a sustained realistic market trial, profitability, native Windows/installer acceptance, funding/live/cloud readiness or release approval. Rough implementation remains about 40% (weighted index 38%; 30–45%, low confidence), with 0/9 stages fully accepted. Historical results and synthetic scores are not future profit predictions.
+
+Local validation passed 5,994 tests with one expected non-Windows skip and one existing Starlette/httpx warning in 690.03 seconds; the synchronized owner/readiness/recovery/release/evidence scope passed 568. All sixteen bounded offline profiles and saved-evidence verification match 403 source files / `0d109404d9e553d6eba4d16817e19f700a65b5ff6bca32305bb4c925c65edf70`; evidence SHA256 is `15d31b50470fe0578f6f4e606d782bd0301c8c8a93eff9bff3606da14f5a9a65`. Compilation, Portal JavaScript syntax and all fourteen Node controllers passed. The 162-member v0.340.288 wheel has SHA256 `849d5bdd18c822703647193ff21b56aa4fc6446c7925b89062b126db84f228f1`. The 1,009-path candidate audit, 4,381-added-line high-confidence signature scan and complete 1,097-commit / 10,043-blob reachable-history artifact audit found zero findings. Local Gitleaks, Inno Setup and native Windows execution remain unavailable. Fresh exact-source hosted Windows, installer, browser and security evidence is mandatory.
+
+## v0.340.287 Windows cursor ownership and emergency reserve readiness
+
+Exact-source v0.340.286 commit `5a74834bdd6e58bac015495058d771277eb36f1c` passed hosted public security/Gitleaks run `43249520688` and Portal browser/help job `131291174609`. Its Windows offline-release-evidence job `131291174635` executed and failed specifically at `RELEASE_TRIAL_EXPLICIT_ACTIVITY_SSE_RECONNECT_BUDGET_PROVIDER_OPEN_CURSOR_OWNER_BLOCKS_COMPETING_CHECKPOINT`. That precise result shows a same-process Windows byte-range-lock gap in the synthetic provider-open ownership fixture; it is not classified as a flaky or passing gate. The complete regression and Windows packaging/installer jobs were still executing when this checkpoint was recovered.
+
+v0.340.287 adds a process-local, PID-and-normalized-path claim alongside the existing Activity SSE cursor OS lock. A second cooperating handle in the same process now fails closed throughout provider open and checkpoint completion on Windows as it already did under the tested POSIX lock behavior; cross-process safety still depends on the OS-backed lock and requires fresh native evidence. Trial Readiness also consumes the durable gateway's total capacity and fixed control reserve as an exact schema: malformed reports fail with a fixed diagnostic, and a depleted halt/cancel/expiry reserve makes both next-cycle and conservative full-window readiness false. The Portal independently validates and explains those values.
+
+No new button or modifiable parameter was added, so seven beginner-friendly tabs and the existing black/bright-purple bottom-right hover help remain unchanged. OFF defaults, bounded limits, account checks, fail-closed exits and emergency-stop independence remain mandatory. This is local broker-paper coordination and diagnostic hardening, not broker/account or genuine-feed acceptance, a sustained realistic trial, profitability, native Windows/installer acceptance, funding/live/cloud readiness or release approval. Rough implementation remains about 40% (weighted index 38%; 30–45%, low confidence), with 0/9 stages fully accepted. Historical results and synthetic scores are not future profit predictions.
+
+Local validation passed 5,990 tests with one expected non-Windows skip and one existing Starlette/httpx warning in 695.55 seconds; the synchronized cursor/readiness/release/evidence/roadmap/version/packaging/Windows-workflow scope passed 707, and the final direct cursor/reconnect/readiness recheck passed 492. All sixteen bounded offline profiles and saved-evidence verification match 403 source files / `0e808aa71dfac03cf51ca47d1a772c3da15f8072666eb4b28f1ed3f0a19e965e`; evidence SHA256 is `333da6ed1bf4c69d09dbff8705471bcf6fee9f76ebae67f522b8bf3775118a63`. Compilation, Portal JavaScript syntax and all fourteen Node controllers passed. The 162-member v0.340.287 wheel has SHA256 `6fcd81894aa3958664b587b48e869ad159bbb5b70bb443797ea9ba74a7d026e4`. The 1,008-path/blob candidate audit and 4,246-added-line high-confidence signature scan found zero findings. Local Playwright installed, but the restricted runtime returned empty/truncated Chromium archives, so real-browser acceptance is unavailable locally. Local Gitleaks, Inno Setup and native Windows execution are unavailable. Fresh exact-source hosted Windows, browser and security evidence remains mandatory.
+
+## v0.340.286 exact reconnect evidence schema
+
+Hosted v0.340.285 commit `9d0f120a4249ad2dbf47a97a30f1027ef80f18ea` passed public security/Gitleaks. Its research and installer Windows jobs received no runner, executed zero steps and were cancelled after about fifteen minutes. Those are infrastructure cancellations, not CI evidence. The v0.340.284 reconnect-budget fixture failure remains unresolved until a Windows evidence job actually executes.
+
+v0.340.286 requires the synthetic reconnect-budget report to be an exact plain dict with exactly the reviewed source, result, storage, invariant and authority keys. Missing keys, extra fields and mapping subclasses fail closed before values are consumed. This prevents unreviewed private or future fields from entering saved evidence. The fixed privacy-safe invariant diagnostics remain unchanged. No UI control or editable parameter changed; seven tabs, black/bright-purple bottom-right hover help, OFF defaults, bounded limits, account checks, fail-closed exits and emergency-stop independence remain unchanged.
+
+This is local evidence-schema hardening, not broker/account or genuine-feed acceptance, a sustained realistic trial, profitability, native Windows/installer acceptance, funding/live/cloud readiness or release approval. Rough implementation remains about 40% (weighted index 38%; 30–45%, low confidence), with 0/9 stages fully accepted. Historical results and synthetic scores are not future profit predictions.
+
+Local validation passed 5,986 tests with one expected non-Windows skip and one existing Starlette/httpx warning in 688.19 seconds; the synchronized release/evidence/roadmap/version/packaging/Windows-workflow scope passed 217. All sixteen bounded offline profiles and saved-evidence verification match 403 source files / `22b4b42e0827c20f88f7e03988b1973a1022937bdc94812b9d45fd8587b2a777`; evidence SHA256 is `f754e6813b522584f3d474f6a88ada3a0e3eed000b770f991ab00970f49054ab`. Compilation, Portal JavaScript syntax and all fourteen Node controllers passed. The 162-member v0.340.286 wheel has SHA256 `bd324ca0727f54ebcbf7e28ab5d8e8e2054653dc2c198f28ec5156d4422f6825`. The 1,007-path candidate audit and introduced-line high-confidence signature scan found zero findings. Fresh exact-source hosted Windows evidence remains mandatory.
+
+## v0.340.285 privacy-safe reconnect evidence diagnostics
+
+Hosted v0.340.284 commit `1d62cce5da6c4dc687b3f0b1607331f0b066e412` passed public security/Gitleaks and Portal browser/help. Its Windows offline-evidence job failed at the aggregated `RELEASE_TRIAL_EXPLICIT_ACTIVITY_SSE_RECONNECT_BUDGET` boundary while complete regression and Windows installer work remained active. The same synthetic fixture passed locally, including 50 isolated repetitions, and on the preceding Windows commit, but the failed run remains evidence and is not assumed to be a flake.
+
+v0.340.285 gives each reviewed positive reconnect-budget invariant a fixed allowlisted failure code. It never includes values, exception text, paths, credentials, provider data or retained evidence. The source envelope, positive assertions, zero-storage requirement and authority denials are unchanged. No UI control or editable parameter changed; seven beginner-friendly tabs, black/bright-purple bottom-right hover help, OFF defaults, bounded limits, account checks, fail-closed exits and emergency-stop independence remain unchanged.
+
+This is diagnostic hardening for an unaccepted Windows evidence gate, not broker/account or genuine-feed acceptance, a realistic sustained trial, profitability, native Windows/installer acceptance, funding/live/cloud readiness or release approval. Rough implementation remains about 40% (weighted index 38%; 30–45%, low confidence), with 0/9 stages fully accepted. Historical results and synthetic scores are not future profit predictions.
+
+Local validation passed 5,986 tests with one expected non-Windows skip and one existing warning in 723.11 seconds; the synchronized release/evidence/roadmap/version/packaging/Windows-workflow scope passed 217. All sixteen offline profiles and saved evidence match 403 source files / `e748678a62ba98c4f979f0325d9f4081236b0f9b2050f257eff77385361bc2d4`; evidence SHA256 is `a7be686f1ba80991a66c42083bf93654f772f2875017120b55e2d7a72fcc9d3a`. Compilation, Portal syntax, all fourteen Node controllers and the 162-member v0.340.285 wheel passed; wheel SHA256 is `2278c129a1713643b06998447277559fdb7ab847c4a6980dc3ebb3e7c3354399`. The 1,006-path candidate audit and 4,140-added-line signature scan found zero findings. Fresh exact-source hosted Windows evidence is required to identify or clear the remaining invariant.
+
+## v0.340.284 Windows Trial Readiness canonical path binding
+
+Hosted v0.340.283 commit `f98c9315a903b93d65eeb6b32f65e8b9b4f7f95d` / tree `73014cee2b895027d2cb16ca99c7300265219b74` passed public security/Gitleaks run `43218869700` and browser-help job `131184975240`. Its Windows offline-evidence job `131184975674` failed specifically at the real loopback `/api/paper/forward/trial-readiness` read with `RELEASE_TRIAL_HTTP_ENDPOINT_TRIAL_READINESS_FAILED`; the complete regression and Windows installer lanes were still running at checkpoint recovery. v0.340.284 repairs the concrete portability boundary found in that endpoint: the four checked paths are canonicalized as an ordered set, so the owner path is now selected by its reviewed fourth position instead of searching the canonical tuple with its original lexical spelling. The canonical forward path is used for retained-history review. Windows drive/case/reparse normalization therefore cannot cause a false owner-index miss.
+
+The configured storage-root identity is still sampled independently, all four paths remain in the same fail-closed set, retained history still requires the existing owner lease, absent history still binds owner-path absence without creating a file, and late appearance/replacement/fingerprint changes still fail. No UI control or editable parameter changed; seven beginner-friendly tabs, black/bright-purple bottom-right hover help, OFF defaults, bounded limits, account checks, fail-closed exits and emergency-stop independence remain unchanged.
+
+This is local read-only Windows portability hardening, not broker/account or genuine-feed acceptance, a sustained realistic market trial, profitability, native Windows/installer acceptance, funding/live/cloud readiness or release approval. Rough implementation remains about 40% (weighted index 38%; 30–45%, low confidence), with 0/9 stages fully accepted. Historical results and synthetic scores are not future profit predictions.
+
+Local validation passed 5,986 tests with one expected non-Windows skip and one existing Starlette/httpx warning in 683.78 seconds; the direct Trial Readiness plus real-loopback regression passed 25, and the synchronized release/evidence/version/workflow/packaging scope passed 274. All sixteen bounded offline profiles passed and source-bound evidence matches 403 files / `b8d25a22983b766087fb88243cb0559d37ed92610c8568a407e8f1fffaccd20e`; evidence SHA256 is `0585292c310583b436426254c77e93e19e5c3509b2ce59c67bde4f339f7930f4`. The complete fetched-history artifact audit passed 1,094 commits, 10,005 blobs / 1,211,573,131 bytes and 1,026 paths with zero findings. Compilation, Portal JavaScript syntax and all fourteen Node controllers passed; the 162-member v0.340.284 wheel has SHA256 `9d87092f1b8651b25b003696bd83fb9984473e47b5f8f5419827b080e4bc03b1`. Fresh exact-source hosted Windows, browser and security results remain mandatory; local results do not establish external acceptance.
+
+## v0.340.283 privacy-safe Windows HTTP release diagnostics
+
+Hosted v0.340.282 commit `2966c3add3b1925143e3fe95d1c8637fe8b15351` / tree `777c9e5cd221399192e3435cf2fbcefe4d736e7c` passed public security/Gitleaks run `43214349239` and browser-help job `131169658137`, while offline-release-evidence job `131169658080` again failed with only `RELEASE_TRIAL_HTTP_CHILD_FAILED`. v0.340.283 adds fixed allowlisted boundaries for each reviewed real-loopback endpoint, boundary/defaults/pacing and packaged-tool phase. It never emits raw exception text, paths, environment or child output, preserves narrower typed failures and rejects unknown diagnostic labels before execution. Passing evidence and every acceptance condition remain unchanged.
+
+This is diagnostic hardening, not independent Windows, broker, genuine-feed, sustained-market, funding/live/cloud or release acceptance. No UI control or editable parameter changed; seven tabs, black/bright-purple bottom-right hover help, OFF defaults, bounded limits, account checks, fail-closed exits and emergency-stop independence remain unchanged. Rough implementation remains about 40% (weighted index 38%; 30–45%, low confidence), with 0/9 stages fully accepted. Historical results and synthetic scores are not future profit predictions.
+
+Final local validation passed 5,985 tests with one expected non-Windows skip and one existing warning in 666.52 seconds; the synchronized release/workflow scope passed 263. All sixteen bounded offline profiles and saved evidence match 403 source files / `b4ab3fca6b384f0f0faad2a35ab47bfac515e723af9c15d4ff95333bd6dbd0f4`; evidence SHA256 is `409de8f0d949ac45ba06b87ffd8f7a91b48713d4c0c73f4bff8f478746162d00`. The complete history audit passed 1,092 commits, 9,983 blobs / 1,205,497,361 bytes and 1,024 paths with zero findings. Compilation, dependencies, roadmap, Portal syntax, fourteen Node controllers and the 162-member wheel passed; wheel SHA256 is `aa33e43ec021deb566b982ed6eb57420d225ae1d3463cb98aced8d5b7750c8e5`.
+
+## v0.340.282 complete-history security-audit capacity repair
+
+The mandatory public-repository audit still scans every path and blob reachable from all fetched refs. At hosted v0.340.281 commit `64a3603edde74c145e9f31651b59ea390eba1f51` / tree `41d24c84bbbfe3ff4d91d2ba688dca1cc3590477`, public-security run `43210621845` failed closed with `PUBLIC_REPOSITORY_AUDIT_INCOMPLETE:HISTORY_BYTE_CAP`: reachable history measured 15,212 objects, 9,972 blobs and 1,202,605,780 uncompressed blob bytes (1.120 GiB), beyond the stale 1 GiB ceiling. v0.340.282 raises only that finite ceiling to 1.5 GiB; no object/ref is pruned, no artifact/content rule is weakened and no private exception is added. Fresh exact-source hosted results are required and not pre-claimed.
+
+This M9/D9 capacity repair is not independent security acceptance, broker/account or genuine-feed acceptance, a sustained 72-hour trial, profitability, Windows installer acceptance, funding/live/cloud readiness or release approval. No Portal control or modifiable parameter changed; seven beginner-friendly tabs, black/bright-purple bottom-right hover help, OFF defaults, bounded limits, account checks, fail-closed exits and the independent emergency cut remain unchanged. Rough implementation remains about 40% (weighted index 38%; 30–45%, low confidence), with 0/9 major stages fully accepted. Historical results and synthetic scores are not future profit predictions.
+
+Final local validation passed 5,983 tests with one expected non-Windows skip and one existing warning in 699.63 seconds; the synchronized security/workflow/release scope passed 261. The complete fetched-history audit passed 1,091 commits, 9,972 blobs / 1,202,605,780 bytes and 1,023 paths with zero findings. All sixteen bounded offline profiles and saved evidence match 403 source files / `91579adaa1615cf8f69943ba6a97e361ef9aa944f7ce5a57d43c0ec24bee546b`; evidence SHA256 is `9752ed9236a06fee6d35eb229784dfd465c95c7a11dccc11138201bd684822dd`. Compilation, dependency integrity, roadmap equality, Portal syntax, all fourteen Node controllers and the 162-member v0.340.282 wheel passed; wheel SHA256 is `e8a92d21826369d950b7a0f08666120c0e9e2f55f6e2026445e318fe402dbe44`. Local Gitleaks, Inno Setup and Windows/Wine are unavailable.
+
+## v0.340.281 active broker owner-entry parent identity fence
+
+Every valid provider POST, provider-read, account-read pacing and Activity SSE cursor owner lease now captures the no-follow device/inode identity of the immediate parent that publishes its owner-directory entry before opening the fixed marker. Marker preparation, every active validation and context exit recheck that identity together with the exact owner directory and marker. Moving the same still-locked owner directory beneath a replacement parent therefore fails closed before further acknowledged work and again during exit. The existing exact file and POSIX directory-entry durability barriers remain mandatory.
+
+At checkpoint start, hosted `development/windows-portal-foundation` and draft PR #1 targeted repaired v0.340.280 commit `dff99d4ac7595e13f94a27e29534d471de24d670` / exact verified tree `33f992f3938d796f73beb1f15292d0c9f0cae0db`. GitHub exposed no workflow runs, combined statuses, reviews or review threads for that exact head. Fresh exact-source v0.340.281 hosted public-security, Windows/installer and browser checks remain required after publication; no hosted result is pre-claimed.
+
+This is one additional local ancestry level for cooperating broker-paper processes. It is not full ancestor-chain or extended-ACL review, physical power-loss proof, Windows owner-profile acceptance, distributed ownership, provider identity, genuine-market proof, actual broker/account acceptance, a passed sustained 72-hour trial, profitability, funding/live/cloud readiness or release approval. No Portal button or modifiable parameter changed; the existing Trial Readiness control retains beginner-facing text and black/bright-purple bottom-right hover help. Seven tabs, OFF defaults, bounded limits, account checks, fail-closed exits and the independent emergency cut remain unchanged.
+
+The rough weighted implementation estimate remains about 40% (read-only weighted index 38%; 30–45% uncertainty, low confidence), with 0/9 major stages fully accepted. This M8/D4 local broker coordination hardening does not independently complete an acceptance stage and is separate from release approval, trading permission and launch-date prediction. Historical results and synthetic scores are not future profit predictions.
+
+Final local validation passed 5,982 tests with one expected non-Windows skip and one existing Starlette/httpx deprecation warning in 706.34 seconds. The synchronized broker-owner/budget/cursor/release scope passed 478. All sixteen bounded offline profiles and saved-evidence verification match 403 source files / `b44dee8c952e4bb0b776d47ed1ec311bab6f37196a1d54d90e2a793006177a33`; `validation/release_trials_0_340_281.json` SHA256 is `4d396399a9d9498d584c1518ab7ab7a6d0dbe904d52b8ba7a9a2a52687697ee9`. Compilation, dependency integrity, generated-roadmap equality, Portal JavaScript syntax and all fourteen Node controllers passed. The 162-member wheel reports v0.340.281 and has SHA256 `dd485dac151d6109d288d7c298f52c4634e63884f42e6fb67a99ef587c247c4f`. A local rendered-browser attempt reached system Chromium but the restricted runtime denied Chromium's process-singleton socket (`Operation not permitted`), so browser acceptance is unverified. Local Gitleaks, Inno Setup and a Windows/Wine runtime are unavailable; native Windows and installer execution are also unavailable locally. These are local/synthetic checks, not actual broker, genuine-feed, sustained-market, native Windows owner-profile, funding, live, cloud or release acceptance.
+
+
+
+## v0.340.280 durable broker owner-directory entry publication
+
+Every valid provider POST, provider-read, account-read pacing and Activity SSE cursor owner lock now extends the POSIX durability barrier through the exact owner directory entry. After the fixed marker file and its safe containing directory are fsynced, the immediate parent is sampled without following the leaf, opened with directory/no-follow flags, bound to the sampled device/inode, fsynced and rechecked together with the owner directory. Flush uncertainty or a substituted descriptor at either directory layer fails closed. Inherited retries repeat all barriers, so retained state cannot silently promote a prior graceful failure.
+
+At checkpoint start, hosted `development/windows-portal-foundation` and draft PR #1 targeted v0.340.279 commit `c9661ba8d1a6f992e31065d968bdad0651e249aa` / exact verified tree `79ef4a61582e2d96c6d0854240fab95372ad1643`. GitHub exposed no workflow runs, combined statuses, reviews or review threads for that exact head. Fresh exact-source v0.340.280 hosted public-security, Windows/installer and browser checks remain required after publication; no hosted result is pre-claimed.
+
+This is graceful exact-entry durability handling for cooperating local broker-paper processes. It is not physical power-loss proof, ancestor-chain or extended-ACL review, Windows directory durability or owner-profile acceptance, distributed ownership, provider identity, genuine-market proof, actual broker/account acceptance, a passed sustained 72-hour trial, profitability, funding/live/cloud readiness or release approval. Python exposes no portable Windows directory-fsync API, so Windows retains the exact file barrier and its independent native gate. No Portal button or modifiable parameter changed; the existing Trial Readiness control retains beginner-facing text and black/bright-purple bottom-right hover help. Seven tabs, OFF defaults, bounded limits, account checks, fail-closed exits and the independent emergency cut remain unchanged.
+
+The rough weighted implementation estimate remains about 40% (read-only weighted index 38%; 30–45% uncertainty, low confidence), with 0/9 major stages fully accepted. This M8/D4 local broker coordination hardening does not independently complete an acceptance stage and is separate from release approval, trading permission and launch-date prediction. Historical results and synthetic scores are not future profit predictions.
+
+Final local validation passed 5,977 tests with one expected non-Windows skip and one existing Starlette/httpx deprecation warning in 669.54 seconds. The direct broker-owner scope passed 56 and the synchronized release-trial/evidence/version/roadmap scope passed 231. All sixteen bounded offline profiles and saved-evidence verification match 403 source files / `30212932cf77fa9b036e7f90ffef79487afe507d4ec3e4451020237f3b23c727`; `validation/release_trials_0_340_280.json` SHA256 is `cec1a7ffad81e0ceff3ce9119006877e78a0717a326df1d2cc00e09ee6af7fde`. Compilation, dependency integrity, generated-roadmap equality, Portal JavaScript syntax and all fourteen Node controllers passed. The 162-member wheel reports v0.340.280 and has SHA256 `758d37a5072781b42f45abe087b3e6eb70656df8643b26bfff0b223323f4ea61`. A local rendered-browser attempt reached system Chromium but the restricted runtime denied Chromium's process-singleton socket (`Operation not permitted`), so browser acceptance is unverified. Local Gitleaks, Inno Setup and a Windows/Wine runtime are unavailable; native Windows and installer execution are also unavailable locally. These are local/synthetic checks, not actual broker, genuine-feed, sustained-market, native Windows owner-profile, funding, live, cloud or release acceptance.
+
+
+
+## v0.340.279 durable broker owner-marker publication
+
+Every valid provider POST, provider-read, account-read pacing and Activity SSE cursor owner lock now verifies its fixed marker, crosses an exact writable-file fsync barrier before OS lock authority, and on POSIX opens the no-follow parent directory, binds that descriptor to the captured device/inode and safe mode, fsyncs it, then rechecks both directory and marker identity. Inherited retries repeat the same durability barriers, so retained state cannot silently promote a prior graceful sync failure. File-sync uncertainty, directory-sync uncertainty or a substituted directory descriptor fails closed.
+
+At checkpoint start, hosted `development/windows-portal-foundation` and draft PR #1 targeted v0.340.278 commit `0b3bb8f6c4eebef37182c74e85aba6689cb3861a` / exact verified tree `4fceded55899317060c0d97ccb91ea859dc13b00`. GitHub exposed no workflow runs, combined statuses, reviews or review threads for that exact head. Fresh exact-source v0.340.279 hosted public-security, Windows/installer and browser checks remain required after publication; no hosted result is pre-claimed.
+
+This is graceful local owner-marker durability handling for cooperating broker-paper processes. It is not physical power-loss proof, ancestor-path or extended-ACL review, Windows directory durability or owner-profile acceptance, distributed ownership, provider identity, genuine-market proof, actual broker/account acceptance, a passed sustained 72-hour trial, profitability, funding/live/cloud readiness or release approval. Python exposes no portable Windows directory-fsync API, so Windows retains the exact file barrier and its independent native gate. No Portal button or modifiable parameter changed; the existing Trial Readiness control retains beginner-facing text and black/bright-purple bottom-right hover help. Seven tabs, OFF defaults, bounded limits, account checks, fail-closed exits and the independent emergency cut remain unchanged.
+
+The rough weighted implementation estimate remains about 40% (read-only weighted index 38%; 30–45% uncertainty, low confidence), with 0/9 major stages fully accepted. This M8/D4 local broker coordination hardening does not independently complete an acceptance stage and is separate from release approval, trading permission and launch-date prediction. Historical results and synthetic scores are not future profit predictions.
+
+Final local validation passed 5,975 tests with one expected non-Windows skip and one existing Starlette/httpx deprecation warning in 662.68 seconds. The direct broker-owner/budget/cursor scope passed 228 and the release-trial/evidence scope passed 164. All sixteen bounded offline profiles and saved-evidence verification match 403 source files / `ed90d6a59c164e53a90c348194f6a79b40b591730b98eb652efac60b40f7d15a`; `validation/release_trials_0_340_279.json` SHA256 is `4a2af3933e84747ff3db7fe089ddff902e0d7688de8486207585968a21c0d90e`. Compilation, dependency integrity, generated-roadmap equality, Portal JavaScript syntax and all fourteen Node controllers passed. The 162-member wheel reports v0.340.279 and has SHA256 `7f153fbb788bf39b115ed3913991d6f2333bcd8afb5ea4449843ba8567aae822`. A local rendered-browser attempt reached system Chromium but the restricted runtime denied Chromium's process-singleton socket (`Operation not permitted`), so browser acceptance is unverified. Local Gitleaks, Inno Setup and a Windows/Wine runtime are unavailable; native Windows and installer execution are also unavailable locally. These are local/synthetic checks, not actual broker, genuine-feed, sustained-market, native Windows owner-profile, funding, live, cloud or release acceptance.
+
+
+
+## v0.340.278 exclusive owner-marker initialization
+
+The shared provider POST budget, provider-read budget, account-read pacing journal and Activity SSE cursor checkpoint now distinguish an exclusively created owner file from inherited state before marker initialization. Only a freshly created regular single-link file may receive the fixed marker. Every inherited file must already contain the exact marker and retain its path, identity, link count, permissions and containing-directory identity; inherited empty, multiply linked or malformed state is rejected byte-for-byte without repair.
+
+At checkpoint start, hosted `development/windows-portal-foundation` and draft PR #1 targeted v0.340.277 commit `1f07581e054cf07aad5a87243d663a279d4a26c1` / exact verified tree `30b804be9040b57180dcf1dcf2338e279951020c`. GitHub exposed no workflow runs, combined statuses or reviews for that exact head. Fresh exact-source v0.340.278 hosted public-security, Windows/installer and browser checks remain required after publication; no hosted result is pre-claimed.
+
+This is inherited owner-file integrity for cooperating local broker-paper processes, not ancestor-path or extended-ACL review, Windows owner-profile acceptance, distributed ownership, provider identity, genuine-market proof, actual broker/account acceptance, a passed sustained 72-hour trial, profitability, funding/live/cloud readiness or release approval. No Portal button or modifiable parameter changed; the existing Trial Readiness control retains beginner-facing text and black/bright-purple bottom-right hover help. Seven tabs, OFF defaults, bounded limits, account checks, fail-closed exits and the independent emergency cut remain unchanged.
+
+The rough weighted implementation estimate remains about 40% (read-only weighted index 38%; 30–45% uncertainty, low confidence), with 0/9 major stages fully accepted. This M8/D4 local broker coordination hardening does not independently complete an acceptance stage and is separate from release approval, trading permission and launch-date prediction. Historical results and synthetic scores are not future profit predictions.
+
+Final local validation passed 5,960 tests with one expected non-Windows skip and one existing Starlette/httpx deprecation warning in 656.62 seconds. The direct broker-owner/journal scope passed 214. All sixteen bounded offline profiles and saved-evidence verification match 403 source files / `aaa88ec01780d58aeffe66b74ac6584dd3542b5c0db011c994e7429bfa312eef`; `validation/release_trials_0_340_278.json` SHA256 is `cdef5cb86759a2303800be5d3f199f33c30f7d88bf8607a1fc46d56d06253d9a`. Compilation, dependency integrity, generated-roadmap equality, Portal JavaScript syntax and all fourteen Node controllers passed. The 162-member wheel reports v0.340.278 and has SHA256 `418a85312e5295d7f8aa0677ef4e1f9730cf7d0dd9345075d2e680a5b465b225`. The 999-path/blob staged-candidate artifact audit and 4,242-line introduced high-confidence signature scan found zero findings; the locally reachable history audit exceeded its configured byte cap. A local rendered-browser attempt reached system Chromium but the restricted runtime denied Chromium's process-singleton socket (`Operation not permitted`), so browser acceptance is unverified. Local Gitleaks and Inno Setup are unavailable; native Windows and installer execution are also unavailable locally. These are local/synthetic checks, not actual broker, genuine-feed, sustained-market, native Windows owner-profile, funding, live, cloud or release acceptance.
+
+
+## v0.340.277 broker owner-directory identity binding
+
+The shared provider POST budget, provider-read budget, account-read pacing journal and Activity SSE cursor checkpoint now capture the exact containing directory device/inode before opening their owner lock, then bracket every public lock-path and fixed-marker validation with that directory identity. Replacing the directory can no longer preserve lease authority by moving the same still-locked inode back into the public pathname. The lease fails closed before further acknowledged work and again during context exit.
+
+At checkpoint start, hosted `development/windows-portal-foundation` and draft PR #1 targeted v0.340.276 commit `83da00e8bb53d46a8df6bea51c81b9df34d73d88` / exact verified tree `ccb742b721dda003dcc1bda11018b45f65c686b4`. GitHub exposed no workflow runs, combined statuses or reviews for that exact head. Fresh exact-source v0.340.277 hosted public-security, Windows/installer and browser checks remain required after publication; no hosted result is pre-claimed.
+
+This is exact-directory identity integrity for cooperating local broker-paper processes, not ancestor-path or extended-ACL review, Windows owner-profile acceptance, distributed ownership, provider identity, genuine-market proof, actual broker/account acceptance, a passed sustained 72-hour trial, profitability, funding/live/cloud readiness or release approval. No Portal button or modifiable parameter changed; the existing Trial Readiness control retains beginner-facing text and black/bright-purple bottom-right hover help. Seven tabs, OFF defaults, bounded limits, account checks, fail-closed exits and the independent emergency cut remain unchanged.
+
+The rough weighted implementation estimate remains about 40% (read-only weighted index 38%; 30–45% uncertainty, low confidence), with 0/9 major stages fully accepted. This M8/D4 local broker coordination hardening does not independently complete an acceptance stage and is separate from release approval, trading permission and launch-date prediction. Historical results and synthetic scores are not future profit predictions.
+
+Final local validation passed 5,948 tests with one expected non-Windows skip and one existing Starlette/httpx deprecation warning in 704.93 seconds. The direct broker-owner/journal scope passed 202. All sixteen bounded offline profiles and saved-evidence verification match 403 source files / `4949f508f4b41c1129309c717e3221e63adfc23775c5181e693fe3f53c3649ee`; `validation/release_trials_0_340_277.json` SHA256 is `99e74b36a4ad311f90039f5e93eb1ea253232c95607cc6a78a90770078fdb7ad`. Compilation, dependency integrity, generated-roadmap equality, Portal JavaScript syntax and all fourteen Node controllers passed. The 162-member wheel reports v0.340.277 and has SHA256 `d832e6137010945f8d07e09492d65cabd00d0c5dfafbc65aa576776c52ec0b70`. The 998-path/blob staged-candidate artifact audit and 4,231-line introduced high-confidence signature scan found zero findings; the locally reachable history audit exceeded its configured byte cap. A local rendered-browser attempt reached system Chromium but the restricted runtime denied Chromium's process-singleton socket (`Operation not permitted`), so browser acceptance is unverified. Local Gitleaks and Inno Setup are unavailable; native Windows and installer execution are also unavailable locally. These are local/synthetic checks, not actual broker, genuine-feed, sustained-market, native Windows owner-profile, funding, live, cloud or release acceptance.
+
+
+## v0.340.276 broker owner-marker integrity
+
+The shared provider POST budget, provider-read budget, account-read pacing journal and Activity SSE cursor checkpoint now require the complete fixed owner marker before OS lock acquisition and during every active lease validation. A malformed inherited one-byte marker is rejected without repair, acquisition repeats the check after locking, and same-inode marker corruption invalidates the active lease before further acknowledged work.
+
+At checkpoint start, hosted `development/windows-portal-foundation` and draft PR #1 targeted repaired v0.340.275 commit `2ce2ac0c10e6659df7ac9284bdd3287ff4750a79` / exact verified tree `e616eefb9f7f0cbb8d2ae9bfaa15f0d6cfaa193a`. The preceding `9af037c7` publication contained corrupted large blobs and was superseded without history rewrite after every repaired blob SHA and the complete tree were matched to the tested local candidate. GitHub exposed no workflow runs, combined statuses or reviews for the repaired head. Fresh exact-source v0.340.276 hosted public-security, Windows/installer and browser checks remain required after publication; no hosted result is pre-claimed.
+
+This is cooperating-process local marker integrity, not distributed ownership, provider identity, genuine-market proof, actual broker/account acceptance, a passed sustained 72-hour trial, profitability, funding/live/cloud readiness or release approval. No Portal button or modifiable parameter changed; the existing Trial Readiness control retains beginner-facing text and black/bright-purple bottom-right hover help. Seven tabs, OFF defaults, bounded limits, account checks, fail-closed exits and the independent emergency cut remain unchanged.
+
+The rough weighted implementation estimate remains about 40% (read-only weighted index 38%; 30–45% uncertainty, low confidence), with 0/9 major stages fully accepted. This M8/D4 local broker coordination hardening does not independently complete an acceptance stage and is separate from release approval, trading permission and launch-date prediction. Historical results and synthetic scores are not future profit predictions.
+
+Final local validation passed 5,944 tests with one expected non-Windows skip and one existing Starlette/httpx deprecation warning in 720.34 seconds. The direct broker-owner/journal scope passed 198. All sixteen bounded offline profiles and saved-evidence verification match 403 source files / `fa1ee714769dc05b278cdd1b41ade9f85de209fae2a075b9b245144b26d4934b`; `validation/release_trials_0_340_276.json` SHA256 is `d59bbaada5878ff0eae559af9c7d82c24d101e3504d81437f1660ed5db117295`. Compilation, dependency integrity, generated-roadmap equality, Portal JavaScript syntax and all fourteen Node controllers passed. The 162-member wheel reports v0.340.276 and has SHA256 `64a171529e29e2ba86e7930a3846ad437e5c52039ef467d9616d2e53089e6b71`. A local rendered-browser attempt reached system Chromium but the restricted runtime denied Chromium's process-singleton socket (`Operation not permitted`), so browser acceptance is unverified. Local Gitleaks and Inno Setup are unavailable; native Windows and installer execution are also unavailable locally. These are local/synthetic checks, not actual broker, genuine-feed, sustained-market, native Windows owner-profile, funding, live, cloud or release acceptance.
+
+
+
+## v0.340.275 broker coordination POSIX owner-scope fence
+
+The shared provider POST budget, provider-read budget, account-read pacing journal and Activity SSE cursor checkpoint now apply one common POSIX owner-scope check. Before any inherited lock is modified, the exact lock file must be owned by the current effective user, remain owner-readable/writable and deny group/other write access; its exact containing directory must also be current-user-owned and non-group/world-writable. The checks repeat after opening and throughout the active lease, so lock or directory permission drift fails closed. Unsafe inherited state is rejected without chmod repair, and an unsafe directory is refused before a lock file is created.
+
+At checkpoint start, hosted `development/windows-portal-foundation` and draft PR #1 targeted v0.340.274 commit `af0081fc66427801efc51c2141517b44af27c801` / tree `dd30cfb2fb5da91ba257494100c85d8402921065`. GitHub exposed no workflow runs, combined statuses or reviews for that exact commit. Fresh exact-source v0.340.275 hosted public-security, Windows/installer and browser checks remain required after publication; no hosted result is pre-claimed.
+
+This is exact-directory/file POSIX mode-bit and current-user hardening for cooperating local broker-paper journals. It is not ancestor-path review, extended-ACL review, Windows ACL or administrator isolation, distributed ownership, provider identity, genuine-market proof, actual broker/account acceptance, a passed sustained 72-hour trial, profitability, funding/live/cloud readiness or release approval. No Portal button or modifiable parameter changed; the existing Trial Readiness control retains beginner-facing text and black/bright-purple bottom-right hover help. Seven tabs, OFF defaults, bounded limits, account checks, fail-closed exits and the independent emergency cut remain unchanged.
+
+The rough weighted implementation estimate remains about 40% (read-only weighted index 38%; 30–45% uncertainty, low confidence), with 0/9 major stages fully accepted. This M8/D4 local broker coordination hardening does not independently complete an acceptance stage and is separate from release approval, trading permission and launch-date prediction. Historical results and synthetic scores are not future profit predictions.
+
+Final local validation passed 5,936 tests with one expected non-Windows skip and one existing Starlette/httpx deprecation warning in 691.63 seconds. The direct broker-owner/journal scope passed 190 and the regenerated release-trial/evidence/version/roadmap scope passed 174. All sixteen bounded offline profiles and saved-evidence verification match 403 source files / `32d571d20eece7ebcca1da4cb7092957813b663fc129167fc28f0b31759bdb1a`; `validation/release_trials_0_340_275.json` SHA256 is `1cac47eee958814200b17be0f0910ef4665e2594611e279443fe8382e9807dc4`. Compilation, dependency integrity, generated-roadmap equality, Portal JavaScript syntax and all fourteen Node controllers passed. The 162-member wheel reports v0.340.275 and has SHA256 `15f9d0a633f00b4cd8dd1fe9dad22ded0d075ee73d5fe5adfa7cd1ce540700dd`. A local rendered-browser attempt reached system Chromium but the restricted runtime denied Chromium's process-singleton socket (`Operation not permitted`), so browser acceptance is unverified. Local Gitleaks and Inno Setup are unavailable; native Windows and installer execution are also unavailable locally. These are local/synthetic checks, not actual broker, genuine-feed, sustained-market, native Windows owner-profile, funding, live, cloud or release acceptance.
+
+
+
+## v0.340.274 POSIX owner-directory mode fence
+
+Paper-forward coordination now creates a missing exact POSIX owner directory with private mode and rejects an existing exact owner directory that is group- or world-writable. The directory must remain owned by the current effective user without foreign write permission across availability checks, acquisition, post-lock validation and every active lease check. Unsafe inherited state is rejected without repair, and later mode drift invalidates the lease before further acknowledged work.
+
+At checkpoint start, hosted `development/windows-portal-foundation` and draft PR #1 targeted v0.340.273 commit `d8cead96386e5b1873ef6165e69fa21e749d9ef1` / tree `d1f7bcb27d86c0a2d753850d4b9db4bd5cca6cbf`. GitHub exposed no workflow runs, combined statuses or reviews for that exact commit. Fresh exact-source v0.340.274 public-security, Windows/installer and browser checks remain required after publication; no hosted result is pre-claimed.
+
+This is an exact-directory POSIX mode-bit/current-user fence, not ancestor-path review, extended-ACL review, Windows ACL or administrator isolation, distributed ownership, genuine-market proof, actual broker/account acceptance, a passed sustained 72-hour trial, profitability, funding/live/cloud readiness or release approval. No Portal button or modifiable parameter changed; the existing Trial Readiness control retains beginner-facing text and black/bright-purple bottom-right hover help. Seven tabs, OFF defaults, bounded limits, account checks, fail-closed exits and the independent emergency cut remain unchanged.
+
+The rough weighted implementation estimate remains about 40% (read-only weighted index 38%; 30–45% uncertainty, low confidence), with 0/9 major stages fully accepted. This M7/D3 local-ownership hardening does not independently complete an acceptance stage and is separate from release approval, trading permission and launch-date prediction. Historical results and synthetic scores are not future profit predictions.
+
+Final local validation passed 5,920 tests with one expected non-Windows skip and one existing Starlette/httpx deprecation warning in 664.86 seconds. The direct ownership/preflight/Trial Readiness/roadmap/version scope passed 91, the broader ownership/forward/research/emergency/release/installer/Windows-contract scope passed 383 and final post-document synchronization passed 108. All sixteen bounded offline profiles and saved-evidence verification match 401 source files / `b1ed8a6ef5a8659ebf53bad88f5a66c797a633ff295534421bcf1965406bb7a5`; `validation/release_trials_0_340_274.json` SHA256 is `5006e0797062dfb81060943c1ddcbe9d7b6b5ab2f650a4b697859531b4d0e347`. Compilation, dependency integrity, generated-roadmap equality, Portal JavaScript syntax and all fourteen Node controllers passed. The 161-member wheel reports v0.340.274 and has SHA256 `3265e60bb51ba8b22c9bf73ddb446281c725f5094fd93ba8bec2c9b6b5754fe0`. The 993-path/blob staged-candidate artifact audit and 4,160-line introduced high-confidence signature scan found zero findings; the locally reachable history audit exceeded its configured byte cap. A local rendered-browser attempt reached system Chromium but the restricted runtime again denied Chromium's process-singleton socket (`Operation not permitted`), so browser acceptance is unverified. Local Gitleaks and Inno Setup are unavailable; native Windows and installer execution are also unavailable locally. These are local/synthetic checks, not actual broker, genuine-feed, sustained-market, native Windows owner-profile, funding, live, cloud or release acceptance.
+
+
+## v0.340.273 POSIX owner-scope fence
+
+Paper-forward coordination now requires its POSIX lock file and containing directory to remain owned by the current effective user. The lock file must also remain owner-readable/writable without group/other write access before acquisition, after OS locking and throughout active lease validation. Unsafe inherited state is rejected without repair, and an in-place mode change invalidates the active lease before further acknowledged work.
+
+At checkpoint start, hosted `development/windows-portal-foundation` and draft PR #1 targeted v0.340.272 commit `7b79d72a2cd23af4ab629fe63fd3d4fb32c2c48b` / tree `0842052e9aa0944cc4be5c1e60d38ea2d5023dd1`. GitHub exposed no workflow runs, combined statuses or reviews for that exact commit. Fresh exact-source v0.340.273 public-security, Windows/installer and browser checks remain required after publication; no hosted result is pre-claimed.
+
+This is POSIX current-user and mode-bit hardening, not a directory or extended-ACL review, Windows ACL or administrator isolation, distributed ownership, genuine-market proof, actual broker/account acceptance, a passed sustained 72-hour trial, profitability, funding/live/cloud readiness or release approval. No Portal button or modifiable parameter changed; the existing Trial Readiness control retains beginner-facing text and black/bright-purple bottom-right hover help. Seven tabs, OFF defaults, bounded limits, account checks, fail-closed exits and the independent emergency cut remain unchanged.
+
+The rough weighted implementation estimate remains about 40% (read-only weighted index 38%; 30–45% uncertainty, low confidence), with 0/9 major stages fully accepted. This M7/D3 local-ownership hardening does not independently complete an acceptance stage and is separate from release approval, trading permission and launch-date prediction. Historical results and synthetic scores are not future profit predictions.
+
+Final local validation passed 5,917 tests with one expected non-Windows skip and one existing Starlette/httpx deprecation warning in 669.79 seconds. The direct ownership/preflight/Trial Readiness/research-refresh scope passed 102 and the synchronized ownership/release-roadmap/version/installer/Windows-contract scope passed 52; final post-document synchronization passed 262. All sixteen bounded offline profiles and saved-evidence verification match 401 source files / `a1c059dc48e3e77e32c0be187506c52e4310073b41a039fb5b6dc836163913a3`; `validation/release_trials_0_340_273.json` SHA256 is `1850ba0655dbb9416a1a6ee53c7b4d32a3f39132d5bf3d96565c5d562b3aa131`. Compilation, dependency integrity, generated-roadmap equality, Portal JavaScript syntax and all fourteen Node controllers passed. The 161-member wheel reports v0.340.273 and has SHA256 `a3314f629658d4dc3906e391222b3f23914c12043f0e1137f14728a99b4e2b2c`. The 992-path/blob staged-candidate artifact audit and 4,178-line introduced high-confidence signature scan found zero findings; the locally reachable history audit exceeded its configured byte cap. A local rendered-browser attempt reached system Chromium but the restricted runtime again denied Chromium's process-singleton socket (`Operation not permitted`), so browser acceptance is unverified. Local Gitleaks and Inno Setup are unavailable; native Windows and installer execution are also unavailable locally. These are local/synthetic checks, not actual broker, genuine-feed, sustained-market, native Windows owner-profile, funding, live, cloud or release acceptance.
+
+
+## v0.340.272 owner marker semantics and browser fixture parity
+
+Forward-owner coordination now requires the complete fixed marker byte `0` before and after every ownership lock transition and during active lease validation. A malformed, truncated or in-place-mutated marker fails closed as `STORE_CHANGED`; availability and acquisition never repair it, and acquisition repeats the check after locking to close the tested check-to-lock race. The rendered-browser Trial Readiness fixture now supplies the required local-owner-quiescence result, and the smoke runner accepts an explicit executable path for local diagnostics without changing hosted workflow defaults.
+
+At checkpoint start, hosted `development/windows-portal-foundation` and draft PR #1 targeted v0.340.271 commit `7c6e332b32c4b9345d4f01391424d2166cf39db0` / tree `4122279bb1b26547c809dd02dafc241dbc95d014`. GitHub exposed no workflow runs, combined statuses or reviews for that exact commit. Fresh exact-source v0.340.272 public-security, Windows/installer and browser checks remain required after publication; no hosted result is pre-claimed.
+
+This is cooperating-process local marker integrity, not distributed ownership, an ACL or administrator boundary, atomic multi-database snapshot, genuine-market proof, actual broker/account acceptance, a passed sustained 72-hour trial, profitability, native-Windows owner-profile acceptance, funding/live/cloud readiness or release approval. No Portal button or modifiable parameter changed; the existing Trial Readiness control retains beginner-facing text and black/bright-purple bottom-right hover help. Seven tabs, OFF defaults, bounded limits, account checks, fail-closed exits and the independent emergency cut remain unchanged.
+
+The rough weighted implementation estimate remains about 40% (read-only weighted index 38%; 30–45% uncertainty, low confidence), with 0/9 major stages fully accepted. This M7/D3 coordination and evidence-fixture hardening does not independently complete an acceptance stage and is separate from release approval, trading permission and launch-date prediction. Historical results and synthetic scores are not future profit predictions.
+
+Final local validation passed 5,914 tests with one expected non-Windows skip and one existing Starlette/httpx deprecation warning in 874.63 seconds. The direct ownership/Trial Readiness scope passed 44 and the broader ownership/forward/emergency/recovery/reconciliation/release/Windows-contract scope passed 444. All sixteen bounded offline profiles and saved-evidence verification match 401 source files / `3cc074d77e491f686854d18ad384a49a32ce25443e9d33b45dd8572224787aaa`; `validation/release_trials_0_340_272.json` SHA256 is `0cf100cb31a68193e76174f31e47e6d125ff73de3d57ca9c48cc50eab58dad66`. Compilation, dependency integrity, generated-roadmap equality, Portal JavaScript syntax and all fourteen Node controllers passed. The 161-member wheel reports v0.340.272 and has SHA256 `352b53901256dd2e549a5c2af95eb632c039794c4b38e0748eae78448e0531bc`. The 991-path/blob staged-candidate artifact audit and 4,185-line introduced high-confidence signature scan found zero findings; the locally reachable history audit exceeded its configured byte cap. A local rendered-browser attempt reached system Chromium but the restricted runtime denied Chromium's process-singleton socket (`Operation not permitted`), so browser acceptance is unverified. Local Gitleaks and Inno Setup are unavailable; native Windows and installer execution are also unavailable locally. These are local/synthetic checks, not actual broker, genuine-feed, sustained-market, native Windows owner-profile, funding, live, cloud or release acceptance.
+
+
+## v0.340.271 Trial Readiness local owner review lease
+
+The installed Trial Readiness diagnostic now holds the existing paper-forward OS owner lease across its complete composite review. A concurrent cooperating runner, unsafe owner path or retained forward history without its coordination file fails closed. A fresh no-history review instead binds owner-path absence without creating storage. The owner path is part of the composite file-set fence, the diagnostic never changes its bytes, and process-control signals remain observable if final lease validation also disagrees.
+
+At checkpoint start, hosted `development/windows-portal-foundation` and draft PR #1 targeted v0.340.270 commit `8501d681bd5b4d689358ea2bd365940bdb2e9db5` / tree `46a52b2bdce6fe6d4114a71a42894bc77318d228`. GitHub exposed no pull-request workflow runs, combined statuses or reviews for that exact commit. Fresh exact-source v0.340.271 public-security, Windows/installer and browser checks remain required after publication; no hosted result is pre-claimed.
+
+This is a cooperating-process local quiescence lease, not distributed ownership, an ACL or administrator boundary, atomic multi-database snapshot, genuine-market proof, actual broker/account acceptance, a passed sustained 72-hour trial, profitability, native-Windows owner-profile acceptance, funding/live/cloud readiness or release approval. No Portal button or modifiable parameter changed; the existing Trial Readiness control retains beginner-facing text and black/bright-purple bottom-right hover help. Seven tabs, OFF defaults, bounded limits, account checks, fail-closed exits and the independent emergency cut remain unchanged.
+
+The rough weighted implementation estimate remains about 40% (read-only weighted index 38%; 30–45% uncertainty, low confidence), with 0/9 major stages fully accepted. This D3 evidence-finalization hardening does not independently complete an acceptance stage and is separate from release approval, trading permission and launch-date prediction. Historical results and synthetic scores are not future profit predictions.
+
+Final local validation passed 5,911 tests with one expected non-Windows skip and one existing Starlette/httpx deprecation warning in 871.01 seconds. The direct owner/Trial Readiness scope passed 41 and the broader ownership/forward/emergency/recovery/reconciliation/release/roadmap scope passed 386. All sixteen bounded offline profiles and saved-evidence verification match 401 source files / `7060fd9b6b44cd0053b1f88e1a0ac41f2c99967b13f8d0e89b3dc643bcdd10ba`; `validation/release_trials_0_340_271.json` SHA256 is `28b8dfd69a0eea8464cf64835de5f3b0f90c7be459587910fb3fe4c06f942fea`. Compilation, dependency integrity, generated-roadmap equality and all fourteen Node controllers passed. The 161-member wheel reports v0.340.271 and has SHA256 `ac3c4fa243557a825f3c1f05297277e49912a2a4a618a10b34a5b1492cd27e21`. The 990-path/blob staged-candidate artifact audit and 4,268-line introduced high-confidence signature scan found zero findings; the locally reachable history audit exceeded its configured byte cap. Local Gitleaks and Inno Setup are unavailable. A system Chromium exists, but Playwright's configured Chromium executable `/home/agent/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome` is absent, so browser acceptance is unverified; native Windows and installer execution are also unavailable locally. These are local/synthetic checks, not actual broker, genuine-feed, sustained-market, native Windows owner-profile, funding, live, cloud or release acceptance.
 
 
 ## v0.340.270 Trial Readiness composite file-set fence

@@ -5016,12 +5016,18 @@ def run(*, expected_version=None):
             env = {**os.environ, 'NEXUS_PORTABLE_DATA': str(directory)}
             expression = 'import json; from nexus.release_trials import _execute; print(json.dumps(_execute(' + repr(profile) + '),allow_nan=False))'
             started = time.perf_counter()
+            timed_out = False
             try:
                 child = subprocess.run([sys.executable, '-c', expression], cwd=root, env=env,
                                        capture_output=True, text=True,
                                        timeout=_profile_timeout_seconds(profile))
             except subprocess.TimeoutExpired:
-                raise ReleaseTrialError('RELEASE_TRIAL_' + profile.upper() + '_CHILD_TIMEOUT') from None
+                timed_out = True
+            if timed_out:
+                # Raise after leaving the handler so the secret-bearing child
+                # exception is not retained through ``__context__``.
+                raise ReleaseTrialError(
+                    'RELEASE_TRIAL_' + profile.upper() + '_CHILD_TIMEOUT') from None
             if child.returncode != 0:
                 _child_failure(profile, child)
             try: result = json.loads(child.stdout)

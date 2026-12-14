@@ -1,4 +1,27 @@
 # Nexus Operative continuity instructions
+## v0.340.524 — Sanitized release-trial timeout boundary
+
+- The Windows reconciliation-acceptance release child retains its bounded
+  600-second allowance; every other platform/profile pair remains bounded at
+  240 seconds. A direct orchestration regression now proves both the selected
+  allowance and the fixed profile-specific timeout code.
+- Timeout translation now occurs only after leaving the
+  `subprocess.TimeoutExpired` handler. The public `ReleaseTrialError` therefore
+  has neither cause nor context retaining child stderr, command arguments or
+  private paths. Timeout remains a hard non-pass with no retry or expanded
+  deadline.
+- Red/green coverage first reproduced the secret-bearing exception context,
+  then proved it absent. The treatment is injected and does not attest native
+  Windows, an installer, broker-paper, a provider, an account or market data.
+- No order, wager, funds movement, dependency, cloud resource, button or
+  modifiable parameter changed. Engagement remains OFF; limits, account checks,
+  reducing exits, seven beginner tabs and black/bright-purple bottom-right
+  hover help are unchanged.
+- This is M1/M9 local release-evidence privacy hardening, not native-Windows,
+  installer, authenticated broker-paper, sustained-market, cloud or release
+  acceptance. Progress remains 38% exact weighted (roughly 40%, 30–45% low
+  confidence), with 0/9 stages accepted.
+
 ## v0.340.523 — Saved-vault request continuity
 
 - Six explicitly confirmed saved-credential broker-paper paths now re-read and

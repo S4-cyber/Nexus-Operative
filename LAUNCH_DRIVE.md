@@ -1,4 +1,35 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.524 — Sanitized release-trial timeout boundary
+
+Windows reconciliation acceptance legitimately owns a larger bounded child
+budget than the ordinary release profiles, but the direct release orchestrator
+did not previously own that selector contract end to end. More importantly,
+raising the privacy-safe timeout code inside the `TimeoutExpired` handler hid
+the child details from the displayed traceback while still retaining the
+secret-bearing original exception in `__context__` for in-process callers.
+
+The Windows reconciliation-acceptance child alone remains bounded at 600
+seconds and all other platform/profile combinations remain at 240 seconds. A
+direct orchestration regression proves the selected budget and the exact
+profile-specific public timeout code. Timeout translation now happens after
+the handler has been exited, so the resulting `ReleaseTrialError` has no cause
+or context retaining child stderr, command arguments or private paths. The
+timeout is still a hard non-pass; there is no retry, assertion removal or
+deadline expansion.
+
+The regression was observed red with a secret-bearing `TimeoutExpired` context
+and green after the boundary change. This is deterministic injected evidence,
+not a native-Windows run, installer result, authenticated broker-paper trial,
+provider/account evidence or retained market evidence. Fresh exact-head hosted
+Windows regression and installer validation remain required.
+
+This is development-cadence M1/M9 local release-evidence privacy hardening. No
+order, wager, funds movement, dependency, cloud resource, button or modifiable
+parameter changed. Engagement remains OFF; limits, account checks, reducing
+exits, seven beginner tabs and black/bright-purple bottom-right hover help are
+unchanged. Progress remains 38% exact weighted (roughly 40%, 30–45% low
+confidence), with 0/9 stages accepted.
+
 ## v0.340.523 — Saved-vault request continuity
 
 Six explicitly confirmed read-only broker-paper paths previously fenced only

@@ -1,4 +1,32 @@
 # Nexus Operative versioning and launch gates
+## v0.340.524
+
+`0.340.524` closes an in-process privacy gap at the release-trial timeout
+boundary and owns the Windows reconciliation timeout selector through the
+direct orchestrator. The Windows reconciliation-acceptance child alone retains
+its bounded 600-second allowance; all other profile/platform pairs retain 240
+seconds. Timeout remains a hard non-pass with no retry or deadline expansion.
+
+The privacy-safe `ReleaseTrialError` is now raised only after leaving the
+`subprocess.TimeoutExpired` handler. Its cause and context therefore retain no
+child stderr, command arguments or private paths. A red regression first
+demonstrated the secret-bearing original exception in `__context__`; the green
+treatment proves the selected allowance, fixed timeout code and empty
+cause/context.
+
+The regression uses an injected child boundary. It does not establish native
+Windows, installer, authenticated broker-paper, provider/account, sustained
+genuine-market, cloud or release acceptance. Fresh exact-head hosted Windows
+regression and installer validation remain required.
+
+No order, wager, funds movement, dependency, cloud resource, button or
+modifiable parameter changed. Engagement remains OFF; limits, account checks,
+reducing exits, seven beginner tabs and black/bright-purple bottom-right hover
+help are unchanged. This is prerelease M1/M9 release-evidence privacy
+hardening. Progress stays 38% exact weighted (roughly 40%, 30–45% low
+confidence), with 0/9 stages accepted and no release, trading permission,
+profitability or launch-date claim.
+
 ## v0.340.523
 
 `0.340.523` closes a saved-credential continuity gap across six explicitly

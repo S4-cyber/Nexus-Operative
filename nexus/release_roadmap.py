@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.523'
+REVISION = '0.340.524'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1824,7 +1824,7 @@ DELIVERY_STAGES = tuple((dict(stage,
     if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.523 closes a saved-credential continuity gap across six explicitly confirmed read-only broker-paper paths. Account inspection, original-ID recovery, activity collection, asset-rule inspection, quote observation and Activity SSE now re-read the exact opaque saved vault record immediately before each outbound request or stream read and again before accepting the final result. A replacement, unavailable backend or busy local vault therefore stops before the next provider operation and suppresses result publication; existing caller permission/emergency-stop checks keep their priority and every failure remains private-safe. Final capture/readback checks remain in place, no lock is held across network I/O and no automatic retry is introduced. Deterministic injected regressions cover replacement plus unavailable/busy vault states, but do not attest a real keyring, provider, account or stream. No order, wager, funds movement, cloud resource, dependency, button or parameter changed. This is M8/D4 saved-vault continuity hardening at development cadence, not authenticated broker-paper, sustained genuine-market, native-Windows, installer, cloud or release acceptance. Runtime engagement remains OFF by default; limits, account checks, reducing exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
+CURRENT_HARDENING = "v0.340.524 closes an in-process release-trial timeout privacy gap and owns the Windows reconciliation timeout contract end to end. The Windows reconciliation-acceptance child alone retains its bounded 600-second allowance while all other profile/platform combinations retain 240 seconds; the direct orchestration regression proves the selected allowance and fixed profile-specific timeout code. A secret-bearing TimeoutExpired is now left completely behind before the public ReleaseTrialError is raised, so neither cause nor context retains child stderr, command details or private paths. Timeout remains a hard non-pass and no retry or deadline expansion is introduced. Deterministic injected regressions cover this exception boundary without provider, account or market access. No order, wager, funds movement, cloud resource, dependency, button or parameter changed. This is M1/M9 release-evidence privacy hardening at development cadence, not native-Windows, installer, authenticated broker-paper, sustained genuine-market, cloud or release acceptance. Runtime engagement remains OFF by default; limits, account checks, reducing exits, seven beginner-friendly tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), with 0/9 major stages fully accepted and no release, trading permission or launch date."
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; emergency status/recovery and the final independent paper-POST checkpoint now recognize the canonical latch if it appears during bounded sibling enumeration and recheck the exact latch after iterator close, preventing a concurrent cut publication from being reported clear without retry or repair' if item.id=='M7' else
@@ -2281,6 +2281,18 @@ DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + (
         ' The disposable forward CLI regression now budgets all seven sequential bounded child roles instead of only three, preserving each child hang detector while avoiding a false outer timeout on slow Windows runners. Source attestation also pins native Windows newline conversion so an unchanged CRLF checkout remains clean under its neutral Git environment. These are regression/attestation hardening pending fresh exact-head native CI, not Windows or installer acceptance.' if stage['id']=='D1' else
         ' The forward CLI regression has a structural seven-role child-budget contract and still executes the actual disposable drill; semantic coverage also binds native CRLF checkout bytes to the normalized reviewed tree while genuine mutations remain rejected. These close false-timeout and false-dirty seams without weakening verification or granting release approval.' if stage['id']=='D9' else ''))
+    if stage['id'] in ('D1','D9') else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + (
+        '; the direct release orchestrator now proves Windows reconciliation acceptance receives its bounded 600-second child allowance while every other profile/platform pair remains at 240 seconds' if item.id=='M1' else
+        '; release timeout translation leaves the secret-bearing child exception handler before raising its fixed privacy-safe code, so neither cause nor context retains child stderr, command details or private paths; deterministic red/green coverage owns this boundary without retry or deadline expansion' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + (
+        ' The release orchestrator now owns the Windows reconciliation-acceptance 600-second child allowance end to end while ordinary profiles remain bounded at 240 seconds. This is deterministic selector evidence pending fresh exact-head native CI, not Windows or installer acceptance.' if stage['id']=='D1' else
+        ' A child timeout now becomes only its fixed profile-specific public code after the secret-bearing process exception has left scope; cause and context remain empty. This is local release-evidence privacy hardening, not independent release acceptance.' if stage['id']=='D9' else ''))
     if stage['id'] in ('D1','D9') else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'

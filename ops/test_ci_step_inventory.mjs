@@ -12,7 +12,8 @@ const stepsFor={
  'portal-browser-help':['Run actions/checkout@fake','Bind job to exact source commit','Verify real-browser control help with isolated fixtures','Complete job'],
  'offline-ci-inventory-review':['Run actions/checkout@fake','Bind job to exact source commit','Run offline CI inventory verifier tests','Complete job'],
  'test-and-build':['Run actions/checkout@fake','Bind evidence to an exact reviewed source commit','Package standalone EXE','Verify standalone private paper tools without desktop startup','Verify EXE starts','Build installer (Inno Setup)','Verify installed application, reinstall and data-preserving uninstall','Validate installer phase evidence','Create distribution checksum manifest','Validate exact installer upload set','Upload distribution with source and checksum manifest','Complete job']};
-const spec=[['Public repository security',['reachable-history-and-secrets']],['Nexus research safety regression',['offline-regression-0-of-4','offline-regression-1-of-4','offline-regression-2-of-4','offline-regression-3-of-4','offline-release-evidence','portal-browser-help','offline-ci-inventory-review']],['Windows simulated-research build',['test-and-build']]];
+for(let index=0;index<4;index++)stepsFor[`installer-regression-${index}-of-4`]=['Run actions/checkout@fake','Bind job to exact source commit','Run complete Python regression suite','Complete job'];
+const spec=[['Public repository security',['reachable-history-and-secrets']],['Nexus research safety regression',['offline-regression-0-of-4','offline-regression-1-of-4','offline-regression-2-of-4','offline-regression-3-of-4','offline-release-evidence','portal-browser-help','offline-ci-inventory-review']],['Windows simulated-research build',['test-and-build','installer-regression-0-of-4','installer-regression-1-of-4','installer-regression-2-of-4','installer-regression-3-of-4']]];
 function fixture(){let id=1;return {expected_commit:SHA,runs:spec.map(([name,jobs])=>{let runId=id++;return {run:{id:runId,name,head_sha:SHA,checked_out_sha:SHA,status:'completed',conclusion:'success',run_attempt:1,event:name==='Windows simulated-research build'?'push':'pull_request'},jobs:jobs.map(j=>({id:id++,run_id:runId,run_attempt:1,name:j,status:'completed',conclusion:'success',steps:stepsFor[j].map(name=>({name,status:'completed',conclusion:'success'}))}))}})}}
 test('valid inventory is never release approval',()=>{let r=review(fixture());assert.equal(r.release_approved,false);assert.equal(r.workflows_reviewed,3)});
 test('legacy two-shard inventory is rejected',()=>{
@@ -58,6 +59,9 @@ test('review never invokes a replaced array includes method',()=>{
 const cases=[
  ['wrong sha', b=>b.runs[1].run.checked_out_sha='b'.repeat(40)],
  ['cancelled installer',b=>b.runs[2].run.conclusion='cancelled'],
+ ['missing installer regression shard',b=>b.runs[2].jobs.splice(2,1)],
+ ['failed installer regression shard',b=>b.runs[2].jobs[2].conclusion='failure'],
+ ['missing installer regression binding',b=>b.runs[2].jobs[2].steps.splice(1,1)],
  ['missing distribution upload',b=>b.runs[2].jobs[0].steps.splice(-2,1)],
  ['skipped critical action',b=>b.runs[2].jobs[0].steps.at(-2).conclusion='skipped'],
  ['missing installer source binding',b=>b.runs[2].jobs[0].steps.splice(1,1)],

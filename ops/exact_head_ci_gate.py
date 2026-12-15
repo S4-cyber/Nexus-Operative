@@ -38,7 +38,7 @@ REQUIRED = {
     "Windows simulated-research build": {
         "workflow_path": ".github/workflows/windows-release.yml",
         "events": frozenset({"push", "workflow_dispatch"}),
-        "jobs": frozenset({"test-and-build"}),
+        "jobs": frozenset({"test-and-build", *(f"installer-regression-{index}-of-4" for index in range(4))}),
     },
 }
 

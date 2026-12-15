@@ -36,7 +36,7 @@ class TestGate(unittest.TestCase):
         outcome = review(bundle())
         self.assertTrue(outcome["ci_inventory_consistent"])
         self.assertTrue(outcome["exact_checkout_bound"])
-        self.assertEqual(outcome["jobs_checked"], 9)
+        self.assertEqual(outcome["jobs_checked"], 13)
         self.assertFalse(outcome["release_approved"])
         self.assertFalse(outcome["live_trading_enabled"])
         self.assertFalse(outcome["native_windows_accepted"])
@@ -77,7 +77,16 @@ class TestGate(unittest.TestCase):
              "name": name, "status": "completed", "conclusion": "success"}
             for offset, name in enumerate(exact_names)
         ]
-        self.assertEqual(review(candidate)["jobs_checked"], 9)
+        self.assertEqual(review(candidate)["jobs_checked"], 13)
+
+    def test_windows_inventory_requires_all_exact_source_regression_shards(self):
+        expected = {"test-and-build", *(f"installer-regression-{index}-of-4" for index in range(4))}
+        self.assertEqual(REQUIRED["Windows simulated-research build"]["jobs"], expected)
+        candidate = bundle()
+        candidate["runs"][2]["jobs"] = [job for job in candidate["runs"][2]["jobs"]
+                                         if job["name"] != "installer-regression-2-of-4"]
+        with self.assertRaisesRegex(ValueError, "JOB_MISMATCH"):
+            review(candidate)
 
         missing = deepcopy(candidate)
         missing["runs"][1]["jobs"] = [

@@ -1,4 +1,20 @@
 # Nexus Operative versioning and launch gates
+## v0.340.533
+
+The exact v0.340.532 installer run 49573780967 cancelled in its 150-minute
+monolithic regression lane before packaging. Two synthetic advisory fixtures
+failed at model-weight identity comparison. Windows-shaped stat fixtures
+reproduce that error locally; the correction retains stable metadata in each
+view, comparable cross-view identity and size, and exact content hashes.
+Native Windows confirmation remains required.
+
+Four deterministic exact-source Python 3.12 regression shards are required
+before the bounded packaging job starts; no test collection is omitted and
+the separate Python 3.11 research regression remains required. The independent
+CI inventory reviewers enforce all four. M1/D1 and M9 local verification only.
+No UI, dependency or authority change. Progress remains 38% weighted
+(30–45%), 0/9 accepted stages.
+
 ## v0.340.532
 
 The historical v0.340.252 session order digests excluded quote event IDs

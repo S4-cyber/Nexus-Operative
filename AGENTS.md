@@ -1,4 +1,19 @@
 # Nexus Operative continuity instructions
+## v0.340.533 — Installer regression isolation and metadata compatibility
+
+- Windows installer run 49573780967 was cancelled at 150 minutes during
+  Python 3.12 regression (two advisory fixture weight-identity failures,
+  7208 passed, 100 skipped); no distribution was generated.
+- Local regression reproduced the identical error using stable, different
+  Windows path/descriptor ctime views. Preserve same-source stability,
+  identity, size, type, link and digest comparison; native confirmation is
+  pending rather than presumed.
+- Four mandatory exact-source Python 3.12 shards must finish successfully
+  before the independently bounded packaging job. Both inventory reviewers
+  require all four, and the separate research regression remains mandatory.
+- No new control, dependency, provider, account, financial or release
+  permission. M1/D1 and M9 local verification; 38% weighted (30–45%), 0/9.
+
 ## v0.340.532 — Pinned historical recovery digest compatibility
 
 - Source-process rehearsal of the exact preview against pinned v0.340.252

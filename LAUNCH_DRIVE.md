@@ -1,4 +1,16 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.533 — Installer regression and package time budgets
+
+Run 49573780967 cancelled during full regression after two local advisory
+weight-identity errors; it produced no installer. Local tests reproduce the
+error for different stable Windows metadata views and verify continuing
+fail-closed checks. The installer now requires four exact-source Python 3.12
+regression shards before its separate packaging job, without eliminating
+the independent research regression or any installer acceptance checks.
+Fresh exact-head hosted regression, installer/reinstall/recovery/uninstall
+and verified distribution evidence remain mandatory. No authority changes.
+M1/D1 and M9 local verification; 38% weighted (30–45%), 0/9 accepted stages.
+
 ## v0.340.532 — Historical recovery preflight
 
 The prior-version recovery rehearsal identified the archived-order digest

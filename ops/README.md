@@ -44,7 +44,7 @@ Add the remaining two required workflows with their exact workflow paths, run/jo
   `portal-browser-help` jobs. All four deterministic regression shards collect
   the complete suite and divide execution by exact pytest node ID; no shard
   alone is a complete regression result.
-- `Windows simulated-research build` must contain exactly one green `test-and-build` job.
+- `Windows simulated-research build` must contain four green `installer-regression-0-of-4` through `installer-regression-3-of-4` jobs (Python 3.12), plus the green dependent `test-and-build` job. The installer workflow itself requires the full exact-source regression before packaging; the separate Python 3.11 research regression remains required.
 
 The example above is intentionally incomplete and returns `CI_GATE_REVIEW_REQUIRED` (exit 2). A complete internally consistent inventory returns an allowlisted `EXACT_CHECKOUT_CI_INVENTORY_ONLY` response with all approval and acceptance flags false. Unknown fields, workflows, jobs, paths, events, duplicated identifiers, cross-run jobs, changed input files and non-green state fail closed.
 

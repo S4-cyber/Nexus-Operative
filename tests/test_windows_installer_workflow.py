@@ -171,7 +171,7 @@ def _source_binding_script():
 def _trusted_tool_resolver_script():
     workflow=(ROOT/'.github/workflows/windows-release.yml').read_text(encoding='utf-8')
     block=workflow.split('      - name: Bind trusted release tool executables\n',1)[1]
-    block=block.split('      - name: Install and test\n',1)[0]
+    block=block.split('      - name: Install packaging dependencies\n',1)[0]
     script='\n'.join(line[10:] for line in block.split('        run: |\n',1)[1].splitlines())+'\n'
     resolver=script.split('function Resolve-TrustedReleaseTool',1)[1]
     resolver=resolver.split("$pythonExecutable = Resolve-TrustedReleaseTool 'python'",1)[0]
@@ -239,6 +239,24 @@ def test_source_binding_quotes_git_tree_and_checks_native_command_status():
     assert "if ($sourceTree -cnotmatch '^[0-9a-f]{40}$')" in script
     assert 'if ($workflowSha -cne $actual)' in script
     assert 'git merge-base --is-ancestor $development $actual' in script
+
+
+def test_installer_workflow_requires_all_exact_source_regression_shards_before_packaging():
+    workflow=(ROOT/'.github/workflows/windows-release.yml').read_text(encoding='utf-8')
+    shards, build = workflow.split('  test-and-build:\n', 1)
+    assert '  installer-regression:\n' in shards
+    assert 'name: installer-regression-${{ matrix.shard }}-of-4' in shards
+    assert 'shard: [0, 1, 2, 3]' in shards
+    assert 'fail-fast: false' in shards
+    assert 'timeout-minutes: 120' in shards
+    assert "python-version: '3.12'" in shards
+    assert 'EXPECTED_WORKFLOW_SHA: ${{ github.workflow_sha }}' in shards
+    assert '$actual -cne $env:EXPECTED_WORKFLOW_SHA' in shards
+    assert 'python -m pytest -q -p ops.pytest_shard --nexus-shard-index ${{ matrix.shard }} --nexus-shard-count 4' in shards
+    assert 'needs: installer-regression' in build
+    assert 'if: always()' not in build.split('    steps:', 1)[0]
+    assert 'python -m pytest -q' not in build
+    assert 'python -m pip install -e ".[dev]" "pyinstaller>=6,<7"' in shards and 'python -m pip install -e ".[dev]" "pyinstaller>=6,<7"' in build
 
 
 @pytest.mark.skipif(sys.platform != 'win32', reason='Native PowerShell source binding requires Windows')
@@ -324,7 +342,7 @@ def test_windows_workflow_retains_bounded_release_tail_and_always_uploads_diagno
     assert '[StringComparison]::OrdinalIgnoreCase' in workflow
     assert '[IO.Path]::GetRelativePath' not in workflow
     executable_binding = workflow.index('name: Bind trusted release tool executables')
-    install_and_test = workflow.index('name: Install and test')
+    install_and_test = workflow.index('name: Install packaging dependencies')
     assert executable_binding < install_and_test
     assert "REQUESTED_SOURCE_COMMIT: ${{ inputs.source_commit }}" in workflow
     assert "if ($requested -cnotmatch '^[0-9a-f]{40}$')" in workflow

@@ -18,7 +18,12 @@ const REQUIRED = Object.freeze({
     'offline-release-evidence': ['Run actions/checkout@', 'Bind job to exact source commit', 'Run bounded offline release trials', 'Revalidate saved offline evidence against this source', 'Complete job'],
     'portal-browser-help': ['Run actions/checkout@', 'Bind job to exact source commit', 'Verify real-browser control help with isolated fixtures', 'Complete job'],
     'offline-ci-inventory-review': ['Run actions/checkout@', 'Bind job to exact source commit', 'Run offline CI inventory verifier tests', 'Complete job']},
-  'Windows simulated-research build': {'test-and-build': [
+  'Windows simulated-research build': {
+    'installer-regression-0-of-4': ['Run actions/checkout@', 'Bind job to exact source commit', 'Run complete Python regression suite', 'Complete job'],
+    'installer-regression-1-of-4': ['Run actions/checkout@', 'Bind job to exact source commit', 'Run complete Python regression suite', 'Complete job'],
+    'installer-regression-2-of-4': ['Run actions/checkout@', 'Bind job to exact source commit', 'Run complete Python regression suite', 'Complete job'],
+    'installer-regression-3-of-4': ['Run actions/checkout@', 'Bind job to exact source commit', 'Run complete Python regression suite', 'Complete job'],
+    'test-and-build': [
     'Run actions/checkout@', 'Bind evidence to an exact reviewed source commit',
     'Package standalone EXE',
     'Verify standalone private paper tools without desktop startup',

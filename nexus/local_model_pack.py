@@ -21,6 +21,8 @@ CHUNK = 1024**2
 HEX = re.compile(r'[0-9a-f]{64}')
 NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9_-]{0,95}\.gguf')
 DEVICE = re.compile(r'(?i:con|prn|aux|nul|com[0-9]|lpt[0-9])')
+_WINDOWS_STAT_COMPAT = os.name == 'nt'
+_MISSING_BIRTH = object()
 
 
 @dataclass(frozen=True)
@@ -85,8 +87,23 @@ def _stamp(info, *, directory=False):
             or getattr(info, 'st_file_attributes', 0) & 0x400
             or (not directory and info.st_nlink != 1)):
         raise ValueError('unsafe model path')
+    birth = getattr(info, 'st_birthtime_ns', _MISSING_BIRTH)
+    if _WINDOWS_STAT_COMPAT and birth is not _MISSING_BIRTH and type(birth) is not int:
+        raise ValueError('unsafe model path metadata')
     return (info.st_dev, info.st_ino, info.st_mode, info.st_nlink,
-            info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+            info.st_size, info.st_mtime_ns, info.st_ctime_ns,
+            birth if _WINDOWS_STAT_COMPAT else _MISSING_BIRTH)
+
+
+def _same_path_and_descriptor(path_stamp, descriptor_stamp):
+    """Bind stable file identity without mixing Windows ctime semantics."""
+    if not _WINDOWS_STAT_COMPAT:
+        return path_stamp == descriptor_stamp
+    if path_stamp[:6] != descriptor_stamp[:6]:
+        return False
+    path_birth, descriptor_birth = path_stamp[7], descriptor_stamp[7]
+    return (path_birth is _MISSING_BIRTH or descriptor_birth is _MISSING_BIRTH
+            or path_birth == descriptor_birth)
 
 
 def inspect(directory, raw_manifest, expected_sha256, *, approved, halt_check,
@@ -119,7 +136,8 @@ def inspect(directory, raw_manifest, expected_sha256, *, approved, halt_check,
         flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
         fd = os.open(path, flags)
         try:
-            if _stamp(os.fstat(fd)) != before or before[4] != row['bytes']:
+            opened = _stamp(os.fstat(fd))
+            if not _same_path_and_descriptor(before, opened) or before[4] != row['bytes']:
                 raise ValueError('weight identity or length mismatch')
             digest, remaining = sha256(), row['bytes']
             while remaining:
@@ -131,7 +149,7 @@ def inspect(directory, raw_manifest, expected_sha256, *, approved, halt_check,
                 remaining -= len(block)
             check()
             if (os.read(fd, 1) or digest.hexdigest() != row['sha256']
-                    or _stamp(os.fstat(fd)) != before or _stamp(path.lstat()) != before):
+                    or _stamp(os.fstat(fd)) != opened or _stamp(path.lstat()) != before):
                 raise ValueError('weight changed or digest mismatch')
         finally:
             os.close(fd)

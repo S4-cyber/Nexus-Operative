@@ -1,4 +1,19 @@
 # Nexus Operative continuity instructions
+## v0.340.531 — Installed wheel PORTAL continuity
+
+- The offline installed-wheel audit found the v0.340.530 package lacked
+  the canonical PORTAL HTML and returned HTTP 503 outside its checkout.
+- Setuptools maps the existing dashboard directory into the nexus package
+  without duplicating UI source. A real offline build/install regression
+  checks the exact asset, HTTP response, missing-asset denial and false
+  external authority; the frozen Windows bundle path remains explicit.
+- Preserve v0.340.530 as the exact reviewed Windows preview head until the
+  installer gate is run. This isolated M1.5/D1 work is not a replacement
+  installer or independent release acceptance, and the wheel is not an EXE.
+- Keep version, roadmap and saved evidence synchronized; no new runtime
+  dependency, control, live action, provider, money or release authority.
+  Progress remains 38% weighted (30–45%), 0/9 accepted stages.
+
 ## v0.340.530 — Recovered-cut reconciliation stability
 
 - The disposable recovery baseline now mirrors application startup by

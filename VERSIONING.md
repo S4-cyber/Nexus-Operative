@@ -1,4 +1,20 @@
 # Nexus Operative versioning and launch gates
+## v0.340.531
+
+`0.340.531` fixes the missing PORTAL HTML in a noneditable wheel installation.
+The package maps the one reviewed display source into `nexus.dashboard`,
+serves it outside the checkout, denies a missing installed asset instead of
+using a neighboring dashboard, and preserves the explicit frozen-application
+asset path. The offline regression builds and installs an actual wheel with
+no index or runtime dependency installation and checks the exact HTML and
+OFF authority fields. Build tooling is included only in development extras.
+
+This isolated M1.5/D1 follow-up does not replace the source-bound v0.340.530
+Windows preview candidate; the native installer and ordinary-owner gates
+still require independent evidence. No UI changes, live actions, account
+access, funds movement, paid services or release approval. Implementation
+remains 38% weighted (30–45%), with 0/9 accepted stages.
+
 ## v0.340.530
 
 `0.340.530` fixes the exact packaged-recovery blocker observed in Windows

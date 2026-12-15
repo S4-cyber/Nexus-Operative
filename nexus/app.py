@@ -104,7 +104,7 @@ async def application_lifespan(application):
             if lifecycle_executor is not None:
                 lifecycle_executor.shutdown(wait=True,cancel_futures=False)
 
-app = FastAPI(title="Nexus Operative", version="0.340.530",lifespan=application_lifespan)
+app = FastAPI(title="Nexus Operative", version="0.340.531",lifespan=application_lifespan)
 from nexus.local_http_boundary import LocalHTTPBoundary
 app.add_middleware(LocalHTTPBoundary)
 _started = time.monotonic()
@@ -435,7 +435,7 @@ def status():
     with _cut_lock:
         halted=_halted;pending=bool(_cut_pending)
         cut_state='CLEAR' if not halted else 'PENDING' if pending else 'VERIFIED' if _cut_confirmed else 'UNCONFIRMED'
-    return {"version":"0.340.530", "mode":"SYNTHETIC_PAPER_ONLY", "portal_enabled":not _paused,
+    return {"version":"0.340.531", "mode":"SYNTHETIC_PAPER_ONLY", "portal_enabled":not _paused,
       "halted":halted, "emergency_cut_pending":pending,"emergency_cut_state":cut_state,
       "broker_connected":False,"bank_connected":False,
       "live_orders_enabled":False, "money_movement_enabled":False, "ai_connected":False}
@@ -1373,8 +1373,15 @@ def funding_preview(data:object=Body(...)):
       "money_movement_enabled":False,"live_orders_enabled":False}
 
 def portal_html_path():
-    bundle=Path(getattr(sys,"_MEIPASS",Path(__file__).resolve().parents[1]))
-    return bundle/"dashboard"/"portal_preview.html"
+    if hasattr(sys, "_MEIPASS"):
+        return Path(sys._MEIPASS)/"dashboard"/"portal_preview.html"
+    package=Path(__file__).resolve().parent
+    installed=package/"dashboard"/"portal_preview.html"
+    if installed.is_file() or any(package.parent.glob("nexus_operative-*.dist-info")):
+        return installed
+    if (package.parent/"pyproject.toml").is_file():
+        return package.parent/"dashboard"/"portal_preview.html"
+    return installed
 
 @app.get("/portal",response_class=HTMLResponse)
 def portal_view():

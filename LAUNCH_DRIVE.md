@@ -1,4 +1,20 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.531 — Installed wheel PORTAL continuity
+
+The isolated M1.5 audit built and installed v0.340.530 without network and
+observed HTTP 503 because the wheel contained Python files but omitted the
+canonical dashboard. The follow-up carries the existing HTML as package
+data, verifies the served bytes against the canonical source, and explicitly
+denies missing installed assets rather than serving unrelated adjacent data.
+Frozen Windows packaging retains its explicit bundle path.
+
+The reviewed v0.340.530 preview head remains unchanged pending the exact
+Windows installer workflow. This wheel correction must receive its own
+source-bound regression and evidence before integration; it is not the
+requested Windows installer, release acceptance or real-trading authority.
+No new UI controls, provider access, funds movement or paid resources.
+Progress remains 38% weighted (30–45%), 0/9 accepted stages.
+
 ## v0.340.530 — Recovered-cut reconciliation stability
 
 Windows release run 49376173599 reached and passed the full regression,

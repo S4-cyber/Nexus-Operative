@@ -74,9 +74,22 @@ def verify_recovery(base,expected,fetch=request):
     assert recovery['halted'] and recovery['portfolio_reconciled']
     assert not recovery['orders'] and not recovery['execution_account']['account']['positions']
     assert fingerprint(recovery['execution_account'])==expected['account_sha256']
-    assert fingerprint(orders)==expected['order_sha256']
-    assert len(orders)==expected['archived_session_orders']
     legacy_event_trace='event_head_sha256' not in expected
+    pinned_prior='fixture_source_commit' in expected
+    if pinned_prior:
+        assert 'order_report_sha256' in expected
+        assert fingerprint(orders)==expected['order_report_sha256']
+    if pinned_prior and legacy_event_trace:
+        # Preserve the exact original digest AND the historical full report.
+        # The legacy session projection omitted event IDs and no-fill lists.
+        assert all(not item['no_fill_events'] for item in orders)
+        original=[dict(order=item['order'],quote_events=[
+            {key:value for key,value in quote.items() if key!='event_id'}
+            for quote in item['quote_events']]) for item in orders]
+        assert fingerprint(original)==expected['order_sha256']
+    else:
+        assert fingerprint(orders)==expected['order_sha256']
+    assert len(orders)==expected['archived_session_orders']
     events=evidence['durable_event_evidence']
     if legacy_event_trace:
         assert not evidence['local_consistency_ok']

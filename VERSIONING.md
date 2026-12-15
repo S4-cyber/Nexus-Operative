@@ -1,4 +1,19 @@
 # Nexus Operative versioning and launch gates
+## v0.340.532
+
+The historical v0.340.252 session order digests excluded quote event IDs
+and empty no-fill lists. The pinned source retains its original digest and
+independently computes a full order-report digest including event IDs.
+Both must match after restoration. Unexpected no-fill events and missing
+or mismatched digests fail closed; legacy eventless evidence stays
+incomplete. Current-version exact digest checks remain mandatory.
+
+The v0.340.531 package asset correction is retained. M1/M4/D1 local
+verification only; native installer, ordinary-owner, authenticated
+broker-paper, sustained trials and release approval remain open. All
+engagement and financial authority stays OFF. No UI or dependency changes.
+Progress remains 38% weighted (30–45%), 0/9 accepted stages.
+
 ## v0.340.531
 
 `0.340.531` fixes the missing PORTAL HTML in a noneditable wheel installation.

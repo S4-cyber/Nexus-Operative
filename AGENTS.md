@@ -1,4 +1,21 @@
 # Nexus Operative continuity instructions
+## v0.340.532 — Pinned historical recovery digest compatibility
+
+- Source-process rehearsal of the exact preview against pinned v0.340.252
+  reproduced a prior-version archived-order fingerprint mismatch. Order
+  records and shared quote fields matched; the historical session digest
+  omitted event IDs and the empty no-fill list.
+- The pinned historical child seals an independent full order-report digest,
+  including event IDs, while preserving its original session digest.
+  The restored verifier requires both, rejects unexpected no-fills, and
+  classifies incomplete historical event-ledger evidence as unaccepted.
+- Current-version exact hash, halt, account, quote, receipt and policy checks
+  remain mandatory; the installed wheel PORTAL fix is included.
+- Native Windows distribution and ordinary-owner acceptance remain pending.
+  No UI, provider/account, live trading, funds, cloud resource or dependency
+  changes. M1/M4/D1 local verification only; 38% weighted (30–45%),
+  0/9 accepted stages.
+
 ## v0.340.531 — Installed wheel PORTAL continuity
 
 - The offline installed-wheel audit found the v0.340.530 package lacked

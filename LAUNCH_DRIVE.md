@@ -1,4 +1,17 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.532 — Historical recovery preflight
+
+The prior-version recovery rehearsal identified the archived-order digest
+mismatch in the pinned v0.340.252 fixture. The historical source now
+independently binds event IDs in an additional order-report digest, and
+the restored verifier requires both historical digests. Unexpected
+no-fill records fail closed; legacy eventless evidence remains incomplete.
+
+This includes the wheel PORTAL fix and prepares the next exact-head native
+Windows review. Source-process rehearsal is not a native installer result.
+No UI, provider/account access, financial action or paid resource changes.
+Progress remains 38% weighted (30–45%), 0/9 accepted stages.
+
 ## v0.340.531 — Installed wheel PORTAL continuity
 
 The isolated M1.5 audit built and installed v0.340.530 without network and

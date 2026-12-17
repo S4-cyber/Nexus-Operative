@@ -27,3 +27,5 @@ Disposable linked-account, archival and quote-evidence recovery drill: `python -
 The offline decision benchmark now reports bounded event-ID retention as well as queue capacity. Retention exhaustion never evicts duplicate IDs; invalid clocks reject signals. This benchmark has no execution authority.
 
 The durability benchmark now compares ordinary and opt-in atomic quote-order fixture bursts. The atomic treatment retains separate journal commands in one commit; it is not enabled in the forward runner. No market throughput target is validated by these timings.
+
+See [development search and local model comparison](docs/FREE_DEVELOPMENT.md) for focused test discovery, the paper Council diagnostic and the free local evaluation workflow.

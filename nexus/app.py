@@ -348,11 +348,13 @@ def evidence_audit(evidence:dict):
 
 @app.post("/api/paper/council")
 def paper_council(evidence: dict):
+    from nexus.research_queue import research_queue
     try:
         # Audit is independent: no asserted 'verified' flag can bypass it.
         audit=latency_observatory.measure('evidence_audit',lambda:audit_evidence(evidence))
         result=latency_observatory.measure('council_decision',lambda:council(evidence))
         result['evidence_audit']=audit
+        result['research_queue']=research_queue(result,audit)
         result['consensus']='REJECT' if audit['decision']!='VERIFIED' else result['consensus']
         return result
     except ValueError as exc:

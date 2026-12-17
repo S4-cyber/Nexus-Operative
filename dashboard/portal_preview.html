@@ -846,7 +846,27 @@ byId('tournament').onclick=async()=>{try{const d=await replayCall('/api/paper/to
 byId('safetybenchmark').onclick=async()=>{try{const d=await api('/api/paper/safety-benchmark');show('benchmarkresult',d.caught+'/'+d.evaluated+' synthetic hazards detected / nominal controls blocked: '+d.unverified_control_blocked+' / NO ORDER AUTHORITY')}catch(e){show('benchmarkresult',e.message)}};
 byId('riskdemo').onclick=async()=>{try{const d=await api('/api/paper/risk-screen',{method:'POST',headers:jsonHeaders,body:JSON.stringify({})});show('riskresult',d.decision+' / '+d.reasons.join(', '))}catch(e){show('riskresult',e.message)}};
 byId('stressdemo').onclick=async()=>{try{const d=await api('/api/paper/stress',{method:'POST',headers:jsonHeaders,body:JSON.stringify({equity:value('paperbudget'),notional:value('labamount'),direction:byId('labdir').value,daily_loss:0})});show('stressresult',d.decision+' / Max modeled loss $'+d.max_modeled_loss+' / NOT A LOSS GUARANTEE')}catch(e){show('stressresult',e.message)}};
-byId('counciltest').onclick=async()=>{try{const evidence={symbol:'BTC-USD',data_source:'coinbase_exchange_public',data_verified:false,quote_age_seconds:1,spread_bps:4,estimated_roundtrip_fees_bps:5,estimated_slippage_bps:6,conservative_edge_bps:0,history_observations:0,out_of_sample_trades:0,out_of_sample_net_pnl:0,equity:value('paperbudget'),proposed_notional:value('labamount'),current_exposure:0,daily_loss:0,stress_loss_estimate:0,emergency_halt:false,account_reconciled:false,market_eligible:false};const d=await api('/api/paper/council',{method:'POST',headers:jsonHeaders,body:JSON.stringify(evidence)});show('councilstatus',d.consensus+' / '+d.vetoes.join(', ')+' / GOVERNOR: '+d.governor_decision);const root=byId('councildetails');root.replaceChildren();for(const item of d.specialists){const c=document.createElement('div');c.className='market';c.textContent=item.specialist+' / '+item.verdict+' / '+item.reasons.join(', ');root.append(c)}}catch(e){show('councilstatus',e.message)}};
+// BEGIN COUNCIL DIAGNOSTIC
+byId('counciltest').onclick=async()=>{
+ const button=byId('counciltest'),root=byId('councildetails');
+ if(button.disabled)return;
+ button.disabled=true;root.replaceChildren();show('councilstatus','Checking the paper sample…');
+ try{
+  const evidence={symbol:'BTC-USD',data_source:'coinbase_exchange_public',data_verified:false,quote_age_seconds:1,spread_bps:4,estimated_roundtrip_fees_bps:5,estimated_slippage_bps:6,conservative_edge_bps:0,history_observations:0,out_of_sample_trades:0,out_of_sample_net_pnl:0,equity:value('paperbudget'),proposed_notional:value('labamount'),current_exposure:0,daily_loss:0,stress_loss_estimate:0,emergency_halt:false,account_reconciled:false,market_eligible:false};const d=await api('/api/paper/council',{method:'POST',headers:jsonHeaders,body:JSON.stringify(evidence)});
+  const rows=[];
+  const next=document.createElement('div');
+  next.className='market';next.textContent='Next check — '+d.research_queue[0].instruction;
+  rows.push(next);
+  for(const item of d.specialists){
+   const c=document.createElement('div');c.className='market';
+   c.textContent=item.specialist+' / '+item.verdict+' / '+item.reasons.join(', ');rows.push(c);
+  }
+  show('councilstatus',d.consensus+' / '+d.vetoes.join(', ')+' / GOVERNOR: '+d.governor_decision);
+  root.replaceChildren(...rows);
+ }catch{show('councilstatus','Council sample unavailable. No order authority.')}
+ finally{button.disabled=false}
+};
+// END COUNCIL DIAGNOSTIC
 byId('readinesscheck').onclick=async()=>{try{
  const d=await api('/api/onboarding/readiness');
  const storage=d.paper_storage.write_permission_indicated?'Storage path appears writable':'Storage path not confirmed writable';

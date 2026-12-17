@@ -147,6 +147,15 @@ def run(output,channel=None,executable_path=None,source_commit=None):
                     if path=='/favicon.ico':request.fulfill(status=204);return
                     if request.request.method!='GET':
                         writes.append(path)
+                        if (path=='/api/paper/council' and request.request.method=='POST'
+                                and state.pop('council_sample',False)):
+                            from nexus.council import council
+                            from nexus.evidence_auditor import audit_evidence
+                            from nexus.research_queue import research_queue
+                            sample=request.request.post_data_json
+                            result=council(sample)
+                            result['research_queue']=research_queue(result,audit_evidence(sample))
+                            request.fulfill(json=result);return
                         paper_base='/api/execution/alpaca-paper/local-credentials/'
                         if path.startswith(paper_base):
                             action=path[len(paper_base):]
@@ -409,6 +418,19 @@ def run(output,channel=None,executable_path=None,source_commit=None):
                         raise ValueError('UNEXPECTED_PAPER_CONTROL_WRITES')
                     page.mouse.move(0,0);expect(panel).to_be_hidden()
                     page.screenshot(path=str(output/f'paper-credentials-{width}x{height}.png'))
+                    page.locator('#tab-ai').click()
+                    state['council_sample']=True
+                    page.locator('#counciltest').click()
+                    expect(page.locator('#councilstatus')).to_contain_text('NO_ORDER_AUTHORITY')
+                    checks=page.locator('#councildetails .market')
+                    expect(checks).to_have_count(6)
+                    expect(checks.first).to_contain_text('Compare the paper account snapshot')
+                    expect(page.locator('#counciltest')).to_be_enabled()
+                    if len(writes)!=8 or writes[-1]!='/api/paper/council':
+                        raise ValueError('UNEXPECTED_DIAGNOSTIC_WRITES')
+                    checks.first.scroll_into_view_if_needed()
+                    page.mouse.move(0,0)
+                    page.screenshot(path=str(output/f'council-{width}x{height}.png'))
                     if errors or blocked:raise ValueError('HELP_BROWSER_PAGE_ERRORS: '+repr(errors+blocked))
                     reports.append(dict(width=width,height=height,controls_hovered=tested,hover_sent_writes=False,keyboard_escape=True,private_value_isolated=True,matrix_modes=True,matrix_adjustment_inspection=True,hub_readonly_views=True,workspace_tabs=7,automatic_startup_checks=True,tab_switch_preserves_inputs=True,paper_credential_controls=True,managed_read_pacing_controls=True,portable_observation_download=True,offline_export_consistency_checked=True,intercepted_paper_reads_only=True))
                 except Exception as exc:

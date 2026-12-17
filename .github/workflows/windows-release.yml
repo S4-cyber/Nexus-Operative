@@ -245,6 +245,27 @@ jobs:
         run: |
           python -m PyInstaller --noconfirm --clean --onefile --name NexusOperative --collect-submodules nexus --collect-submodules uvicorn --collect-submodules fastapi --collect-submodules pydantic --collect-submodules webview --collect-submodules keyring --hidden-import uvicorn.logging --hidden-import uvicorn.loops.auto --hidden-import uvicorn.protocols.http.auto --hidden-import uvicorn.lifespan.on --add-data "dashboard;dashboard" portable/desktop.py
           if (!(Test-Path dist/NexusOperative.exe)) { throw 'EXE missing' }
+      - name: Build pinned prior-version upgrade installer
+        shell: pwsh
+        run: |
+          $priorVersion = python -c "import tomllib; print(tomllib.load(open('.upgrade-source/pyproject.toml','rb'))['project']['version'])"
+          if ($priorVersion -cne '0.340.252') { throw 'Pinned prior-version package identity changed' }
+          $priorBuild = Join-Path $env:RUNNER_TEMP 'prior-version'
+          New-Item -ItemType Directory -Force "$priorBuild/dist", "$priorBuild/work", "$priorBuild/spec", ".upgrade-source/release/NexusOperative" | Out-Null
+          Push-Location '.upgrade-source'
+          try {
+            python -m PyInstaller --noconfirm --clean --onefile --name NexusOperative --paths . --distpath "$env:RUNNER_TEMP/prior-version/dist" --workpath "$env:RUNNER_TEMP/prior-version/work" --specpath "$env:RUNNER_TEMP/prior-version/spec" --collect-submodules nexus --collect-submodules uvicorn --collect-submodules fastapi --collect-submodules pydantic --collect-submodules webview --collect-submodules keyring --hidden-import uvicorn.logging --hidden-import uvicorn.loops.auto --hidden-import uvicorn.protocols.http.auto --hidden-import uvicorn.lifespan.on --add-data "dashboard;dashboard" portable/desktop.py
+            if ($LASTEXITCODE -ne 0) { throw 'Pinned prior-version EXE build failed' }
+          } finally {
+            Pop-Location
+          }
+          if (!(Test-Path "$env:RUNNER_TEMP/prior-version/dist/NexusOperative.exe" -PathType Leaf)) { throw 'Pinned prior-version EXE missing' }
+          Copy-Item "$env:RUNNER_TEMP/prior-version/dist/NexusOperative.exe" ".upgrade-source/release/NexusOperative/NexusOperative.exe"
+          $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          if (!(Test-Path $iscc -PathType Leaf)) { throw 'Inno Setup 6 is not present; install a trusted version first' }
+          & $iscc .upgrade-source/installer/NexusOperative.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned prior-version installer build failed' }
+          if (!(Test-Path ".upgrade-source/release/NexusOperative-Setup-0.340.252.exe" -PathType Leaf)) { throw 'Pinned prior-version installer missing' }
       - name: Verify standalone private paper tools without desktop startup
         shell: pwsh
         run: |
@@ -289,7 +310,8 @@ jobs:
         run: |
           $version = python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])"
           $installer = (Resolve-Path "release/NexusOperative-Setup-$version.exe").Path
-          ./tools/windows_installer_smoke.ps1 -Installer $installer -StandaloneExecutable "$PWD/dist/NexusOperative.exe" -Version $version -EvidenceDirectory "$env:RUNNER_TEMP/nexus-installer-evidence" -UpgradeSource "$PWD/.upgrade-source" -UpgradeCommit "5660ec19d66af6401d3bd4e6c271b6e8dc2bf461" -SourceCommit $env:NEXUS_BOUND_SOURCE_COMMIT
+          $priorInstaller = (Resolve-Path ".upgrade-source/release/NexusOperative-Setup-0.340.252.exe").Path
+          ./tools/windows_installer_smoke.ps1 -Installer $installer -StandaloneExecutable "$PWD/dist/NexusOperative.exe" -Version $version -EvidenceDirectory "$env:RUNNER_TEMP/nexus-installer-evidence" -UpgradeSource "$PWD/.upgrade-source" -UpgradeCommit "5660ec19d66af6401d3bd4e6c271b6e8dc2bf461" -SourceCommit $env:NEXUS_BOUND_SOURCE_COMMIT -PriorInstaller $priorInstaller -PriorVersion "0.340.252" -PriorSourceCommit "5660ec19d66af6401d3bd4e6c271b6e8dc2bf461"
       - name: Validate installer phase evidence
         timeout-minutes: 1
         env:
@@ -298,7 +320,8 @@ jobs:
         run: |
           $version = python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])"
           $installer = (Resolve-Path "release/NexusOperative-Setup-$version.exe").Path
-          python tools/windows_installer_phase_review.py --input "$env:RUNNER_TEMP/nexus-installer-evidence/installer-phases.jsonl" --installer $installer --expected-version $version --expected-source-commit $env:NEXUS_BOUND_SOURCE_COMMIT --output "$env:RUNNER_TEMP/nexus-installer-evidence/installer-phase-review.json"
+          $priorInstaller = (Resolve-Path ".upgrade-source/release/NexusOperative-Setup-0.340.252.exe").Path
+          python tools/windows_installer_phase_review.py --input "$env:RUNNER_TEMP/nexus-installer-evidence/installer-phases.jsonl" --installer $installer --prior-installer $priorInstaller --expected-version $version --expected-source-commit $env:NEXUS_BOUND_SOURCE_COMMIT --expected-prior-version "0.340.252" --expected-prior-source-commit "5660ec19d66af6401d3bd4e6c271b6e8dc2bf461" --output "$env:RUNNER_TEMP/nexus-installer-evidence/installer-phase-review.json"
           if ($LASTEXITCODE -ne 0) { throw 'Installer phase evidence validation failed' }
           python tools/windows_installer_result_review.py --input "$env:RUNNER_TEMP/nexus-installer-evidence/installer-result.json" --phase-review "$env:RUNNER_TEMP/nexus-installer-evidence/installer-phase-review.json" --expected-version $version --expected-source-commit $env:NEXUS_BOUND_SOURCE_COMMIT --output "$env:RUNNER_TEMP/nexus-installer-evidence/installer-result-review.json"
           if ($LASTEXITCODE -ne 0) { throw 'Installer result evidence validation failed' }

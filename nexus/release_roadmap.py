@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.534'
+REVISION = '0.340.535'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1824,7 +1824,7 @@ DELIVERY_STAGES = tuple((dict(stage,
     if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.534 adds a compact read-only Generative History projection and panel to the existing forward and Matrix responses. The projection independently recomputes a content-free summary from the bounded retained cache, validates exact policy and clock identity, distinguishes modeled fills from BUY/SELL decisions, binds VETO no-fill evidence, rejects review-required or contradictory records, and keeps learning, promotion, performance, broker, live and release authority false. The panel adds no control, request, worker, writer, execution path or dependency; all new display output is historical and unavailable on mismatch. The existing successful v0.340.533 Windows paper/simulated distribution remains separate evidence and must be rebuilt for this source. Engagement stays OFF; limits, account checks, exits, seven tabs and black/bright-purple bottom-right hover help remain intact. This is D2/D3 and M6/M7/M9 local paper-evidence hardening only. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), 0/9 stages accepted, no release or trading authority."
+CURRENT_HARDENING = "v0.340.535 adds a source-pinned cross-version Windows installer upgrade trial to the existing bounded release workflow. The private prior installer is built from exact v0.340.252 source, then its saved setup and durable halted journal must survive an in-place upgrade, current-version restart and data-preserving uninstall. Prior version, source commit and installer digest are bound through phase, semantic, distribution and owner-profile reviewers; contradictory, missing or substituted evidence fails closed. The historical v0.340.533 Windows paper/simulated distribution remains separate evidence, and v0.340.535 still requires its own exact-head hosted Windows run and ordinary-owner review. Engagement stays OFF; limits, account checks, exits, seven tabs and black/bright-purple bottom-right hover help remain intact. This is D1/M1 and M9 local release-evidence hardening only. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), 0/9 stages accepted, no release or trading authority."
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; the disposable backup/restore recovery baseline now publishes the same process-local emergency-cut fence as application startup after replaying a durable halt, so source and packaged-process reconciliation and review-receipt hashes remain exact without dropping any order, account, quote, event, policy or stop assertion' if item.id in ('M1','M4') else ''),

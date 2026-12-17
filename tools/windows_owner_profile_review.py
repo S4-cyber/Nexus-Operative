@@ -52,9 +52,9 @@ RELEASE_EVIDENCE_VERIFICATION_LIMITATIONS = (
     "deployment or release approval. Independent evidence and owner approval remain required."
 )
 INSTALLER_RESULT_LIMITATIONS = (
-    "Successful CI installer semantic checks with bounded redirected-output drainage only; descendant "
-    "containment is not verified; not clean-machine, native-window, ordinary-user, power-loss, broker, "
-    "market, funds or release acceptance."
+    "Successful CI installer semantic checks include one pinned prior-installer in-place upgrade and "
+    "bounded redirected-output drainage; descendant containment is not verified; not clean-machine, "
+    "native-window, ordinary-user, power-loss, broker, market, funds or release acceptance."
 )
 PHASE_LIMITATIONS = (
     "Successful CI phase-sequence review only. Timestamps and process results are runner-generated "
@@ -68,16 +68,19 @@ INSTALLER_RESULT_TRUE = {
     "halt_recovered", "uninstall_preserved_data", "external_process_output_drains_bounded",
     "phase_evidence_recorded", "phase_evidence_bound", "exact_source_bound",
     "installer_digest_bound", "single_session_bound", "installed_executable_matches_standalone",
-    "reinstalled_executable_matches_standalone",
+    "reinstalled_executable_matches_standalone", "cross_version_upgrade_verified",
+    "prior_version_saved_setup_survived_upgrade", "prior_version_data_survived_upgrade",
+    "upgraded_executable_matches_standalone",
 }
 INSTALLER_RESULT_FALSE = {
-    "cross_version_upgrade_verified", "process_tree_containment_verified", "native_window_verified", "native_windows_acceptance",
+    "process_tree_containment_verified", "native_window_verified", "native_windows_acceptance",
     "actual_broker_acceptance", "live_orders_enabled", "money_movement_enabled", "release_approved",
 }
 INSTALLER_RESULT_KEYS = {
     "mode", "version", "source_commit", "installer_sha256", "session_id",
     "standalone_executable_sha256", "installed_executable_sha256",
-    "reinstalled_executable_sha256",
+    "reinstalled_executable_sha256", "upgraded_executable_sha256",
+    "prior_version", "prior_source_commit", "prior_installer_sha256",
     "raw_result_bytes", "raw_result_sha256", "maximum_root_process_timeout_seconds",
     "phase_review_bytes", "phase_review_sha256", "raw_phase_bytes", "raw_phase_sha256",
     "output_drain_timeout_seconds", "limitations",
@@ -108,7 +111,8 @@ PROBE_FALSE = {
 }
 BINDING_KEYS = {
     "mode", "passed", "version", "source_commit", "installer_name", "installer_bytes",
-    "installer_sha256", "installer_result_session_id", "installer_result_review_bytes",
+    "installer_sha256", "prior_version", "prior_source_commit", "prior_installer_sha256",
+    "upgraded_executable_sha256", "installer_result_session_id", "installer_result_review_bytes",
     "installer_result_review_sha256", "phase_evidence_bound", "installer_result_review_bound",
     "phase_review_bytes", "phase_review_sha256", "raw_phase_bytes", "raw_phase_sha256",
     "phase_review_bound", "phase_review_manifest_bound", "raw_phase_evidence_bound",
@@ -129,6 +133,7 @@ BINDING_KEYS = {
 PHASE_KEYS = {
     "mode", "passed", "phases_verified", "records_verified", "version", "source_commit",
     "installer_sha256", "session_id", "raw_phase_bytes", "raw_phase_sha256",
+    "prior_version", "prior_source_commit", "prior_installer_sha256",
     "exact_source_bound", "installer_digest_bound", "single_session_bound",
     "sequence_complete", "timeouts_respected", "maximum_root_process_timeout_seconds",
     "output_drain_timeout_seconds", "maximum_observed_duration_seconds",
@@ -141,6 +146,10 @@ ENTRY_KEYS = {"name", "bytes", "sha256"}
 
 class OwnerProfileReviewError(ValueError):
     pass
+
+
+def _version_tuple(value):
+    return tuple(int(part) for part in value.split("."))
 
 
 def _pairs(items):
@@ -457,9 +466,17 @@ def verify(probe, binding, installer_result, phase_review, manifest, envelope, *
             or installer_result["version"] != expected_version
             or installer_result["source_commit"] != expected_source_commit
             or installer_result["installer_sha256"] != binding["installer_sha256"]
+            or installer_result["prior_version"] != binding["prior_version"]
+            or type(binding["prior_version"]) is not str
+            or VERSION.fullmatch(binding["prior_version"]) is None
+            or _version_tuple(binding["prior_version"]) >= _version_tuple(expected_version)
+            or installer_result["prior_source_commit"] != binding["prior_source_commit"]
+            or installer_result["prior_installer_sha256"] != binding["prior_installer_sha256"]
             or installer_result["standalone_executable_sha256"] != binding["standalone_executable_sha256"]
             or installer_result["installed_executable_sha256"] != binding["standalone_executable_sha256"]
             or installer_result["reinstalled_executable_sha256"] != binding["standalone_executable_sha256"]
+            or installer_result["upgraded_executable_sha256"] != binding["upgraded_executable_sha256"]
+            or binding["upgraded_executable_sha256"] != binding["standalone_executable_sha256"]
             or installer_result["session_id"] != binding["installer_result_session_id"]
             or installer_result["phase_review_bytes"] != binding["phase_review_bytes"]
             or installer_result["phase_review_sha256"] != binding["phase_review_sha256"]
@@ -491,13 +508,16 @@ def verify(probe, binding, installer_result, phase_review, manifest, envelope, *
             or phase_review["version"] != expected_version
             or phase_review["source_commit"] != expected_source_commit
             or phase_review["installer_sha256"] != binding["installer_sha256"]
+            or phase_review["prior_version"] != binding["prior_version"]
+            or phase_review["prior_source_commit"] != binding["prior_source_commit"]
+            or phase_review["prior_installer_sha256"] != binding["prior_installer_sha256"]
             or phase_review["session_id"] != binding["installer_result_session_id"]
             or phase_review["raw_phase_bytes"] != binding["raw_phase_bytes"]
             or phase_review["raw_phase_sha256"] != binding["raw_phase_sha256"]
             or type(phase_review["phases_verified"]) is not int
-            or phase_review["phases_verified"] != 10
+            or phase_review["phases_verified"] != 15
             or type(phase_review["records_verified"]) is not int
-            or phase_review["records_verified"] != 20
+            or phase_review["records_verified"] != 30
             or type(phase_review["maximum_root_process_timeout_seconds"]) is not int
             or phase_review["maximum_root_process_timeout_seconds"] != 300
             or type(phase_review["output_drain_timeout_seconds"]) is not int

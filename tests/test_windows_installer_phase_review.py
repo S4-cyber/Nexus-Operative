@@ -14,9 +14,12 @@ def test_phase_jsonl_hardlink_is_rejected(tmp_path):
         review._read(path)
 
 
-VERSION = "0.340.108"
+VERSION = "0.340.535"
 SOURCE_COMMIT = "a" * 40
 INSTALLER_SHA256 = "b" * 64
+PRIOR_VERSION = "0.340.252"
+PRIOR_SOURCE_COMMIT = "5660ec19d66af6401d3bd4e6c271b6e8dc2bf461"
+PRIOR_INSTALLER_SHA256 = "c" * 64
 SESSION_ID = "12345678-1234-4234-8234-123456789abc"
 
 
@@ -28,13 +31,17 @@ def evidence(*, status="completed", duration=1, timeout_delta=0):
             timeout_seconds=timeout, output_drain_timeout_seconds=10,
             timestamp_utc=current.isoformat().replace("+00:00", "Z"),
             session_id=SESSION_ID, source_commit=SOURCE_COMMIT, version=VERSION,
-            installer_sha256=INSTALLER_SHA256))
+            installer_sha256=INSTALLER_SHA256, prior_version=PRIOR_VERSION,
+            prior_source_commit=PRIOR_SOURCE_COMMIT,
+            prior_installer_sha256=PRIOR_INSTALLER_SHA256))
         current += timedelta(seconds=duration)
         records.append(dict(mode="INSTALLER_SMOKE_PHASE", label=label, status=status,
             timeout_seconds=timeout + timeout_delta, output_drain_timeout_seconds=10,
             timestamp_utc=current.isoformat().replace("+00:00", "Z"),
             session_id=SESSION_ID, source_commit=SOURCE_COMMIT, version=VERSION,
-            installer_sha256=INSTALLER_SHA256))
+            installer_sha256=INSTALLER_SHA256, prior_version=PRIOR_VERSION,
+            prior_source_commit=PRIOR_SOURCE_COMMIT,
+            prior_installer_sha256=PRIOR_INSTALLER_SHA256))
         current += timedelta(seconds=1)
     return ("\n".join(json.dumps(row, separators=(",", ":")) for row in records) + "\n").encode()
 
@@ -43,18 +50,31 @@ def test_successful_phase_evidence_requires_exact_complete_sequence():
     raw = evidence()
     result = verify(raw)
     assert result["passed"] is result["sequence_complete"] is result["timeouts_respected"] is True
-    assert result["phases_verified"] == 10 and result["records_verified"] == 20
+    assert result["phases_verified"] == 15 and result["records_verified"] == 30
     assert result["maximum_root_process_timeout_seconds"] == 300
     assert result["output_drain_timeout_seconds"] == 10
     assert result["maximum_observed_duration_seconds"] == 1
     assert result["version"] == VERSION and result["source_commit"] == SOURCE_COMMIT
     assert result["installer_sha256"] == INSTALLER_SHA256 and result["session_id"] == SESSION_ID
+    assert result["prior_version"] == PRIOR_VERSION
+    assert result["prior_source_commit"] == PRIOR_SOURCE_COMMIT
+    assert result["prior_installer_sha256"] == PRIOR_INSTALLER_SHA256
     assert result["raw_phase_bytes"] == len(raw)
     assert result["raw_phase_sha256"] == hashlib.sha256(raw).hexdigest()
     assert result["exact_source_bound"] is result["installer_digest_bound"] is result["single_session_bound"] is True
     assert all(result[key] is False for key in (
         "native_windows_acceptance", "actual_broker_acceptance", "live_orders_enabled",
         "money_movement_enabled", "release_approved"))
+
+
+def test_phase_evidence_requires_strictly_older_prior_version():
+    with pytest.raises(review.PhaseEvidenceError, match="expected prior version"):
+        review.verify(evidence(), expected_version=VERSION,
+            expected_source_commit=SOURCE_COMMIT,
+            expected_installer_sha256=INSTALLER_SHA256,
+            expected_prior_version="0.999.0",
+            expected_prior_source_commit=PRIOR_SOURCE_COMMIT,
+            expected_prior_installer_sha256=PRIOR_INSTALLER_SHA256)
 
 
 def test_phase_review_binds_exact_raw_jsonl_bytes():
@@ -88,13 +108,18 @@ def test_phase_evidence_rejects_missing_duplicate_or_changed_records(mutation):
 
 def verify(raw):
     return review.verify(raw, expected_version=VERSION, expected_source_commit=SOURCE_COMMIT,
-        expected_installer_sha256=INSTALLER_SHA256)
+        expected_installer_sha256=INSTALLER_SHA256, expected_prior_version=PRIOR_VERSION,
+        expected_prior_source_commit=PRIOR_SOURCE_COMMIT,
+        expected_prior_installer_sha256=PRIOR_INSTALLER_SHA256)
 
 
 @pytest.mark.parametrize(("field", "value"), (
     ("version", "0.340.45"),
     ("source_commit", "c" * 40),
     ("installer_sha256", "d" * 64),
+    ("prior_version", "0.340.251"),
+    ("prior_source_commit", "d" * 40),
+    ("prior_installer_sha256", "d" * 64),
     ("session_id", "22345678-1234-4234-8234-123456789abc"),
 ))
 def test_phase_evidence_rejects_stale_source_version_installer_or_session(field, value):
@@ -119,13 +144,19 @@ def test_phase_evidence_rejects_non_utc_clock_regression_and_overrun():
 def test_phase_review_cli_writes_only_verified_summary(tmp_path, capsys, monkeypatch):
     source = tmp_path / "phases.jsonl"
     installer = tmp_path / "installer.exe"
+    prior_installer = tmp_path / "prior-installer.exe"
     output = tmp_path / "review.json"
     installer.write_bytes(b"installer fixture")
+    prior_installer.write_bytes(b"prior installer fixture")
     digest = review._installer_digest(installer)
-    raw = evidence().replace(INSTALLER_SHA256.encode(), digest.encode())
+    prior_digest = review._installer_digest(prior_installer)
+    raw = (evidence().replace(INSTALLER_SHA256.encode(), digest.encode())
+           .replace(PRIOR_INSTALLER_SHA256.encode(), prior_digest.encode()))
     source.write_bytes(raw)
     monkeypatch.setattr("sys.argv", ["phase-review", "--input", str(source), "--installer", str(installer),
-        "--expected-version", VERSION, "--expected-source-commit", SOURCE_COMMIT, "--output", str(output)])
+        "--prior-installer", str(prior_installer), "--expected-version", VERSION,
+        "--expected-source-commit", SOURCE_COMMIT, "--expected-prior-version", PRIOR_VERSION,
+        "--expected-prior-source-commit", PRIOR_SOURCE_COMMIT, "--output", str(output)])
     assert review.main() == 0
     assert json.loads(output.read_text())["mode"] == "VERIFIED_INSTALLER_PHASE_EVIDENCE"
     result = verify(evidence())

@@ -1,12 +1,12 @@
 # Nexus Operative — read-only 1.0 roadmap
 
-Revision: 0.340.534. Branch: `development/windows-portal-foundation`.
+Revision: 0.340.535. Branch: `development/windows-portal-foundation`.
 
 Generated from `nexus/release_roadmap.py`. View in PORTAL or `GET /api/roadmap`. Changes require source review; the application has no roadmap write endpoint.
 
 Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.
 
-Current hardening: v0.340.534 adds a compact read-only Generative History projection and panel to the existing forward and Matrix responses. The projection independently recomputes a content-free summary from the bounded retained cache, validates exact policy and clock identity, distinguishes modeled fills from BUY/SELL decisions, binds VETO no-fill evidence, rejects review-required or contradictory records, and keeps learning, promotion, performance, broker, live and release authority false. The panel adds no control, request, worker, writer, execution path or dependency; all new display output is historical and unavailable on mismatch. The existing successful v0.340.533 Windows paper/simulated distribution remains separate evidence and must be rebuilt for this source. Engagement stays OFF; limits, account checks, exits, seven tabs and black/bright-purple bottom-right hover help remain intact. This is D2/D3 and M6/M7/M9 local paper-evidence hardening only. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), 0/9 stages accepted, no release or trading authority.
+Current hardening: v0.340.535 adds a source-pinned cross-version Windows installer upgrade trial to the existing bounded release workflow. The private prior installer is built from exact v0.340.252 source, then its saved setup and durable halted journal must survive an in-place upgrade, current-version restart and data-preserving uninstall. Prior version, source commit and installer digest are bound through phase, semantic, distribution and owner-profile reviewers; contradictory, missing or substituted evidence fails closed. The historical v0.340.533 Windows paper/simulated distribution remains separate evidence, and v0.340.535 still requires its own exact-head hosted Windows run and ordinary-owner review. Engagement stays OFF; limits, account checks, exits, seven tabs and black/bright-purple bottom-right hover help remain intact. This is D1/M1 and M9 local release-evidence hardening only. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), 0/9 stages accepted, no release or trading authority.
 
 ```mermaid
 flowchart TD

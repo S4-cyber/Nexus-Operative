@@ -19,6 +19,11 @@ MAX_INSTALLER_BYTES = 1024 * 1024 * 1024
 MAX_RECORDS = 64
 TERMINAL_GRACE_SECONDS = 15
 EXPECTED_PHASES = (
+    ("prior-version-install", 180),
+    ("prior-version-start", 120),
+    ("cross-version-upgrade", 180),
+    ("upgraded-start", 120),
+    ("upgrade-uninstall", 180),
     ("install", 180),
     ("installed-paper-tools", 300),
     ("first-installed-start", 120),
@@ -34,6 +39,7 @@ RECORD_KEYS = {
     "mode", "label", "status", "timeout_seconds", "timestamp_utc",
     "output_drain_timeout_seconds",
     "session_id", "source_commit", "version", "installer_sha256",
+    "prior_version", "prior_source_commit", "prior_installer_sha256",
 }
 SOURCE_COMMIT = re.compile(r"[0-9a-f]{40}")
 INSTALLER_SHA256 = re.compile(r"[0-9a-f]{64}")
@@ -81,13 +87,31 @@ def _canonical_session(value):
     return value
 
 
-def verify(raw, *, expected_version, expected_source_commit, expected_installer_sha256):
+def _version_tuple(value):
+    return tuple(int(part) for part in value.split("."))
+
+
+def verify(raw, *, expected_version, expected_source_commit, expected_installer_sha256,
+           expected_prior_version, expected_prior_source_commit,
+           expected_prior_installer_sha256):
     if type(expected_version) is not str or VERSION.fullmatch(expected_version) is None:
         raise PhaseEvidenceError("expected version")
     if type(expected_source_commit) is not str or SOURCE_COMMIT.fullmatch(expected_source_commit) is None:
         raise PhaseEvidenceError("expected source")
     if type(expected_installer_sha256) is not str or INSTALLER_SHA256.fullmatch(expected_installer_sha256) is None:
         raise PhaseEvidenceError("expected installer")
+    if (type(expected_prior_version) is not str
+            or VERSION.fullmatch(expected_prior_version) is None
+            or _version_tuple(expected_prior_version) >= _version_tuple(expected_version)):
+        raise PhaseEvidenceError("expected prior version")
+    if (type(expected_prior_source_commit) is not str
+            or SOURCE_COMMIT.fullmatch(expected_prior_source_commit) is None
+            or expected_prior_source_commit == expected_source_commit):
+        raise PhaseEvidenceError("expected prior source")
+    if (type(expected_prior_installer_sha256) is not str
+            or INSTALLER_SHA256.fullmatch(expected_prior_installer_sha256) is None
+            or expected_prior_installer_sha256 == expected_installer_sha256):
+        raise PhaseEvidenceError("expected prior installer")
     if type(raw) is not bytes or not 1 <= len(raw) <= MAX_BYTES:
         raise PhaseEvidenceError("size")
     try:
@@ -131,6 +155,9 @@ def verify(raw, *, expected_version, expected_source_commit, expected_installer_
                 or record["version"] != expected_version
                 or record["source_commit"] != expected_source_commit
                 or record["installer_sha256"] != expected_installer_sha256
+                or record["prior_version"] != expected_prior_version
+                or record["prior_source_commit"] != expected_prior_source_commit
+                or record["prior_installer_sha256"] != expected_prior_installer_sha256
             ):
                 raise PhaseEvidenceError("sequence")
             current_session = _canonical_session(record["session_id"])
@@ -157,6 +184,9 @@ def verify(raw, *, expected_version, expected_source_commit, expected_installer_
         "version": expected_version,
         "source_commit": expected_source_commit,
         "installer_sha256": expected_installer_sha256,
+        "prior_version": expected_prior_version,
+        "prior_source_commit": expected_prior_source_commit,
+        "prior_installer_sha256": expected_prior_installer_sha256,
         "session_id": session_id,
         "raw_phase_bytes": len(raw),
         "raw_phase_sha256": hashlib.sha256(raw).hexdigest(),
@@ -312,8 +342,11 @@ def main():
     parser = _Parser(description=__doc__)
     parser.add_argument("--input", required=True)
     parser.add_argument("--installer", required=True)
+    parser.add_argument("--prior-installer", required=True)
     parser.add_argument("--expected-version", required=True)
     parser.add_argument("--expected-source-commit", required=True)
+    parser.add_argument("--expected-prior-version", required=True)
+    parser.add_argument("--expected-prior-source-commit", required=True)
     parser.add_argument("--output", required=True)
     args = parser.parse_args()
     try:
@@ -322,6 +355,9 @@ def main():
             expected_version=args.expected_version,
             expected_source_commit=args.expected_source_commit,
             expected_installer_sha256=_installer_digest(args.installer),
+            expected_prior_version=args.expected_prior_version,
+            expected_prior_source_commit=args.expected_prior_source_commit,
+            expected_prior_installer_sha256=_installer_digest(args.prior_installer),
         )
         _write(args.output, result)
     except (OSError, PhaseEvidenceError, MemoryError, RecursionError):

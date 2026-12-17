@@ -1,4 +1,25 @@
 # Nexus Operative continuity instructions
+## v0.340.535 — Source-pinned cross-version installer upgrade
+
+- Build the private upgrade fixture only from exact v0.340.252 source commit
+  `5660ec19d66af6401d3bd4e6c271b6e8dc2bf461`; never publish that historical
+  installer as the current distribution.
+- The Windows workflow must install and start the prior version, retain its
+  saved setup and durable halted journal, upgrade in place, start the current
+  version against the same data, and uninstall without modifying retained data.
+- Bind prior version, prior source commit and prior installer SHA-256 through
+  phase review, semantic result review, distribution binding and owner-profile
+  review. Missing, substituted, current-equal or contradictory provenance fails
+  closed; current and upgraded executable hashes must match exactly.
+- Cross-version upgrade remains hosted-runner evidence only until exact-head CI
+  succeeds. It does not establish an ordinary-owner/native-window result,
+  clean-machine acceptance, process-tree containment, broker acceptance or
+  release approval.
+- No control or parameter changed. Engagement remains OFF; limits, account
+  checks, exits, seven tabs and black/bright-purple bottom-right hover help are
+  unchanged. D1/M1 and M9 local verification only; 38% weighted (30–45%), 0/9
+  accepted stages.
+
 ## v0.340.534 — Bounded Generative History projection
 
 - The existing forward diagnostic now carries a content-free summary derived

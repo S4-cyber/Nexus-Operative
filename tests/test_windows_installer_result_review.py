@@ -11,6 +11,9 @@ VERSION = "0.340.364"
 SOURCE = "a" * 40
 DIGEST = "b" * 64
 EXECUTABLE_DIGEST = "d" * 64
+PRIOR_VERSION = "0.340.252"
+PRIOR_SOURCE = "5660ec19d66af6401d3bd4e6c271b6e8dc2bf461"
+PRIOR_INSTALLER_DIGEST = "f" * 64
 SESSION = "12345678-1234-4234-8234-123456789abc"
 
 
@@ -18,9 +21,12 @@ def fixture():
     result = {
         "mode": "INSTALLER_SMOKE_RESULT", "version": VERSION, "source_commit": SOURCE,
         "installer_sha256": DIGEST, "session_id": SESSION,
+        "prior_version": PRIOR_VERSION, "prior_source_commit": PRIOR_SOURCE,
+        "prior_installer_sha256": PRIOR_INSTALLER_DIGEST,
         "standalone_executable_sha256": EXECUTABLE_DIGEST,
         "installed_executable_sha256": EXECUTABLE_DIGEST,
         "reinstalled_executable_sha256": EXECUTABLE_DIGEST,
+        "upgraded_executable_sha256": EXECUTABLE_DIGEST,
         "maximum_root_process_timeout_seconds": 300, "output_drain_timeout_seconds": 10,
         "limitations": review.RESULT_LIMITATIONS,
         **{key: True for key in review.SEMANTIC_TRUE},
@@ -28,8 +34,10 @@ def fixture():
     }
     phase = {
         "mode": "VERIFIED_INSTALLER_PHASE_EVIDENCE", "passed": True,
-        "phases_verified": 10, "records_verified": 20, "version": VERSION,
+        "phases_verified": 15, "records_verified": 30, "version": VERSION,
         "source_commit": SOURCE, "installer_sha256": DIGEST, "session_id": SESSION,
+        "prior_version": PRIOR_VERSION, "prior_source_commit": PRIOR_SOURCE,
+        "prior_installer_sha256": PRIOR_INSTALLER_DIGEST,
         "raw_phase_bytes": 456, "raw_phase_sha256": "e" * 64,
         "exact_source_bound": True, "installer_digest_bound": True,
         "single_session_bound": True, "sequence_complete": True, "timeouts_respected": True,
@@ -54,6 +62,10 @@ def verify(result, phase, phase_raw=None):
 
 def test_exact_semantic_result_is_bound_to_phase_without_authority():
     assert "external_process_output_drains_bounded" in review.SEMANTIC_TRUE
+    assert "cross_version_upgrade_verified" in review.SEMANTIC_TRUE
+    assert "prior_version_saved_setup_survived_upgrade" in review.SEMANTIC_TRUE
+    assert "prior_version_data_survived_upgrade" in review.SEMANTIC_TRUE
+    assert "upgraded_executable_matches_standalone" in review.SEMANTIC_TRUE
     assert "process_tree_containment_verified" in review.SEMANTIC_FALSE
     assert "all_external_processes_bounded" not in review.RAW_KEYS
     assert "descendant containment" in review.RESULT_LIMITATIONS
@@ -64,6 +76,10 @@ def test_exact_semantic_result_is_bound_to_phase_without_authority():
     assert result["standalone_executable_sha256"] == EXECUTABLE_DIGEST
     assert result["installed_executable_sha256"] == EXECUTABLE_DIGEST
     assert result["reinstalled_executable_sha256"] == EXECUTABLE_DIGEST
+    assert result["upgraded_executable_sha256"] == EXECUTABLE_DIGEST
+    assert result["prior_version"] == PRIOR_VERSION
+    assert result["prior_source_commit"] == PRIOR_SOURCE
+    assert result["prior_installer_sha256"] == PRIOR_INSTALLER_DIGEST
     assert result["phase_review_bytes"] > 0
     assert len(result["phase_review_sha256"]) == 64
     assert result["raw_phase_bytes"] == fixture()[1]["raw_phase_bytes"]
@@ -103,17 +119,25 @@ def test_every_required_false_semantic_is_enforced(key):
 @pytest.mark.parametrize(("target", "key", "value"), (
     ("result", "version", "0.340.1"), ("result", "source_commit", "c" * 40),
     ("result", "installer_sha256", "c" * 64), ("result", "session_id", "not-a-session"),
+    ("result", "prior_version", "0.340.251"),
+    ("result", "prior_version", "0.999.0"),
+    ("result", "prior_source_commit", "c" * 40),
+    ("result", "prior_installer_sha256", "c" * 64),
     ("result", "standalone_executable_sha256", "c" * 64),
     ("result", "installed_executable_sha256", "c" * 64),
     ("result", "reinstalled_executable_sha256", "c" * 64),
+    ("result", "upgraded_executable_sha256", "c" * 64),
     ("result", "maximum_root_process_timeout_seconds", True),
     ("result", "output_drain_timeout_seconds", True), ("result", "limitations", "promoted"),
     ("phase", "version", "0.340.1"), ("phase", "source_commit", "c" * 40),
     ("phase", "installer_sha256", "c" * 64),
+    ("phase", "prior_version", "0.340.251"),
+    ("phase", "prior_source_commit", "c" * 40),
+    ("phase", "prior_installer_sha256", "c" * 64),
     ("phase", "session_id", "87654321-4321-4321-8321-cba987654321"),
     ("phase", "sequence_complete", False), ("phase", "release_approved", True),
-    ("phase", "phases_verified", 10.0),
-    ("phase", "records_verified", 20.0),
+    ("phase", "phases_verified", 15.0),
+    ("phase", "records_verified", 30.0),
     ("phase", "maximum_root_process_timeout_seconds", 300.0),
     ("phase", "output_drain_timeout_seconds", 10.0),
     ("phase", "maximum_observed_duration_seconds", True),

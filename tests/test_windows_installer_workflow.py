@@ -36,12 +36,19 @@ def test_installer_smoke_bounds_root_wait_and_output_drains_and_records_phases()
     assert not re.search(r'(?m)^python tools/',script)
     labels=re.findall(r"Invoke-BoundedProcess .*? '([^']+)' (\d+)$",script,re.MULTILINE)
     assert labels==[
+        ('prior-version-install','180'),('prior-version-start','120'),
+        ('cross-version-upgrade','180'),('upgraded-start','120'),
+        ('upgrade-uninstall','180'),
         ('installed-paper-tools','300'),('first-installed-start','120'),
         ('reinstalled-start','120'),('packaged-recovery','150'),
         ('prior-version-recovery','150'),('default-data-first-start','120'),
         ('default-data-restart','120'),('uninstall','180')]
     assert "Invoke-BoundedProcess $Installer" in script
     assert "external_process_output_drains_bounded = $true" in script
+    assert "cross_version_upgrade_verified = $true" in script
+    assert "prior_version_saved_setup_survived_upgrade = $true" in script
+    assert "prior_version_data_survived_upgrade = $true" in script
+    assert "upgraded_executable_matches_standalone = $true" in script
     assert "process_tree_containment_verified = $false" in script
     assert "all_external_processes_bounded" not in script
     assert "phase_evidence_recorded = $true" in script
@@ -62,6 +69,10 @@ def test_installer_smoke_bounds_root_wait_and_output_drains_and_records_phases()
     assert 'live_orders_enabled = $false' in script
     assert 'money_movement_enabled = $false' in script
     assert 'release_approved = $false' in script
+    assert '[Parameter(Mandatory=$true)][string]$PriorInstaller' in script
+    assert '[version]$PriorVersion -ge [version]$Version' in script
+    assert '[Parameter(Mandatory=$true)][string]$PriorVersion' in script
+    assert '[Parameter(Mandatory=$true)][string]$PriorSourceCommit' in script
     assert '[IO.File]::Move($temporaryResult, $resultEvidence)' in script
     assert 'Set-Content "$EvidenceDirectory/installer-result.json"' not in script
 
@@ -259,6 +270,25 @@ def test_installer_workflow_requires_all_exact_source_regression_shards_before_p
     assert 'python -m pip install -e ".[dev]" "pyinstaller>=6,<7"' in shards and 'python -m pip install -e ".[dev]" "pyinstaller>=6,<7"' in build
 
 
+def test_installer_workflow_builds_private_pinned_prior_installer_for_real_upgrade():
+    workflow=(ROOT/'.github/workflows/windows-release.yml').read_text(encoding='utf-8')
+    assert 'name: Build pinned prior-version upgrade installer' in workflow
+    assert "Push-Location '.upgrade-source'" in workflow
+    assert '--paths .' in workflow
+    assert '--distpath "$env:RUNNER_TEMP/prior-version/dist"' in workflow
+    assert '--add-data "dashboard;dashboard" portable/desktop.py' in workflow
+    assert 'Pop-Location' in workflow
+    assert 'Copy-Item "$env:RUNNER_TEMP/prior-version/dist/NexusOperative.exe" ".upgrade-source/release/NexusOperative/NexusOperative.exe"' in workflow
+    assert '& $iscc .upgrade-source/installer/NexusOperative.iss' in workflow
+    assert 'NexusOperative-Setup-0.340.252.exe' in workflow
+    smoke=next(line for line in workflow.splitlines() if './tools/windows_installer_smoke.ps1' in line)
+    assert '-PriorInstaller $priorInstaller' in smoke
+    assert '-PriorVersion "0.340.252"' in smoke
+    assert '-PriorSourceCommit "5660ec19d66af6401d3bd4e6c271b6e8dc2bf461"' in smoke
+    upload=workflow[workflow.index('name: Upload distribution with source and checksum manifest'):]
+    assert '.upgrade-source' not in upload
+
+
 @pytest.mark.skipif(sys.platform != 'win32', reason='Native PowerShell source binding requires Windows')
 @pytest.mark.parametrize(('event_name','matching_workflow'),(
     ('push',True),('workflow_dispatch',True),('workflow_dispatch',False),
@@ -432,7 +462,7 @@ def test_windows_workflow_retains_bounded_release_tail_and_always_uploads_diagno
     assert 'source_commit=$actual' in workflow
     assert '-SourceCommit $env:NEXUS_BOUND_SOURCE_COMMIT' in workflow
     assert '-StandaloneExecutable "$PWD/dist/NexusOperative.exe"' in workflow
-    assert '--installer $installer --expected-version $version' in workflow
+    assert '--installer $installer --prior-installer $priorInstaller --expected-version $version' in workflow
     assert '--expected-source-commit $env:NEXUS_BOUND_SOURCE_COMMIT' in workflow
     assert 'installer-phase-review.json' in workflow
     assert 'Copy-Item "$env:RUNNER_TEMP/nexus-installer-evidence/installer-phase-review.json" release/installer-phase-review.json' in workflow
@@ -510,7 +540,7 @@ def test_windows_workflow_retains_bounded_release_tail_and_always_uploads_diagno
     assert 'release/installer-phase-review.json' in distribution_upload
     assert 'name: Preserve installer acceptance evidence\n        if: always()' in workflow
     assert '${{ runner.temp }}/nexus-installer-evidence' in workflow
-    assert workflow.count(PRIOR_RECOVERY_FIXTURE_COMMIT)==2
+    assert workflow.count(PRIOR_RECOVERY_FIXTURE_COMMIT)==4
     assert '09bb7280cd2e654018d491db52e19660b2b8e180' not in workflow
     assert 'trusted terminal-clock' in workflow
 

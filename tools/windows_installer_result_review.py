@@ -17,9 +17,14 @@ MAX_JSON_BYTES = 256 * 1024
 SOURCE_COMMIT = re.compile(r"[0-9a-f]{40}")
 VERSION = re.compile(r"0\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)")
 SHA256 = re.compile(r"[0-9a-f]{64}")
+
+
+def _version_tuple(value):
+    return tuple(int(part) for part in value.split("."))
 RESULT_LIMITATIONS = (
-    "Successful CI installer semantic checks with bounded redirected-output drainage only; descendant "
-    "containment is not verified; not clean-machine, native-window, ordinary-user, power-loss, broker, "
+    "Successful CI installer semantic checks include one pinned prior-installer in-place upgrade and "
+    "bounded redirected-output drainage; descendant containment is not verified; not clean-machine, "
+    "native-window, ordinary-user, power-loss, broker, "
     "market, funds or release acceptance."
 )
 PHASE_LIMITATIONS = (
@@ -34,21 +39,25 @@ SEMANTIC_TRUE = {
     "same_version_reinstall", "halt_recovered", "uninstall_preserved_data",
     "external_process_output_drains_bounded", "phase_evidence_recorded",
     "installed_executable_matches_standalone", "reinstalled_executable_matches_standalone",
+    "cross_version_upgrade_verified", "prior_version_saved_setup_survived_upgrade",
+    "prior_version_data_survived_upgrade", "upgraded_executable_matches_standalone",
 }
 SEMANTIC_FALSE = {
-    "cross_version_upgrade_verified", "process_tree_containment_verified", "native_window_verified",
+    "process_tree_containment_verified", "native_window_verified",
     "native_windows_acceptance", "actual_broker_acceptance", "live_orders_enabled",
     "money_movement_enabled", "release_approved",
 }
 RAW_KEYS = {
     "mode", "version", "source_commit", "installer_sha256", "session_id",
     "standalone_executable_sha256", "installed_executable_sha256",
-    "reinstalled_executable_sha256",
+    "reinstalled_executable_sha256", "upgraded_executable_sha256",
+    "prior_version", "prior_source_commit", "prior_installer_sha256",
     "maximum_root_process_timeout_seconds", "output_drain_timeout_seconds", "limitations",
 } | SEMANTIC_TRUE | SEMANTIC_FALSE
 PHASE_KEYS = {
     "mode", "passed", "phases_verified", "records_verified", "version", "source_commit",
     "installer_sha256", "session_id", "exact_source_bound", "installer_digest_bound",
+    "prior_version", "prior_source_commit", "prior_installer_sha256",
     "raw_phase_bytes", "raw_phase_sha256",
     "single_session_bound", "sequence_complete", "timeouts_respected",
     "maximum_root_process_timeout_seconds", "output_drain_timeout_seconds",
@@ -58,7 +67,8 @@ PHASE_KEYS = {
 REVIEW_KEYS = {
     "mode", "passed", "version", "source_commit", "installer_sha256", "session_id",
     "standalone_executable_sha256", "installed_executable_sha256",
-    "reinstalled_executable_sha256",
+    "reinstalled_executable_sha256", "upgraded_executable_sha256",
+    "prior_version", "prior_source_commit", "prior_installer_sha256",
     "raw_result_bytes", "raw_result_sha256", "maximum_root_process_timeout_seconds",
     "phase_review_bytes", "phase_review_sha256", "raw_phase_bytes", "raw_phase_sha256",
     "output_drain_timeout_seconds",
@@ -181,6 +191,16 @@ def verify(result, phase, *, raw_result_bytes, raw_result_sha256,
             or SHA256.fullmatch(result["standalone_executable_sha256"]) is None
             or result["installed_executable_sha256"] != result["standalone_executable_sha256"]
             or result["reinstalled_executable_sha256"] != result["standalone_executable_sha256"]
+            or result["upgraded_executable_sha256"] != result["standalone_executable_sha256"]
+            or type(result["prior_version"]) is not str
+            or VERSION.fullmatch(result["prior_version"]) is None
+            or _version_tuple(result["prior_version"]) >= _version_tuple(expected_version)
+            or type(result["prior_source_commit"]) is not str
+            or SOURCE_COMMIT.fullmatch(result["prior_source_commit"]) is None
+            or result["prior_source_commit"] == expected_source_commit
+            or type(result["prior_installer_sha256"]) is not str
+            or SHA256.fullmatch(result["prior_installer_sha256"]) is None
+            or result["prior_installer_sha256"] == result["installer_sha256"]
             or result["maximum_root_process_timeout_seconds"] != 300
             or type(result["maximum_root_process_timeout_seconds"]) is not int
             or result["output_drain_timeout_seconds"] != 10
@@ -194,14 +214,17 @@ def verify(result, phase, *, raw_result_bytes, raw_result_sha256,
             or phase["version"] != expected_version
             or phase["source_commit"] != expected_source_commit
             or phase["installer_sha256"] != result["installer_sha256"]
+            or phase["prior_version"] != result["prior_version"]
+            or phase["prior_source_commit"] != result["prior_source_commit"]
+            or phase["prior_installer_sha256"] != result["prior_installer_sha256"]
             or phase_session_id != session_id
             or type(phase["raw_phase_bytes"]) is not int or phase["raw_phase_bytes"] < 1
             or type(phase["raw_phase_sha256"]) is not str
             or SHA256.fullmatch(phase["raw_phase_sha256"]) is None
             or type(phase["phases_verified"]) is not int
-            or phase["phases_verified"] != 10
+            or phase["phases_verified"] != 15
             or type(phase["records_verified"]) is not int
-            or phase["records_verified"] != 20
+            or phase["records_verified"] != 30
             or type(phase["maximum_root_process_timeout_seconds"]) is not int
             or phase["maximum_root_process_timeout_seconds"] != 300
             or type(phase["output_drain_timeout_seconds"]) is not int
@@ -223,9 +246,13 @@ def verify(result, phase, *, raw_result_bytes, raw_result_sha256,
         "version": expected_version,
         "source_commit": expected_source_commit,
         "installer_sha256": result["installer_sha256"],
+        "prior_version": result["prior_version"],
+        "prior_source_commit": result["prior_source_commit"],
+        "prior_installer_sha256": result["prior_installer_sha256"],
         "standalone_executable_sha256": result["standalone_executable_sha256"],
         "installed_executable_sha256": result["installed_executable_sha256"],
         "reinstalled_executable_sha256": result["reinstalled_executable_sha256"],
+        "upgraded_executable_sha256": result["upgraded_executable_sha256"],
         "session_id": session_id,
         "raw_result_bytes": raw_result_bytes,
         "raw_result_sha256": raw_result_sha256,

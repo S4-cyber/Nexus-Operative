@@ -10,8 +10,11 @@ from nexus.artifact_manifest import manifest
 from tools import windows_distribution_binding_review as review
 
 
-VERSION = "0.340.108"
+VERSION = "0.340.535"
 SOURCE = "a" * 40
+PRIOR_VERSION = "0.340.252"
+PRIOR_SOURCE = "b" * 40
+PRIOR_INSTALLER_SHA256 = "d" * 64
 RECEIPT_LIMITATIONS = (
     "Supplied report consistency and current-source match only. Hashes do not attest execution, "
     "CI identity or authenticity. No tests rerun, provider/Windows/market acceptance, funds, "
@@ -35,8 +38,10 @@ def fixture(tmp_path):
     size, digest = review._installer(installer)
     phase = {
         "mode": "VERIFIED_INSTALLER_PHASE_EVIDENCE", "passed": True,
-        "phases_verified": 10, "records_verified": 20, "version": VERSION,
+        "phases_verified": 15, "records_verified": 30, "version": VERSION,
         "source_commit": SOURCE, "installer_sha256": digest,
+        "prior_version": PRIOR_VERSION, "prior_source_commit": PRIOR_SOURCE,
+        "prior_installer_sha256": PRIOR_INSTALLER_SHA256,
         "session_id": "12345678-1234-4234-8234-123456789abc",
         "raw_phase_bytes": 456, "raw_phase_sha256": "e" * 64,
         "exact_source_bound": True, "installer_digest_bound": True, "single_session_bound": True,
@@ -56,6 +61,9 @@ def fixture(tmp_path):
         "standalone_executable_sha256": standalone_digest,
         "installed_executable_sha256": standalone_digest,
         "reinstalled_executable_sha256": standalone_digest,
+        "upgraded_executable_sha256": standalone_digest,
+        "prior_version": PRIOR_VERSION, "prior_source_commit": PRIOR_SOURCE,
+        "prior_installer_sha256": PRIOR_INSTALLER_SHA256,
         "session_id": phase["session_id"], "raw_result_bytes": 123,
         "raw_result_sha256": "c" * 64, "maximum_root_process_timeout_seconds": 300,
         "phase_review_bytes": len(phase_raw),
@@ -120,6 +128,8 @@ def verify(installer, size, digest, phase, result_review, result_raw, artifact,
 
 def test_exact_phase_installer_and_manifest_binding_passes(tmp_path):
     assert "external_process_output_drains_bounded" in review.RESULT_TRUE
+    assert "cross_version_upgrade_verified" in review.RESULT_TRUE
+    assert "prior_version_saved_setup_survived_upgrade" in review.RESULT_TRUE
     assert "process_tree_containment_verified" in review.RESULT_FALSE
     assert "all_external_processes_bounded" not in review.RESULT_KEYS
     assert "descendant containment" in review.RESULT_LIMITATIONS
@@ -151,6 +161,14 @@ def test_exact_phase_installer_and_manifest_binding_passes(tmp_path):
     assert all(result[key] is False for key in (
         "native_windows_acceptance", "actual_broker_acceptance", "live_orders_enabled",
         "money_movement_enabled", "release_approved"))
+
+
+def test_distribution_rejects_non_prior_upgrade_version(tmp_path):
+    parts = list(fixture(tmp_path))
+    parts[3]["prior_version"] = "0.999.0"
+    parts[4]["prior_version"] = "0.999.0"
+    with pytest.raises(review.DistributionBindingError, match="phase binding"):
+        verify(*parts)
 
 
 def test_release_evidence_verification_receipt_must_match_report_and_keep_authority_false(tmp_path):

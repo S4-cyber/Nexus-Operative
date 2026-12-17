@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.536'
+REVISION = '0.340.537'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -2396,6 +2396,16 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
 DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + ' Exact-source Windows run 50103120701 passed all four complete regression shards and exposed a packaging-only prior-build asset path error before installer creation. The correction binds the historical dashboard input to the absolute exact-checkout directory while preserving isolated build paths and source checks; a replacement hosted run remains required.')
     if stage['id']=='D1' else stage) for stage in DELIVERY_STAGES)
+
+CURRENT_HARDENING = "v0.340.537 preserves the actual disposable forward worker and every fail-closed scheduler-cadence assertion after exact-head research run 50128985918 passed security, browser/help, saved evidence, CI inventory and three regression shards but shard 3/4 exceeded its fixed 10-second worker join while finishing a durable pause record. The verifier now has one finite 30-second completion budget covering the 10-second SQLite contention bound, the production six-second stop bound and headroom. Expiry still fails after requesting stop and allowing one bounded 10-second containment join; cleanup cannot promote the case or intentionally abandon a disposable worker. Production cadence, storage and stop budgets are unchanged. Fresh exact-head research and Windows distribution evidence remain mandatory. Engagement stays OFF; limits, account checks, exits, seven tabs and black/bright-purple bottom-right hover help remain intact. This is D1/M1 and D9/M9 regression reliability only. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), 0/9 stages accepted, no release or trading authority."
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; exact-head research run 50128985918 passed security, browser/help, saved evidence, CI inventory and three complete shards, while shard 3/4 exposed that the disposable actual cadence worker could exceed its 10-second fixture join while completing a bounded durable pause; the finite verifier budget now covers SQLite contention plus production stop bounds and headroom, still fails on expiry and requests only bounded containment cleanup' if item.id in ('M1','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Exact-head research run 50128985918 exposed a Windows-runner cadence-fixture completion boundary after three other shards and all non-regression jobs passed. The actual worker and fail-closed pause evidence remain mandatory; its finite completion allowance now covers the documented storage and stop budgets, and timeout still fails after bounded containment cleanup. Fresh exact-head hosted confirmation remains required.')
+    if stage['id'] in ('D1','D9') else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 

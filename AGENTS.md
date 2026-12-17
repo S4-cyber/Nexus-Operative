@@ -1,4 +1,25 @@
 # Nexus Operative continuity instructions
+## v0.340.537 — Bounded scheduler-cadence worker completion
+
+- Exact-head research run `50128985918` passed security, browser/help, CI
+  inventory, saved evidence and three complete regression shards. Shard 3/4
+  failed only at `test_scheduler_cadence_uses_actual_worker_and_fails_closed`:
+  the disposable actual worker remained alive after its fixed 10-second join.
+- Keep the actual worker and all fail-closed cadence assertions. Its terminal
+  pause can include a bounded SQLite write with a 10-second contention budget,
+  so the verifier join must also cover that bound, the production six-second
+  stop bound and explicit headroom. Do not remove the worker, skip the pause
+  record or infer completion from a stop signal alone.
+- The verification budget is finite at 30 seconds. If it expires, request the
+  runner's stop signal, allow one bounded 10-second containment join and still
+  fail with `FORWARD_DRILL_SCHEDULER_WORKER_ALIVE`; cleanup must never turn a
+  timeout into success or leave a disposable worker intentionally active.
+- No production scheduling interval, database timeout, stop timeout, UI control
+  or authority changed. Engagement remains OFF; limits, account checks, exits,
+  seven tabs and black/bright-purple bottom-right hover help are unchanged.
+  D1/M1 and D9/M9 regression reliability only; 38% weighted (30–45%), 0/9
+  accepted stages.
+
 ## v0.340.536 — Downloaded Windows archive verification
 
 - Exact-source Windows run `50103120701` passed all four complete regression

@@ -14,6 +14,8 @@ import time
 from nexus.recovery_drill import fingerprint
 
 CRASH_CHILD_TIMEOUT_SECONDS=180
+SCHEDULER_CADENCE_JOIN_TIMEOUT_SECONDS=30
+SCHEDULER_CADENCE_CLEANUP_TIMEOUT_SECONDS=10
 # Every role below is launched sequentially by one successful ``run``.  Keep
 # the list explicit so callers which add a finite outer timeout cannot
 # accidentally pre-empt one of the bounded child hang detectors.
@@ -715,8 +717,7 @@ def _scheduler_cadence_case(root,name):
     runner=PaperForwardRunner(gateway,fetch,lambda:1000.0,
         scheduler_clock=scheduler_clock,scheduler_wait=scheduler_wait)
     holder['runner']=runner
-    runner.start('terrestrial');runner._thread.join(10)
-    _require(not runner._thread.is_alive(),'SCHEDULER_WORKER_ALIVE')
+    runner.start('terrestrial');_await_scheduler_cadence_worker(runner)
     history=list(reversed(runner.history()))
     cadence_reason_codes=frozenset(('INVALID_SCHEDULER_CLOCK','SCHEDULER_CLOCK_REGRESSION',
         'SCHEDULER_CLOCK_STALLED','SCHEDULER_OVERRUN'))
@@ -731,6 +732,18 @@ def _scheduler_cadence_case(root,name):
         orders_created=len(gateway.recovery_report()['orders']),stored_state=session['stored_state'],
         ownership_released=not runner.status()['ownership_held'],worker_stopped=not runner.status()['worker_alive'],
         burst_catchup_allowed=any(row.get('burst_catchup_allowed') is True for row in history))
+
+
+def _await_scheduler_cadence_worker(runner):
+    """Bound the real worker plus its durable pause record on loaded runners."""
+    worker=runner._thread
+    worker.join(SCHEDULER_CADENCE_JOIN_TIMEOUT_SECONDS)
+    if not worker.is_alive():return
+    # Never leave the disposable runner active after its verification budget.
+    # A timed-out case still fails; this cleanup only contains the worker.
+    runner._stop.set()
+    worker.join(SCHEDULER_CADENCE_CLEANUP_TIMEOUT_SECONDS)
+    _require(False,'SCHEDULER_WORKER_ALIVE')
 
 
 def _scheduler_cadence(directory):

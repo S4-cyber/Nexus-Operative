@@ -1,5 +1,17 @@
 # Windows distribution and acceptance evidence
 
+## Research regression gate before installer dispatch
+
+Exact-head research run `50128985918` passed browser/help, CI inventory, saved
+evidence and three full regression shards, but shard 3/4 failed before any
+installer dispatch because the actual disposable cadence worker exceeded its
+former 10-second verification join while completing a durable pause record.
+The bounded verifier now allows 30 seconds, covering its SQLite contention and
+production stop budgets plus headroom. Expiry still fails after one bounded
+containment stop/join. This does not change production scheduling or accept
+native Windows behavior. Require a fresh all-green exact-head research run
+before dispatching the Windows distribution workflow.
+
 ## Verify the downloaded ZIP before extraction
 
 Keep the artifact as a ZIP and copy the exact version, source commit and ZIP

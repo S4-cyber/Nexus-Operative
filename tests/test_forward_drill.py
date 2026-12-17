@@ -5,6 +5,7 @@ import subprocess
 import sys
 import pytest
 from nexus import forward_drill as drill
+from nexus import paper_forward
 
 
 @pytest.mark.parametrize('rounds',[0,21,-1,True,None,1.5,'3'])
@@ -217,3 +218,34 @@ def test_scheduler_cadence_uses_actual_worker_and_fails_closed(tmp_path):
     for field in ('actual_provider_requests','automatic_retries','broker_connected',
             'live_orders_enabled','sustained_forward_accepted','release_approved'):
         assert result[field] is False
+
+
+def test_scheduler_cadence_worker_budget_covers_durable_write_and_stop_bounds():
+    assert drill.SCHEDULER_CADENCE_JOIN_TIMEOUT_SECONDS >= (
+        paper_forward.DB_BUSY_TIMEOUT_MS / 1000
+        + paper_forward.STOP_JOIN_TIMEOUT + 4)
+    assert 0 < drill.SCHEDULER_CADENCE_CLEANUP_TIMEOUT_SECONDS <= 10
+
+
+def test_scheduler_cadence_worker_timeout_requests_bounded_cleanup():
+    class Stop:
+        def __init__(self):self.calls=0
+        def set(self):self.calls+=1
+
+    class Worker:
+        def __init__(self):self.joins=[];self.checks=0
+        def join(self,timeout):self.joins.append(timeout)
+        def is_alive(self):
+            self.checks+=1
+            return self.checks==1
+
+    class Runner:
+        def __init__(self):self._stop=Stop();self._thread=Worker()
+
+    runner=Runner()
+    with pytest.raises(ValueError,match='FORWARD_DRILL_SCHEDULER_WORKER_ALIVE'):
+        drill._await_scheduler_cadence_worker(runner)
+    assert runner._stop.calls==1
+    assert runner._thread.joins==[
+        drill.SCHEDULER_CADENCE_JOIN_TIMEOUT_SECONDS,
+        drill.SCHEDULER_CADENCE_CLEANUP_TIMEOUT_SECONDS]

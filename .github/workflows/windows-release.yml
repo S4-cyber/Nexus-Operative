@@ -246,15 +246,54 @@ jobs:
           python -m PyInstaller --noconfirm --clean --onefile --name NexusOperative --collect-submodules nexus --collect-submodules uvicorn --collect-submodules fastapi --collect-submodules pydantic --collect-submodules webview --collect-submodules keyring --hidden-import uvicorn.logging --hidden-import uvicorn.loops.auto --hidden-import uvicorn.protocols.http.auto --hidden-import uvicorn.lifespan.on --add-data "dashboard;dashboard" portable/desktop.py
           if (!(Test-Path dist/NexusOperative.exe)) { throw 'EXE missing' }
       - name: Build pinned prior-version upgrade installer
+        env:
+          NEXUS_BOUND_PYTHON: ${{ steps.trusted-tools.outputs.python_executable }}
+          NEXUS_BOUND_GIT: ${{ steps.trusted-tools.outputs.git_executable }}
         shell: pwsh
         run: |
-          $priorVersion = python -c "import tomllib; print(tomllib.load(open('.upgrade-source/pyproject.toml','rb'))['project']['version'])"
+          $priorExpectedCommit = '5660ec19d66af6401d3bd4e6c271b6e8dc2bf461'
+          $priorVersion = & "$env:NEXUS_BOUND_PYTHON" -c "import tomllib; print(tomllib.load(open('.upgrade-source/pyproject.toml','rb'))['project']['version'])"
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned prior-version package identity read failed' }
           if ($priorVersion -cne '0.340.252') { throw 'Pinned prior-version package identity changed' }
+          $priorCommit = & $env:NEXUS_BOUND_GIT -C .upgrade-source rev-parse --verify HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned prior-version commit resolution failed' }
+          if ($priorCommit -cne $priorExpectedCommit) { throw 'Pinned prior-version commit changed' }
+          $priorTree = & $env:NEXUS_BOUND_GIT -C .upgrade-source --no-replace-objects rev-parse --verify 'HEAD^{tree}'
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned prior-version tree resolution failed' }
+          if ($priorTree -cnotmatch '^[0-9a-f]{40}$') { throw 'Pinned prior-version tree identity was invalid' }
+          $priorStatus = @(& $env:NEXUS_BOUND_GIT -C .upgrade-source status --porcelain=v1 --untracked-files=all)
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned prior-version source status failed' }
+          if ($priorStatus.Count -ne 0) { throw 'Pinned prior-version source was not clean before build' }
           $priorBuild = Join-Path $env:RUNNER_TEMP 'prior-version'
-          New-Item -ItemType Directory -Force "$priorBuild/dist", "$priorBuild/work", "$priorBuild/spec", ".upgrade-source/release/NexusOperative" | Out-Null
+          $priorVenv = Join-Path $priorBuild 'venv'
+          New-Item -ItemType Directory -Force "$priorBuild/dist", "$priorBuild/work", "$priorBuild/spec", ".upgrade-source/release/NexusOperative", "$env:RUNNER_TEMP/nexus-installer-evidence" | Out-Null
+          & "$env:NEXUS_BOUND_PYTHON" -m venv $priorVenv
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned prior-version isolated environment creation failed' }
+          $priorPython = Join-Path $priorVenv 'Scripts/python.exe'
+          if (!(Test-Path -LiteralPath $priorPython -PathType Leaf)) { throw 'Pinned prior-version isolated interpreter missing' }
+          & $priorPython -m pip install --disable-pip-version-check --no-input -e .upgrade-source "pyinstaller>=6,<7"
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned prior-version isolated dependency installation failed' }
+          $priorPyInstallerVersion = & $priorPython -I -c "import PyInstaller; print(PyInstaller.__version__)"
+          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($priorPyInstallerVersion) -or !$priorPyInstallerVersion.StartsWith('6.')) { throw 'Pinned prior-version PyInstaller identity failed' }
+          $priorFreeze = @(& $priorPython -m pip freeze --all | Sort-Object)
+          if ($LASTEXITCODE -ne 0 -or $priorFreeze.Count -lt 1) { throw 'Pinned prior-version dependency inventory failed' }
+          $priorFreezeText = $priorFreeze -join "`n"
+          $priorFreezeSha256 = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($priorFreezeText))).ToLowerInvariant()
+          $priorTrackedStatus = @(& $env:NEXUS_BOUND_GIT -C .upgrade-source status --porcelain=v1 --untracked-files=no)
+          if ($LASTEXITCODE -ne 0 -or $priorTrackedStatus.Count -ne 0) { throw 'Pinned prior-version tracked source changed during dependency setup' }
+          $priorRecheckedCommit = & $env:NEXUS_BOUND_GIT -C .upgrade-source rev-parse --verify HEAD
+          if ($LASTEXITCODE -ne 0 -or $priorRecheckedCommit -cne $priorCommit) { throw 'Pinned prior-version commit changed during dependency setup' }
+          $priorRecheckedTree = & $env:NEXUS_BOUND_GIT -C .upgrade-source --no-replace-objects rev-parse --verify 'HEAD^{tree}'
+          if ($LASTEXITCODE -ne 0 -or $priorRecheckedTree -cne $priorTree) { throw 'Pinned prior-version tree changed during dependency setup' }
+          $priorSourceRoot = (Resolve-Path -LiteralPath '.upgrade-source').Path
+          $priorImportOrigin = & $priorPython -I -c "import pathlib,nexus; print(pathlib.Path(nexus.__file__).resolve())"
+          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($priorImportOrigin)) { throw 'Pinned prior-version import-origin check failed' }
+          $priorSourcePrefix = [IO.Path]::GetFullPath($priorSourceRoot).TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
+          $priorOriginFull = [IO.Path]::GetFullPath([string]$priorImportOrigin)
+          if (!$priorOriginFull.StartsWith($priorSourcePrefix, [StringComparison]::OrdinalIgnoreCase)) { throw 'Pinned prior-version import escaped its exact source checkout' }
           Push-Location '.upgrade-source'
           try {
-            python -m PyInstaller --noconfirm --clean --onefile --name NexusOperative --paths . --distpath "$env:RUNNER_TEMP/prior-version/dist" --workpath "$env:RUNNER_TEMP/prior-version/work" --specpath "$env:RUNNER_TEMP/prior-version/spec" --collect-submodules nexus --collect-submodules uvicorn --collect-submodules fastapi --collect-submodules pydantic --collect-submodules webview --collect-submodules keyring --hidden-import uvicorn.logging --hidden-import uvicorn.loops.auto --hidden-import uvicorn.protocols.http.auto --hidden-import uvicorn.lifespan.on --add-data "dashboard;dashboard" portable/desktop.py
+            & $priorPython -I -m PyInstaller --noconfirm --clean --onefile --name NexusOperative --paths . --distpath "$env:RUNNER_TEMP/prior-version/dist" --workpath "$env:RUNNER_TEMP/prior-version/work" --specpath "$env:RUNNER_TEMP/prior-version/spec" --collect-submodules nexus --collect-submodules uvicorn --collect-submodules fastapi --collect-submodules pydantic --collect-submodules webview --collect-submodules keyring --hidden-import uvicorn.logging --hidden-import uvicorn.loops.auto --hidden-import uvicorn.protocols.http.auto --hidden-import uvicorn.lifespan.on --add-data "dashboard;dashboard" portable/desktop.py
             if ($LASTEXITCODE -ne 0) { throw 'Pinned prior-version EXE build failed' }
           } finally {
             Pop-Location
@@ -266,6 +305,31 @@ jobs:
           & $iscc .upgrade-source/installer/NexusOperative.iss
           if ($LASTEXITCODE -ne 0) { throw 'Pinned prior-version installer build failed' }
           if (!(Test-Path ".upgrade-source/release/NexusOperative-Setup-0.340.252.exe" -PathType Leaf)) { throw 'Pinned prior-version installer missing' }
+          $priorTrackedStatus = @(& $env:NEXUS_BOUND_GIT -C .upgrade-source status --porcelain=v1 --untracked-files=no)
+          if ($LASTEXITCODE -ne 0 -or $priorTrackedStatus.Count -ne 0) { throw 'Pinned prior-version tracked source changed during build' }
+          $priorRecheckedCommit = & $env:NEXUS_BOUND_GIT -C .upgrade-source rev-parse --verify HEAD
+          if ($LASTEXITCODE -ne 0 -or $priorRecheckedCommit -cne $priorCommit) { throw 'Pinned prior-version commit changed during build' }
+          $priorRecheckedTree = & $env:NEXUS_BOUND_GIT -C .upgrade-source --no-replace-objects rev-parse --verify 'HEAD^{tree}'
+          if ($LASTEXITCODE -ne 0 -or $priorRecheckedTree -cne $priorTree) { throw 'Pinned prior-version tree changed during build' }
+          $priorInstallerSha256 = (Get-FileHash -LiteralPath ".upgrade-source/release/NexusOperative-Setup-0.340.252.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($priorInstallerSha256 -cnotmatch '^[0-9a-f]{64}$') { throw 'Pinned prior-version installer digest failed' }
+          $priorBuildReceipt = [ordered]@{
+            mode = 'NEXUS_PINNED_PRIOR_BUILD_RECEIPT'
+            prior_version = $priorVersion
+            prior_source_commit = $priorCommit
+            prior_source_tree = $priorTree
+            prior_installer_sha256 = $priorInstallerSha256
+            isolated_venv = $true
+            import_origin_bound = $true
+            current_editable_source_visible = $false
+            pyinstaller_interpreter_isolated = $true
+            tracked_source_clean_post_build = $true
+            pyinstaller_version = $priorPyInstallerVersion
+            dependency_lock_entries = $priorFreeze.Count
+            dependency_lock_sha256 = $priorFreezeSha256
+          }
+          $priorBuildReceiptPath = Join-Path $env:RUNNER_TEMP 'nexus-installer-evidence/prior-build-receipt.json'
+          [IO.File]::WriteAllText($priorBuildReceiptPath, ($priorBuildReceipt | ConvertTo-Json -Compress), [Text.UTF8Encoding]::new($false))
       - name: Verify standalone private paper tools without desktop startup
         shell: pwsh
         run: |
@@ -346,6 +410,9 @@ jobs:
           Copy-Item tools/windows_owner_profile_review.py release/windows-owner-profile-review.py
           Copy-Item "$env:RUNNER_TEMP/nexus-installer-evidence/installer-phase-review.json" release/installer-phase-review.json
           Copy-Item "$env:RUNNER_TEMP/nexus-installer-evidence/installer-result-review.json" release/installer-result-review.json
+          $priorBuildReceiptPath = Join-Path $env:RUNNER_TEMP 'nexus-installer-evidence/prior-build-receipt.json'
+          if (!(Test-Path -LiteralPath $priorBuildReceiptPath -PathType Leaf)) { throw 'Pinned prior-version build receipt missing' }
+          Copy-Item $priorBuildReceiptPath release/prior-build-receipt.json
           python -m nexus.release_trials --expected-version $version --output release/release-trial-evidence.json
           if ($LASTEXITCODE -ne 0) { throw 'Distribution offline trials failed' }
           cmd.exe /d /s /c "python -m nexus.release_evidence release/release-trial-evidence.json --expected-version $version > release\release-evidence-verification.json"
@@ -378,11 +445,11 @@ jobs:
               [string]$attestation.source_tree -cnotmatch '^[0-9a-f]{40}$') {
             throw 'Source attestation receipt was invalid before distribution binding'
           }
-          python -m nexus.artifact_manifest create --version $version --commit $sourceCommit --output release/artifact-manifest.json release/NexusOperative.exe "release/NexusOperative-Setup-$version.exe" release/release-trial-evidence.json release/release-evidence-verification.json release/installer-phase-review.json release/installer-result-review.json release/windows-owner-profile-probe.ps1 release/windows-owner-profile-review.py
+          python -m nexus.artifact_manifest create --version $version --commit $sourceCommit --output release/artifact-manifest.json release/prior-build-receipt.json release/NexusOperative.exe "release/NexusOperative-Setup-$version.exe" release/release-trial-evidence.json release/release-evidence-verification.json release/installer-phase-review.json release/installer-result-review.json release/windows-owner-profile-probe.ps1 release/windows-owner-profile-review.py
           if ($LASTEXITCODE -ne 0) { throw 'Manifest creation failed' }
           python -m nexus.artifact_manifest verify release/artifact-manifest.json release
           if ($LASTEXITCODE -ne 0) { throw 'Manifest verification failed' }
-          python tools/windows_distribution_binding_review.py --phase-review release/installer-phase-review.json --installer-result-review release/installer-result-review.json --artifact-manifest release/artifact-manifest.json --release-trial-evidence release/release-trial-evidence.json --release-evidence-verification release/release-evidence-verification.json --installer "release/NexusOperative-Setup-$version.exe" --expected-version $version --expected-source-commit $env:NEXUS_BOUND_SOURCE_COMMIT --output "$env:RUNNER_TEMP/nexus-installer-evidence/distribution-binding-review.json"
+          python tools/windows_distribution_binding_review.py --phase-review release/installer-phase-review.json --installer-result-review release/installer-result-review.json --artifact-manifest release/artifact-manifest.json --release-trial-evidence release/release-trial-evidence.json --release-evidence-verification release/release-evidence-verification.json --prior-build-receipt release/prior-build-receipt.json --installer "release/NexusOperative-Setup-$version.exe" --expected-version $version --expected-source-commit $env:NEXUS_BOUND_SOURCE_COMMIT --output "$env:RUNNER_TEMP/nexus-installer-evidence/distribution-binding-review.json"
           if ($LASTEXITCODE -ne 0) { throw 'Installer distribution binding validation failed' }
           try {
             $distributionBinding = Get-Content "$env:RUNNER_TEMP/nexus-installer-evidence/distribution-binding-review.json" -Raw | ConvertFrom-Json -ErrorAction Stop
@@ -452,6 +519,7 @@ jobs:
             release/distribution-envelope.json
             release/release-trial-evidence.json
             release/release-evidence-verification.json
+            release/prior-build-receipt.json
             release/installer-phase-review.json
             release/installer-result-review.json
             release/distribution-binding-review.json

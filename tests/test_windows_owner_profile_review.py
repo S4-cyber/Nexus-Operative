@@ -16,6 +16,7 @@ VERSION = "0.340.535"
 SOURCE = "a" * 40
 PRIOR_VERSION = "0.340.252"
 PRIOR_SOURCE = "b" * 40
+PRIOR_TREE = "c" * 40
 PRIOR_INSTALLER_SHA256 = "d" * 64
 SESSION = "12345678-1234-4234-8234-123456789abc"
 RECEIPT_LIMITATIONS = (
@@ -63,6 +64,23 @@ def fixture(tmp_path):
     }
     verification_receipt.write_text(json.dumps(receipt, sort_keys=True), encoding="utf-8")
     receipt_info = _sha(verification_receipt)
+    prior_build_receipt = tmp_path / review.PRIOR_BUILD_RECEIPT_NAME
+    prior_build_receipt.write_text(json.dumps({
+        "mode": "NEXUS_PINNED_PRIOR_BUILD_RECEIPT",
+        "prior_version": PRIOR_VERSION,
+        "prior_source_commit": PRIOR_SOURCE,
+        "prior_source_tree": PRIOR_TREE,
+        "prior_installer_sha256": PRIOR_INSTALLER_SHA256,
+        "isolated_venv": True,
+        "import_origin_bound": True,
+        "current_editable_source_visible": False,
+        "pyinstaller_interpreter_isolated": True,
+        "tracked_source_clean_post_build": True,
+        "pyinstaller_version": "6.17.0",
+        "dependency_lock_entries": 42,
+        "dependency_lock_sha256": "9" * 64,
+    }, sort_keys=True), encoding="utf-8")
+    prior_receipt_info = _sha(prior_build_receipt)
     phase_review = {
         "mode": "VERIFIED_INSTALLER_PHASE_EVIDENCE", "passed": True,
         "phases_verified": 15, "records_verified": 30, "version": VERSION,
@@ -112,6 +130,12 @@ def fixture(tmp_path):
         "installer_bytes": installer_info[0], "installer_sha256": installer_info[1],
         "prior_version": PRIOR_VERSION, "prior_source_commit": PRIOR_SOURCE,
         "prior_installer_sha256": PRIOR_INSTALLER_SHA256,
+        "prior_source_tree": PRIOR_TREE,
+        "prior_build_receipt_bytes": prior_receipt_info[0],
+        "prior_build_receipt_sha256": prior_receipt_info[1],
+        "prior_build_receipt_semantics_bound": True,
+        "prior_build_receipt_manifest_bound": True,
+        "prior_build_environment_isolated": True,
         "upgraded_executable_sha256": executable_info[1],
         "installer_result_session_id": SESSION,
         "installer_result_review_bytes": installer_result_info[0],
@@ -147,7 +171,7 @@ def fixture(tmp_path):
     artifact = manifest(
         [installer, executable, release_evidence, verification_receipt,
          probe_tool, reviewer_tool, phase_review_path,
-         installer_result_path], VERSION, SOURCE)
+         installer_result_path, prior_build_receipt], VERSION, SOURCE)
     artifact_raw = json.dumps(artifact, sort_keys=True).encode("utf-8")
     binding_raw = json.dumps(binding, sort_keys=True).encode("utf-8")
     envelope = {
@@ -204,7 +228,8 @@ def test_exact_owner_profile_probe_is_bound_without_promoting_authority(tmp_path
     assert "process_tree_containment_verified" in review.INSTALLER_RESULT_FALSE
     assert "all_external_processes_bounded" not in review.INSTALLER_RESULT_KEYS
     assert "descendant containment" in review.INSTALLER_RESULT_LIMITATIONS
-    result = verify(fixture(tmp_path))
+    parts = fixture(tmp_path)
+    result = verify(parts)
     assert result["passed"] and result["ordinary_user_profile_checked"]
     assert result["effective_acl_operations_checked"] and result["exact_distribution_bound"]
     assert result["distribution_envelope_bound"] and result["artifact_manifest_file_bound"]
@@ -221,6 +246,11 @@ def test_exact_owner_profile_probe_is_bound_without_promoting_authority(tmp_path
     assert result["release_evidence_verification_semantics_bound"] is True
     assert result["release_evidence_verification_manifest_bound"] is True
     assert result["release_evidence_verification_file_bound"] is True
+    assert result["prior_source_tree"] == PRIOR_TREE
+    assert result["prior_build_receipt_sha256"] == parts[1]["prior_build_receipt_sha256"]
+    assert result["prior_build_receipt_semantics_bound"] is True
+    assert result["prior_build_receipt_manifest_bound"] is True
+    assert result["prior_build_environment_isolated"] is True
     assert result["private_paths_retained"] is False
     assert all(result[key] is False for key in (
         "native_windows_acceptance", "actual_broker_acceptance", "live_orders_enabled",
@@ -330,6 +360,12 @@ def test_stale_private_or_promoted_evidence_is_rejected(tmp_path, target, key, v
     "release_trial_evidence_file_bound",
     "release_trial_evidence_bytes",
     "release_trial_evidence_sha256",
+    "prior_source_tree",
+    "prior_build_receipt_bytes",
+    "prior_build_receipt_sha256",
+    "prior_build_receipt_semantics_bound",
+    "prior_build_receipt_manifest_bound",
+    "prior_build_environment_isolated",
     "probe_tool_manifest_bound",
     "review_tool_manifest_bound",
 ))
@@ -378,6 +414,15 @@ def test_owner_review_requires_exact_complete_inner_manifest(tmp_path):
             row["name"] = "unexpected.txt"
             break
     with pytest.raises(review.OwnerProfileReviewError, match="manifest membership"):
+        verify(parts)
+
+
+def test_owner_rejects_changed_prior_build_receipt_manifest_entry(tmp_path):
+    parts = fixture(tmp_path)
+    row = next(entry for entry in parts[2]["artifacts"]
+        if entry["name"] == review.PRIOR_BUILD_RECEIPT_NAME)
+    row["sha256"] = "8" * 64
+    with pytest.raises(review.OwnerProfileReviewError, match="manifest tool binding"):
         verify(parts)
 
     parts = fixture(tmp_path / "unexpected")

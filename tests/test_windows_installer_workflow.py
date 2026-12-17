@@ -289,6 +289,54 @@ def test_installer_workflow_builds_private_pinned_prior_installer_for_real_upgra
     assert '.upgrade-source' not in upload
 
 
+def test_installer_workflow_isolates_and_attests_pinned_prior_build():
+    workflow=(ROOT/'.github/workflows/windows-release.yml').read_text(encoding='utf-8')
+    block=workflow.split('      - name: Build pinned prior-version upgrade installer\n',1)[1]
+    block=block.split('      - name: Verify standalone private paper tools without desktop startup\n',1)[0]
+    assert 'NEXUS_BOUND_PYTHON: ${{ steps.trusted-tools.outputs.python_executable }}' in block
+    assert 'NEXUS_BOUND_GIT: ${{ steps.trusted-tools.outputs.git_executable }}' in block
+    assert '& "$env:NEXUS_BOUND_PYTHON" -m venv $priorVenv' in block
+    assert "$priorPython = Join-Path $priorVenv 'Scripts/python.exe'" in block
+    assert '& $priorPython -m pip install --disable-pip-version-check --no-input -e .upgrade-source "pyinstaller>=6,<7"' in block
+    assert '& $priorPython -I -m PyInstaller' in block
+    assert re.search(r'(?m)^\s+python -m PyInstaller',block) is None
+    assert "& $env:NEXUS_BOUND_GIT -C .upgrade-source rev-parse --verify HEAD" in block
+    assert "& $env:NEXUS_BOUND_GIT -C .upgrade-source --no-replace-objects rev-parse --verify 'HEAD^{tree}'" in block
+    assert "& $env:NEXUS_BOUND_GIT -C .upgrade-source status --porcelain=v1 --untracked-files=all" in block
+    assert "$priorExpectedCommit = '5660ec19d66af6401d3bd4e6c271b6e8dc2bf461'" in block
+    assert 'if ($priorCommit -cne $priorExpectedCommit)' in block
+    assert "if ($priorTree -cnotmatch '^[0-9a-f]{40}$')" in block
+    assert 'import pathlib,nexus; print(pathlib.Path(nexus.__file__).resolve())' in block
+    assert '$priorOriginFull.StartsWith($priorSourcePrefix, [StringComparison]::OrdinalIgnoreCase)' in block
+    assert "mode = 'NEXUS_PINNED_PRIOR_BUILD_RECEIPT'" in block
+    assert 'isolated_venv = $true' in block
+    assert 'import_origin_bound = $true' in block
+    assert 'current_editable_source_visible = $false' in block
+    assert 'tracked_source_clean_post_build = $true' in block
+    assert 'prior_installer_sha256 = $priorInstallerSha256' in block
+    assert 'pyinstaller_version = $priorPyInstallerVersion' in block
+    assert 'dependency_lock_entries = $priorFreeze.Count' in block
+    assert 'dependency_lock_sha256 = $priorFreezeSha256' in block
+    assert "prior-build-receipt.json" in block
+    assert block.index('& $priorPython -I -m PyInstaller') < block.index('$priorBuildReceipt = [ordered]@{')
+    assert block.count('status --porcelain=v1 --untracked-files=no') == 2
+    assert block.count('$priorRecheckedCommit -cne $priorCommit') == 2
+    assert block.count('$priorRecheckedTree -cne $priorTree') == 2
+    assert block.index('tracked source changed during dependency setup') < block.index('& $priorPython -I -m PyInstaller')
+    assert block.index('tree changed during dependency setup') < block.index('& $priorPython -I -m PyInstaller')
+    assert block.index('tracked source changed during build') < block.index('$priorBuildReceipt = [ordered]@{')
+    assert block.index('tree changed during build') < block.index('$priorBuildReceipt = [ordered]@{')
+    assert block.index("throw 'Pinned prior-version installer missing'") < block.index('$priorBuildReceipt = [ordered]@{')
+    distribution=workflow.split(
+        '      - name: Create distribution checksum manifest\n',1)[1]
+    distribution=distribution.split('      - name: Validate exact installer upload set\n',1)[0]
+    assert 'Copy-Item $priorBuildReceiptPath release/prior-build-receipt.json' in distribution
+    assert 'release/prior-build-receipt.json release/NexusOperative.exe' in distribution
+    assert '--prior-build-receipt release/prior-build-receipt.json' in distribution
+    upload=workflow.split('      - name: Upload distribution with source and checksum manifest\n',1)[1]
+    assert 'release/prior-build-receipt.json' in upload
+
+
 @pytest.mark.skipif(sys.platform != 'win32', reason='Native PowerShell source binding requires Windows')
 @pytest.mark.parametrize(('event_name','matching_workflow'),(
     ('push',True),('workflow_dispatch',True),('workflow_dispatch',False),
@@ -406,9 +454,9 @@ def test_windows_workflow_retains_bounded_release_tail_and_always_uploads_diagno
     assert workflow.count(cache_cleanup) == 3
     assert workflow.count(metadata_cleanup) == 3
     assert workflow.count(
-        'NEXUS_BOUND_PYTHON: ${{ steps.trusted-tools.outputs.python_executable }}') == 3
+        'NEXUS_BOUND_PYTHON: ${{ steps.trusted-tools.outputs.python_executable }}') == 4
     assert workflow.count(
-        'NEXUS_BOUND_GIT: ${{ steps.trusted-tools.outputs.git_executable }}') == 3
+        'NEXUS_BOUND_GIT: ${{ steps.trusted-tools.outputs.git_executable }}') == 4
     assert workflow.count('NEXUS_BOUND_REPOSITORY: ${{ github.workspace }}') == 3
     assert workflow.count(
         'NEXUS_BOUND_GIT_DIRECTORY: ${{ steps.trusted-tools.outputs.git_directory }}') == 3
@@ -540,7 +588,7 @@ def test_windows_workflow_retains_bounded_release_tail_and_always_uploads_diagno
     assert 'release/installer-phase-review.json' in distribution_upload
     assert 'name: Preserve installer acceptance evidence\n        if: always()' in workflow
     assert '${{ runner.temp }}/nexus-installer-evidence' in workflow
-    assert workflow.count(PRIOR_RECOVERY_FIXTURE_COMMIT)==4
+    assert workflow.count(PRIOR_RECOVERY_FIXTURE_COMMIT)==5
     assert '09bb7280cd2e654018d491db52e19660b2b8e180' not in workflow
     assert 'trusted terminal-clock' in workflow
 

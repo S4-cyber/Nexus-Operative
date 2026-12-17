@@ -25,6 +25,7 @@ RELEASE_TRIAL_EVIDENCE_NAME = "release-trial-evidence.json"
 RELEASE_EVIDENCE_VERIFICATION_NAME = "release-evidence-verification.json"
 PROBE_TOOL_NAME = "windows-owner-profile-probe.ps1"
 REVIEW_TOOL_NAME = "windows-owner-profile-review.py"
+PRIOR_BUILD_RECEIPT_NAME = "prior-build-receipt.json"
 EXPECTED_STATIC_ARTIFACT_NAMES = frozenset({
     "NexusOperative.exe",
     RELEASE_TRIAL_EVIDENCE_NAME,
@@ -33,7 +34,15 @@ EXPECTED_STATIC_ARTIFACT_NAMES = frozenset({
     INSTALLER_RESULT_REVIEW_NAME,
     PROBE_TOOL_NAME,
     REVIEW_TOOL_NAME,
+    PRIOR_BUILD_RECEIPT_NAME,
 })
+PRIOR_BUILD_RECEIPT_KEYS = {
+    "mode", "prior_version", "prior_source_commit", "prior_source_tree",
+    "prior_installer_sha256", "isolated_venv", "import_origin_bound",
+    "current_editable_source_visible", "pyinstaller_interpreter_isolated",
+    "tracked_source_clean_post_build",
+    "pyinstaller_version", "dependency_lock_entries", "dependency_lock_sha256",
+}
 RELEASE_EVIDENCE_VERIFICATION_FLAGS = {
     "production_release_ready", "release_approved", "real_market_realism_authenticated",
     "actual_broker_acceptance", "sustained_forward_acceptance", "native_windows_acceptance",
@@ -369,6 +378,8 @@ def verify(phase, installer_result, manifest, *, phase_review_bytes, phase_revie
            release_evidence_verification, release_evidence_verification_raw,
            release_evidence_verification_bytes,
            release_evidence_verification_sha256,
+           prior_build_receipt, prior_build_receipt_raw,
+           prior_build_receipt_bytes, prior_build_receipt_sha256,
            expected_version, expected_source_commit, installer_name, installer_bytes, installer_sha256):
     if type(expected_version) is not str or VERSION.fullmatch(expected_version) is None:
         raise DistributionBindingError("expected version")
@@ -422,6 +433,22 @@ def verify(phase, installer_result, manifest, *, phase_review_bytes, phase_revie
     _validate_release_evidence_verification(release_evidence_verification,
         expected_version=expected_version, report_sha256=release_trial_evidence_sha256,
         report_source_fingerprint=release_trial_evidence_source_fingerprint)
+    if (type(prior_build_receipt_bytes) is not int
+            or not 1 <= prior_build_receipt_bytes <= MAX_JSON_BYTES
+            or type(prior_build_receipt_sha256) is not str
+            or SHA256.fullmatch(prior_build_receipt_sha256) is None
+            or type(prior_build_receipt_raw) is not bytes
+            or len(prior_build_receipt_raw) != prior_build_receipt_bytes
+            or hashlib.sha256(prior_build_receipt_raw).hexdigest() != prior_build_receipt_sha256):
+        raise DistributionBindingError("prior build receipt bytes")
+    try:
+        retained_prior_receipt = json.loads(
+            prior_build_receipt_raw.decode("utf-8"), object_pairs_hook=_pairs,
+            parse_constant=lambda _: (_ for _ in ()).throw(DistributionBindingError("number")))
+    except (UnicodeError, json.JSONDecodeError, DistributionBindingError, RecursionError):
+        raise DistributionBindingError("prior build receipt bytes") from None
+    if retained_prior_receipt != prior_build_receipt:
+        raise DistributionBindingError("prior build receipt bytes")
     if type(phase) is not dict or set(phase) != PHASE_KEYS:
         raise DistributionBindingError("phase shape")
     if type(installer_result) is not dict or set(installer_result) != RESULT_KEYS:
@@ -505,6 +532,29 @@ def verify(phase, installer_result, manifest, *, phase_review_bytes, phase_revie
             or any(installer_result[key] is not True for key in RESULT_TRUE)
             or any(installer_result[key] is not False for key in RESULT_FALSE)):
         raise DistributionBindingError("result review binding")
+    if (type(prior_build_receipt) is not dict
+            or set(prior_build_receipt) != PRIOR_BUILD_RECEIPT_KEYS
+            or prior_build_receipt["mode"] != "NEXUS_PINNED_PRIOR_BUILD_RECEIPT"
+            or prior_build_receipt["prior_version"] != installer_result["prior_version"]
+            or prior_build_receipt["prior_source_commit"] != installer_result["prior_source_commit"]
+            or type(prior_build_receipt["prior_source_tree"]) is not str
+            or SOURCE_COMMIT.fullmatch(prior_build_receipt["prior_source_tree"]) is None
+            or prior_build_receipt["prior_installer_sha256"]
+                != installer_result["prior_installer_sha256"]
+            or prior_build_receipt["isolated_venv"] is not True
+            or prior_build_receipt["import_origin_bound"] is not True
+            or prior_build_receipt["current_editable_source_visible"] is not False
+            or prior_build_receipt["pyinstaller_interpreter_isolated"] is not True
+            or prior_build_receipt["tracked_source_clean_post_build"] is not True
+            or type(prior_build_receipt["pyinstaller_version"]) is not str
+            or not prior_build_receipt["pyinstaller_version"].startswith("6.")
+            or not 3 <= len(prior_build_receipt["pyinstaller_version"]) <= 64
+            or any(character.isspace() for character in prior_build_receipt["pyinstaller_version"])
+            or type(prior_build_receipt["dependency_lock_entries"]) is not int
+            or not 1 <= prior_build_receipt["dependency_lock_entries"] <= 4096
+            or type(prior_build_receipt["dependency_lock_sha256"]) is not str
+            or SHA256.fullmatch(prior_build_receipt["dependency_lock_sha256"]) is None):
+        raise DistributionBindingError("prior build receipt binding")
     if (manifest["schema"] != "nexus.artifacts.v1"
             or manifest["version"] != expected_version
             or manifest["source_commit"] != expected_source_commit
@@ -551,6 +601,11 @@ def verify(phase, installer_result, manifest, *, phase_review_bytes, phase_revie
             "bytes": release_evidence_verification_bytes,
             "sha256": release_evidence_verification_sha256}:
         raise DistributionBindingError("verification receipt manifest binding")
+    if entries[PRIOR_BUILD_RECEIPT_NAME] != {
+            "name": PRIOR_BUILD_RECEIPT_NAME,
+            "bytes": prior_build_receipt_bytes,
+            "sha256": prior_build_receipt_sha256}:
+        raise DistributionBindingError("prior build receipt manifest binding")
     return {
         "mode": "VERIFIED_INSTALLER_DISTRIBUTION_BINDING",
         "passed": True,
@@ -562,6 +617,12 @@ def verify(phase, installer_result, manifest, *, phase_review_bytes, phase_revie
         "prior_version": installer_result["prior_version"],
         "prior_source_commit": installer_result["prior_source_commit"],
         "prior_installer_sha256": installer_result["prior_installer_sha256"],
+        "prior_source_tree": prior_build_receipt["prior_source_tree"],
+        "prior_build_receipt_bytes": prior_build_receipt_bytes,
+        "prior_build_receipt_sha256": prior_build_receipt_sha256,
+        "prior_build_receipt_semantics_bound": True,
+        "prior_build_receipt_manifest_bound": True,
+        "prior_build_environment_isolated": True,
         "installer_result_session_id": installer_result["session_id"],
         "installer_result_review_bytes": installer_result_bytes,
         "installer_result_review_sha256": installer_result_sha256,
@@ -645,6 +706,7 @@ def main():
     parser.add_argument("--artifact-manifest", required=True)
     parser.add_argument("--release-trial-evidence", required=True)
     parser.add_argument("--release-evidence-verification", required=True)
+    parser.add_argument("--prior-build-receipt", required=True)
     parser.add_argument("--installer", required=True)
     parser.add_argument("--expected-version", required=True)
     parser.add_argument("--expected-source-commit", required=True)
@@ -659,6 +721,7 @@ def main():
             _release_evidence_verification(args.release_evidence_verification))
         phase, phase_raw = _read_json_raw(args.phase_review)
         installer_result, installer_result_raw = _read_json_raw(args.installer_result_review)
+        prior_build_receipt, prior_build_receipt_raw = _read_json_raw(args.prior_build_receipt)
         result = verify(
             phase, installer_result, _read_json(args.artifact_manifest),
             phase_review_bytes=len(phase_raw),
@@ -672,6 +735,10 @@ def main():
             release_evidence_verification_raw=verification_raw,
             release_evidence_verification_bytes=verification_size,
             release_evidence_verification_sha256=verification_digest,
+            prior_build_receipt=prior_build_receipt,
+            prior_build_receipt_raw=prior_build_receipt_raw,
+            prior_build_receipt_bytes=len(prior_build_receipt_raw),
+            prior_build_receipt_sha256=hashlib.sha256(prior_build_receipt_raw).hexdigest(),
             expected_version=args.expected_version, expected_source_commit=args.expected_source_commit,
             installer_name=installer.name, installer_bytes=size, installer_sha256=digest,
         )

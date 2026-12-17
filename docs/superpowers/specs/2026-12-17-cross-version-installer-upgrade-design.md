@@ -12,6 +12,8 @@ halt data remain byte-identical.
 
 - Build the pinned 0.340.252 executable and installer from the already checked
   out historical source in the exact-source Windows job.
+- Build it with a fresh runner-temporary virtual environment after validating
+  the fixed commit, Git tree, clean checkout and isolated import origin.
 - Exercise a disposable prior install, prior first start, current in-place
   upgrade, upgraded restart and uninstall.
 - Bind the prior commit, version and installer SHA-256 into strict reviewed
@@ -30,10 +32,17 @@ halt data remain byte-identical.
 ## Approach
 
 Use the existing pinned checkout and Inno Setup installation identity. Build
-the historical one-file executable into runner-temporary paths, compile its
-installer inside the pinned checkout, and pass that exact installer plus its
-commit/version to the existing smoke script. A separate disposable install and
-data directory prevents the upgrade rehearsal from weakening the current
+the historical one-file executable with a new runner-temporary virtual
+environment and never reuse the interpreter containing current editable
+source. Before PyInstaller, verify the exact prior commit and Git tree, require
+a clean nested checkout and prove the isolated interpreter imports `nexus`
+from that checkout. Retain a content-free receipt without paths. Compile the
+installer inside the pinned checkout using Python isolated mode, rechecking
+tracked source after dependency setup and completed construction. Then create the receipt with the exact
+installer, source-tree and resolved-dependency digests. Bind it through the
+artifact manifest, distribution review and owner review before upload, and
+pass that exact installer plus its commit/version to the existing smoke script.
+A separate disposable install and data directory prevents the upgrade rehearsal from weakening the current
 fresh-install/reinstall/uninstall sequence. Strict phase/result/distribution
 reviewers accept only the fixed provenance and boolean contract.
 

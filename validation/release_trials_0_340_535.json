@@ -1,22 +1,22 @@
 {
   "actual_broker_acceptance": false,
   "elapsed_seconds": {
-    "activity": 0.409,
-    "activity_acceptance": 1.027,
-    "balance": 0.067,
-    "capacity": 23.455,
-    "collection": 0.393,
-    "encrypted_observation": 2.042,
-    "forward": 25.412,
-    "http": 10.355,
-    "inspection_inventory": 2.828,
-    "observation_review": 1.705,
-    "open_order_terms": 0.076,
-    "operations": 17.133,
-    "pacing": 12.776,
-    "reconciliation_acceptance": 43.249,
-    "recovery": 2.345,
-    "retained_balance": 0.162
+    "activity": 0.311,
+    "activity_acceptance": 1.073,
+    "balance": 0.083,
+    "capacity": 22.932,
+    "collection": 0.489,
+    "encrypted_observation": 2.188,
+    "forward": 23.277,
+    "http": 10.226,
+    "inspection_inventory": 2.82,
+    "observation_review": 1.695,
+    "open_order_terms": 0.061,
+    "operations": 16.428,
+    "pacing": 13.84,
+    "reconciliation_acceptance": 44.354,
+    "recovery": 1.856,
+    "retained_balance": 0.18
   },
   "environment": {
     "python": "3.12.16",
@@ -520,15 +520,15 @@
         "accounting_consistent": true,
         "admitted": 8,
         "admitted_to_completion_latency": {
-          "p50_ms": 203.563,
-          "p95_ms": 416.452,
-          "p99_ms": 416.452
+          "p50_ms": 174.522,
+          "p95_ms": 365.651,
+          "p99_ms": 365.651
         },
         "application_accounts_changed": false,
         "atomic_order_transactions": true,
         "broker_orders": 0,
         "capacity_bounds_verified": true,
-        "cold_recovery_ms": 1.447,
+        "cold_recovery_ms": 1.764,
         "completed_roundtrips": 2,
         "duplicate_fill_replays": 4,
         "duplicate_rejections": 1,
@@ -562,9 +562,9 @@
         },
         "durable_commands": 19,
         "durable_roundtrip_latency": {
-          "p50_ms": 203.553,
-          "p95_ms": 212.882,
-          "p99_ms": 212.882
+          "p50_ms": 174.514,
+          "p95_ms": 191.123,
+          "p99_ms": 191.123
         },
         "expired_before_execution": 6,
         "halt_flushed": 0,
@@ -575,9 +575,9 @@
         "queue_age_limit_ms": 250.0,
         "queue_capacity": 8,
         "queue_wait_latency": {
-          "p50_ms": 416.461,
-          "p95_ms": 416.464,
-          "p99_ms": 416.464
+          "p50_ms": 365.659,
+          "p95_ms": 365.661,
+          "p99_ms": 365.661
         },
         "scope": "TEMPORARY_LINKED_LEDGER_FIXTURE_BURST",
         "target_validated": false,
@@ -597,22 +597,22 @@
           "queue_wait_sample_count": 8,
           "scope": "PROCESS_LOCAL_BOUNDED_BURST_WINDOW",
           "throughput_claimed": false,
-          "window_elapsed_ms": 418.167
+          "window_elapsed_ms": 367.379
         }
       },
       "burst_treatment": {
         "accounting_consistent": true,
         "admitted": 8,
         "admitted_to_completion_latency": {
-          "p50_ms": 231.25,
-          "p95_ms": 492.993,
-          "p99_ms": 492.993
+          "p50_ms": 222.612,
+          "p95_ms": 433.916,
+          "p99_ms": 433.916
         },
         "application_accounts_changed": false,
         "atomic_order_transactions": false,
         "broker_orders": 0,
         "capacity_bounds_verified": true,
-        "cold_recovery_ms": 2.338,
+        "cold_recovery_ms": 1.321,
         "completed_roundtrips": 2,
         "duplicate_fill_replays": 4,
         "duplicate_rejections": 1,
@@ -646,9 +646,9 @@
         },
         "durable_commands": 19,
         "durable_roundtrip_latency": {
-          "p50_ms": 231.234,
-          "p95_ms": 261.734,
-          "p99_ms": 261.734
+          "p50_ms": 211.297,
+          "p95_ms": 222.598,
+          "p99_ms": 222.598
         },
         "expired_before_execution": 6,
         "halt_flushed": 0,
@@ -659,9 +659,9 @@
         "queue_age_limit_ms": 250.0,
         "queue_capacity": 8,
         "queue_wait_latency": {
-          "p50_ms": 493.003,
-          "p95_ms": 493.005,
-          "p99_ms": 493.005
+          "p50_ms": 433.925,
+          "p95_ms": 433.927,
+          "p99_ms": 433.927
         },
         "scope": "TEMPORARY_LINKED_LEDGER_FIXTURE_BURST",
         "target_validated": false,
@@ -681,7 +681,7 @@
           "queue_wait_sample_count": 8,
           "scope": "PROCESS_LOCAL_BOUNDED_BURST_WINDOW",
           "throughput_claimed": false,
-          "window_elapsed_ms": 494.551
+          "window_elapsed_ms": 435.24
         }
       },
       "execution_quality": {
@@ -765,16 +765,16 @@
           "accounting_consistent": true,
           "broker_orders": 0,
           "checkpoints_enabled": false,
-          "cold_recovery_ms": 7.097,
-          "commands_per_second": 41.903,
+          "cold_recovery_ms": 6.922,
+          "commands_per_second": 43.694,
           "commit_return_latency": {
-            "p50_ms": 12.612,
-            "p95_ms": 49.723,
-            "p99_ms": 58.333
+            "p50_ms": 18.083,
+            "p95_ms": 46.414,
+            "p99_ms": 54.361
           },
           "cycles": 30,
           "durable_commands": 240,
-          "elapsed_seconds": 5.72755,
+          "elapsed_seconds": 5.492789,
           "portfolio_linked": false,
           "recovery_diagnostics": {
             "cache_hit": false,
@@ -784,22 +784,22 @@
           },
           "scope": "GATEWAY_ONLY",
           "tier_checks_included": false,
-          "warm_recovery_ms": 7.291
+          "warm_recovery_ms": 6.636
         },
         {
           "accounting_consistent": true,
           "broker_orders": 0,
           "checkpoints_enabled": true,
-          "cold_recovery_ms": 9.86,
-          "commands_per_second": 45.748,
+          "cold_recovery_ms": 8.582,
+          "commands_per_second": 48.27,
           "commit_return_latency": {
-            "p50_ms": 31.48,
-            "p95_ms": 46.339,
-            "p99_ms": 54.899
+            "p50_ms": 7.975,
+            "p95_ms": 42.837,
+            "p99_ms": 74.116
           },
           "cycles": 30,
           "durable_commands": 240,
-          "elapsed_seconds": 5.246123,
+          "elapsed_seconds": 4.972011,
           "portfolio_linked": false,
           "recovery_diagnostics": {
             "cache_hit": true,
@@ -809,22 +809,22 @@
           },
           "scope": "GATEWAY_ONLY",
           "tier_checks_included": false,
-          "warm_recovery_ms": 2.783
+          "warm_recovery_ms": 3.303
         },
         {
           "accounting_consistent": true,
           "broker_orders": 0,
           "checkpoints_enabled": false,
-          "cold_recovery_ms": 10.167,
-          "commands_per_second": 42.176,
+          "cold_recovery_ms": 14.237,
+          "commands_per_second": 40.476,
           "commit_return_latency": {
-            "p50_ms": 11.434,
-            "p95_ms": 46.975,
-            "p99_ms": 63.533
+            "p50_ms": 15.353,
+            "p95_ms": 55.102,
+            "p99_ms": 69.656
           },
           "cycles": 30,
           "durable_commands": 240,
-          "elapsed_seconds": 5.690449,
+          "elapsed_seconds": 5.929467,
           "portfolio_linked": true,
           "recovery_diagnostics": {
             "cache_hit": false,
@@ -834,22 +834,22 @@
           },
           "scope": "LINKED_LEDGER_AND_TIER",
           "tier_checks_included": true,
-          "warm_recovery_ms": 10.756
+          "warm_recovery_ms": 13.629
         },
         {
           "accounting_consistent": true,
           "broker_orders": 0,
           "checkpoints_enabled": true,
-          "cold_recovery_ms": 14.318,
-          "commands_per_second": 45.692,
+          "cold_recovery_ms": 15.86,
+          "commands_per_second": 46.544,
           "commit_return_latency": {
-            "p50_ms": 11.041,
-            "p95_ms": 45.17,
-            "p99_ms": 50.743
+            "p50_ms": 11.271,
+            "p95_ms": 44.319,
+            "p99_ms": 50.034
           },
           "cycles": 30,
           "durable_commands": 240,
-          "elapsed_seconds": 5.252515,
+          "elapsed_seconds": 5.156437,
           "portfolio_linked": true,
           "recovery_diagnostics": {
             "cache_hit": true,
@@ -859,7 +859,7 @@
           },
           "scope": "LINKED_LEDGER_AND_TIER",
           "tier_checks_included": true,
-          "warm_recovery_ms": 6.433
+          "warm_recovery_ms": 5.866
         }
       ]
     },
@@ -950,7 +950,7 @@
         "counterfactual_only": true,
         "forward_intent_bound": true,
         "funds_reconciled": false,
-        "intent_sha256": "89546412f714ae346f9225f9968e8a73b837941b738647d6446718ace8450b9b",
+        "intent_sha256": "c4b49f4b7d3ee4141c57ca6cafbd2212a2c19848210a88402945355731e7152e",
         "ledger_applied": false,
         "legacy_readable_unbound": true,
         "limitations": "One stopped, locally reconciled injected modeled fill is bound to one disconnected preview and durable request-journal PREPARE. The local modeled fill already changed the synthetic ledger, so the binding is counterfactual and permanently unsendable. This is not source, broker, account, funds, fees, holdings, market, sustained-trial or release acceptance.",
@@ -979,8 +979,8 @@
         "final_request_snapshot_replayed": true,
         "forward_source_revalidated": true,
         "funds_reconciled": false,
-        "intent_reconciliation_sha256": "6752bb11d4d8b20f296b3502e0692fea5a264b3ddff584446f91f02d3536e657",
-        "intent_sha256": "89546412f714ae346f9225f9968e8a73b837941b738647d6446718ace8450b9b",
+        "intent_reconciliation_sha256": "c6821f4a8b3a27007f0596e6ffbec5aae1e2e3711b24f8f2fe1b821ebb0735e6",
+        "intent_sha256": "c4b49f4b7d3ee4141c57ca6cafbd2212a2c19848210a88402945355731e7152e",
         "journal_file_fingerprint_rechecked": true,
         "journal_unchanged": true,
         "ledger_applied": false,
@@ -1037,9 +1037,9 @@
         "sustained_forward_accepted": false
       },
       "cycle_latency": {
-        "p50_ms": 35.696,
-        "p95_ms": 198.08,
-        "p99_ms": 220.622
+        "p50_ms": 29.677,
+        "p95_ms": 184.041,
+        "p99_ms": 227.766
       },
       "cycles": 280,
       "exchange_admission_crash": {
@@ -1078,9 +1078,9 @@
           },
           "cycles": 1,
           "evidence_hash_preserved": true,
-          "failed_evidence_sha256": "696170e53b44cf27c33ce783676a7241527a9be9cdb6543a812d9373d0634d2c",
+          "failed_evidence_sha256": "11dc9e9bdf0e43a55b99032a824ebbbb93092efaeb0a37c730270708551951c9",
           "failed_orders_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-          "failed_session": "c00fa95c0330499b",
+          "failed_session": "37ca58b379664061",
           "fetches": 0,
           "healthy_decision": "HOLD",
           "healthy_orders_created": 0,
@@ -1097,7 +1097,7 @@
             "RUNTIME_CLOCK_DISCONTINUITY"
           ],
           "rejected_observations": 0,
-          "reopened_evidence_sha256": "696170e53b44cf27c33ce783676a7241527a9be9cdb6543a812d9373d0634d2c",
+          "reopened_evidence_sha256": "11dc9e9bdf0e43a55b99032a824ebbbb93092efaeb0a37c730270708551951c9",
           "reopened_orders_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
           "review_reasons": [
             "NO_RECORDED_QUOTE_EVIDENCE"
@@ -1119,9 +1119,9 @@
           },
           "cycles": 1,
           "evidence_hash_preserved": true,
-          "failed_evidence_sha256": "0d1a9dac40df2d5c8db321a6ce17075da6b4a58361e7d0db76c23f858f144149",
+          "failed_evidence_sha256": "2ed0250a7bf7705dda8d781d4a53a7734e53ebc562aa776db1710eceb41a0174",
           "failed_orders_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-          "failed_session": "770d299ae64a4a89",
+          "failed_session": "a691ebd02c394def",
           "fetches": 0,
           "healthy_decision": "HOLD",
           "healthy_orders_created": 0,
@@ -1138,7 +1138,7 @@
             "INVALID_RUNTIME_CLOCK"
           ],
           "rejected_observations": 0,
-          "reopened_evidence_sha256": "0d1a9dac40df2d5c8db321a6ce17075da6b4a58361e7d0db76c23f858f144149",
+          "reopened_evidence_sha256": "2ed0250a7bf7705dda8d781d4a53a7734e53ebc562aa776db1710eceb41a0174",
           "reopened_orders_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
           "review_reasons": [
             "NO_RECORDED_QUOTE_EVIDENCE"
@@ -1195,9 +1195,9 @@
           },
           "cycles": 3,
           "evidence_hash_preserved": true,
-          "failed_evidence_sha256": "ceacb13821bf505a21a7f74fee3a05db6f5da4d838bba50f65d04f2136b1bb88",
+          "failed_evidence_sha256": "3d93aabe867ea393c88d5f260b7f4774747a9f63fb37acb14cae2b4d539e7b9e",
           "failed_orders_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-          "failed_session": "77001b11749b4027",
+          "failed_session": "aac6a2815c914660",
           "fetches": 3,
           "healthy_decision": "HOLD",
           "healthy_orders_created": 0,
@@ -1216,7 +1216,7 @@
             "QUOTE_UNAVAILABLE_OR_INVALID"
           ],
           "rejected_observations": 3,
-          "reopened_evidence_sha256": "ceacb13821bf505a21a7f74fee3a05db6f5da4d838bba50f65d04f2136b1bb88",
+          "reopened_evidence_sha256": "3d93aabe867ea393c88d5f260b7f4774747a9f63fb37acb14cae2b4d539e7b9e",
           "reopened_orders_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
           "review_reasons": [],
           "stored_state": "PAUSED",
@@ -1237,9 +1237,9 @@
           },
           "cycles": 3,
           "evidence_hash_preserved": true,
-          "failed_evidence_sha256": "9f49412f7785aa53dd4ed9edcf6ec998613ef854d3fec69db21ba09f6546578b",
+          "failed_evidence_sha256": "3375ca797fe435902105c7979a92ef92607e34e449c6ca639cea265497444108",
           "failed_orders_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-          "failed_session": "f66f7ca0be4841e2",
+          "failed_session": "535903fc595b4ef5",
           "fetches": 3,
           "healthy_decision": "HOLD",
           "healthy_orders_created": 0,
@@ -1258,7 +1258,7 @@
             "QUOTE_UNAVAILABLE_OR_INVALID"
           ],
           "rejected_observations": 3,
-          "reopened_evidence_sha256": "9f49412f7785aa53dd4ed9edcf6ec998613ef854d3fec69db21ba09f6546578b",
+          "reopened_evidence_sha256": "3375ca797fe435902105c7979a92ef92607e34e449c6ca639cea265497444108",
           "reopened_orders_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
           "review_reasons": [],
           "stored_state": "PAUSED",
@@ -1311,7 +1311,7 @@
           "event_incident_records_in_window": 80,
           "event_trace_complete": true,
           "events_in_window": 300,
-          "evidence_snapshot_sha256": "7c6a443fe39e40447ed558d1d399fb54915be9cde9171dbf8bc0dc36a7b1e1ef",
+          "evidence_snapshot_sha256": "d9ce5a9f478973271002499fdb5a156aa91568ba4b217f1052d1ee5dd05f3e5c",
           "exchange_admission_incidents_in_window": 0,
           "exchange_admissions_in_window": 200,
           "external_owner_checked": false,
@@ -1392,18 +1392,18 @@
             "durable_fill_attempts_bound": true,
             "durable_no_fill_attempts_bound": true,
             "durable_order_outcomes_reconciled": true,
-            "event_head_sha256": "d5cad6cd10cbdd51e916d17394b3fd02bfc0c3a1ded7f0d8b92738780f8d960f",
-            "evidence_sha256": "8b4d61ea25589a423425aa83793548cd0894ff3db0b3fbe495e8e6f8751bb549",
+            "event_head_sha256": "91c474938c4961a1249277ce81814789afb575c001cec99bd9d69b8638eff759",
+            "evidence_sha256": "e0039eabc6bc23b1b7b9e2527c00c38b7f69b64486826c75424df478e7328e51",
             "modeled_buy_orders": 1,
             "modeled_sell_orders": 1,
             "order_snapshot_stable": true,
-            "orders_sha256": "e8b3bc5f63bf532daf7c257b95ed61558398d8c5cc44c4c3675ef38603d76191",
+            "orders_sha256": "df8e8a7dbcc28334ce25d6670e55089e2cad53d04640c3651fb8fed6cb623963",
             "quote_observations": 14,
             "quote_outcome_bijection": true,
-            "reconciliation_sha256": "5e0c85e56c022422daf3fbeb0e00dcb85f27683aa5636be447b95237e6365423",
+            "reconciliation_sha256": "6c02e150c4698a0010d03288b95fcf9f92c337fb4f757da9a5af8e647fe3c1f6",
             "review_reason_codes_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-            "review_receipt_sha256": "6967b6ff35a4046b24a5174a42a3e27d3010cc753305898a2612da8f39b7449a",
-            "session": "bc5825d1355b471c"
+            "review_receipt_sha256": "b6d13e0cac75f986a59576a9bb578423c8d2f3040cd0b6465ad9950f113f7507",
+            "session": "d462dde0bf3c4cc5"
           },
           {
             "cut_binding_verified": false,
@@ -1412,18 +1412,18 @@
             "durable_fill_attempts_bound": true,
             "durable_no_fill_attempts_bound": true,
             "durable_order_outcomes_reconciled": true,
-            "event_head_sha256": "e7745f5f23c9a707fd8919203e91fa83169c126c21f7568f1b24b3f74975e449",
-            "evidence_sha256": "0fa94420f0b8266ef446ed7a332f54ee9dbce25d56243e5f48d827c8cf54ab74",
+            "event_head_sha256": "77f8fd8f882bc0b11fdf4802cc74582d628225b6ed567b9ca9d16bf64acdeaf0",
+            "evidence_sha256": "9089f167cbf4edbf719bcf63dafb4ca9b6f633e1ee5cd2c30946a1c357ec8628",
             "modeled_buy_orders": 1,
             "modeled_sell_orders": 1,
             "order_snapshot_stable": true,
-            "orders_sha256": "1d46b46e230d8f578dfb66822fdd1b12e219a2e75ca30c3c987eb18a5ef5e5bb",
+            "orders_sha256": "cdb1b75057b4f3dde64e740d0839ece8ea7c5d1ff152dc8f9c32b3f9fd613d66",
             "quote_observations": 14,
             "quote_outcome_bijection": true,
-            "reconciliation_sha256": "2b44195b5f010e712be477af03146ee89b67c5a49901dbbc083ca22bd164cce4",
+            "reconciliation_sha256": "3fa4b9f653fb7722a01b3a4a7754e0741b4b1fd7a03182bf4aac86c074b482e9",
             "review_reason_codes_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-            "review_receipt_sha256": "083c355948630d645de0cf336509fe4895feb32e821b93fc0523447aaf7d5a10",
-            "session": "e8958697676a4cb7"
+            "review_receipt_sha256": "b0eeafa5d0f4c5b7cee672a8979fb69dcd5ed2ab76b44fbb53e2bea9022610be",
+            "session": "753b6e0147e341c1"
           },
           {
             "cut_binding_verified": false,
@@ -1432,18 +1432,18 @@
             "durable_fill_attempts_bound": true,
             "durable_no_fill_attempts_bound": true,
             "durable_order_outcomes_reconciled": true,
-            "event_head_sha256": "028ac6dcd9b9bda0fcd30c374ef5eb0a3eef97b78341acb0a27670a28391629e",
-            "evidence_sha256": "6e36f2cfce30f1812d586a1133d58842f21966320312c6310472976bcb660a75",
+            "event_head_sha256": "14ac128c2f5bbfeef346acdb348b05ec79b2623ae05ccfcbd576367f1025f48c",
+            "evidence_sha256": "c96d679420abf6d70ac5e615b0d3fa9dbfef2bc19659ce03d513eccec14393c4",
             "modeled_buy_orders": 1,
             "modeled_sell_orders": 1,
             "order_snapshot_stable": true,
-            "orders_sha256": "02bcb2b4c290781d2416c3be230bbb2a255ca9eb3808bc26d13988cf1e194f02",
+            "orders_sha256": "0e51c9cad308e100b4d5c1d07244020981a30c359b3c8d1a3e9a5a2085944a62",
             "quote_observations": 14,
             "quote_outcome_bijection": true,
-            "reconciliation_sha256": "8c5c5824135a3b86461030bedb3528b83a099070981b246063c62c5f512ca9a7",
+            "reconciliation_sha256": "a8313183b320e6b86119eb8b6148810db064b569237afb991686ed905a6233d1",
             "review_reason_codes_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-            "review_receipt_sha256": "84e8e9a2a0b7276c88947263d9a0c1e662436d31f50be82cea6f686859b66f20",
-            "session": "f34e473184f14d67"
+            "review_receipt_sha256": "84d08417b951bad67460eb69dd76bd72650c4621d270abc2f1824bcd00993984",
+            "session": "7749bfa76fb84c11"
           },
           {
             "cut_binding_verified": false,
@@ -1452,18 +1452,18 @@
             "durable_fill_attempts_bound": true,
             "durable_no_fill_attempts_bound": true,
             "durable_order_outcomes_reconciled": true,
-            "event_head_sha256": "2fdef135b51fd7dc1d70feada4ad3afb4c8779eb17009ba337464eb3d0b8d7ee",
-            "evidence_sha256": "03421bde135212195d9d809da02bccdbe74c199ba2466e26799b4b1a501a584e",
+            "event_head_sha256": "c1547359428a88438aa056cdc76d094c9b1a305b8f30dd87b86e6b73b28988a3",
+            "evidence_sha256": "ac257b0839de7055fede7d45edd72edc7d7d29e2847648aceb16f9988768ec0e",
             "modeled_buy_orders": 1,
             "modeled_sell_orders": 1,
             "order_snapshot_stable": true,
-            "orders_sha256": "7e66ef076837939a8e6e5cdec0e10dd0eb346f8f85f093a473b82473cd88b4e6",
+            "orders_sha256": "a4cb3da3ba46366e74f49b5e06bb03a8916bdd1a3e3022cd2b8c255a7caaca9d",
             "quote_observations": 14,
             "quote_outcome_bijection": true,
-            "reconciliation_sha256": "5e5ac1d159c48ffef228187037f60e10aea61e3b258558c52d4c348a0b91fb81",
+            "reconciliation_sha256": "b06b871553b61eadb7fef6cbeeeef27dbe3cd4cfb3c663d04c3f414a186c8cf6",
             "review_reason_codes_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-            "review_receipt_sha256": "30252ff524b6f25ca0b9b6f0a1e79bf728f1b82e767d9f5be88d745d4bcab4e1",
-            "session": "47910bded7af482f"
+            "review_receipt_sha256": "69059d4367d7dcabec21de7634a41b7e6b86a0cb846f7fe82ac841674a89b78a",
+            "session": "2916ab000e5d43c8"
           },
           {
             "cut_binding_verified": false,
@@ -1472,18 +1472,18 @@
             "durable_fill_attempts_bound": true,
             "durable_no_fill_attempts_bound": true,
             "durable_order_outcomes_reconciled": true,
-            "event_head_sha256": "1efc06834db53043848cff4ec7d36bef1cf7285560b1dd0bd70fb12dbfac214d",
-            "evidence_sha256": "9f6518b731b7a49f3e8743676b9d06416767557695291d366004e68c0bf9ada8",
+            "event_head_sha256": "109468c2756ca9a4a81bdcf8b5703848289c0a8872ff58f1ef3b88537343eacc",
+            "evidence_sha256": "aaebb5df7ad8d67727238d8c916e138557100dd9da191b61090ba9004fc9eba5",
             "modeled_buy_orders": 1,
             "modeled_sell_orders": 1,
             "order_snapshot_stable": true,
-            "orders_sha256": "88f93dac807a0593ff1043475327e4e84f59221d84eabe438777053f17e32046",
+            "orders_sha256": "9800ecfff49ef832f027b1499cc545c193ec3e2d993091bdff831492e97efe1e",
             "quote_observations": 14,
             "quote_outcome_bijection": true,
-            "reconciliation_sha256": "dbec55ba97bcf0b8c8f1e750c55aa3c794b84d7c33ec3ff9210995ebb084c146",
+            "reconciliation_sha256": "980f572984f06849920d67cf239eb58593c4fc0521825ded051561a4ebd5591e",
             "review_reason_codes_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-            "review_receipt_sha256": "ad60899e8aaad3426ee3b87e3d36ec356d32e3727b04cbda423e8b5ceb01f6fc",
-            "session": "0780200de9944a15"
+            "review_receipt_sha256": "489ddde0441935d309de42fec4bae18eca89b8b1ad717366a9f5a2901a50f339",
+            "session": "ca9b17cc24e940dd"
           },
           {
             "cut_binding_verified": false,
@@ -1492,18 +1492,18 @@
             "durable_fill_attempts_bound": true,
             "durable_no_fill_attempts_bound": true,
             "durable_order_outcomes_reconciled": true,
-            "event_head_sha256": "c78b4cabf3a619c3223bb84d6df392662c3417f9d7bc5a31b02079edd4130651",
-            "evidence_sha256": "e92dc418891e7393d2a934655d0f1a30a1a8eecbcac5a886e4c8868f9eee925c",
+            "event_head_sha256": "4b31d6f080051feab2f4185f1db83b20bbeb58341b311de8e15b5ff48bf33545",
+            "evidence_sha256": "9be7a42f6eebeeb77c120d61cf29ec81891d20d95c0800abd3f172ea06725ad4",
             "modeled_buy_orders": 1,
             "modeled_sell_orders": 1,
             "order_snapshot_stable": true,
-            "orders_sha256": "d59a6669faa2187d73b1fc2109b5fd5bad8d5b09b3fc6b3e15cef11526a1476c",
+            "orders_sha256": "73d0a8b76595e892ed1e8b0446c662695ebbb1a611a50ab78ff6b8fbd9721e77",
             "quote_observations": 14,
             "quote_outcome_bijection": true,
-            "reconciliation_sha256": "9a2daea077fd0aaa4f59845afec02c76fddabddcf9780f6614d7910bf9c9488a",
+            "reconciliation_sha256": "24f66cb4eea335b29ada61ce50ec8244b7be57d76ac05e4da85c4d6804659286",
             "review_reason_codes_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-            "review_receipt_sha256": "b6c0ea081c869e8cc36ddb6c884468568bd3237e331869c4f0bd31869551f3d3",
-            "session": "b5aece8a99994f55"
+            "review_receipt_sha256": "ebdfe50238a409779cf0d57e3c6e84a3672e24ed51e8e062cc8433669f68b4e2",
+            "session": "b4dc24149ebe40af"
           },
           {
             "cut_binding_verified": false,
@@ -1512,18 +1512,18 @@
             "durable_fill_attempts_bound": true,
             "durable_no_fill_attempts_bound": true,
             "durable_order_outcomes_reconciled": true,
-            "event_head_sha256": "a443ebb3358a572eba7b7f1a6d904f0d764f83cfc24dffeff6f215b3bc591006",
-            "evidence_sha256": "d5fab5760a17169de5e7beb2feeedae7eb63d1de9c9a8ef2ba9a7cac28f213a3",
+            "event_head_sha256": "9b6512d3a1e7cd26216213e022b4e0a0a85b95c2cb128665eb8cc36e4da25b24",
+            "evidence_sha256": "145c3730ba5a635de9cdaa1bf9c9e95da1889debf3e1f21dd3fa6d99734df531",
             "modeled_buy_orders": 1,
             "modeled_sell_orders": 1,
             "order_snapshot_stable": true,
-            "orders_sha256": "175aff4bf68191da06add52792f5881870cd2a6bb400b6f459bb0095d68d2641",
+            "orders_sha256": "1b2cdc4aa4cccf76e1c79cd23cf19e6d43a6425ceb2124caef36bcca1dbaf144",
             "quote_observations": 14,
             "quote_outcome_bijection": true,
-            "reconciliation_sha256": "14f0aa5cb8bafc7db6690bf1cc7bbce7eaf39bbbd52cbb6f55bf022d425234a7",
+            "reconciliation_sha256": "7d63a49509974a8abbafc91c9163524f7c247e42ccb9cc1cb6e279b2e0affa2d",
             "review_reason_codes_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-            "review_receipt_sha256": "0fcd9f932e279c41f8f8dd9e024d636caa6bbf20a24c372404a947b57129e1e3",
-            "session": "f62dd20c6fe94174"
+            "review_receipt_sha256": "89adce54054eccba392ab29bbc247045375406acf62bf81d0156cde44bee4802",
+            "session": "cb5e6f5f2fd843bc"
           },
           {
             "cut_binding_verified": false,
@@ -1532,18 +1532,18 @@
             "durable_fill_attempts_bound": true,
             "durable_no_fill_attempts_bound": true,
             "durable_order_outcomes_reconciled": true,
-            "event_head_sha256": "4c8fe6ee520ec6a26aa9046f5a4e45af4adb498a29b9c2fb289ceebbc13886a9",
-            "evidence_sha256": "a63f40e3daca4633973558e1fe9a54edebfcfb83ef8a5e5f8fa5fe87c9af929d",
+            "event_head_sha256": "c8bac96472fec52ff374d64ef9f2868fa935269688baf3e1951cdff372af8de4",
+            "evidence_sha256": "a81595f6b44eb60de39b73c158cda6dd987eee737c20382b439f4a89fa2a85c2",
             "modeled_buy_orders": 1,
             "modeled_sell_orders": 1,
             "order_snapshot_stable": true,
-            "orders_sha256": "4c01b0d0d64e48de2d3630b13fc4d5d098de5b82f8d4ab76ea1107be4f58f0c6",
+            "orders_sha256": "b4cb42c1aff83b1048c3fc626ba1b4630b2268d301f469a9f521b6a2c97137b8",
             "quote_observations": 14,
             "quote_outcome_bijection": true,
-            "reconciliation_sha256": "fbbb26be561c628a8a13f922b35bfcca93cb20d2ef3f15e63e23a31a9f7efbe2",
+            "reconciliation_sha256": "d498dfb2eb98e63dc633b7e354f8b57df621e8e9087dd32eefb629b8f887eb3a",
             "review_reason_codes_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-            "review_receipt_sha256": "1df01c01ec2a1f20ef524ac05e3d19eb013afc3830874a7173b73020bad3c3e1",
-            "session": "87e2e8783a564ef3"
+            "review_receipt_sha256": "97af619ad588b2fe9dc271ef51cd8c27b214308ef71e01841a128d53f9806b1a",
+            "session": "7255feedb6be45fa"
           },
           {
             "cut_binding_verified": false,
@@ -1552,18 +1552,18 @@
             "durable_fill_attempts_bound": true,
             "durable_no_fill_attempts_bound": true,
             "durable_order_outcomes_reconciled": true,
-            "event_head_sha256": "38bb6164c4ce3cce5434db6ffd70ea791ea703509d919d34344ea15fa385a25d",
-            "evidence_sha256": "16d43ec2915b2a3353ac84fc94419c023aa9ae12eaa457c7b7e14e38b5e4a82d",
+            "event_head_sha256": "786503a4885932bc10cafe0a9002f64f7ea91d66d6d202a153b060ddb76e171a",
+            "evidence_sha256": "e51fb93bbb7760e183e3d35de3217c2d0a434f63d28f4396131c51a42ddcdcc0",
             "modeled_buy_orders": 1,
             "modeled_sell_orders": 1,
             "order_snapshot_stable": true,
-            "orders_sha256": "34e8945c94e31ea9be75f47eb1519c6713abb61d9906f7f689d2925f07745e63",
+            "orders_sha256": "c429dc56eef1c16bb62994a4039c0196ff53b7101edcccdb9b172e2f69320eef",
             "quote_observations": 14,
             "quote_outcome_bijection": true,
-            "reconciliation_sha256": "99ca1d255b5a83a09dd7940b2f5163a0cf70c24d2d5816e864a9f70baa405454",
+            "reconciliation_sha256": "a9404a76c62daf0d0fda3443bfa13ad68d92288f07c0cae097425ee63a275551",
             "review_reason_codes_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-            "review_receipt_sha256": "cbef4e73add8296a904d796e64900a1e6351c2b86bf85dce6192cfd8a32abc45",
-            "session": "37d12e1d44f64d24"
+            "review_receipt_sha256": "b47cff0b0d15218e08ac3a2ffb96c46fef4c9d86fc7562e23b908bab7f48947d",
+            "session": "01fab8c8ff874446"
           },
           {
             "cut_binding_verified": false,
@@ -1572,18 +1572,18 @@
             "durable_fill_attempts_bound": true,
             "durable_no_fill_attempts_bound": true,
             "durable_order_outcomes_reconciled": true,
-            "event_head_sha256": "dadd24186419137a28c9769129958b15bbcb4f66bec35a9d9ac5408c34049978",
-            "evidence_sha256": "48d6c92fd840248473fd4f8fa5f11ec0fc7c7e2952b21dc28255018c511be0e5",
+            "event_head_sha256": "6aa8654d4419eff9be3f929d347a306c4630c3ccad3286f0a0a2c5c75d596792",
+            "evidence_sha256": "e228860d257f5015c8d27a709dcba9fdcdec00625a38b1ffa8dc91614c362999",
             "modeled_buy_orders": 1,
             "modeled_sell_orders": 1,
             "order_snapshot_stable": true,
-            "orders_sha256": "20a268685f9dd5d73b0224de98fcde00fd0bcf917e36820fe51bc72dd5bbcb9d",
+            "orders_sha256": "40499c241c7352b165f3b95d5f74de67ccadb264600a704973762eae60da0355",
             "quote_observations": 14,
             "quote_outcome_bijection": true,
-            "reconciliation_sha256": "1a86e704ee5c00a3ba7e440ff716d22e258929e65cf591a56de95e44962d32fe",
+            "reconciliation_sha256": "7582d37d77620e6d3d160992d5a21e886c1f08a49df0a8f487745e6bc5572e34",
             "review_reason_codes_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-            "review_receipt_sha256": "e0bbfb7d72b40293c685b87f3a0e76f10fbb20acdd1dcf0c0869fba37161ca22",
-            "session": "91819595903e45ed"
+            "review_receipt_sha256": "c77fa0939c1db69df2ef69f078689e603be4f466d42a83bcbe64e9ed6387ef34",
+            "session": "3cb3e8c036b14690"
           },
           {
             "cut_binding_verified": false,
@@ -1592,18 +1592,18 @@
             "durable_fill_attempts_bound": true,
             "durable_no_fill_attempts_bound": true,
             "durable_order_outcomes_reconciled": true,
-            "event_head_sha256": "2b52a435fcc30f4638410ba1ea8af2f4115d1d5d43a68abb87c758b6a2d7761b",
-            "evidence_sha256": "6480b3d36e70c298c0302ee9261328e8ccba9fffd3cb26f743b1badf05920a0b",
+            "event_head_sha256": "62bca5105ef20fd8ef84adce06f391e19cbb2cc527381b92196ba3aa9dd4a51c",
+            "evidence_sha256": "f598286ee1757f13fa9e589e0b6367e9f088549ba53c4b1e1ce54992d3fc05e4",
             "modeled_buy_orders": 1,
             "modeled_sell_orders": 1,
             "order_snapshot_stable": true,
-            "orders_sha256": "5dadda7e55c4c8167bf6d410c6d027b8c0b1294d31c93da731f653a75661f0c2",
+            "orders_sha256": "6994084aa0f247981a0f03c09c25ee692f3d235aca9b81f4fbd47c798d05ff59",
             "quote_observations": 14,
             "quote_outcome_bijection": true,
-            "reconciliation_sha256": "4b467b7b400ab98504243cfa928ceca97073aa937a424f6fa04fc6380f1d8c18",
+            "reconciliation_sha256": "bc195558d3e9b074f68eb735fbadfd59c65d4c0abf1ce086ce30e93eaa1c89d5",
             "review_reason_codes_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-            "review_receipt_sha256": "2c87a78e70ec2bdb3909a3362c125d13fbc840288015d4be695f3077692312a4",
-            "session": "85ce5469222b45ce"
+            "review_receipt_sha256": "a8327740e56953a31eac27cf253633ed21ad68521f19a180e7f895d4477a5dd6",
+            "session": "2cfe7e3faf5f497b"
           },
           {
             "cut_binding_verified": false,
@@ -1612,18 +1612,18 @@
             "durable_fill_attempts_bound": true,
             "durable_no_fill_attempts_bound": true,
             "durable_order_outcomes_reconciled": true,
-            "event_head_sha256": "33f41aa19d9a595cb759dc4e8a832ef08e900fd59b548cc2903e26d836fd2d4c",
-            "evidence_sha256": "d8dfce2b897ba2505acf6ac65684a3ea48c05c6e6ff432fb4ee55482c9ae4106",
+            "event_head_sha256": "9d2b68aa122ab0fc186ad02c3ba449e2c3dbf46c6854ba958640e18a4f6b4bf8",
+            "evidence_sha256": "a303bce500b12e46d4ee50eeca9ff69bce3dceac2d33e486840c661ecd36f979",
             "modeled_buy_orders": 1,
             "modeled_sell_orders": 1,
             "order_snapshot_stable": true,
-            "orders_sha256": "ac7f5d2b3b3a48c54e2687b1c2d56a5ed5157c923e9e45711bbec315fb5f3288",
+            "orders_sha256": "1b8c2acdfdbe15255c6cf671ac16e52c83fa44fb2f59ad93addd39d8c1478f9f",
             "quote_observations": 14,
             "quote_outcome_bijection": true,
-            "reconciliation_sha256": "aeb5a4c08476463d3e2f89fb672d38d0b45b598ef6fb44d4d62f49a8b0aba9de",
+            "reconciliation_sha256": "4e050e682e1e8cd5de94ee6fc655726b3c804f2f54ac223e5b3459c1aafc9b5f",
             "review_reason_codes_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-            "review_receipt_sha256": "c94943af53e6311d60cdab58b0b72a1afa8cc47b07e0baf21a8207e2188a6250",
-            "session": "a5c28df182dc42c1"
+            "review_receipt_sha256": "771aa688109706271e23a88b603f6cf26f8bc43cb096d9ed1811c4c5a3ea2e0d",
+            "session": "fc7904ef9361491d"
           },
           {
             "cut_binding_verified": false,
@@ -1632,18 +1632,18 @@
             "durable_fill_attempts_bound": true,
             "durable_no_fill_attempts_bound": true,
             "durable_order_outcomes_reconciled": true,
-            "event_head_sha256": "fd973f78b7bae8cd1862977c6382f928297a21d6dd36222b30489d7d98c1afaa",
-            "evidence_sha256": "47a1734c83d5dfd38b4e098062825791953bd0d8130f05c3e4d752f381579b55",
+            "event_head_sha256": "0998df17b89c52a8ebf6dc96e55f9d63c39f0cb3e0b2c4608c1055740158e2db",
+            "evidence_sha256": "36eee20de81d040ef8cee83be6b592ba18ae566c4d9d943c649fd6ea8e046fa1",
             "modeled_buy_orders": 1,
             "modeled_sell_orders": 1,
             "order_snapshot_stable": true,
-            "orders_sha256": "c52ca94a8be830cb9534840abdb588857cfb86a048ca2605a544b5fb11bcdac3",
+            "orders_sha256": "a89c4e449d160e83fbebf672bb9a86409d209fb73f70218d790963fc33e31884",
             "quote_observations": 14,
             "quote_outcome_bijection": true,
-            "reconciliation_sha256": "a8774b0a6d96d330fc7468e7890297116e5e1a579e01c09a26d588c054705f6b",
+            "reconciliation_sha256": "0b93bbbd2d6d122993bf0fc0b5ca1cfcba9a204ab58c9704fe122820a90e1b03",
             "review_reason_codes_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-            "review_receipt_sha256": "568a3c7e9ece4864872c445e47cf538fd27028ef968cb9cd9656ea664c9492c8",
-            "session": "59f5e09e23964355"
+            "review_receipt_sha256": "449519d4534401e8fe6a7a3374070aca4aabb29deb4617c9f7a035e6ad390b2b",
+            "session": "4cbaf00ba97c49a1"
           },
           {
             "cut_binding_verified": false,
@@ -1652,18 +1652,18 @@
             "durable_fill_attempts_bound": true,
             "durable_no_fill_attempts_bound": true,
             "durable_order_outcomes_reconciled": true,
-            "event_head_sha256": "0456fa8f9749428719811182210a67cfc5d73c0bce6539bbeb57d2293f73cc0a",
-            "evidence_sha256": "af4751fa68342d3fe83d333c8b2ce279534a26a8d33e2d253741e110e5c30b2c",
+            "event_head_sha256": "7439e72e1cdf7175d1765786e574133b32047ef3df7900335f2ada90be067829",
+            "evidence_sha256": "8a16fd417fa03e7c13e639a95d25e562cd7bfeb27fcbc1fbe0a447b2d1996109",
             "modeled_buy_orders": 1,
             "modeled_sell_orders": 1,
             "order_snapshot_stable": true,
-            "orders_sha256": "0934573338d59f69cecf62bc6c4b09c761237171c0ad090ec232bbfe6a35bcd7",
+            "orders_sha256": "f0ea9f70be54be5f5572424babba9ac1f33367a394f7333d581fde8942238e37",
             "quote_observations": 14,
             "quote_outcome_bijection": true,
-            "reconciliation_sha256": "d4012a532b049c05cf42670224bf53d005403dfaeaa14511f7aa5cc0250c8a2c",
+            "reconciliation_sha256": "eb4920cabd405030530901cd19be288e8c14d9062935c828e754ed60cd93b629",
             "review_reason_codes_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-            "review_receipt_sha256": "0fc8b9a87aef08c3c0519703b096c2f30a3af786e1ade3fc7c95da0119eb8712",
-            "session": "a1ae9eae9b594e5f"
+            "review_receipt_sha256": "8533c83187ad4efa5b6b81841aafd296149e3722616bc7f05931d56febf3d559",
+            "session": "13926f246abc4b6f"
           },
           {
             "cut_binding_verified": false,
@@ -1672,18 +1672,18 @@
             "durable_fill_attempts_bound": true,
             "durable_no_fill_attempts_bound": true,
             "durable_order_outcomes_reconciled": true,
-            "event_head_sha256": "1d55bd7b41d52dd837cf0fb5be8bec9ea09e546e20454103706fbfda3c0ce713",
-            "evidence_sha256": "f9a5c2e449a37d47dc8272e7a6cd15c14645b23cd805152760367bc2ef65089a",
+            "event_head_sha256": "e65c58aae61ebab1132b7a0869f456f5865e7b1f08e970cc795303f8254987df",
+            "evidence_sha256": "9a31cda85b56ebf54a580672bc6d33d2684e2b3e791d1af208b6edbd1fcf7164",
             "modeled_buy_orders": 1,
             "modeled_sell_orders": 1,
             "order_snapshot_stable": true,
-            "orders_sha256": "6a8fa55f4f7045326f072d57430d923a796ad16a91160935a620d957987cc22c",
+            "orders_sha256": "7be3f8bd8108603e03a76b1ac53ae3677c85894c9d8aa741ca285b48fbeffebe",
             "quote_observations": 14,
             "quote_outcome_bijection": true,
-            "reconciliation_sha256": "109e388b96f3460ad845f07b089d1b5f4153c7c00c41904d29606a9c0ce79ca0",
+            "reconciliation_sha256": "960dc0b36d5bb8e76ed7771dc3c97ee38d0ebd1e740b451ba64ed6251d14b414",
             "review_reason_codes_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-            "review_receipt_sha256": "6bf052363fc311277c8c25660eba2d0c1776b304bd6e9d11da4f0331cc341150",
-            "session": "23cd6b49f0bb4c50"
+            "review_receipt_sha256": "17e506295e9ae44bba1dce8c71b3cfb979304353567b1016ab2e23f89c254e3b",
+            "session": "98404bdeae354bb9"
           },
           {
             "cut_binding_verified": false,
@@ -1692,18 +1692,18 @@
             "durable_fill_attempts_bound": true,
             "durable_no_fill_attempts_bound": true,
             "durable_order_outcomes_reconciled": true,
-            "event_head_sha256": "033311bd02388e18081539c39210676d4752cecbc92f64ef0dee0536de0cbd5d",
-            "evidence_sha256": "1bd071cbe3b5d8fc800f413a7a941e2f61c0e93df39956a5f02d70ace8cc393d",
+            "event_head_sha256": "70f0a11ccd71d71c1fdb11bde7622d505605ccdaa8e8c600995def2a7226c633",
+            "evidence_sha256": "9a7df6f1a21ee6b40742f9d62c50721815f2214331a7c13c72461ca113db8e9a",
             "modeled_buy_orders": 1,
             "modeled_sell_orders": 1,
             "order_snapshot_stable": true,
-            "orders_sha256": "cf649b3f45a6ff0ffa934328c3d14f9383d6ab5140ec7a0161a88661a98f4151",
+            "orders_sha256": "fba52b1ee61dcaf0a6cf0e8b22fa1fb0714b748993f5ba19d621b4f52308bc11",
             "quote_observations": 14,
             "quote_outcome_bijection": true,
-            "reconciliation_sha256": "b0b59ec94e9c82c2b51e3091b9ba73e38f33ea663580552f6f7c956367caeac0",
+            "reconciliation_sha256": "217f9b21e5d93e40d87dfad7f2ba2e4780a177069fafe35c1a6d453e23b9c3d1",
             "review_reason_codes_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-            "review_receipt_sha256": "0cae0844ebc432b4213262501537e24c3118ac5b42b7e4ce47a61b74fded8c7a",
-            "session": "cc9f82e82d804e18"
+            "review_receipt_sha256": "878f5a11b204c3b3f95601238f5092d5cb1f740471871e103763a548c46eda6f",
+            "session": "d442a6a1950b459b"
           },
           {
             "cut_binding_verified": false,
@@ -1712,18 +1712,18 @@
             "durable_fill_attempts_bound": true,
             "durable_no_fill_attempts_bound": true,
             "durable_order_outcomes_reconciled": true,
-            "event_head_sha256": "1a8d645af863e244e618857a832aff78208abfbd23ae08d4131b8aba1e7a29ca",
-            "evidence_sha256": "1e911b56b52cbd87e03f486e1680967115ff86a69b88b8fe7e83e695b6cd3c58",
+            "event_head_sha256": "32436e17bd86ce9362bfc2ae3577429d2eb65759d8b230e9529e3c6fe7239839",
+            "evidence_sha256": "2e320e6c334844399f721751bd92f2c7c7bcbc04e0b32cadb369dad6fed58be6",
             "modeled_buy_orders": 1,
             "modeled_sell_orders": 1,
             "order_snapshot_stable": true,
-            "orders_sha256": "dbfefdb7c6bdad6905e54d3a2fdf822d129f37b7a40a4b2b6cda08f74c7e5892",
+            "orders_sha256": "9174c4930f1be94316b773d96bc6808dd7777775094d7d0ecf45d92ee0dc49b7",
             "quote_observations": 14,
             "quote_outcome_bijection": true,
-            "reconciliation_sha256": "eb71e4965bccc90c467cb8e92bbc7b5af774aadcfbb64e04a890a9534b9981be",
+            "reconciliation_sha256": "bd0953e9e1cf9446beaa4ad3bf7f3e98a950c9eae23d18b3146492c79e92d014",
             "review_reason_codes_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-            "review_receipt_sha256": "084b4ad66a5f23a142b852c84b9d0682446fd2e234c33f0c140c8014c8f1349f",
-            "session": "3befead795774308"
+            "review_receipt_sha256": "2eae3d13279dd3fdb39180f6860a343aa1b4d67808fa80d92e72b07c5969da66",
+            "session": "ea19637a6c9a421f"
           },
           {
             "cut_binding_verified": false,
@@ -1732,18 +1732,18 @@
             "durable_fill_attempts_bound": true,
             "durable_no_fill_attempts_bound": true,
             "durable_order_outcomes_reconciled": true,
-            "event_head_sha256": "7b84aa0b7072c992b99690c9e8f6922c2c667bb0aad48eb2906eda7521688cd9",
-            "evidence_sha256": "376e7e8a6f5accd7a9977c7b6554c1c422c6a07aa39e26a98c6f699bbe1d4552",
+            "event_head_sha256": "ec79d309efec584282465e2c030b698f2d8d957db068eb750ae3ab18d475ac32",
+            "evidence_sha256": "edcd5e93f957e4ca40109ae7f5c8e2dff8473359a2bbce46faaedbf50d282a89",
             "modeled_buy_orders": 1,
             "modeled_sell_orders": 1,
             "order_snapshot_stable": true,
-            "orders_sha256": "f7fbc9daeb91cfb779ed656c86a346b181a699b3e878b064fe8ff064f8ddf73f",
+            "orders_sha256": "f0619355b12187d5bff74c90bfb64255f05e30320e1a7b5f6c3c35d8a70e9145",
             "quote_observations": 14,
             "quote_outcome_bijection": true,
-            "reconciliation_sha256": "4b36d0c11b690ba270bae9a29dc94dd1644075ef478676592b4152e14d17f995",
+            "reconciliation_sha256": "b6590ec6f8ed5b2aa0a31e736385497976f7c6590b7ba4fd841114da12b2b66a",
             "review_reason_codes_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-            "review_receipt_sha256": "67bef22385935baa41ea4385a26c7d0e01cb9cc98188541e9b73b0f29c7507d3",
-            "session": "b72afe57082049ff"
+            "review_receipt_sha256": "7d53922b75a7bd4c71c932fd9497ee4afb68e695fe5cc04b11cb4f3917712d65",
+            "session": "a2827d8d493b4814"
           },
           {
             "cut_binding_verified": false,
@@ -1752,18 +1752,18 @@
             "durable_fill_attempts_bound": true,
             "durable_no_fill_attempts_bound": true,
             "durable_order_outcomes_reconciled": true,
-            "event_head_sha256": "17b5086a9e8f75ebadbe5884f0fc405b19974562c51372c23d29d1dcd31a8ec3",
-            "evidence_sha256": "549307ace0208afc26cdd14e9c14401342170e1b27af42e65becb4091df6a26b",
+            "event_head_sha256": "2c3ef8394e9def790e4c0ef4ae599920682165d5cee728885de53897e426aebe",
+            "evidence_sha256": "3f794e180d39f8618b6bb1efdd0379b27a21e35fe23b567ff1b6069de9a355fa",
             "modeled_buy_orders": 1,
             "modeled_sell_orders": 1,
             "order_snapshot_stable": true,
-            "orders_sha256": "95a617303bfe4b82956d90b6d6a48e3cb2fc101848ab6cf96eac70464fe53482",
+            "orders_sha256": "806744d656f94b4d8ec8f9026b85506a8de11e30b66e14545dec9c50b9eb0dc1",
             "quote_observations": 14,
             "quote_outcome_bijection": true,
-            "reconciliation_sha256": "ed4440fda5ba0d8cd350960e6b322471b14fff46156c8fac99a5ed4c4b35cc0f",
+            "reconciliation_sha256": "19a2e4aa6b754c0892b39bf730c8fd2270a020b58de9958bb88c25f31b362f24",
             "review_reason_codes_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-            "review_receipt_sha256": "a18c31c286f8e494988d5223f2ad9042e9d4557a0ab8182172c99929404bddc2",
-            "session": "9724a9fb762f4087"
+            "review_receipt_sha256": "57ab4b0b0c4a8c16ed17beb038a9ad7f0ea388f27dd26f6a18a5956465a76a7d",
+            "session": "d4e99a3df6454054"
           },
           {
             "cut_binding_verified": false,
@@ -1772,18 +1772,18 @@
             "durable_fill_attempts_bound": true,
             "durable_no_fill_attempts_bound": true,
             "durable_order_outcomes_reconciled": true,
-            "event_head_sha256": "e9fa60711e19f8cc0e502c7f2b8e6fa5ac69a0257c8889cb9a30d8c5caf6e066",
-            "evidence_sha256": "fdcb41a218dddec247c99c193ad9cedf08884e1529ccc12a876c336be5f7bdeb",
+            "event_head_sha256": "ef7823b6752ecae2c3cf26e1874a44a5000e0c3b6fc1c2888ab70d7d1ff069b9",
+            "evidence_sha256": "d7d72b5e61d40fce586638dffc7a47f6a15c1bf7bb3c63b32d8976b2ca9fb2d0",
             "modeled_buy_orders": 1,
             "modeled_sell_orders": 1,
             "order_snapshot_stable": true,
-            "orders_sha256": "18ade66d870ee663ee30c014a722c8c3143f3eb38b9d3f20e49298b8ab96541b",
+            "orders_sha256": "a71fad3e1675f33a0ecfae12b474cce97a1cfb0e225286fe25286441e1d1f27d",
             "quote_observations": 14,
             "quote_outcome_bijection": true,
-            "reconciliation_sha256": "bbf9dfb9e4f7e2bc6292d79eba0121d26b1fbeec72f230f6a06db86b84ae6247",
+            "reconciliation_sha256": "de4609bfd65f119a38a6f122c02f11724e97e3f77b939f8cd5544159cf9a7e6b",
             "review_reason_codes_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-            "review_receipt_sha256": "5fa265fe3ca2b8aea301f328a3ad9a6feb02d426234aceef765819dc58599932",
-            "session": "c853b01d47284aa9"
+            "review_receipt_sha256": "de96aa761010b01c304258ea8c20973c42a919eb87cdb23d1dea45520dc20e4d",
+            "session": "fb1678b17e2445fb"
           }
         ]
       },
@@ -5974,26 +5974,26 @@
         "cut_evidence_stable": true,
         "durable_fill_attempts_bound": true,
         "durable_order_outcomes_reconciled": true,
-        "event_head_sha256": "ede0e3817b966a5501f6a65ab4ebeb636c15f96050fc00a7e2f57a23e55207df",
-        "event_reconciliation_sha256": "a093b1af4dc79d53f8b0ba71592c8e8ee6cc776c226bcc3b27f23a0b589bd31a",
+        "event_head_sha256": "e946dfcd342c3a9c587c0c9f2089c4d492c5f98cfcf6a575b7183759cea2ce7e",
+        "event_reconciliation_sha256": "892a95bb436ab37af7e9218fd2090005cf42dbc127770a3819e400cedf0991a0",
         "event_records": 10,
         "forward_stopped": true,
         "halted": true,
         "modeled_buy_orders": 1,
         "modeled_sell_orders": 1,
-        "order_sha256": "f85b44a19cf69eb0e1630fb6e1c862081704fa02209c94684799f3f29654f00e",
+        "order_sha256": "2b573dfb63828d38e9b7e179eb7add4b3d6c9a93efe90ffebed6d644691f0d52",
         "order_snapshot_stable": true,
         "policy_sha256": "8f2b54cbc7e8a029d02e7216480274c2d3de2f4f6ac4b23759b980785881e600",
         "portfolio_reconciled": true,
-        "quote_head_sha256": "97e2a2246dc1b07beb77740506743b348c836228042b6dd4dd05f4b139cbc475",
+        "quote_head_sha256": "0b8ae91a29fabd4bb2b4d19f4aa2f77f3b6d9915eaa9baf6c0d1051a8fdbf7d1",
         "quote_observations": 8,
         "quote_outcome_bijection": true,
         "review_reason_codes_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-        "review_receipt_sha256": "bd66dd20038f7baea0b68b4f373a2e84fa746fb5171d7dfde88a0e57fde0c85c",
-        "session": "ab771c5461fb4201",
+        "review_receipt_sha256": "a830a953e0ba09142fe13450a68b0e4aa8c63fe14b74e0b17de06376ef99d220",
+        "session": "695b8799b1104463",
         "session_order_ids": [
-          "pf_ab771c5461fb4201_7_BUY",
-          "pf_ab771c5461fb4201_8_SELL"
+          "pf_695b8799b1104463_7_BUY",
+          "pf_695b8799b1104463_8_SELL"
         ],
         "source_modes": [
           "INJECTED_TRANSPORT_UNATTESTED"
@@ -6293,7 +6293,7 @@
   "release_approved": false,
   "source_fingerprint": {
     "files": 463,
-    "sha256": "1d35d34ec878b6a9bb117d86b685a04a62c7f25c25a84595171fe69890a01a67"
+    "sha256": "005fbd36194e478c722d6e664dc929676ace993a4ea8f44256e5831f205574df"
   },
   "sustained_forward_acceptance": false,
   "version": "0.340.535"

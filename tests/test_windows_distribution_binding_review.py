@@ -14,6 +14,7 @@ VERSION = "0.340.535"
 SOURCE = "a" * 40
 PRIOR_VERSION = "0.340.252"
 PRIOR_SOURCE = "b" * 40
+PRIOR_TREE = "c" * 40
 PRIOR_INSTALLER_SHA256 = "d" * 64
 RECEIPT_LIMITATIONS = (
     "Supplied report consistency and current-source match only. Hashes do not attest execution, "
@@ -97,18 +98,39 @@ def fixture(tmp_path):
     verification_receipt.write_text(json.dumps(receipt, sort_keys=True), encoding="utf-8")
     probe_tool.write_bytes(b"probe tool fixture")
     reviewer_tool.write_bytes(b"review tool fixture")
+    prior_build_receipt = tmp_path / "prior-build-receipt.json"
+    prior_receipt = {
+        "mode": "NEXUS_PINNED_PRIOR_BUILD_RECEIPT",
+        "prior_version": PRIOR_VERSION,
+        "prior_source_commit": PRIOR_SOURCE,
+        "prior_source_tree": PRIOR_TREE,
+        "prior_installer_sha256": PRIOR_INSTALLER_SHA256,
+        "isolated_venv": True,
+        "import_origin_bound": True,
+        "current_editable_source_visible": False,
+        "pyinstaller_interpreter_isolated": True,
+        "tracked_source_clean_post_build": True,
+        "pyinstaller_version": "6.17.0",
+        "dependency_lock_entries": 42,
+        "dependency_lock_sha256": "9" * 64,
+    }
+    prior_build_receipt.write_text(
+        json.dumps(prior_receipt, sort_keys=True), encoding="utf-8")
     artifact = manifest([
         installer, standalone, release_evidence, verification_receipt, phase_path, result_path,
-        probe_tool, reviewer_tool,
+        probe_tool, reviewer_tool, prior_build_receipt,
     ], VERSION, SOURCE)
     receipt_info = (len(verification_receipt.read_bytes()),
                     hashlib.sha256(verification_receipt.read_bytes()).hexdigest())
+    prior_receipt_raw = prior_build_receipt.read_bytes()
     return (installer, size, digest, phase, result_review, result_raw, artifact,
-            release_evidence, release_info, receipt, verification_receipt, receipt_info)
+            release_evidence, release_info, receipt, verification_receipt, receipt_info,
+            prior_receipt, prior_receipt_raw)
 
 
 def verify(installer, size, digest, phase, result_review, result_raw, artifact,
-           release_evidence, release_info, receipt, verification_receipt, receipt_info):
+           release_evidence, release_info, receipt, verification_receipt, receipt_info,
+           prior_receipt, prior_receipt_raw):
     phase_raw = json.dumps(phase, sort_keys=True).encode()
     return review.verify(phase, result_review, artifact,
         phase_review_bytes=len(phase_raw),
@@ -122,6 +144,10 @@ def verify(installer, size, digest, phase, result_review, result_raw, artifact,
         release_evidence_verification_raw=verification_receipt.read_bytes(),
         release_evidence_verification_bytes=receipt_info[0],
         release_evidence_verification_sha256=receipt_info[1],
+        prior_build_receipt=prior_receipt,
+        prior_build_receipt_raw=prior_receipt_raw,
+        prior_build_receipt_bytes=len(prior_receipt_raw),
+        prior_build_receipt_sha256=hashlib.sha256(prior_receipt_raw).hexdigest(),
         expected_version=VERSION, expected_source_commit=SOURCE,
         installer_name=installer.name, installer_bytes=size, installer_sha256=digest)
 
@@ -154,6 +180,12 @@ def test_exact_phase_installer_and_manifest_binding_passes(tmp_path):
     assert result["release_evidence_verification_sha256"] == parts[11][1]
     assert result["probe_tool_manifest_bound"] is True
     assert result["review_tool_manifest_bound"] is True
+    assert result["prior_source_tree"] == PRIOR_TREE
+    assert result["prior_build_receipt_semantics_bound"] is True
+    assert result["prior_build_receipt_manifest_bound"] is True
+    assert result["prior_build_environment_isolated"] is True
+    assert result["prior_build_receipt_bytes"] == len(parts[13])
+    assert result["prior_build_receipt_sha256"] == hashlib.sha256(parts[13]).hexdigest()
     assert result["installer_result_session_id"] == parts[3]["session_id"]
     assert result["phase_review_manifest_bound"] is True
     assert result["phase_review_bytes"] == parts[4]["phase_review_bytes"]
@@ -168,6 +200,28 @@ def test_distribution_rejects_non_prior_upgrade_version(tmp_path):
     parts[3]["prior_version"] = "0.999.0"
     parts[4]["prior_version"] = "0.999.0"
     with pytest.raises(review.DistributionBindingError, match="phase binding"):
+        verify(*parts)
+
+
+@pytest.mark.parametrize(("key", "value"), (
+    ("prior_source_tree", "not-a-tree"),
+    ("prior_installer_sha256", "e" * 64),
+    ("isolated_venv", False),
+    ("current_editable_source_visible", True),
+    ("tracked_source_clean_post_build", False),
+    ("pyinstaller_version", "7.0.0"),
+    ("dependency_lock_entries", 0),
+    ("dependency_lock_sha256", "not-a-digest"),
+))
+def test_prior_build_receipt_must_bind_exact_isolated_installer(tmp_path, key, value):
+    parts = list(fixture(tmp_path))
+    parts[12][key] = value
+    parts[13] = json.dumps(parts[12], sort_keys=True).encode("utf-8")
+    entry = next(row for row in parts[6]["artifacts"]
+        if row["name"] == review.PRIOR_BUILD_RECEIPT_NAME)
+    entry["bytes"] = len(parts[13])
+    entry["sha256"] = hashlib.sha256(parts[13]).hexdigest()
+    with pytest.raises(review.DistributionBindingError, match="prior build receipt"):
         verify(*parts)
 
 
@@ -450,8 +504,10 @@ def test_verification_receipt_reader_rejects_path_rebinding(tmp_path, monkeypatc
 
 
 def test_cli_rehashes_final_installer_and_refuses_output_overwrite(tmp_path, monkeypatch):
+    parts = fixture(tmp_path)
     (installer, _, digest, phase, result_review, result_raw, artifact,
-     release_evidence, _, _, verification_receipt, _) = fixture(tmp_path)
+     release_evidence, _, _, verification_receipt, _) = parts[:12]
+    prior_build_receipt = tmp_path / review.PRIOR_BUILD_RECEIPT_NAME
     phase_path = tmp_path / review.PHASE_REVIEW_NAME
     result_path = tmp_path / review.INSTALLER_RESULT_REVIEW_NAME
     manifest_path = tmp_path / "manifest.json"
@@ -464,6 +520,7 @@ def test_cli_rehashes_final_installer_and_refuses_output_overwrite(tmp_path, mon
         "--artifact-manifest", str(manifest_path),
         "--release-trial-evidence", str(release_evidence),
         "--release-evidence-verification", str(verification_receipt),
+        "--prior-build-receipt", str(prior_build_receipt),
         "--installer", str(installer),
         "--expected-version", VERSION, "--expected-source-commit", SOURCE, "--output", str(output)])
     assert review.main() == 0
@@ -479,7 +536,8 @@ def test_cli_rehashes_final_installer_and_refuses_output_overwrite(tmp_path, mon
 
 
 def test_cli_requires_release_trial_evidence_argument(tmp_path, monkeypatch):
-    (installer, _, _, phase, _, result_raw, artifact, _, _, _, verification_receipt, _) = fixture(tmp_path)
+    parts = fixture(tmp_path)
+    (installer, _, _, phase, _, result_raw, artifact, _, _, _, verification_receipt, _) = parts[:12]
     phase_path = tmp_path / review.PHASE_REVIEW_NAME
     result_path = tmp_path / review.INSTALLER_RESULT_REVIEW_NAME
     manifest_path = tmp_path / "manifest.json"
@@ -499,7 +557,8 @@ def test_cli_requires_release_trial_evidence_argument(tmp_path, monkeypatch):
 
 
 def test_cli_requires_release_evidence_verification_argument(tmp_path, monkeypatch):
-    (installer, _, _, phase, _, result_raw, artifact, release_evidence, _, _, _, _) = fixture(tmp_path)
+    parts = fixture(tmp_path)
+    (installer, _, _, phase, _, result_raw, artifact, release_evidence, _, _, _, _) = parts[:12]
     phase_path = tmp_path / review.PHASE_REVIEW_NAME
     result_path = tmp_path / review.INSTALLER_RESULT_REVIEW_NAME
     manifest_path = tmp_path / "manifest.json"

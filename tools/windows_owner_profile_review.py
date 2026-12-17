@@ -37,6 +37,7 @@ INSTALLER_RESULT_REVIEW_NAME = "installer-result-review.json"
 PHASE_REVIEW_NAME = "installer-phase-review.json"
 RELEASE_TRIAL_EVIDENCE_NAME = "release-trial-evidence.json"
 RELEASE_EVIDENCE_VERIFICATION_NAME = "release-evidence-verification.json"
+PRIOR_BUILD_RECEIPT_NAME = "prior-build-receipt.json"
 RELEASE_EVIDENCE_VERIFICATION_FLAGS = {
     "production_release_ready", "release_approved", "real_market_realism_authenticated",
     "actual_broker_acceptance", "sustained_forward_acceptance", "native_windows_acceptance",
@@ -126,6 +127,9 @@ BINDING_KEYS = {
     "release_evidence_verification_semantics_bound",
     "release_evidence_verification_manifest_bound",
     "release_evidence_verification_file_bound",
+    "prior_source_tree", "prior_build_receipt_bytes", "prior_build_receipt_sha256",
+    "prior_build_receipt_semantics_bound", "prior_build_receipt_manifest_bound",
+    "prior_build_environment_isolated",
     "probe_tool_manifest_bound", "review_tool_manifest_bound",
     "native_windows_acceptance", "actual_broker_acceptance", "live_orders_enabled",
     "money_movement_enabled", "release_approved", "limitations",
@@ -444,6 +448,12 @@ def verify(probe, binding, installer_result, phase_review, manifest, envelope, *
             or SHA256.fullmatch(binding["release_trial_evidence_sha256"]) is None
             or binding["release_evidence_verification_bytes"] != release_evidence_verification_info[0]
             or binding["release_evidence_verification_sha256"] != release_evidence_verification_info[1]
+            or type(binding["prior_source_tree"]) is not str
+            or SOURCE.fullmatch(binding["prior_source_tree"]) is None
+            or type(binding["prior_build_receipt_bytes"]) is not int
+            or not 1 <= binding["prior_build_receipt_bytes"] <= MAX_JSON_BYTES
+            or type(binding["prior_build_receipt_sha256"]) is not str
+            or SHA256.fullmatch(binding["prior_build_receipt_sha256"]) is None
             or any(binding[key] is not True for key in (
                 "phase_evidence_bound", "installer_result_review_bound",
                 "phase_review_bound", "phase_review_manifest_bound",
@@ -456,6 +466,9 @@ def verify(probe, binding, installer_result, phase_review, manifest, envelope, *
                 "release_evidence_verification_semantics_bound",
                 "release_evidence_verification_manifest_bound",
                 "release_evidence_verification_file_bound",
+                "prior_build_receipt_semantics_bound",
+                "prior_build_receipt_manifest_bound",
+                "prior_build_environment_isolated",
                 "probe_tool_manifest_bound", "review_tool_manifest_bound"))
             or any(binding[key] is not False for key in (
                 "native_windows_acceptance", "actual_broker_acceptance", "live_orders_enabled",
@@ -545,6 +558,8 @@ def verify(probe, binding, installer_result, phase_review, manifest, envelope, *
         "NexusOperative.exe": None,
         PROBE_NAME: probe_tool,
         REVIEWER_NAME: reviewer_tool,
+        PRIOR_BUILD_RECEIPT_NAME: (
+            binding["prior_build_receipt_bytes"], binding["prior_build_receipt_sha256"]),
     }
     for name, expected in required_entries.items():
         if name not in entries or (expected is not None and entries[name] != expected):
@@ -603,6 +618,11 @@ def verify(probe, binding, installer_result, phase_review, manifest, envelope, *
         "release_evidence_verification_semantics_bound": True,
         "release_evidence_verification_manifest_bound": True,
         "release_evidence_verification_file_bound": True,
+        "prior_source_tree": binding["prior_source_tree"],
+        "prior_build_receipt_sha256": binding["prior_build_receipt_sha256"],
+        "prior_build_receipt_semantics_bound": True,
+        "prior_build_receipt_manifest_bound": True,
+        "prior_build_environment_isolated": True,
         "probe_tool_manifest_bound": True,
         "review_tool_manifest_bound": True,
         "executing_reviewer_bound": True,

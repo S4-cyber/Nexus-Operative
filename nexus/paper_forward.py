@@ -28,6 +28,7 @@ from nexus import emergency_intent,forward_evidence,forward_event_evidence,forwa
 from nexus.forward_reconciliation_review import (reconcile as reconcile_forward_session,
     review_receipt as seal_forward_review)
 from nexus.forward_ownership import ForwardOwnership
+from nexus.generative_history import summarize_recent_history
 from nexus.sqlite_journal_guard import (
     capture_file_identities, check_existing, committed_main_fingerprint,
     require_main_connection, sync_committed_main)
@@ -1158,7 +1159,8 @@ class PaperForwardRunner:
         with self._read_db() as db:
             capacity=self._capacity_snapshot(db)
             history=self._history_snapshot(db)
-        return dict(history=history,storage_capacity=capacity)
+        return dict(history=history,storage_capacity=capacity,
+                    generative_history=summarize_recent_history(history))
 
 
 def commit_durability_fixture_report():

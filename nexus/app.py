@@ -104,7 +104,7 @@ async def application_lifespan(application):
             if lifecycle_executor is not None:
                 lifecycle_executor.shutdown(wait=True,cancel_futures=False)
 
-app = FastAPI(title="Nexus Operative", version="0.340.533",lifespan=application_lifespan)
+app = FastAPI(title="Nexus Operative", version="0.340.534",lifespan=application_lifespan)
 from nexus.local_http_boundary import LocalHTTPBoundary
 app.add_middleware(LocalHTTPBoundary)
 _started = time.monotonic()
@@ -435,7 +435,7 @@ def status():
     with _cut_lock:
         halted=_halted;pending=bool(_cut_pending)
         cut_state='CLEAR' if not halted else 'PENDING' if pending else 'VERIFIED' if _cut_confirmed else 'UNCONFIRMED'
-    return {"version":"0.340.533", "mode":"SYNTHETIC_PAPER_ONLY", "portal_enabled":not _paused,
+    return {"version":"0.340.534", "mode":"SYNTHETIC_PAPER_ONLY", "portal_enabled":not _paused,
       "halted":halted, "emergency_cut_pending":pending,"emergency_cut_state":cut_state,
       "broker_connected":False,"bank_connected":False,
       "live_orders_enabled":False, "money_movement_enabled":False, "ai_connected":False}
@@ -827,7 +827,48 @@ def paper_forward_recovery(limit:int=20):
 
 @app.get("/api/paper/forward")
 def paper_forward_status():
-    try:return {**paper_forward_runner.status(),**paper_forward_runner.diagnostics()}
+    try:
+        status=paper_forward_runner.status()
+        diagnostics=paper_forward_runner.diagnostics()
+        policy=status.get('policy') if isinstance(status,dict) else None
+        history=diagnostics.get('generative_history') if isinstance(diagnostics,dict) else None
+        from nexus.generative_history import summarize_recent_history
+        recomputed=summarize_recent_history(diagnostics.get('history') if isinstance(diagnostics,dict) else None)
+        diagnostic_fields=frozenset({'history','storage_capacity','generative_history'})
+        history_fields=frozenset({
+            'mode','available','source_scope','records_seen','records_usable',
+            'records_review_required','decision_counts','modeled_fill_evidence_records',
+            'decisions_without_modeled_fill','no_fill_evidence_records','sessions_seen',
+            'policies_seen','policy_learning_ready','policy_promotion_allowed',
+            'performance_claim_allowed','broker_connected','live_orders_enabled',
+            'release_approved','limitations'})
+        if (
+            not isinstance(status,dict)
+            or status.get('mode')!='EXPERIMENTAL_PUBLIC_QUOTE_PAPER_FORWARD'
+            or status.get('product')!='BTC-USD'
+            or any(type(status.get(field)) is not bool for field in (
+                'enabled','cut_requested','worker_alive','ownership_held'))
+            or any(status.get(field) is not False for field in (
+                'live_orders_enabled','broker_connected','strategy_validated','automatic_restart'))
+            or not isinstance(policy,dict)
+            or policy.get('paper_only') is not True
+            or policy.get('live_authority') is not False
+            or policy.get('strategy_validated') is not False
+            or not isinstance(diagnostics,dict)
+            or frozenset(diagnostics)!=diagnostic_fields
+            or not isinstance(history,dict)
+            or frozenset(history)!=history_fields
+            or history!=recomputed
+            or history.get('available') is not True
+            or history.get('records_review_required')!=0
+            or history.get('mode')!='READ_ONLY_RECENT_GENERATIVE_PAPER_HISTORY'
+            or history.get('source_scope')!='RECENT_FORWARD_DIAGNOSTIC_CACHE_NOT_FULL_SESSION'
+            or any(history.get(field) is not False for field in (
+                'policy_learning_ready','policy_promotion_allowed','performance_claim_allowed',
+                'broker_connected','live_orders_enabled','release_approved'))
+        ):
+            raise ValueError('UNSAFE_GENERATIVE_HISTORY_PROJECTION')
+        return {**status,**diagnostics}
     except (OSError,sqlite3.Error,ValueError):raise HTTPException(status_code=503,detail="FORWARD_DIAGNOSTICS_UNAVAILABLE")
 
 @app.get('/api/paper/forward/trial-readiness')

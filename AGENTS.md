@@ -1,4 +1,24 @@
 # Nexus Operative continuity instructions
+## v0.340.534 — Bounded Generative History projection
+
+- The existing forward diagnostic now carries a content-free summary derived
+  from its bounded retained paper cache. It adds no request, worker, writer,
+  order path or automatic policy action.
+- Require exact fixed policy/clock/modelled-fill/no-fill structure, exact
+  whole-cache agreement and every learning, promotion, performance, broker,
+  live and release authority flag false. Any extra, mismatched, unbounded or
+  review-required record fails the diagnostic and panel closed.
+- The compact panel is read-only within the existing tabs. Account P/L is
+  labelled as a whole-account virtual estimate, never session or realized
+  profit. Historical records are not current signals or future predictions.
+- Preserve the successful v0.340.533 Windows paper/simulated preview as
+  separate evidence. v0.340.534 requires its own exact-head saved evidence,
+  browser/security regression, Windows distribution and ordinary-owner review.
+- No new control or modifiable parameter was added. Engagement remains OFF;
+  limits, account checks, exits, seven tabs and black/bright-purple bottom-right
+  hover help are unchanged. D2/D3 and M6/M7/M9 local verification only; 38%
+  weighted (30–45%), 0/9 accepted stages.
+
 ## v0.340.533 — Installer regression isolation and metadata compatibility
 
 - Windows installer run 49573780967 was cancelled at 150 minutes during

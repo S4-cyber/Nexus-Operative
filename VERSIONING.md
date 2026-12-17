@@ -1,4 +1,21 @@
 # Nexus Operative versioning and launch gates
+## v0.340.534
+
+The existing bounded paper-forward response now includes a content-free
+Generative History projection, and the existing PORTAL/Matrix polling renders
+it in a compact read-only panel. The response boundary recomputes the summary
+from the returned cache and requires exact policy, clock, modeled-fill,
+no-fill and authority structure. Review-required, extra-field, contradictory,
+unbounded or cache-mismatched evidence fails closed.
+
+The panel adds no button, parameter, request, worker, writer, policy promotion
+or execution path. Whole-account virtual P/L remains explicitly separate from
+session/realized performance. The v0.340.533 Windows distribution is historical
+evidence only; exact-head browser/security/Windows and ordinary-owner review
+remain required for this version. D2/D3 and M6/M7/M9 local verification only.
+No provider, account, funds, live or release authority. Progress remains 38%
+weighted (30–45%), 0/9 accepted stages.
+
 ## v0.340.533
 
 The exact v0.340.532 installer run 49573780967 cancelled in its 150-minute

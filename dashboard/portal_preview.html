@@ -69,6 +69,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <p class="sub" id="portal-tier-permission-status" role="status" aria-live="polite">Loading saved risk allowances…</p>
 <button data-open-tab="risk" data-help="Review or change saved paper budget and allocation percentages. This does not engage a tier or start trading.">Review Full Risk Settings</button>
 </section>
+<!-- BEGIN GENERATIVE PAPER HISTORY PANEL -->
+<section class="card" aria-label="Generative paper history"><div class="label">Paper trial // retained decision evidence</div><h2>Generative History</h2><p id="generative-session" class="status" role="status">Paper session status not yet checked.</p><p id="generative-pnl" class="status" role="status">Estimated paper profit/loss unavailable until a complete recent account observation exists.</p><p class="sub">Whole-account virtual results are not individual session returns. Model fills include assumed costs and liquidity, not actual broker execution. No profit target or forecast.</p><pre id="generative-decisions" class="monitor tiny" style="white-space:pre-wrap;overflow-wrap:anywhere">No decision history loaded.</pre><p class="sub">Latest 12 of up to 30 recent decision records, including holds and vetoes. This view is not the durable order journal or independent strategy approval. Full session evidence is available below.</p></section>
+<!-- END GENERATIVE PAPER HISTORY PANEL -->
 <section id="matrix-hangar" hidden aria-label="Account Matrix and public telemetry" aria-hidden="true"><div class="matrix-head"><span>◈ MATRIX STREAM // TELEMETRY</span><span id="matrix-state">STANDBY</span></div><div class="matrix-account">
 <div class="actions" aria-label="Account graph mode"><button id="matrix-singularity" aria-pressed="true" aria-controls="matrix-account-chart" data-help="Show the whole local paper account as one value line: available cash plus estimated sale value of holdings. This is observed paper data, not a connected brokerage balance.">Singularity</button><button id="matrix-fractal" aria-pressed="false" aria-controls="matrix-account-chart" data-help="Track all observed paper holdings together as moving points and individual history lines. Points move outward for gains and inward for losses on a shared dollar scale. Missing marks leave gaps; connecting edges are a layout, not measured correlations. These are unrealized values, not lifetime returns.">Fractal</button>
 <label>Time range <select id="matrix-range" data-help="Choose how much retained account history to display. Day and year windows are rolling; year to date begins January 1 UTC. Earlier history is not invented when tracking has just begun."><option value="1m">One minute</option><option value="1h">One hour</option><option value="1d" selected>One day</option><option value="1mo">One month (30 days)</option><option value="1y">One year (365 days)</option><option value="ytd">Year to date (UTC)</option><option value="all">All retained</option></select></label></div>
@@ -305,6 +308,7 @@ async function update(){
  try{
   const status=await api('/api/status');
   portalActive=!!status.portal_enabled;halted=!!status.halted;
+  if(!portalActive){generativeAccountSnapshot=null;renderGenerativeValuation(null,Date.now()/1000)}
   byId('activate').disabled=false;
   syncTradingControls();
   byId('reset-halt').hidden=!halted;
@@ -933,11 +937,95 @@ byId('forward-sessions').onclick=async()=>{
  show('forward-sessions-result',d.sessions.map(s=>s.session+' / '+s.effective_state+' / '+JSON.stringify(s.counts)+' / policy '+s.policy.id+' / '+s.policy.policy_sha256+(s.requires_review?' / REVIEW REQUIRED: '+s.review_reasons.join(', '):'')).join('\n')||'No recorded sessions.');
  }catch(e){show('forward-sessions-result','Session evidence unavailable: '+e.message)}
 };
+// BEGIN GENERATIVE PAPER HISTORY
+// Presentation only: no fetch, timers, writes, strategy decisions or authority.
+let generativeAccountSnapshot=null;
+const generativeReasons=new Set([
+ 'EXPERIMENTAL_MOMENTUM_PAPER_POLICY','WARMUP_REQUIRES_SIX_DISTINCT_TICKS',
+ 'ENTRY_RANKING_INTERVAL','EXPERIMENTAL_ENTRY_THRESHOLD_NOT_MET',
+ 'POSITION_WITHIN_EXPERIMENTAL_EXIT_BANDS','MODELED_PUBLIC_QUOTE_FILL',
+ 'ORDER_EXPIRED_WITHOUT_FILL','QUOTE_UNAVAILABLE_OR_INVALID','DUPLICATE_EXCHANGE_TICK',
+ 'EXCHANGE_TIME_REGRESSION','MANUAL_STOP','EMERGENCY_CUT_REQUESTED',
+ 'EMERGENCY_HALT_ACTIVE','HALT_OR_RECONCILIATION_VETO','JOURNAL_OR_ID_CAPACITY_VETO',
+ 'INITIAL_CAPITAL_LOSS_THRESHOLD','QUANTITY_BELOW_PRECISION','BTC_ONLY_ACCOUNT_INVARIANT',
+ 'FORWARD_QUOTE_EVIDENCE_CAP','FORWARD_EXCHANGE_ADMISSION_CAP','FORWARD_EVENT_EVIDENCE_CAP',
+ 'FORWARD_STORAGE_OR_INTEGRITY_FAILURE','ORDER_CLEANUP_FAILED_REVIEW_REQUIRED',
+ 'INVALID_RUNTIME_CLOCK','RUNTIME_CLOCK_DISCONTINUITY','INVALID_SCHEDULER_CLOCK',
+ 'SCHEDULER_CLOCK_REGRESSION','SCHEDULER_CLOCK_STALLED','SCHEDULER_OVERRUN',
+ 'SCHEDULER_WAIT_FAILURE','WORKER_CYCLE_CONCURRENCY','UNHANDLED_WORKER_FAILURE',
+ 'STALE_OR_FUTURE_SYNTHETIC_QUOTE','STALE_OR_FUTURE_EXCHANGE_QUOTE_AT_FILL',
+ 'STALE_OR_UNVERIFIED_FORWARD_QUOTE','RUNNER_STOPPED_BEFORE_SUBMIT',
+ 'RUNNER_STOPPED_BEFORE_FILL','RUNNER_STOPPED_AFTER_SUBMIT','STOPPED_DURING_FETCH',
+ 'START_INTERRUPTED_BY_CUT_OR_PAUSE','PORTAL_STOPPED','EMERGENCY_STOP'
+]);
+function generativeTimestamp(value){return typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<253402300799;}
+function generativeSessionId(value){return typeof value==='string'&&/^[a-f0-9]{16}$/.test(value);}
+function generativeDigest(value){return typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);}
+function generativeRecordValid(e){
+ if(!e||e.simulation_only!==true||!generativeTimestamp(e.at)||!generativeSessionId(e.session)||!Number.isSafeInteger(e.cycle)||e.cycle<0||!['START','STOP','HOLD','VETO','BUY','SELL','PAUSED'].includes(e.decision)||typeof e.reason!=='string'||e.reason.length<1||e.reason.length>128||typeof e.clock_sample_valid!=='boolean'||e.product!=='BTC-USD'||!['terrestrial','solar','universal'].includes(e.tier)||e.policy_id!=='btc_momentum_experiment_v1'||!generativeDigest(e.policy_sha256))return false;
+ for(const key of ['quote_evidence_sha256','modeled_fill_sha256','no_fill_attempt_sha256'])if(e[key]!==undefined&&e[key]!==null&&!generativeDigest(e[key]))return false;
+ if(e.modeled_fill_sha256!==undefined&&e.modeled_fill_sha256!==null&&(!['BUY','SELL'].includes(e.decision)||e.strategy_validated!==false||e.liquidity!=='ASSUMED_QUANTITY_NO_DEPTH'))return false;
+ return e.no_fill_attempt_sha256===undefined||e.no_fill_attempt_sha256===null||(e.decision==='VETO'&&e.reason==='ORDER_EXPIRED_WITHOUT_FILL');
+}
+function generativeProjection(history){
+ const counts={},sessions=new Set(),policies=new Set();let usable=0,review=0,modeled=0,missing=0,noFill=0;
+ for(const e of history){
+  if(!generativeRecordValid(e)){review++;continue;}
+  usable++;counts[e.decision]=(counts[e.decision]||0)+1;sessions.add(e.session);policies.add(e.policy_id+':'+e.policy_sha256);
+  if(generativeDigest(e.modeled_fill_sha256))modeled++;else if(['BUY','SELL'].includes(e.decision))missing++;
+  if(generativeDigest(e.no_fill_attempt_sha256))noFill++;
+ }
+ return {counts,usable,review,modeled,missing,noFill,sessions:sessions.size,policies:policies.size};
+}
+function generativeSummaryValid(summary,history){
+ if(!summary||summary.mode!=='READ_ONLY_RECENT_GENERATIVE_PAPER_HISTORY'||summary.available!==true||summary.source_scope!=='RECENT_FORWARD_DIAGNOSTIC_CACHE_NOT_FULL_SESSION'||summary.policy_learning_ready!==false||summary.policy_promotion_allowed!==false||summary.performance_claim_allowed!==false||summary.broker_connected!==false||summary.live_orders_enabled!==false||summary.release_approved!==false)return false;
+ const integers=['records_seen','records_usable','records_review_required','modeled_fill_evidence_records','decisions_without_modeled_fill','no_fill_evidence_records','sessions_seen','policies_seen'];
+ if(integers.some(key=>!Number.isSafeInteger(summary[key])||summary[key]<0)||summary.records_seen!==history.length||summary.records_usable+summary.records_review_required!==summary.records_seen)return false;
+ if(!summary.decision_counts||Object.getPrototypeOf(summary.decision_counts)!==Object.prototype)return false;
+ const projection=generativeProjection(history),summaryKeys=Object.keys(summary.decision_counts).sort(),projectionKeys=Object.keys(projection.counts).sort();
+ if(summaryKeys.length!==projectionKeys.length||summaryKeys.some((key,index)=>key!==projectionKeys[index]||summary.decision_counts[key]!==projection.counts[key]))return false;
+ return summary.records_usable===projection.usable&&summary.records_review_required===projection.review&&projection.review===0&&summary.modeled_fill_evidence_records===projection.modeled&&summary.decisions_without_modeled_fill===projection.missing&&summary.no_fill_evidence_records===projection.noFill&&summary.sessions_seen===projection.sessions&&summary.policies_seen===projection.policies;
+}
+function renderGenerativeDecisions(d,now){
+ const unavailable=()=>{show('generative-session','Paper session status unavailable — review required.');show('generative-decisions','Decision history unavailable — review required.');};
+ if(!d||d.mode!=='EXPERIMENTAL_PUBLIC_QUOTE_PAPER_FORWARD'||d.live_orders_enabled!==false||d.broker_connected!==false||d.strategy_validated!==false||typeof d.enabled!=='boolean'||typeof d.cut_requested!=='boolean'||typeof d.worker_alive!=='boolean'||typeof d.ownership_held!=='boolean'||!Array.isArray(d.history)||d.history.length>30||!generativeSummaryValid(d.generative_history,d.history)||!generativeTimestamp(now)){unavailable();return;}
+ const state=d.cut_requested?'CUT REQUESTED':!d.enabled?'PAPER STOPPED':(d.worker_alive&&d.ownership_held&&generativeSessionId(d.session))?'PAPER ACTIVE':'REVIEW REQUIRED';
+ show('generative-session',state+' / local simulated execution only / '+(generativeSessionId(d.session)?'session '+d.session:'no active session')+' / sampled '+new Date(now*1000).toISOString());
+ if(!d.history.length){show('generative-decisions','No recorded decisions. Engage Paper after the local preflight to begin recording.');return;}
+ const rows=[];let invalid=0;
+ for(const e of d.history.slice(0,12)){
+  if(!generativeRecordValid(e)){invalid++;continue;}
+  const reason=generativeReasons.has(e.reason)?e.reason:'REVIEW_REQUIRED';
+  const clock=e.clock_sample_valid&&e.at<=now?new Date(e.at*1000).toISOString():'clock untrusted';
+  const fill=['BUY','SELL'].includes(e.decision);
+  const binding=fill?(generativeDigest(e.modeled_fill_sha256)&&e.strategy_validated===false&&e.liquidity==='ASSUMED_QUANTITY_NO_DEPTH'?' / modeled fill reference retained; not independently verified':' / fill evidence review required'):'';
+  rows.push(clock+' / '+e.session+' / cycle '+e.cycle+' / '+e.decision+' / '+reason+binding+' / '+e.tier+' / '+e.policy_id+' ['+e.policy_sha256.slice(0,12)+']');
+ }
+ show('generative-decisions',(invalid?'Some decision records withheld — review required ('+invalid+').\n':'')+(rows.join('\n')||'No valid recent decision rows.'));
+}
+function generativeMoney(value){
+ if(typeof value!=='string'||! /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(value)||value.length>100)return null;
+ const n=Number(value);return Number.isFinite(n)&&Math.abs(n)<=1e12?n:null;
+}
+function renderGenerativeValuation(data,now){
+ const unavailable=()=>show('generative-pnl','Estimated paper profit/loss unavailable — no complete, current account observation. Historical results remain in Matrix.');
+ if(!data||data.mode!=='OBSERVED_LOCAL_PAPER_HISTORY'||data.broker_connected!==false||data.live_orders_enabled!==false||data.account_initialized!==true||!Number.isSafeInteger(data.current_revision)||data.current_revision<1||!Array.isArray(data.points)||data.points.length===0||data.points.length>1200||!generativeTimestamp(now)){unavailable();return;}
+ const p=data.points[data.points.length-1];
+ if(!p||p.complete!==true||p.source!=='LOCAL_PAPER_ACCOUNT_PUBLIC_BID_ESTIMATE'||p.accounting_verified!==false||p.account_revision!==data.current_revision||!generativeTimestamp(p.at)||now-p.at<0||now-p.at>15){unavailable();return;}
+ const pnl=generativeMoney(p.pnl),equity=generativeMoney(p.equity),initial=generativeMoney(p.initial);
+ if(pnl===null||equity===null||initial===null||equity<0||initial<=0||Math.abs((equity-initial)-pnl)>0.005){unavailable();return;}
+ const amount=(pnl>0?'+':pnl<0?'-':'')+'$'+Math.abs(pnl).toFixed(2);
+ show('generative-pnl',amount+' estimated net P/L / whole paper account since initialization, not session or realized-only return / virtual equity $'+equity.toFixed(2)+' / observed '+new Date(p.at*1000).toISOString()+' / not independently reconciled');
+}
+// END GENERATIVE PAPER HISTORY
+let generativeForwardRead=0;
 async function refreshForward(){
+ const generativeRequest=++generativeForwardRead;
  try{const d=await api('/api/paper/forward');paperRunning=d.enabled===true;paperStateKnown=true;syncTradingControls();show('forward-status',(d.enabled?'ACTIVE':'STOPPED')+' / '+d.product+' / '+d.cycles+' cycles / tier '+(d.tier||'none')+' / '+(d.last_error||'no worker error')+(d.cut_requested?' / LOCAL TRADING CUT REQUESTED':'')+' / EXPERIMENTAL PAPER ONLY');
+ if(generativeRequest===generativeForwardRead){renderGenerativeDecisions(d,Date.now()/1000);renderGenerativeValuation(portalActive?generativeAccountSnapshot:null,Date.now()/1000)}
  const c=d.storage_capacity;show('forward-capacity','Retained evidence: '+c.quote_observations_retained+'/'+c.quote_limit+' quotes; '+c.sessions_retained+'/'+c.session_limit+' sessions. '+(c.warnings.join(', ')||'Storage available')+'. History is retained; storage availability does not grant running permission.');
  show('forward-history',d.history.map(e=>new Date(e.at*1000).toLocaleTimeString()+' / '+e.decision+' / '+e.reason).join('\n')||'No session observations.');
- }catch(e){paperStateKnown=false;syncTradingControls();show('forward-status','Forward status unavailable: '+e.message);show('forward-capacity','Evidence capacity unavailable.')} 
+ }catch(e){if(generativeRequest===generativeForwardRead){renderGenerativeDecisions(null,Date.now()/1000);renderGenerativeValuation(null,Date.now()/1000)}paperStateKnown=false;syncTradingControls();show('forward-status','Forward status unavailable: '+e.message);show('forward-capacity','Evidence capacity unavailable.')}
 }
 byId('forward-start').onclick=engagePaper;
 byId('forward-stop').onclick=disengagePaper;
@@ -1165,6 +1253,7 @@ function renderAccountMatrix(){
  c.fillText(format(first),6,252+offset);const endLabel=format(last);c.fillText(endLabel,Math.max(6,width-c.measureText(endLabel).width-6),267+offset);
 }
 function applyAccountHistory(data){
+ generativeAccountSnapshot=data;renderGenerativeValuation(data,Date.now()/1000);
  accountHistory=data;const points=data.points,last=points[points.length-1];
  let status=!data.account_initialized?'Paper account is not initialized.':!last?'No observations in this range. Tracking begins while PORTAL is active.':last.complete?'Estimated equity $'+matrixMoney(last.equity)+' / cash $'+matrixMoney(last.cash)+' / net change from initial $'+matrixMoney(last.pnl):'Incomplete valuation: missing fresh marks for '+last.missing_products.join(', ');
  if(last){status+=' / observed '+new Date(last.at*1000).toLocaleString();if(Date.now()/1000-last.at>15)status+=' / STALE';if(last.account_revision!==data.current_revision)status+=' / account changed since this observation';for(const p of last.positions)status+=' / '+p.product+' qty '+p.quantity+' / unrealized $'+matrixMoney(p.unrealized_pnl)}
@@ -1181,7 +1270,7 @@ function showMatrixAdjustment(){const a=accountHistory&&accountHistory.adjustmen
 async function refreshAccountMatrix(observe=false){
  if(!portalActive||accountBusy)return;accountBusy=true;const request=++accountRequest,span=byId('matrix-range').value;
  try{let capture=null;if(observe)capture=await api('/api/matrix/account/observe',{method:'POST'});const data=await api('/api/matrix/account?span='+encodeURIComponent(span));if(portalActive&&request===accountRequest&&span===byId('matrix-range').value){applyAccountHistory(data);if(capture&&!capture.recorded&&!['OBSERVATION_INTERVAL_OR_CLOCK','PAPER_ACCOUNT_UNINITIALIZED'].includes(capture.reason)&&!(data.retention?.storage?.warnings||[]).includes(capture.reason))show('matrix-account-summary',byId('matrix-account-summary').textContent+' / '+matrixObservationReason(capture.reason))}}
- catch(e){show('matrix-account-summary','Account observation unavailable: '+e.message+' / prior graph is historical, not a current balance')}
+ catch(e){generativeAccountSnapshot=null;renderGenerativeValuation(null,Date.now()/1000);show('matrix-account-summary','Account observation unavailable: '+e.message+' / prior graph is historical, not a current balance')}
  finally{accountBusy=false;if(portalActive&&span!==byId('matrix-range').value)refreshAccountMatrix(false)}
 }
 byId('matrix-singularity').onclick=()=>{accountMode='singularity';renderAccountMatrix()};

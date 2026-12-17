@@ -1,4 +1,19 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.534 — Read-only Generative History
+
+The existing forward/Matrix polling path now exposes and renders a bounded,
+content-free summary of retained paper decisions. Exact whole-cache agreement,
+policy and timestamp identity, modeled-fill/no-fill shape and false authority
+flags are independently enforced. Unknown, contradictory, review-required or
+changed evidence remains unavailable instead of being partially displayed.
+
+This adds no control, polling request, worker, data writer, policy promotion or
+order path. Existing OFF permissions, limits, account checks, exits, seven tabs
+and hover help remain unchanged. The green v0.340.533 Windows preview does not
+accept this source; fresh exact-head evidence and ordinary-owner Windows review
+remain mandatory. D2/D3 and M6/M7/M9 local hardening; 38% weighted (30–45%),
+0/9 accepted stages and no release/trading authority.
+
 ## v0.340.533 — Installer regression and package time budgets
 
 Run 49573780967 cancelled during full regression after two local advisory

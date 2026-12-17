@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.533'
+REVISION = '0.340.534'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -1824,7 +1824,7 @@ DELIVERY_STAGES = tuple((dict(stage,
     if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_SUMMARY = 'Current position: local research and experimental local paper trading are implemented foundations; broker-paper integration and acceptance are the next major gate. Secure funding, governed live workflows, computer-off cloud and final independent/owner acceptance remain unfinished. Version numbers and passing test counts are not percent-complete estimates.'
-CURRENT_HARDENING = "v0.340.533 addresses installer run 49573780967, cancelled during monolithic Python 3.12 regression with two local advisory weight identity failures and no distribution. Local weight inspection now distinguishes stable Windows path and descriptor metadata views while retaining length, identity, digest and same-source stability checks. Synthetic red/green tests cover the matching error signature but native confirmation is pending. Four mandatory exact-source Python 3.12 regression shards precede the bounded installer lane; both offline CI inventory reviewers require each shard, separately from the Python 3.11 research regression. Prior recovery and wheel corrections remain mandatory. No provider/account access, order, wager, funds movement, cloud resource, runtime dependency, button or parameter changed. Engagement stays OFF; limits, account checks, exits, seven tabs and black/bright-purple bottom-right hover help remain intact. This is M1/D1 and M9 local release verification hardening only. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), 0/9 stages accepted, no release or trading authority."
+CURRENT_HARDENING = "v0.340.534 adds a compact read-only Generative History projection and panel to the existing forward and Matrix responses. The projection independently recomputes a content-free summary from the bounded retained cache, validates exact policy and clock identity, distinguishes modeled fills from BUY/SELL decisions, binds VETO no-fill evidence, rejects review-required or contradictory records, and keeps learning, promotion, performance, broker, live and release authority false. The panel adds no control, request, worker, writer, execution path or dependency; all new display output is historical and unavailable on mismatch. The existing successful v0.340.533 Windows paper/simulated distribution remains separate evidence and must be rebuilt for this source. Engagement stays OFF; limits, account checks, exits, seven tabs and black/bright-purple bottom-right hover help remain intact. This is D2/D3 and M6/M7/M9 local paper-evidence hardening only. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), 0/9 stages accepted, no release or trading authority."
 
 MILESTONES = tuple(Milestone(item.id,item.title,item.status,
     item.evidence + ('; the disposable backup/restore recovery baseline now publishes the same process-local emergency-cut fence as application startup after replaying a durable halt, so source and packaged-process reconciliation and review-receipt hashes remain exact without dropping any order, account, quote, event, policy or stop assertion' if item.id in ('M1','M4') else ''),
@@ -2360,6 +2360,19 @@ DELIVERY_STAGES = tuple((dict(stage,
         ' The saved balance-profile consumer now independently pins nested reconciliation schemas, supplied-fixture accounting and conservative scope. Contradictory reasons, failed debit coverage, altered fixture balances or nested authority fail closed. This is local evidence integrity, not authenticated broker/account reconciliation or spendable-funds acceptance.' if stage['id']=='D4' else
         ' Offline release evidence now validates the complete nested balance and cash-path contract instead of two headline booleans. Producer schema growth cannot self-authorize acceptance; every external authority remains false.' if stage['id']=='D9' else ''))
     if stage['id'] in ('D4','D9') else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + (
+        '; bounded retained paper decisions now produce a content-free Generative History summary with exact policy/clock/modelled-fill/no-fill validation and fail-closed whole-cache agreement; the compact existing-tab panel performs no request, write or action and labels account P/L as a historical whole-account virtual estimate' if item.id in ('M6','M7') else
+        '; exact response and UI fixtures require the Generative History projection to preserve all learning, promotion, performance, broker, live and release authority false and reject review-required, extra-field or cache-mismatched evidence' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + (
+        ' Bounded paper decisions now expose a content-free historical summary with exact policy and retained-evidence validation. It does not train, promote, predict performance or establish market edge.' if stage['id']=='D2' else
+        ' The existing forward and Matrix polling path now renders retained START/HOLD/VETO/BUY/SELL/PAUSED/STOP evidence without adding a request, worker, writer or action. Whole-cache disagreement and review-required evidence fail closed; cold restart remains OFF.' if stage['id']=='D3' else
+        ' Saved release and browser evidence must independently preserve the Generative History schema and all false authority flags. This is local prerelease integrity, not release acceptance.' if stage['id']=='D9' else ''))
+    if stage['id'] in ('D2','D3','D9') else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 

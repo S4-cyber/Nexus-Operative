@@ -1,8 +1,8 @@
-# Engage-linked generative paper trial history (v0.340.535 prerelease)
+# Engage-linked generative paper trial history (v0.340.536 prerelease)
 
 Owner direction: 2026-12-16. Existing acceptance mapping: D2/D3, M2/M3/M4/M6.4/M6.5/M7.3/M7.4/M9. Linear GRI-12. The nine release stages and their acceptance rules remain unchanged.
 
-Reviewed preview base: `3bf11f0200aea004d29c3beb66cdfa9e911b5638` (v0.340.533). The canonical PORTAL blob is `9d8a448e57df0ad6056e06e6b9d8ac209c17f0b5`. The projection remains present in the integrated v0.340.535 development candidate. It is not a release, installer, or authorization to run a session, and it must remain an exact fast-forward child of that reviewed base.
+Reviewed preview base: `3bf11f0200aea004d29c3beb66cdfa9e911b5638` (v0.340.533). The canonical PORTAL blob is `9d8a448e57df0ad6056e06e6b9d8ac209c17f0b5`. The projection remains present in the integrated v0.340.536 development candidate. It is not a release, installer, or authorization to run a session, and it must remain an exact fast-forward child of that reviewed base.
 
 ## First increment
 
@@ -35,7 +35,7 @@ and paper-only policy declaration before either mapping can be returned.
 - M6.4: store predecision feature snapshots and policy/configuration digests causally, associate later outcomes and retain veto/no-fill explanations without private chain-of-thought or credentials. Record injected and genuine-forward provenance separately. Compare frozen candidates against baseline on chronological purged training and validation windows; use a research-only champion/challenger lane. No automatic promotion, adaptive risk increases or guarantee of return.
 - M7.3/M7.4 and M4: derive per-session and cumulative realized/unrealized net P/L, fees, spread/slippage, modeled liquidity, drawdown, benchmark, partial/no-fill counts and data gaps from the reconciled durable order and portfolio ledgers. Never equate the account snapshot or recent decision cache with authoritative session profit. Review interrupted/replayed writes and reducing exits. Keep private evidence local; store only safe summaries and hashes in public review.
 - Keep the existing explicit Engage and preflight, immediate first eligible observation, 5-second quote / 15-second ranking cadence, stop on unsafe data/storage, and cold restart OFF. Never force a trade when a policy says HOLD or VETO. Evaluate sustained genuine-feed coverage over the existing 72-hour window; the 95% diagnostic target alone is not acceptance. Ordinary-owner Windows, authenticated broker-paper, independent risk/security and final owner approval remain separate.
-- Before acceptance: verify the synchronized canonical roadmap, version, package and installer; regenerate and revalidate saved evidence; then require exact-head regression, security, browser and Windows distribution checks. Preserve the successful v0.340.533 candidate as separate historical evidence until v0.340.535 independently passes those gates.
+- Before acceptance: verify the synchronized canonical roadmap, version, package and installer; regenerate and revalidate saved evidence; then require exact-head regression, security, browser and Windows distribution checks. Preserve the successful v0.340.533 candidate as separate historical evidence until v0.340.536 independently passes those gates.
 
 ## Verification performed locally
 
@@ -69,5 +69,5 @@ Run `PYTHONPATH=. python -m unittest -v tests.test_generative_history`,
 `PYTHONPATH=. python tools/generative_history_trial_fixture.py` from a full
 compatible source environment. The latter uses temporary storage and injected
 data only. Saved-evidence regeneration and exact-head browser, security and
-Windows distribution CI remain mandatory for v0.340.535; no predecessor run
+Windows distribution CI remain mandatory for v0.340.536; no predecessor run
 may be relabelled as acceptance for this source.

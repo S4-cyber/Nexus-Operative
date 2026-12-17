@@ -1,6 +1,37 @@
 # Windows distribution and acceptance evidence
 
+## Verify the downloaded ZIP before extraction
+
+Keep the artifact as a ZIP and copy the exact version, source commit and ZIP
+SHA-256 from the reviewed GitHub Actions run. Use a separately reviewed
+v0.340.536-or-newer source checkout containing the verifier, then run:
+
+```powershell
+python .\tools\windows_distribution_archive_review.py .\NexusOperative-Windows-Distribution.zip --expected-version 0.340.534 --expected-source-commit f4ed98fb7af72e92398ea5cec47598e041dcc0f5 --expected-archive-sha256 5480c6659ee3525666d1bc36ccb8c140f7d278f87114bfaf9a882bc830799fa8
+```
+
+Those literal values identify the verified v0.340.534 paper/simulated preview;
+do not reuse them for a newer artifact. The reviewer reads the archive in
+place, extracts nothing and executes nothing. It requires the independently
+reported outer digest, exact root membership, both manifest layers, every
+streamed member digest, the exact installer/version/source binding and false
+broker, live, money, native-Windows and release authority. The historical
+v0.340.534 contract has eleven members; current distributions must also carry
+the source-pinned prior-build receipt.
+
+A passing result proves that the downloaded bytes match that reviewed artifact
+contract. It is not code signing, malware clearance, ordinary-owner install or
+native-window acceptance. Continue with the isolated owner checklist below and
+keep real-money permissions OFF.
+
 ## Exact source and workflow attestation
+
+Run `50103120701` demonstrated that PyInstaller resolves relative data inputs
+against the selected spec directory. The pinned prior-version build therefore
+passes the absolute `dashboard` directory from the exact pinned checkout after
+requiring it to exist. Its spec, work and output paths remain runner-temporary;
+copying source assets into those paths is not an acceptable substitute. The
+failed run produced no distribution and must not be cited as installer success.
 
 For a manual Windows build, select the review branch containing the exact
 requested source commit in GitHub's **Use workflow from** control, then pass

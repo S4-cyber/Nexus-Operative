@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.535'
+REVISION = '0.340.536'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -2373,6 +2373,29 @@ DELIVERY_STAGES = tuple((dict(stage,
         ' The existing forward and Matrix polling path now renders retained START/HOLD/VETO/BUY/SELL/PAUSED/STOP evidence without adding a request, worker, writer or action. Whole-cache disagreement and review-required evidence fail closed; cold restart remains OFF.' if stage['id']=='D3' else
         ' Saved release and browser evidence must independently preserve the Generative History schema and all false authority flags. This is local prerelease integrity, not release acceptance.' if stage['id']=='D9' else ''))
     if stage['id'] in ('D2','D3','D9') else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + (
+        '; a standalone non-executing Windows distribution archive reviewer now binds an independently supplied outer ZIP digest, exact root-only case-insensitive membership, streamed member bodies, the two-file outer envelope, the complete inner artifact manifest and false authority; v0.340.534 is supported only through its exact historical eleven-member contract, while current distributions additionally require the prior-build receipt' if item.id in ('M1','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' A downloaded Windows distribution ZIP can now be reviewed without extraction or execution. The reviewer rejects outer-digest disagreement, unexpected or case-ambiguous members, manifest/body substitutions, omitted current prior-build receipts and promoted authority. This verifies exact archive integrity only; it is not signing, ordinary-owner installation, native-window behavior or release acceptance.')
+    if stage['id']=='D1' else stage) for stage in DELIVERY_STAGES)
+
+CURRENT_HARDENING = "v0.340.536 adds a standalone stdlib-only verifier for the downloaded NexusOperative Windows Distribution ZIP. It first requires the exact SHA-256 reported independently by the artifact source, retains one stable single-link archive handle, rejects encrypted, nested, duplicate, case-ambiguous, non-regular or unbounded members, streams every member without extraction, and checks the outer envelope plus complete inner artifact manifest against the actual bytes. It also rechecks the distribution binding's exact version, source, installer identity and false broker, money, live, native-Windows and release authority. The verified v0.340.534 preview is supported only through its exact eleven-member historical contract; current archives additionally require the source-pinned prior-build receipt. No executable is started and no file is extracted or written. The exact v0.340.535 head still requires its own hosted regression, Windows distribution and ordinary-owner review. Engagement stays OFF; limits, account checks, exits, seven tabs and black/bright-purple bottom-right hover help remain intact. This is D1/M1 and M9 archive-integrity hardening only. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), 0/9 stages accepted, no release or trading authority."
+
+CURRENT_HARDENING = CURRENT_HARDENING.replace(
+    'The exact v0.340.535 head still requires its own hosted regression, Windows distribution and ordinary-owner review.',
+    'Exact-source Windows run 50103120701 passed all four complete regression shards, then failed closed before installer construction because the pinned prior PyInstaller data path was resolved relative to its isolated temporary spec directory. The workflow now binds the dashboard input to the absolute directory inside the exact pinned checkout and preflights that directory while retaining isolated spec/work/dist paths and every source identity and cleanliness check. A fresh hosted run, Windows distribution and ordinary-owner review remain required; the failed run produced no installer artifact.')
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; exact-source Windows run 50103120701 passed all four complete regression shards and failed before installer creation when the pinned prior PyInstaller data source resolved against the temporary spec directory; the corrected build supplies and preflights the absolute dashboard directory from the verified prior checkout without copying assets or weakening source identity, isolation or cleanliness checks' if item.id in ('M1','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Exact-source Windows run 50103120701 passed all four complete regression shards and exposed a packaging-only prior-build asset path error before installer creation. The correction binds the historical dashboard input to the absolute exact-checkout directory while preserving isolated build paths and source checks; a replacement hosted run remains required.')
+    if stage['id']=='D1' else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 

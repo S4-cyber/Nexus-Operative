@@ -272,11 +272,16 @@ def test_installer_workflow_requires_all_exact_source_regression_shards_before_p
 
 def test_installer_workflow_builds_private_pinned_prior_installer_for_real_upgrade():
     workflow=(ROOT/'.github/workflows/windows-release.yml').read_text(encoding='utf-8')
+    prior_block=workflow.split('      - name: Build pinned prior-version upgrade installer\n',1)[1]
+    prior_block=prior_block.split('      - name: Verify standalone private paper tools without desktop startup\n',1)[0]
     assert 'name: Build pinned prior-version upgrade installer' in workflow
-    assert "Push-Location '.upgrade-source'" in workflow
-    assert '--paths .' in workflow
-    assert '--distpath "$env:RUNNER_TEMP/prior-version/dist"' in workflow
-    assert '--add-data "dashboard;dashboard" portable/desktop.py' in workflow
+    assert "Push-Location '.upgrade-source'" in prior_block
+    assert '--paths .' in prior_block
+    assert '--distpath "$env:RUNNER_TEMP/prior-version/dist"' in prior_block
+    assert "$priorDashboard = Join-Path $priorSourceRoot 'dashboard'" in prior_block
+    assert "Test-Path -LiteralPath $priorDashboard -PathType Container" in prior_block
+    assert '--add-data "$priorDashboard;dashboard" portable/desktop.py' in prior_block
+    assert '--add-data "dashboard;dashboard" portable/desktop.py' not in prior_block
     assert 'Pop-Location' in workflow
     assert 'Copy-Item "$env:RUNNER_TEMP/prior-version/dist/NexusOperative.exe" ".upgrade-source/release/NexusOperative/NexusOperative.exe"' in workflow
     assert '& $iscc .upgrade-source/installer/NexusOperative.iss' in workflow

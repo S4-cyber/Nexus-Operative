@@ -46,6 +46,12 @@ A separate disposable install and data directory prevents the upgrade rehearsal 
 fresh-install/reinstall/uninstall sequence. Strict phase/result/distribution
 reviewers accept only the fixed provenance and boolean contract.
 
+The isolated PyInstaller spec directory must not change the meaning of source
+asset paths. Resolve the historical dashboard directory from the verified
+pinned checkout, require that absolute path to be a directory, and pass it as
+the data source. Keep the spec, work and dist directories runner-temporary;
+never populate them with copied source assets to make a relative lookup pass.
+
 Alternatives rejected: source-only data migration repeats existing recovery
 coverage and is not an installer upgrade; downloading an old artifact creates
 expiry and provenance dependencies; publishing both installers would enlarge

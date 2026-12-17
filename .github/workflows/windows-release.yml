@@ -286,6 +286,8 @@ jobs:
           $priorRecheckedTree = & $env:NEXUS_BOUND_GIT -C .upgrade-source --no-replace-objects rev-parse --verify 'HEAD^{tree}'
           if ($LASTEXITCODE -ne 0 -or $priorRecheckedTree -cne $priorTree) { throw 'Pinned prior-version tree changed during dependency setup' }
           $priorSourceRoot = (Resolve-Path -LiteralPath '.upgrade-source').Path
+          $priorDashboard = Join-Path $priorSourceRoot 'dashboard'
+          if (!(Test-Path -LiteralPath $priorDashboard -PathType Container)) { throw 'Pinned prior-version dashboard assets missing' }
           $priorImportOrigin = & $priorPython -I -c "import pathlib,nexus; print(pathlib.Path(nexus.__file__).resolve())"
           if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($priorImportOrigin)) { throw 'Pinned prior-version import-origin check failed' }
           $priorSourcePrefix = [IO.Path]::GetFullPath($priorSourceRoot).TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
@@ -293,7 +295,7 @@ jobs:
           if (!$priorOriginFull.StartsWith($priorSourcePrefix, [StringComparison]::OrdinalIgnoreCase)) { throw 'Pinned prior-version import escaped its exact source checkout' }
           Push-Location '.upgrade-source'
           try {
-            & $priorPython -I -m PyInstaller --noconfirm --clean --onefile --name NexusOperative --paths . --distpath "$env:RUNNER_TEMP/prior-version/dist" --workpath "$env:RUNNER_TEMP/prior-version/work" --specpath "$env:RUNNER_TEMP/prior-version/spec" --collect-submodules nexus --collect-submodules uvicorn --collect-submodules fastapi --collect-submodules pydantic --collect-submodules webview --collect-submodules keyring --hidden-import uvicorn.logging --hidden-import uvicorn.loops.auto --hidden-import uvicorn.protocols.http.auto --hidden-import uvicorn.lifespan.on --add-data "dashboard;dashboard" portable/desktop.py
+            & $priorPython -I -m PyInstaller --noconfirm --clean --onefile --name NexusOperative --paths . --distpath "$env:RUNNER_TEMP/prior-version/dist" --workpath "$env:RUNNER_TEMP/prior-version/work" --specpath "$env:RUNNER_TEMP/prior-version/spec" --collect-submodules nexus --collect-submodules uvicorn --collect-submodules fastapi --collect-submodules pydantic --collect-submodules webview --collect-submodules keyring --hidden-import uvicorn.logging --hidden-import uvicorn.loops.auto --hidden-import uvicorn.protocols.http.auto --hidden-import uvicorn.lifespan.on --add-data "$priorDashboard;dashboard" portable/desktop.py
             if ($LASTEXITCODE -ne 0) { throw 'Pinned prior-version EXE build failed' }
           } finally {
             Pop-Location

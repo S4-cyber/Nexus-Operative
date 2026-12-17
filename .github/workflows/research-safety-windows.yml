@@ -9,18 +9,18 @@ permissions:
   contents: read
 jobs:
   offline-regression:
-    name: offline-regression-${{ matrix.shard }}-of-4
+    name: offline-regression-${{ matrix.shard }}-of-8
     runs-on: windows-latest
     # Exact v0.340.299 reached 5,423 passes / 90% after 89m06s on hosted
     # Python 3.11 before the 90-minute outer deadline cancelled the tail.
     # Two-way run 47465734010 still cancelled one shard inside this finite
     # budget. Keep complete collection in every job while restoring execution
-    # headroom with four deterministic exact-once shards.
+    # headroom with eight duration-balanced shards.
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
@@ -38,12 +38,14 @@ jobs:
           python-version: '3.11'
           cache: pip
           cache-dependency-path: pyproject.toml
+      - name: Check packaging inputs and prior asset mapping
+        run: python -m ops.package_preflight
       - name: Install project and test dependencies
         run: python -m pip install -e ".[dev,ui]"
       - name: Compile Python source
         run: python -m compileall -q nexus tests ops
       - name: Run complete Python regression suite
-        run: python -m pytest -q -p ops.pytest_shard --nexus-shard-index ${{ matrix.shard }} --nexus-shard-count 4
+        run: python -m pytest -q -p ops.pytest_shard --nexus-shard-index ${{ matrix.shard }} --nexus-shard-count 8 --durations=25
 
   offline-release-evidence:
     runs-on: windows-latest

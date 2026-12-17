@@ -29,8 +29,7 @@ REQUIRED = {
         "workflow_path": ".github/workflows/research-safety-windows.yml",
         "events": frozenset({"pull_request", "push", "workflow_dispatch"}),
         "jobs": frozenset({
-            "offline-regression-0-of-4", "offline-regression-1-of-4",
-            "offline-regression-2-of-4", "offline-regression-3-of-4",
+            *(f"offline-regression-{index}-of-8" for index in range(8)),
             "offline-release-evidence", "offline-ci-inventory-review",
             "portal-browser-help",
         }),
@@ -38,7 +37,7 @@ REQUIRED = {
     "Windows simulated-research build": {
         "workflow_path": ".github/workflows/windows-release.yml",
         "events": frozenset({"push", "workflow_dispatch"}),
-        "jobs": frozenset({"test-and-build", *(f"installer-regression-{index}-of-4" for index in range(4))}),
+        "jobs": frozenset({"test-and-build", *(f"installer-regression-{index}-of-8" for index in range(8))}),
     },
 }
 

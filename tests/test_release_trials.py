@@ -759,8 +759,42 @@ def test_multi_epoch_order_offload_metrics_are_mandatory():
             trials._validate('operations',changed)
 
 
-def test_operations_profile_requires_local_advisory_acceptance():
-    result=trials._execute('operations');trials._validate('operations',result)
+# The mutation tests below validate copies of real synthetic trial output.
+# Build each sample within this pytest process and never cache it on disk.
+# Producer tests and offline release trials still execute independently.
+@pytest.fixture(scope="module")
+def _operations_source():
+    return trials._execute("operations")
+
+
+@pytest.fixture
+def operations_sample(_operations_source):
+    return copy.deepcopy(_operations_source)
+
+
+@pytest.fixture(scope="module")
+def _pacing_source():
+    return trials._pacing_trial()
+
+
+@pytest.fixture
+def pacing_sample(_pacing_source):
+    return copy.deepcopy(_pacing_source)
+
+
+def test_schema_samples_isolate_nested_mutations(
+        _operations_source, operations_sample):
+    operations_sample['local_advisory_acceptance'].clear()
+    assert _operations_source['local_advisory_acceptance']['accepted_reviews'] == 15
+
+
+def test_pacing_samples_isolate_nested_mutations(_pacing_source, pacing_sample):
+    pacing_sample['owner_scope_durability'].clear()
+    assert _pacing_source['owner_scope_durability']['platform_scope']
+
+
+def test_operations_profile_requires_local_advisory_acceptance(operations_sample):
+    result=operations_sample;trials._validate('operations',result)
     advisory=result['local_advisory_acceptance']
     required_checks=('model_manifest_pinned','model_receipt_zero_authority',
         'all_specialist_roles_reviewed','attempts_one_through_three_reviewed',
@@ -792,16 +826,16 @@ def test_operations_profile_requires_local_advisory_acceptance():
     (('limitations',),'broader','LOCAL_ADVISORY_ACCEPTANCE_SCOPE'),
 ])
 def test_operations_profile_rejects_local_advisory_acceptance_mutation(
-        path,value,code):
-    result=trials._execute('operations')
+        path,value,code, operations_sample):
+    result=operations_sample
     result['local_advisory_acceptance'][path[0]]=value
     with pytest.raises(ValueError,match=code):
         trials._validate('operations',result)
 
 
-def test_operations_profile_does_not_trust_producer_schema_constants(monkeypatch):
+def test_operations_profile_does_not_trust_producer_schema_constants(monkeypatch, operations_sample):
     import nexus.local_advisory_acceptance as producer
-    result=trials._execute('operations')
+    result=operations_sample
     result['local_advisory_acceptance'].pop('response_replay_rejected')
     result['local_advisory_acceptance'].pop('release_approved')
     monkeypatch.setattr(producer,'CHECKS',())
@@ -1347,8 +1381,8 @@ def test_pacing_fixture_reports_actual_retained_fences_without_provider_authorit
         with pytest.raises(ValueError, match='PACING_AUTHORITY'): trials._validate('pacing', dict(result, **{field:True}))
 
 
-def test_pacing_profile_requires_owner_scope_durability_fences(monkeypatch):
-    result=trials._pacing_trial();trials._validate('pacing',result)
+def test_pacing_profile_requires_owner_scope_durability_fences(monkeypatch, pacing_sample):
+    result=pacing_sample;trials._validate('pacing',result)
     recorded=result['owner_scope_durability']['platform_scope']
     monkeypatch.setattr(trials,'os',type('ForeignHost',(),{
         'name':'nt' if os.name!='nt' else 'posix'})())
@@ -1379,8 +1413,8 @@ def test_pacing_profile_requires_owner_scope_durability_fences(monkeypatch):
             trials._validate('pacing',changed)
 
 
-def test_pacing_profile_requires_single_attempt_submission_transport_fences():
-    result=trials._pacing_trial();trials._validate('pacing',result)
+def test_pacing_profile_requires_single_attempt_submission_transport_fences(pacing_sample):
+    result=pacing_sample;trials._validate('pacing',result)
     for field in ('marker_committed_before_post','exactly_one_post','response_retained',
                   'account_and_position_capacity_resampled',
                   'post_reservation_risk_resampled',
@@ -1470,8 +1504,8 @@ def test_single_attempt_submission_fixture_proves_terminal_durability_denial():
         assert report[field] is False
 
 
-def test_pacing_profile_requires_exact_single_attempt_submission_schema():
-    result=trials._pacing_trial()
+def test_pacing_profile_requires_exact_single_attempt_submission_schema(pacing_sample):
+    result=pacing_sample
     key='single_attempt_submission_transport'
     field='response_budget_completion_commit_durability_stops_before_replay'
     fixture=dict(result[key],**{field:True})
@@ -1488,19 +1522,19 @@ def test_pacing_profile_requires_exact_single_attempt_submission_schema():
         trials._validate('pacing',dict(result,**{key:dict(fixture,**{field:1})}))
 
 
-def test_pacing_profile_rejects_single_attempt_submission_source_subclass():
+def test_pacing_profile_rejects_single_attempt_submission_source_subclass(pacing_sample):
     class EqualSource(str):
         pass
 
-    result=trials._pacing_trial()
+    result=pacing_sample
     transport=result['single_attempt_submission_transport']
     transport['source']=EqualSource('INJECTED_SINGLE_ATTEMPT_PAPER_SUBMISSION_FIXTURE')
     with pytest.raises(ValueError,match='SUBMISSION_TRANSPORT_FENCES'):
         trials._validate('pacing',result)
 
 
-def test_pacing_profile_requires_replaced_owner_interruption_fences():
-    result=trials._pacing_trial();trials._validate('pacing',result)
+def test_pacing_profile_requires_replaced_owner_interruption_fences(pacing_sample):
+    result=pacing_sample;trials._validate('pacing',result)
     required=('ordinary_interrupt_refused_replaced_owner',
         'replaced_owner_interrupted_exactly_once',
         'lost_acknowledgement_cold_replayed',
@@ -1524,8 +1558,8 @@ def test_pacing_profile_requires_replaced_owner_interruption_fences():
         changed['replaced_owner_post_interruption'][field]=True
         with pytest.raises(ValueError,match='POST_INTERRUPTION_AUTHORITY'):
             trials._validate('pacing',changed)
-def test_pacing_profile_requires_resolved_unknown_post_recovery_fences():
-    result=trials._pacing_trial();trials._validate('pacing',result)
+def test_pacing_profile_requires_resolved_unknown_post_recovery_fences(pacing_sample):
+    result=pacing_sample;trials._validate('pacing',result)
     for field in ('unresolved_request_denied','exact_terminal_resolution_bound',
                   'pre_submission_terminal_rejected',
                   'pre_submission_observation_rejected',
@@ -1560,8 +1594,8 @@ def test_pacing_profile_requires_resolved_unknown_post_recovery_fences():
 
 
 @pytest.mark.parametrize('mutation',('extra','missing','subclass'))
-def test_pacing_profile_requires_exact_recovery_schema(mutation):
-    result=trials._pacing_trial();component=copy.deepcopy(
+def test_pacing_profile_requires_exact_recovery_schema(mutation, pacing_sample):
+    result=pacing_sample;component=copy.deepcopy(
         result['resolved_unknown_post_recovery'])
     if mutation=='extra':
         component['private_extension']=True
@@ -1576,8 +1610,8 @@ def test_pacing_profile_requires_exact_recovery_schema(mutation):
         trials._validate('pacing',result)
 
 
-def test_pacing_profile_binds_native_grouped_process_control_support():
-    result=trials._pacing_trial();trials._validate('pacing',result)
+def test_pacing_profile_binds_native_grouped_process_control_support(pacing_sample):
+    result=pacing_sample;trials._validate('pacing',result)
     recovery=result['resolved_unknown_post_recovery']
     interruption=result['replaced_owner_post_interruption']
     supported=hasattr(builtins,'BaseExceptionGroup')
@@ -1625,8 +1659,8 @@ def test_pacing_profile_binds_native_grouped_process_control_support():
             trials._validate('pacing',changed)
 
 
-def test_pacing_profile_requires_provider_read_recovery_fences():
-    result=trials._pacing_trial();trials._validate('pacing',result)
+def test_pacing_profile_requires_provider_read_recovery_fences(pacing_sample):
+    result=pacing_sample;trials._validate('pacing',result)
     from nexus.paper_provider_budget_recovery import (
         RECOVERY_CHECKS,RECOVERY_FLAGS)
     for field in RECOVERY_CHECKS:
@@ -1646,8 +1680,8 @@ def test_pacing_profile_requires_provider_read_recovery_fences():
     ('account_read_pacing_recovery','ACCOUNT_READ_RECOVERY_SCHEMA')))
 @pytest.mark.parametrize('mutation',('extra','missing','subclass'))
 def test_pacing_profile_requires_exact_read_recovery_schema(
-        component_name,schema_code,mutation):
-    result=trials._pacing_trial()
+        component_name,schema_code,mutation, pacing_sample):
+    result=pacing_sample
     component=copy.deepcopy(result[component_name])
     if mutation=='extra':
         component['private_extension']=True
@@ -1662,8 +1696,8 @@ def test_pacing_profile_requires_exact_read_recovery_schema(
         trials._validate('pacing',result)
 
 
-def test_pacing_profile_requires_provider_budget_acknowledgement_fences():
-    result=trials._pacing_trial();trials._validate('pacing',result)
+def test_pacing_profile_requires_provider_budget_acknowledgement_fences(pacing_sample):
+    result=pacing_sample;trials._validate('pacing',result)
     from nexus.paper_provider_budget_ack_evidence import CHECKS,FLAGS
     for field in CHECKS:
         changed=copy.deepcopy(result)
@@ -1677,8 +1711,8 @@ def test_pacing_profile_requires_provider_budget_acknowledgement_fences():
             trials._validate('pacing',changed)
 
 
-def test_pacing_profile_requires_account_read_recovery_fences():
-    result=trials._pacing_trial();trials._validate('pacing',result)
+def test_pacing_profile_requires_account_read_recovery_fences(pacing_sample):
+    result=pacing_sample;trials._validate('pacing',result)
     from nexus.paper_read_pacing_recovery import RECOVERY_CHECKS,RECOVERY_FLAGS
     for field in RECOVERY_CHECKS:
         changed=copy.deepcopy(result)
@@ -1692,9 +1726,9 @@ def test_pacing_profile_requires_account_read_recovery_fences():
             trials._validate('pacing',changed)
 
 
-def test_pacing_profile_requires_provider_post_history_review_fences():
+def test_pacing_profile_requires_provider_post_history_review_fences(pacing_sample):
     from nexus.paper_provider_post_review import FLAGS
-    result=trials._pacing_trial();trials._validate('pacing',result)
+    result=pacing_sample;trials._validate('pacing',result)
     for field in ('exact_multi_account_history','every_attempt_bound','every_outcome_bound',
                   'exact_terminal_recovery_history',
                   'pre_submission_recovery_history_rejected',
@@ -1713,8 +1747,8 @@ def test_pacing_profile_requires_provider_post_history_review_fences():
 
 @pytest.mark.parametrize('mutation',('extra','missing','subclass'))
 def test_pacing_profile_requires_exact_provider_post_history_review_schema(
-        mutation):
-    result=trials._pacing_trial()
+        mutation, pacing_sample):
+    result=pacing_sample
     component=copy.deepcopy(result['provider_post_history_review'])
     if mutation=='extra':
         component['private_extension']=True
@@ -1729,9 +1763,9 @@ def test_pacing_profile_requires_exact_provider_post_history_review_schema(
         trials._validate('pacing',result)
 
 
-def test_pacing_profile_requires_provider_read_history_review_fences():
+def test_pacing_profile_requires_provider_read_history_review_fences(pacing_sample):
     from nexus.paper_provider_read_review import FLAGS
-    result=trials._pacing_trial();trials._validate('pacing',result)
+    result=pacing_sample;trials._validate('pacing',result)
     for field in ('exact_provider_account_history','every_session_matched',
                   'all_five_purposes_observed','changed_head_denied',
                   'journals_unchanged','split_recovery_requires_both_sides',
@@ -1775,9 +1809,9 @@ def test_pacing_profile_requires_provider_read_history_review_fences():
             trials._validate('pacing',changed)
 
 
-def test_pacing_profile_requires_account_read_history_review_fences():
+def test_pacing_profile_requires_account_read_history_review_fences(pacing_sample):
     from nexus.paper_read_review import CHECKS,FLAGS
-    result=trials._pacing_trial();trials._validate('pacing',result)
+    result=pacing_sample;trials._validate('pacing',result)
     for field in CHECKS:
         changed=copy.deepcopy(result)
         changed['account_read_history_review'][field]=False
@@ -1790,9 +1824,9 @@ def test_pacing_profile_requires_account_read_history_review_fences():
             trials._validate('pacing',changed)
 
 
-def test_pacing_profile_requires_provider_post_activity_review_fences():
+def test_pacing_profile_requires_provider_post_activity_review_fences(pacing_sample):
     from nexus.paper_provider_post_activity_review import FLAGS
-    result=trials._pacing_trial();trials._validate('pacing',result)
+    result=pacing_sample;trials._validate('pacing',result)
     for field in ('recovered_unknown_bound_to_accepted_activity',
                   'recovered_interruption_bound_to_accepted_activity',
                   'not_sent_bound_without_activity',

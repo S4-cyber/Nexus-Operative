@@ -42,8 +42,8 @@ Required schema:
 }
 ```
 
-The research-safety workflow contributes all four exact regression shard names,
-`offline-regression-0-of-4` through `offline-regression-3-of-4`. A green run is
+The research-safety workflow contributes all eight regression shard names,
+`offline-regression-0-of-8` through `offline-regression-7-of-8`. A green run is
 incomplete if any shard is absent, cancelled, skipped or failed. Each shard
 must retain the same checkout binding, compilation and complete-suite step
 sequence before this supplemental inventory can pass.
@@ -52,4 +52,7 @@ This example is intentionally incomplete and **must** be rejected. Add exactly t
 
 **Important:** The file contains only nonsecret run IDs, statuses, names and commit hashes. Do not attach raw logs, credentials, personal paths, broker data or retained market observations. The tool makes no network calls, does not inspect private accounts and produces no release/trading authorization. Duplicate JSON keys are not a provenance guarantee; independently inspect exported GitHub run and job records, checked-out source, signed release artifacts, ordinary-user Windows tests, and owner approval.
 
-This is an optional external reviewer utility; existing source-fingerprinted `nexus/release_trials.py` excludes `ops/*.mjs`, so no application/version/evidence numbers were changed by this isolated draft. A changed workflow policy or native release gate requires updating this allowlist with independent regression and re-review before relying on it.
+Both reviewers require eight installer and eight research groups. The
+release trial source fingerprint includes `ops/*.mjs`, `ops/*.py` and the
+workflow files. Re-run offline evidence generation against the changed
+source before evaluating a new release.

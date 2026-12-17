@@ -256,14 +256,14 @@ def test_installer_workflow_requires_all_exact_source_regression_shards_before_p
     workflow=(ROOT/'.github/workflows/windows-release.yml').read_text(encoding='utf-8')
     shards, build = workflow.split('  test-and-build:\n', 1)
     assert '  installer-regression:\n' in shards
-    assert 'name: installer-regression-${{ matrix.shard }}-of-4' in shards
-    assert 'shard: [0, 1, 2, 3]' in shards
+    assert 'name: installer-regression-${{ matrix.shard }}-of-8' in shards
+    assert 'shard: [0, 1, 2, 3, 4, 5, 6, 7]' in shards
     assert 'fail-fast: false' in shards
     assert 'timeout-minutes: 120' in shards
     assert "python-version: '3.12'" in shards
     assert 'EXPECTED_WORKFLOW_SHA: ${{ github.workflow_sha }}' in shards
     assert '$actual -cne $env:EXPECTED_WORKFLOW_SHA' in shards
-    assert 'python -m pytest -q -p ops.pytest_shard --nexus-shard-index ${{ matrix.shard }} --nexus-shard-count 4' in shards
+    assert 'python -m pytest -q -p ops.pytest_shard --nexus-shard-index ${{ matrix.shard }} --nexus-shard-count 8' in shards
     assert 'needs: installer-regression' in build
     assert 'if: always()' not in build.split('    steps:', 1)[0]
     assert 'python -m pytest -q' not in build
@@ -640,3 +640,17 @@ def test_owner_instructions_require_the_manifest_bound_installer_result_review()
     assert 'independently compare `$expectedSourceCommit`' in windows
     assert 'terminates the entire onefile process tree' not in windows
     assert 'attempts descendant cleanup' in windows
+
+
+def test_preflight_blocks_broken_prior_asset_mapping_before_regression():
+    from ops.package_preflight import check
+    workflow = (ROOT / ".github/workflows/windows-release.yml").read_text()
+    check(ROOT, workflow)
+    with pytest.raises(ValueError, match="prior dashboard"):
+        check(ROOT, workflow.replace('$priorDashboard;dashboard', 'dashboard;dashboard'))
+    with pytest.raises(ValueError, match="packaging input"):
+        check(ROOT / 'tests', workflow)
+    for name in ("windows-release.yml", "research-safety-windows.yml"):
+        policy = (ROOT / ".github/workflows" / name).read_text()
+        assert policy.index("python -m ops.package_preflight") < policy.index("python -m pip install")
+        assert "--durations=25" in policy

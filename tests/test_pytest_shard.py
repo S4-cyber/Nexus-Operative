@@ -38,3 +38,62 @@ def test_shard_options_require_one_bounded_complete_pair(index, count):
 def test_shard_options_preserve_exact_integer_pair():
     assert shard_options(0, 2) == (0, 2)
     assert shard_options(15, 16) == (15, 16)
+
+
+def test_durations_balance_hot_cases_without_depending_on_collection_order():
+    from ops.pytest_shard import balanced_slots
+    costs = {"a": 100, "b": 50, "c": 40, "d": 60, "e": 50}
+    slots = balanced_slots(costs, 3)
+    assert slots == balanced_slots(dict(reversed(list(costs.items()))), 3)
+    assert set(slots) == set(costs)
+    for index in range(3):
+        assert sum(costs[k] for k in costs if slots[k] == index) == 100
+    for bad in (0, True, -1, 1.2):
+        with pytest.raises(ValueError):
+            balanced_slots({"case": bad}, 2)
+
+
+def test_slow_cases_and_new_cases_keep_unique_stable_assignments():
+    from ops.pytest_shard import SLOW_CASES, balanced_slots
+    assert len(SLOW_CASES) >= 8
+    for count in (4, 8):
+        plan = balanced_slots(SLOW_CASES, count)
+        assert set(plan.values()) == set(range(count))
+        assert all(shard_number(k, count) == plan[k] for k in SLOW_CASES)
+        assert 0 <= shard_number("tests/new.py::new_case", count) < count
+
+
+def test_failure_guidance_uses_only_safe_non_parameterized_case_names():
+    from ops.pytest_shard import rerun_commands
+    assert rerun_commands([
+        "tests/test_council.py::Run::test_review[private example]",
+        "tests/test_council.py::Run::test_review[another]",
+        "tests/test_other.py::test_second",
+        "tests/test_bad.py::test_bad;command",
+        "tests/../escape.py::test_escape",
+        "other/host.py::test_bad",
+    ]) == [
+        "python -m pytest -q tests/test_council.py::Run::test_review",
+        "python -m pytest -q tests/test_other.py::test_second",
+    ]
+
+
+def test_parameterized_failures_are_capped_and_do_not_echo_parameters():
+    from ops.pytest_shard import rerun_commands
+    commands = rerun_commands(f"tests/test_s.py::test_{i}[detail]" for i in range(40))
+    assert len(commands) == 10
+    assert all("detail" not in command for command in commands)
+
+
+def test_real_expensive_fixture_consumers_share_one_group_per_fixture():
+    import ast
+    from pathlib import Path
+    from ops.shard_costs import TRIALS
+    tree = ast.parse(Path(__file__).with_name("test_release_trials.py").read_text(encoding="utf8"))
+    for fixture in ("pacing_sample", "operations_sample", "activity_sse_release_result"):
+        names = [node.name for node in tree.body if isinstance(node, ast.FunctionDef)
+                 and any(arg.arg == fixture for arg in node.args.args)]
+        assert len(names) > 1
+        indices = {shard_number(TRIALS + name + param, 8)
+                   for name in names for param in ("", "[extra]")}
+        assert len(indices) == 1

@@ -24,13 +24,13 @@ permissions:
   contents: read
 jobs:
   installer-regression:
-    name: installer-regression-${{ matrix.shard }}-of-4
+    name: installer-regression-${{ matrix.shard }}-of-8
     runs-on: windows-latest
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
@@ -51,10 +51,12 @@ jobs:
           python-version: '3.12'
           cache: pip
           cache-dependency-path: pyproject.toml
+      - name: Check packaging inputs and prior asset mapping
+        run: python -m ops.package_preflight
       - name: Install installer regression dependencies
         run: python -m pip install -e ".[dev]" "pyinstaller>=6,<7"
       - name: Run complete Python regression suite
-        run: python -m pytest -q -p ops.pytest_shard --nexus-shard-index ${{ matrix.shard }} --nexus-shard-count 4
+        run: python -m pytest -q -p ops.pytest_shard --nexus-shard-index ${{ matrix.shard }} --nexus-shard-count 8 --durations=25
   test-and-build:
     needs: installer-regression
     runs-on: windows-latest
@@ -62,7 +64,7 @@ jobs:
     # PyInstaller, install/reinstall, prior-version recovery, uninstall and
     # phase review before the old 120m deadline cancelled the source-bound
     # distribution-evidence tail. Run 49573780967 also exhausted 150m
-    # during monolithic regression. All four exact-source Python 3.12 shards
+    # during monolithic regression. All eight exact-source Python 3.12 shards
     # must succeed before this independent bounded packaging lane begins.
     timeout-minutes: 150
     steps:

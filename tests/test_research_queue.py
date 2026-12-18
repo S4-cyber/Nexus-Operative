@@ -53,3 +53,14 @@ def test_empty_sample_and_zero_capital_preserve_priority():
     assert plan(out_of_sample_trades=0)[0]["task"] == "CHECK_HOLDOUT"
     assert plan(equity=0, history_observations=0)[0]["task"] == "CHECK_RISK"
     assert plan(proposed_notional=0, account_reconciled=False)[0]["task"] == "RECONCILE"
+
+
+def test_manual_review_never_preempts_halt_or_reconciliation():
+    evidence = dict(baseline(), emergency_halt=True, account_reconciled=False)
+    result = council(evidence)
+    result["specialists"][0]["reasons"].append("UNRECOGNIZED")
+    tasks = research_queue(result, audit_evidence(evidence))
+    assert [row["task"] for row in tasks][:3] == [
+        "KEEP_HALTED", "RECONCILE", "MANUAL_REVIEW",
+    ]
+

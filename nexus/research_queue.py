@@ -41,7 +41,10 @@ def research_queue(result, audit):
             tasks.append(dict(task=name, instruction=instruction, reasons=matched))
             reasons.difference_update(matched)
     if reasons or not tasks:
-        index = 1 if tasks and tasks[0]["task"] == "KEEP_HALTED" else 0
+        index = 0
+        while index < len(tasks) and tasks[index]["task"] in ("KEEP_HALTED", "RECONCILE"):
+            index += 1
         tasks.insert(index, dict(task="MANUAL_REVIEW", instruction="Review the evidence and unresolved checks.",
                                 reasons=sorted(reasons)))
     return tasks
+

@@ -109,6 +109,13 @@ def test_timestamped_fee_reference_before_fill_fails_at_guard(tmp_path):
         subject.review(**args)
 
 
+def test_date_only_fee_reference_before_fill_day_fails_closed(tmp_path):
+    args = subject._fixture(tmp_path, fee_mode='early_date')
+    with pytest.raises(ValueError,
+            match='PAPER_PROVIDER_POST_FEE_REFERENCE_DATE_PRECEDES_FILL'):
+        subject.review(**args)
+
+
 @pytest.mark.parametrize(('mode','code'), [
     (None, 'FEES_REQUIRED'),
     ('unreferenced', 'REFERENCE_REQUIRED'),

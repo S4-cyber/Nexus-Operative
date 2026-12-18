@@ -1,4 +1,21 @@
 # Nexus Operative continuity instructions
+## v0.340.540 — Date-only fee chronology fence
+
+- Explicitly linked date-only retained fees now fail closed when their reported
+  calendar day precedes the referenced accepted fill. Exact timestamps keep
+  their stricter instant and capture-window checks.
+- Both response-bundle and provider-POST fee-reference release fixtures carry
+  an independent earlier-day negative control. Date-only posting instants,
+  provider source, fee completeness/allocation, holds, settled or spendable
+  funds and broker acceptance remain unverified.
+- Exact v0.340.539 source `7e75c7960f3b7f794076996974409a09577d9da0`
+  passed hosted research, public-security and Windows workflows with 8,416
+  tests, 106 skips and 32 subtests and produced a source-bound paper/simulated
+  Windows distribution. Ordinary-owner Windows acceptance remains open.
+- v0.340.540 still requires fresh exact-head hosted evidence. No control or
+  parameter changed; engagement remains OFF, and progress remains 38% weighted
+  (30–45%), with 0/9 accepted stages.
+
 ## v0.340.539 — Evidence-bound review handoffs
 
 - The unused read-only `nexus.agent_handoff` library defines deterministic

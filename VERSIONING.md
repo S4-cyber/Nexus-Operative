@@ -1,4 +1,24 @@
 # Nexus Operative versioning and launch gates
+## v0.340.540
+
+This prerelease closes a retained fee-chronology gap in the exact response
+bundle and provider-POST fee-reference reviews. An explicitly linked date-only
+fee now fails closed when its reported calendar day precedes its referenced
+accepted fill. Exact timestamps keep their stricter instant and capture-window
+checks, and both saved synthetic fixtures require the earlier-day refusal.
+
+Date-only posting instants, provider source, fee completeness and allocation,
+holds, settled or spendable funds, profitability and broker acceptance remain
+unverified. Exact v0.340.539 source
+`7e75c7960f3b7f794076996974409a09577d9da0` passed hosted research,
+public-security and Windows workflows with 8,416 tests, 106 skips and 32
+subtests and produced a source-bound paper/simulated Windows distribution.
+Ordinary-owner Windows review remains open. App, package, installer, roadmap
+and saved evidence advance together to v0.340.540, which requires fresh
+exact-head hosted evidence. This is local M4/M8 fail-closed reconciliation
+hardening, not broker-paper acceptance, release approval or trading permission.
+Progress remains 38% weighted (30–45%, low confidence), 0/9 accepted.
+
 ## v0.340.539
 
 This prerelease synchronizes the deterministic agency-agent review adaptation

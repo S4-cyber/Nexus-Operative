@@ -34,6 +34,7 @@ PUBLIC_FIXTURE_KEYS = frozenset(('source', 'passed',
     'references_resolve_to_accepted_original_fills',
     'journal_file_fingerprints_rechecked',
     'semantic_reader_failures_rechecked', 'date_only_scope_preserved',
+    'date_before_fill_day_rejected',
     'missing_fee_history_rejected', 'unreferenced_fee_rejected',
     'unknown_execution_reference_rejected', 'repeat_review_matches',
     'journals_unchanged', 'output_never_authoritative', *FLAGS))
@@ -221,6 +222,8 @@ def _review_exact(post_budget, *, expected_post_head, account_id, journal,
                 _fail('REPORTED_DATE_INVALID')
             timestamped += 1
         else:
+            if reported < fill['occurred_at'][:10]:
+                _fail('DATE_PRECEDES_FILL')
             date_only += 1
         links.append(dict(fee_activity_id=fee['activity_id'],
             fee_kind=fee['kind'], fee_asset=fee['asset'],
@@ -259,7 +262,7 @@ def _review_exact(post_budget, *, expected_post_head, account_id, journal,
         semantic_reader_failures_rechecked=True,
         reference_semantics_unverified=True,
         **{flag: False for flag in FLAGS},
-        limitations='One private exact-head local composition binds every retained fee reference pair to an accepted original fill after provider POST, request/activity and guarded balance reconciliation. REST order/execution reference fields remain unverified hints; date-only fees have no posting instant. This does not prove provider source, fee completeness, fee allocation to the observed balance interval, holds, settled/spendable funds, profitability or broker-account acceptance. Separate journals are not atomic or distributed. No provider/vault IO, write, retry, continuation, ledger, routing, funding, live trading or release approval.')
+        limitations='One private exact-head local composition binds every retained fee reference pair to an accepted original fill after provider POST, request/activity and guarded balance reconciliation. REST order/execution reference fields remain unverified hints; a date-only fee cannot precede its referenced fill calendar day but still has no verified posting instant. This does not prove provider source, fee completeness, fee allocation to the observed balance interval, holds, settled/spendable funds, profitability or broker-account acceptance. Separate journals are not atomic or distributed. No provider/vault IO, write, retry, continuation, ledger, routing, funding, live trading or release approval.')
 
 
 def review(post_budget, *, expected_post_head, account_id, journal,
@@ -321,7 +324,8 @@ def fixture_report():
         for name, mode, code in (
                 ('missing', None, 'FEES_REQUIRED'),
                 ('unreferenced', 'unreferenced', 'REFERENCE_REQUIRED'),
-                ('unknown', 'unknown', 'REFERENCE_EXECUTION_UNKNOWN')):
+                ('unknown', 'unknown', 'REFERENCE_EXECUTION_UNKNOWN'),
+                ('early_date', 'early_date', 'DATE_PRECEDES_FILL')):
             args = _fixture(root / name, fee_mode=mode)
             try:
                 review(**args)
@@ -348,6 +352,7 @@ def fixture_report():
             date_only_scope_preserved=result['date_only_fee_references'] == 2 and
                 result['timestamped_fee_references'] == 0 and
                 result['reference_semantics_unverified'] is True,
+            date_before_fill_day_rejected=negative['early_date'],
             missing_fee_history_rejected=negative['missing'],
             unreferenced_fee_rejected=negative['unreferenced'],
             unknown_execution_reference_rejected=negative['unknown'],

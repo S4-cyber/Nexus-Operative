@@ -90,6 +90,7 @@ FIXTURE_CHECKS=(
     'late_historical_fill_activity_rejected',
     'fee_execution_reference_unknown_rejected','fee_reference_disagreement_rejected',
     'fee_reference_partial_rejected','fee_timestamp_before_fill_rejected',
+    'fee_date_before_fill_day_rejected',
     'fee_timestamp_after_capture_rejected','order_update_after_capture_rejected',
     'account_order_update_after_capture_rejected',
     'order_update_after_collection_start_rejected',
@@ -505,7 +506,10 @@ def _reported_fee_reference_links(activity_records,activity_orders,read_complete
             fill_at=contract.timestamp_order_ns(fill['occurred_at'])
             timestamped+=1
             if fee_at<fill_at:_fail('CROSS_RESPONSE_FEE_TIMESTAMP_PRECEDES_FILL')
-        else:date_only+=1
+        else:
+            date_only+=1
+            if reported<fill['occurred_at'][:10]:
+                _fail('CROSS_RESPONSE_FEE_DATE_PRECEDES_FILL')
         links.append(dict(fee_activity_id=fee['activity_id'],fee_kind=fee['kind'],
             fee_asset=fee['asset'],fee_amount=fee['amount'],reported_date=fee['reported_date'],
             fill_activity_id=execution_id,broker_order_id=order_id))
@@ -833,7 +837,7 @@ def review(*,pacing_path,activity_store_path,expected_account_id,
         'requires every retained fill at or below the earlier cumulative quantity to occur no later than the '
         'earlier order update, and '
         'requires every exact account-response order update to be no later than that account read completion, '
-        'requires every explicit fee order/execution reference pair to resolve to the same retained fill, refuses a referenced exact fee timestamp that precedes that fill, requires every caller-supplied order snapshot frozen before collection to be updated no later than the retained collection start, refuses any retained fill or exact fee timestamp beyond collection completion, and requires every exact retained fill or fee timestamp to be no later than the earliest page receipt that contained it. Date-only fee records remain temporally unverified. It limits the retained start gap '
+        'requires every explicit fee order/execution reference pair to resolve to the same retained fill, refuses a referenced exact fee timestamp or earlier calendar date that precedes that fill, requires every caller-supplied order snapshot frozen before collection to be updated no later than the retained collection start, refuses any retained fill or exact fee timestamp beyond collection completion, and requires every exact retained fill or fee timestamp to be no later than the earliest page receipt that contained it. Date-only fee records still have no verified posting instant. It limits the retained start gap '
         'to five minutes. This detects an adjacent discontinuity but does not '
         'make the reads atomic or prove a quiet interval. Hash agreement is not provider identity, TLS capture, '
         'account ownership, source or received-activity coverage, creation/execution/fee coverage, verified '
@@ -1252,6 +1256,13 @@ def fixture_report():
         except ValueError as error:
             fee_timestamp_before_fill_rejected=(
                 'CROSS_RESPONSE_FEE_TIMESTAMP_PRECEDES_FILL' in str(error))
+        fee_date_early=_fixture(root/'fee-date-early',two_pages=True,
+            activity_fee_changes={'date':'2026-10-16'})
+        fee_date_before_fill_day_rejected=False
+        try:review(**fee_date_early)
+        except ValueError as error:
+            fee_date_before_fill_day_rejected=(
+                'CROSS_RESPONSE_FEE_DATE_PRECEDES_FILL' in str(error))
         fee_after_capture=_fixture(root/'fee-after-capture',two_pages=True,
             activity_fee_changes={'date':'2026-10-19T00:00:00.000000001Z'})
         fee_timestamp_after_capture_rejected=False
@@ -1511,6 +1522,7 @@ def fixture_report():
             fee_reference_disagreement_rejected=fee_reference_disagreement_rejected,
             fee_reference_partial_rejected=fee_reference_partial_rejected,
             fee_timestamp_before_fill_rejected=fee_timestamp_before_fill_rejected,
+            fee_date_before_fill_day_rejected=fee_date_before_fill_day_rejected,
             fee_timestamp_after_capture_rejected=fee_timestamp_after_capture_rejected,
             order_update_after_capture_rejected=order_update_after_capture_rejected,
             account_order_update_after_capture_rejected=

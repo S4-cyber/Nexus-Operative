@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.539'
+REVISION = '0.340.540'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -2426,6 +2426,16 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
 DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + ' Deterministic review-only handoffs now require exact criterion receipts, independent matching attestations and digest-linked escalation with a three-attempt ceiling. Agent output grants no action authority and the library is not connected to runtime execution. Predecessor exact-head hosted research, browser, security and synthetic diagnostics passed; fresh v0.340.539 exact-head checks and a source-bound Windows distribution remain required.')
     if stage['id']=='D9' else stage) for stage in DELIVERY_STAGES)
+
+CURRENT_HARDENING = "v0.340.540 closes a retained fee-chronology gap in two local M4/M8 reconciliation reviews. An explicitly linked date-only fee now fails closed when its reported calendar day precedes the referenced accepted fill; exact timestamps retain their stricter instant and capture-window checks. Both saved synthetic fixtures require the new negative control. Date-only posting instants, provider source, fee completeness and allocation, holds, settled or spendable funds, profitability and broker acceptance remain unverified. Exact v0.340.539 source 7e75c7960f3b7f794076996974409a09577d9da0 passed hosted research, public-security and Windows workflows with 8,416 tests, 106 skips and 32 subtests, and produced a source-bound paper/simulated Windows distribution; ordinary-owner Windows review remains open. Fresh v0.340.540 exact-head hosted evidence is mandatory. Engagement stays OFF; limits, account checks, exits, seven tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), 0/9 stages accepted, no release or trading authority."
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; explicitly linked date-only retained fees now fail closed when their reported calendar day precedes the referenced accepted fill while their exact posting instant, source, completeness and allocation remain unverified' if item.id in ('M4','M8') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Explicitly linked date-only retained fees now reject a reported calendar day before the referenced accepted fill in both exact response-bundle and provider-POST fee-reference review; saved synthetic controls make the refusal mandatory without promoting source, completeness, funds or broker acceptance.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 

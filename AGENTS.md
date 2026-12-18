@@ -1,4 +1,29 @@
 # Nexus Operative continuity instructions
+## v0.340.538 — Semantic saved-setup upgrade verification
+
+- Exact-source Windows run `50192557456` passed all four complete regression
+  shards: 8,363 passed, 106 skipped and 15 subtests. It built the private
+  pinned prior installer and current installer, installed v0.340.252, upgraded
+  in place and successfully started v0.340.537 against the retained profile.
+- The run then failed because the smoke posted the required emergency halt,
+  which appended an `emergency_halt` audit record, and immediately required the
+  entire settings SQLite file to retain its pre-start SHA-256. Do not remove
+  the halt POST or ignore arbitrary database changes.
+- Before upgraded startup, retain a content-free bounded semantic baseline for
+  configuration rows, tier-permission rows and the complete audit prefix. After
+  startup require configuration and tiers unchanged, the full prior audit
+  prefix unchanged and exactly one consecutive `emergency_halt` append.
+- Retain whole-file equality around the installer-only upgrade. After the
+  semantic startup review, capture the new settings-file hash and require the
+  uninstaller to preserve those exact bytes. The durable order journal remains
+  byte-identical across every upgrade/start/uninstall boundary.
+- Mutation fixtures must reject configuration changes, tier changes, rewritten
+  audit prefixes and non-halt appended events. Evidence contains digests and
+  false authority only, never private paths or retained market/account data.
+- Fresh exact-head hosted research and Windows distribution evidence remain
+  mandatory. No distribution was uploaded by the failed run. D1/M1 and D9/M9
+  installer-evidence hardening only; 38% weighted (30–45%), 0/9 accepted.
+
 ## v0.340.537 — Bounded scheduler-cadence worker completion
 
 - Exact-head research run `50128985918` passed security, browser/help, CI

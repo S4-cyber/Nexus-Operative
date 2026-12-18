@@ -74,14 +74,17 @@ $upgradedExecutableSha256 = (Get-FileHash -LiteralPath $upgradeExecutable -Algor
 if ($upgradedExecutableSha256 -cne $standaloneExecutableSha256) { throw 'Upgraded executable does not match current standalone executable' }
 if ((Get-FileHash -LiteralPath $upgradeJournal -Algorithm SHA256).Hash -cne $upgradeJournalHash) { throw 'Upgrade modified prior durable halt data' }
 if ((Get-FileHash -LiteralPath $upgradeSettings -Algorithm SHA256).Hash -cne $upgradeSettingsHash) { throw 'Upgrade modified prior saved setup' }
-Invoke-BoundedProcess $python @('tools/installed_smoke.py','--exe',$upgradeExecutable,'--data',$upgradeDataDir,'--version',$Version,'--expect-halted','--setup-check','saved','--output',"$EvidenceDirectory/upgraded-start.json") 'upgraded-start' 120
+$upgradeSetupBaseline = "$EvidenceDirectory/prior-saved-setup-baseline.json"
+$upgradeSetupReview = "$EvidenceDirectory/upgraded-saved-setup-review.json"
+Invoke-BoundedProcess $python @('tools/installed_smoke.py','--exe',$upgradeExecutable,'--data',$upgradeDataDir,'--version',$Version,'--expect-halted','--setup-check','saved','--saved-setup-baseline',$upgradeSetupBaseline,'--saved-setup-review',$upgradeSetupReview,'--output',"$EvidenceDirectory/upgraded-start.json") 'upgraded-start' 120
 if ((Get-FileHash -LiteralPath $upgradeJournal -Algorithm SHA256).Hash -cne $upgradeJournalHash) { throw 'Upgraded start modified prior durable halt data' }
-if ((Get-FileHash -LiteralPath $upgradeSettings -Algorithm SHA256).Hash -cne $upgradeSettingsHash) { throw 'Upgraded start modified prior saved setup' }
+if (!(Test-Path -LiteralPath $upgradeSetupBaseline -PathType Leaf) -or !(Test-Path -LiteralPath $upgradeSetupReview -PathType Leaf)) { throw 'Upgraded saved setup review evidence missing' }
+$upgradeSettingsHashAfterStart = (Get-FileHash -LiteralPath $upgradeSettings -Algorithm SHA256).Hash
 $upgradeUninstallLog = Join-Path $EvidenceDirectory 'upgrade-uninstall.log'
 Invoke-BoundedProcess "$upgradeInstallDir/unins000.exe" @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/LOG=$upgradeUninstallLog") 'upgrade-uninstall' 180
 if (Test-Path -LiteralPath $upgradeExecutable) { throw 'Upgrade uninstall left application executable' }
 if ((Get-FileHash -LiteralPath $upgradeJournal -Algorithm SHA256).Hash -cne $upgradeJournalHash) { throw 'Upgrade uninstall modified prior durable halt data' }
-if ((Get-FileHash -LiteralPath $upgradeSettings -Algorithm SHA256).Hash -cne $upgradeSettingsHash) { throw 'Upgrade uninstall modified prior saved setup' }
+if ((Get-FileHash -LiteralPath $upgradeSettings -Algorithm SHA256).Hash -cne $upgradeSettingsHashAfterStart) { throw 'Upgrade uninstall modified upgraded saved setup' }
 
 $sentinel = Join-Path $dataDir 'preserve-data.txt'
 Set-Content -Path $sentinel -Value 'Nexus installer must preserve user data' -Encoding UTF8

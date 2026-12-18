@@ -49,6 +49,19 @@ def test_installer_smoke_bounds_root_wait_and_output_drains_and_records_phases()
     assert "prior_version_saved_setup_survived_upgrade = $true" in script
     assert "prior_version_data_survived_upgrade = $true" in script
     assert "upgraded_executable_matches_standalone = $true" in script
+    baseline = "$EvidenceDirectory/prior-saved-setup-baseline.json"
+    review = "$EvidenceDirectory/upgraded-saved-setup-review.json"
+    assert baseline in script and review in script
+    semantic_arguments = "'--saved-setup-baseline',$upgradeSetupBaseline,'--saved-setup-review',$upgradeSetupReview"
+    assert semantic_arguments in script
+    upgraded_start = script.index("'upgraded-start' 120")
+    assert script.index('$upgradeSetupBaseline =') < upgraded_start
+    assert script.index(semantic_arguments) < upgraded_start
+    assert 'tools/windows_saved_setup_review.py' not in script
+    assert '$upgradeSettingsHashAfterStart = (Get-FileHash -LiteralPath $upgradeSettings -Algorithm SHA256).Hash' in script
+    assert "Upgrade uninstall modified upgraded saved setup" in script
+    assert script.index('$upgradeSettingsHashAfterStart =') < script.index("'upgrade-uninstall' 180")
+    assert script.index("'upgrade-uninstall' 180") < script.index('$upgradeSettingsHashAfterStart)')
     assert "process_tree_containment_verified = $false" in script
     assert "all_external_processes_bounded" not in script
     assert "phase_evidence_recorded = $true" in script

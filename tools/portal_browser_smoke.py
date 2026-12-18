@@ -425,6 +425,8 @@ def run(output,channel=None,executable_path=None,source_commit=None):
                     checks=page.locator('#councildetails .market')
                     expect(checks).to_have_count(6)
                     expect(checks.first).to_contain_text('Compare the paper account snapshot')
+                    expect(checks.nth(3)).to_contain_text('Edge must exceed 32.5 bps')
+                    expect(checks.nth(4)).to_contain_text('Daily loss cutoff 123.45')
                     expect(page.locator('#counciltest')).to_be_enabled()
                     if len(writes)!=8 or writes[-1]!='/api/paper/council':
                         raise ValueError('UNEXPECTED_DIAGNOSTIC_WRITES')

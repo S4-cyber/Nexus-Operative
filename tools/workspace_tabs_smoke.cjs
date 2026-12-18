@@ -44,12 +44,16 @@ const flush=()=>new Promise(setImmediate);
  assert.equal(calls.at(-1).path,'/api/paper/council');
  assert.equal(byId('counciltest').disabled,true);
  resolveRequest({consensus:'REJECT',vetoes:['risk'],governor_decision:'NO_ORDER_AUTHORITY',
-  specialists:[{specialist:'risk',verdict:'VETO',reasons:['risk']}],
+  limits:{cost_bps:'15',edge_floor_bps:'32.5',edge_margin_bps:'-32.5',exposure_cap:null},
+  specialists:[{specialist:'execution_quality',verdict:'VETO',reasons:['risk']},
+   {specialist:'portfolio_risk',verdict:'VETO',reasons:['capital']}],
   research_queue:[{instruction:'Review the paper ledger.'},{instruction:'Verify costs.'}]});
  await run;
  assert.match(byId('councilstatus').textContent,/NO_ORDER_AUTHORITY/);
  assert.match(byId('councildetails').children[0].textContent,/Next check.*Review the paper ledger/);
  assert.match(byId('councildetails').children[1].textContent,/VETO/);
+ assert.match(byId('councildetails').children[1].textContent,/Edge must exceed 32.5 bps/);
+ assert.match(byId('councildetails').children[2].textContent,/Limits unavailable/);
  const retry=byId('counciltest').onclick();
  assert.equal(byId('councildetails').children.length,0);
  rejectRequest(Error('PRIVATE'));await retry;

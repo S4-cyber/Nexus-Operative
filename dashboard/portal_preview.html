@@ -859,7 +859,16 @@ byId('counciltest').onclick=async()=>{
   rows.push(next);
   for(const item of d.specialists){
    const c=document.createElement('div');c.className='market';
-   c.textContent=item.specialist+' / '+item.verdict+' / '+item.reasons.join(', ');rows.push(c);
+   c.textContent=item.specialist+' / '+item.verdict+' / '+item.reasons.join(', ');
+   const limits=d.limits;
+   if(limits && item.specialist==='execution_quality'){
+    c.textContent+=' | Costs '+limits.cost_bps+' bps. Edge must exceed '+limits.edge_floor_bps+' bps. Margin '+limits.edge_margin_bps+' bps.';
+   }
+   if(limits && item.specialist==='portfolio_risk'){
+    c.textContent+=limits.exposure_cap===null?' | Limits unavailable for invalid equity.':
+     ' | Paper exposure '+limits.projected_exposure+' of '+limits.exposure_cap+'. Stress cap '+limits.stress_loss_cap+'. Daily loss cutoff '+limits.daily_loss_cutoff+'.';
+   }
+   rows.push(c);
   }
   show('councilstatus',d.consensus+' / '+d.vetoes.join(', ')+' / GOVERNOR: '+d.governor_decision);
   root.replaceChildren(...rows);

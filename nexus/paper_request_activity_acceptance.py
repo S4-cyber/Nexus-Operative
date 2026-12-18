@@ -243,7 +243,7 @@ def _fixture(root,*,submission_admission=None,fee_mode=None):
         leaves_qty=str(2-i),transaction_time=f'2026-10-17T18:00:0{i}Z')
         for i,price in ((1,'98'),(2,'100'))]
     if fee_mode not in (None,'linked','partial_linked','linked_timestamp',
-            'early_timestamp','unreferenced','unknown'):
+            'early_timestamp','early_date','unreferenced','unknown'):
         raise ValueError('PAPER_REQUEST_ACTIVITY_ACCEPTANCE_FIXTURE_FEE_MODE')
     activities=list(fills)
     if fee_mode is not None:
@@ -256,12 +256,15 @@ def _fixture(root,*,submission_admission=None,fee_mode=None):
                     id='20261018120000000::01234567-89ab-cdef-0123-'+
                         f'{999999999997+index:012d}',net_amount='-0.5',
                     order_id=broker_id,execution_id=fill['id']))
-        elif fee_mode in ('partial_linked','linked_timestamp','early_timestamp'):
+        elif fee_mode in ('partial_linked','linked_timestamp','early_timestamp',
+                'early_date'):
             fee.update(order_id=broker_id,execution_id=fills[-1]['id'])
             if fee_mode=='linked_timestamp':
                 fee['date']='2026-10-18T00:00:00Z'
             elif fee_mode=='early_timestamp':
                 fee['date']='2026-10-17T18:00:01Z'
+            elif fee_mode=='early_date':
+                fee['date']='2026-10-16'
             activities.append(fee)
         elif fee_mode=='unknown':
             fee.update(order_id=broker_id,

@@ -807,7 +807,19 @@ byId('costsensitivity').onclick=async()=>{try{const p=byId('publicpair').value;c
 byId('candletournament').onclick=async()=>{try{const p=byId('publicpair').value;const d=await api('/api/candle-research/'+p+'/evaluate?granularity=3600',{method:'POST'});show('publicresult','TOURNAMENT '+d.decision+' / '+(d.reasons||d.risk_warnings||[]).join(', ')+' / NO AUTOTRADING')}catch(e){show('publicresult','Research tournament failed: '+e.message)}};
 byId('candlehistory').onclick=async()=>{try{const p=byId('publicpair').value;const d=await api('/api/historical-candles/'+p+'?granularity=300');show('publicresult','HISTORICAL CANDLES '+d.sample_count+' / '+(d.issues.join(', ')||'No observed quality issues')+' / RESEARCH ONLY')}catch(e){show('publicresult','Historical candles unavailable: '+e.message)}};
 byId('tickhistory').onclick=async()=>{try{const p=byId('publicpair').value;const d=await api('/api/research-ticks/'+p+'?limit=100');show('publicresult','CHRONOLOGICAL TICKS '+d.sample_count+' / '+(d.issues.join(', ')||'NO DETECTED GAPS')+' / NOT VALIDATED BACKTEST HISTORY')}catch(e){show('publicresult','Tick history unavailable: '+e.message)}};
-byId('evidencequality').onclick=async()=>{try{const p=byId('publicpair').value;const d=await api('/api/market-evidence/'+p+'/quality');show('publicresult','QUALITY '+(d.quality_pass?'LOCAL PASS':'REVIEW')+' / samples '+d.sample_count+' / gaps '+d.sampling_gap_count+' / issues '+d.issues.join(', ')+' / NOT VALIDATED BACKTEST DATA')}catch(e){show('publicresult','Data quality unavailable: '+e.message)}};
+byId('evidencequality').onclick=async()=>{
+  const p=byId('publicpair').value;
+  try{
+    const d=await api('/api/market-evidence/'+p+'/quality');
+    if(byId('publicpair').value!==p)return;
+    show('publicresult',p+' / QUALITY '+(d.quality_pass===true?'LOCAL PASS':'REVIEW')+
+      ' / samples '+d.sample_count+' / distinct times '+d.distinct_time_count+
+      ' / clean in a row '+d.recent_clean_samples+' / duplicates '+d.duplicate_time_count+
+      ' / gaps '+d.sampling_gap_count+' / clock reversals '+d.clock_regression_count+
+      ' / vetoes '+d.veto_observations+' / invalid '+d.invalid_record_count+
+      ' / '+d.next_check+(d.issues.length?' / '+d.issues.join(', '):'')+' / NOT VALIDATED BACKTEST DATA');
+  }catch(e){if(byId('publicpair').value===p)show('publicresult','Data quality unavailable: '+e.message)}
+};
 byId('evidencehistory').onclick=async()=>{try{const d=await api('/api/market-evidence?limit=10');show('publicresult',d.observations.length+' local records / '+d.observations.map(x=>x.product+':'+x.decision+(x.local_record_integrity?'':' CORRUPTED')).join(' | ')+' / NOT MARKET AUTHENTICATION')}catch(e){show('publicresult','Evidence history unavailable: '+e.message)}};
 byId('crossvenue').onclick=async()=>{try{const p=byId('publicpair').value;const d=await api('/api/public-quote/'+p+'/cross-venue');show('publicresult','CROSS-VENUE '+d.decision+' / '+(d.mid_divergence_bps===null?'N/A':d.mid_divergence_bps+' bps')+' / '+d.issues.join(', ')+' / NO LIVE ORDER AUTHORITY. Kraken tick timestamp unavailable.')}catch(e){show('publicresult','Cross-venue check failed: '+e.message)}};
 async function loadMarkets(){try{const d=await api('/api/markets');const root=byId('market-grid');root.replaceChildren();for(const p of d.providers){const c=document.createElement('div');c.className='market';c.textContent=p.name+' / '+p.connectivity+' / NO ORDERS';root.append(c)}}catch(e){show('market-grid',e.message)}}
@@ -859,7 +871,16 @@ byId('counciltest').onclick=async()=>{
   rows.push(next);
   for(const item of d.specialists){
    const c=document.createElement('div');c.className='market';
-   c.textContent=item.specialist+' / '+item.verdict+' / '+item.reasons.join(', ');rows.push(c);
+   c.textContent=item.specialist+' / '+item.verdict+' / '+item.reasons.join(', ');
+   const limits=d.limits;
+   if(limits && item.specialist==='execution_quality'){
+    c.textContent+=' | Costs '+limits.cost_bps+' bps. Edge must exceed '+limits.edge_floor_bps+' bps. Margin '+limits.edge_margin_bps+' bps.';
+   }
+   if(limits && item.specialist==='portfolio_risk'){
+    c.textContent+=limits.exposure_cap===null?' | Limits unavailable for invalid equity.':
+     ' | Paper exposure '+limits.projected_exposure+' of '+limits.exposure_cap+'. Stress cap '+limits.stress_loss_cap+'. Daily loss cutoff '+limits.daily_loss_cutoff+'.';
+   }
+   rows.push(c);
   }
   show('councilstatus',d.consensus+' / '+d.vetoes.join(', ')+' / GOVERNOR: '+d.governor_decision);
   root.replaceChildren(...rows);

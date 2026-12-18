@@ -4,8 +4,7 @@ This is an auditable interface for future independently operated AI models,
 NOT an installed LLM or a profitable predictive system. All advice remains
 paper research and cannot become broker orders by consensus.
 """
-from decimal import Decimal, InvalidOperation
-from datetime import datetime, timezone
+from decimal import Context, Decimal, InvalidOperation, localcontext
 import hashlib
 import json
 
@@ -13,16 +12,37 @@ ROLES=("market_regime","strategy_research","execution_quality","portfolio_risk",
 
 def dec(value):
     if isinstance(value,bool):raise ValueError("Boolean is not a numeric measurement")
-    try: x=Decimal(str(value))
+    try:
+        text = str(value)
+        if len(text) > 128:
+            raise ValueError("Measurement too long")
+        x = Decimal(text)
     except (InvalidOperation,ValueError,TypeError) as exc:raise ValueError("Invalid numeric evidence") from exc
     if not x.is_finite():raise ValueError("Nonfinite measurement")
+    # Bound scale as well as magnitude before doing arithmetic or converting to int.
+    if x.adjusted() > 31 or not -32 <= x.as_tuple().exponent <= 31:
+        raise ValueError("Measurement outside supported precision")
     return x
+
+
+def _display(x):
+    if x is None:
+        return None
+    text = format(x, "f")
+    return text.rstrip("0").rstrip(".") if "." in text else text
 
 def opinion(role,verdict,reasons,metrics=None):
     return {"specialist":role,"implementation":"DETERMINISTIC_RULES_NOT_AI_MODEL",
         "verdict":verdict,"reasons":reasons,"metrics":metrics or {}}
 
 def council(evidence):
+    # Each input spans at most 32 whole and 32 fractional digits. Addition
+    # and the fixed multipliers below fit exactly, independent of the caller.
+    with localcontext(Context(prec=80)):
+        return _evaluate(evidence)
+
+
+def _evaluate(evidence):
     if not isinstance(evidence,dict):raise ValueError("Evidence must be a mapping")
     required=("symbol","data_source","data_verified","quote_age_seconds",
               "spread_bps","estimated_roundtrip_fees_bps","estimated_slippage_bps",
@@ -41,6 +61,9 @@ def council(evidence):
          "estimated_slippage_bps","history_observations","out_of_sample_trades",
          "current_exposure","daily_loss","stress_loss_estimate")):
         raise ValueError("Invalid negative exposure, costs or sample counts")
+    for field in ("history_observations", "out_of_sample_trades"):
+        if numbers[field] != numbers[field].to_integral_value():
+            raise ValueError("Sample counts must be whole numbers")
     e=numbers
     regime=[]
     if evidence["data_verified"] is not True or evidence["data_source"] not in ("coinbase_exchange_public","verified_historical"):
@@ -54,15 +77,29 @@ def council(evidence):
     execution=[]
     costs=e["spread_bps"]+e["estimated_roundtrip_fees_bps"]+e["estimated_slippage_bps"]
     if costs>50:execution.append("HIGH_TRADING_FRICTION")
-    if e["conservative_edge_bps"] <= costs*Decimal("1.5")+10:execution.append("ESTIMATED_EDGE_INSUFFICIENT")
-    risk=[]
-    if e["equity"]<=0 or e["proposed_notional"]<=0:risk.append("INVALID_CAPITAL")
-    if e["equity"]>0 and e["proposed_notional"]+e["current_exposure"]>e["equity"]*Decimal(".10"):
-        risk.append("EXPOSURE_LIMIT")
-    if e["equity"]>0 and e["stress_loss_estimate"]>e["equity"]*Decimal(".005"):
-        risk.append("STRESS_LOSS_LIMIT")
-    if e["equity"]>0 and e["daily_loss"]>=e["equity"]*Decimal(".01"):
-        risk.append("DAILY_LOSS_CUTOFF")
+    floor = costs * Decimal("1.5") + 10
+    margin = e["conservative_edge_bps"] - floor
+    if margin <= 0:
+        execution.append("ESTIMATED_EDGE_INSUFFICIENT")
+    risk = []
+    equity = e["equity"]
+    projected = e["proposed_notional"] + e["current_exposure"]
+    exposure_cap = stress_cap = cutoff = None
+    if equity <= 0 or e["proposed_notional"] <= 0:
+        risk.append("INVALID_CAPITAL")
+    if equity > 0:
+        exposure_cap = equity * Decimal(".10")
+        stress_cap = equity * Decimal(".005")
+        cutoff = equity * Decimal(".01")
+        if projected > exposure_cap:
+            risk.append("EXPOSURE_LIMIT")
+        if e["stress_loss_estimate"] > stress_cap:
+            risk.append("STRESS_LOSS_LIMIT")
+        if e["daily_loss"] >= cutoff:
+            risk.append("DAILY_LOSS_CUTOFF")
+    limits = dict(cost_bps=_display(costs), edge_floor_bps=_display(floor), edge_margin_bps=_display(margin),
+                  projected_exposure=_display(projected), exposure_cap=_display(exposure_cap),
+                  stress_loss_cap=_display(stress_cap), daily_loss_cutoff=_display(cutoff))
     if evidence["emergency_halt"] is not False:risk.append("HALT_ASSERTED_OR_UNKNOWN")
     if evidence["account_reconciled"] is not True:risk.append("UNRECONCILED_ACCOUNT")
     adversarial=[]
@@ -78,7 +115,7 @@ def council(evidence):
     vetoes=[role["specialist"] for role in checks if role["verdict"]=="VETO"]
     fingerprint=hashlib.sha256(json.dumps(evidence,sort_keys=True,default=str).encode()).hexdigest()
     return {"architecture":"NEXUS_COUNCIL_V1","implementation":"DETERMINISTIC_SPECIALISTS",
-       "specialists":checks,"vetoes":vetoes,"evidence_sha256":fingerprint,
+       "specialists":checks,"limits":limits,"vetoes":vetoes,"evidence_sha256":fingerprint,
        "consensus":"REJECT" if vetoes else "FURTHER_PAPER_VALIDATION",
        "governor_decision":"NO_ORDER_AUTHORITY",
        "human_review_required":True,"simulation_only":True,

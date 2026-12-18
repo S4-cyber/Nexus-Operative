@@ -444,14 +444,20 @@ def test_zip64_locator_is_rejected_before_zipfile_parse(tmp_path, monkeypatch):
         )
 
 
-def _stat_sample(sample, *, descriptor):
+def _stat_sample(sample, *, descriptor, created_by_identity):
+    identity = sample.st_dev, sample.st_ino
+    created = getattr(sample, "st_birthtime_ns", None)
+    if type(created) is not int:
+        created = created_by_identity.setdefault(identity, sample.st_ctime_ns)
+    else:
+        created_by_identity.setdefault(identity, created)
     values = {
         "st_dev": sample.st_dev,
         "st_ino": sample.st_ino,
         "st_size": sample.st_size,
         "st_mtime_ns": sample.st_mtime_ns,
-        "st_ctime_ns": sample.st_ctime_ns + int(descriptor),
-        "st_birthtime_ns": sample.st_ctime_ns,
+        "st_ctime_ns": created + int(descriptor),
+        "st_birthtime_ns": created,
         "st_nlink": sample.st_nlink,
         "st_mode": sample.st_mode,
     }
@@ -469,17 +475,26 @@ def test_windows_path_descriptor_ctime_difference_does_not_reject_archive(
     path_type = type(archive)
     original_lstat = path_type.lstat
     original_fstat = review.os.fstat
+    created_by_identity = {}
 
     monkeypatch.setattr(review, "_WINDOWS_STAT_COMPAT", True, raising=False)
     monkeypatch.setattr(
         path_type,
         "lstat",
-        lambda self: _stat_sample(original_lstat(self), descriptor=False),
+        lambda self: _stat_sample(
+            original_lstat(self),
+            descriptor=False,
+            created_by_identity=created_by_identity,
+        ),
     )
     monkeypatch.setattr(
         review.os,
         "fstat",
-        lambda descriptor: _stat_sample(original_fstat(descriptor), descriptor=True),
+        lambda descriptor: _stat_sample(
+            original_fstat(descriptor),
+            descriptor=True,
+            created_by_identity=created_by_identity,
+        ),
     )
 
     result = review.review(

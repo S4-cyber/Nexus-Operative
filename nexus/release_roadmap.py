@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.537'
+REVISION = '0.340.538'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -2405,6 +2405,16 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
 
 DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + ' Exact-head research run 50128985918 exposed a Windows-runner cadence-fixture completion boundary after three other shards and all non-regression jobs passed. The actual worker and fail-closed pause evidence remain mandatory; its finite completion allowance now covers the documented storage and stop budgets, and timeout still fails after bounded containment cleanup. Fresh exact-head hosted confirmation remains required.')
+    if stage['id'] in ('D1','D9') else stage) for stage in DELIVERY_STAGES)
+
+CURRENT_HARDENING = "v0.340.538 corrects the exact-source Windows installer run 50192557456 after all four complete regression shards passed (8,363 passed, 106 skipped and 15 subtests), both private prior and current installers built, the prior version installed, the in-place upgrade completed and the upgraded application started successfully. The smoke then rejected its own expected emergency-halt audit append because it compared the entire settings SQLite file byte-for-byte after deliberately posting the halt. The installed verifier now captures a bounded content-free digest of the exact configuration, tier permissions and audit prefix before startup, then requires configuration and permissions to remain identical, the complete prior audit prefix to remain identical and exactly one consecutive emergency_halt record to be appended. Installer-only upgrade and post-start uninstall still require whole-file byte equality at their respective boundaries. Mutation fixtures reject changed configuration, changed tier permissions, rewritten audit history and any other appended event. A fresh exact-head hosted run and ordinary-owner review remain mandatory; the failed run produced no distribution artifact. Engagement stays OFF; limits, account checks, exits, seven tabs and black/bright-purple bottom-right hover help remain intact. This is D1/M1 and D9/M9 installer-evidence hardening only. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), 0/9 stages accepted, no release or trading authority."
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; exact-source Windows run 50192557456 passed all four complete regression shards and reached a successful pinned prior install, in-place upgrade and upgraded startup before the verifier contradicted its intentional emergency-halt audit write with a whole-settings-file equality assertion; the corrected bounded semantic receipt requires unchanged configuration, unchanged tier permissions, an unchanged complete audit prefix and exactly one consecutive emergency_halt append, while installer-only and uninstall boundaries retain exact byte checks' if item.id in ('M1','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Exact-source Windows run 50192557456 passed all four regression shards and exercised the private prior install, in-place upgrade and upgraded startup, then exposed a contradictory saved-setup assertion after the smoke intentionally appended an emergency-halt audit. The replacement verifier proves setup and tier rows unchanged, the prior audit prefix unchanged and only the expected halt record appended; exact installer-only and uninstall byte preservation remain. Fresh exact-head hosted completion remains required.')
     if stage['id'] in ('D1','D9') else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'

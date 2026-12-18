@@ -386,7 +386,9 @@ def test_absent_root_under_peer_writable_parent_is_not_created(
 
 
 def test_standalone_cut_does_not_mutate_hardlinked_external_journal(tmp_path):
-    external=tmp_path.parent/(tmp_path.name+'-external.sqlite3')
+    external_root=tmp_path.parent/(tmp_path.name+'-external')
+    external_root.mkdir()
+    external=external_root/'order_lifecycle.sqlite3'
     external_gateway=DurableOrderGateway(external)
     external_gateway.submit('external','BTC-USD','BUY',25)
     before=external.read_bytes();report=external_gateway.recovery_report()
@@ -404,7 +406,14 @@ def test_standalone_cut_does_not_mutate_hardlinked_external_journal(tmp_path):
 
 
 def test_symlinked_order_journal_cannot_suppress_independent_cut_latch(tmp_path):
-    external=tmp_path.parent/(tmp_path.name+'-symlink-target.sqlite3')
+    # Keep the external journal outside the selected data root, but give its
+    # independent cut namespace a dedicated directory.  Pytest's shared
+    # basetemp legitimately exceeds the bounded directory-entry review during
+    # the complete suite; that conservative signal must not contaminate this
+    # symlink-specific fixture before the cut under test is requested.
+    external_root=tmp_path.parent/(tmp_path.name+'-symlink-target')
+    external_root.mkdir()
+    external=external_root/'order_lifecycle.sqlite3'
     external_gateway=DurableOrderGateway(external)
     external_gateway.submit('external-symlink','BTC-USD','BUY',25)
     before=external.read_bytes();report=external_gateway.recovery_report()

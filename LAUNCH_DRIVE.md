@@ -1,4 +1,25 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.540 — Date-only retained-fee chronology fence
+
+Two exact local reconciliation layers now reject an explicitly linked
+date-only retained fee when its reported calendar day precedes the referenced
+accepted fill. Exact timestamps retain their stricter instant, collection and
+page-receipt bounds. Both public synthetic release fixtures include an
+independent earlier-day negative control, so saved evidence cannot silently
+drop this refusal.
+
+The change does not infer a date-only posting instant or prove provider source,
+fee completeness or allocation, holds, settled/spendable funds, profitability
+or broker acceptance. Exact v0.340.539 source
+`7e75c7960f3b7f794076996974409a09577d9da0` passed hosted research,
+public-security and Windows workflows with 8,416 tests, 106 skips and 32
+subtests and produced a source-bound paper/simulated Windows distribution.
+Ordinary-owner Windows acceptance remains open, and v0.340.540 requires fresh
+exact-head hosted evidence. No UI control or modifiable parameter changed;
+engagement permissions remain OFF. Weighted implementation remains 38%
+(30–45%, low confidence), with 0/9 accepted stages and no release or trading
+authority.
+
 ## v0.340.539 — Deterministic independent-review handoffs
 
 The agency-agent adaptation is now a bounded, unused read-only library rather

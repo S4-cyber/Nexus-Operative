@@ -151,6 +151,18 @@ def test_bundle_rejects_cross_response_order_identity_conflict(tmp_path):
         subject.review(**options)
 
 
+def test_bundle_rejects_date_only_fee_before_referenced_fill_calendar_day():
+    fill = dict(kind='FILL', activity_id='fill-1',
+        broker_order_id='order-1', occurred_at='2026-10-18T12:00:00+00:00')
+    fee = dict(kind='FEE', activity_id='fee-1', asset='USD', amount='1',
+        reported_date='2026-10-17', order_reference='order-1',
+        unverified_execution_reference='fill-1')
+    with pytest.raises(ValueError,
+            match='CROSS_RESPONSE_FEE_DATE_PRECEDES_FILL'):
+        subject._reported_fee_reference_links(
+            [fill, fee], [fill], 1792400400)
+
+
 @pytest.mark.parametrize('account_changes,activity_changes,fill_changes,include_fill,code',[
     ({},{'updated_at':'2026-10-17T17:59:58+00:00'},{},True,'ORDER_UPDATE_TIME_REGRESSION'),
     ({'updated_at':'2026-10-17T18:00:01Z'},{},{},True,'ORDER_UPDATE_TIME_CONFLICT'),

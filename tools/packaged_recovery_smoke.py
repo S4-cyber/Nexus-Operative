@@ -25,12 +25,20 @@ def prior_fixture(source,commit,data):
     code="""import json,os,nexus
 from pathlib import Path
 assert Path(nexus.__file__).resolve().is_relative_to(Path.cwd())
-from nexus.recovery_drill import _create
+from nexus.recovery_drill import _create,fingerprint
 from nexus.durable_orders import DurableOrderGateway
 from nexus.release_roadmap import REVISION
 expected=_create()
 gateway=DurableOrderGateway(Path(os.environ['NEXUS_PORTABLE_DATA'])/'order_lifecycle.sqlite3')
-expected['session_order_ids']=[item['order']['id'] for item in gateway.session_orders(expected['session'])]
+orders=gateway.session_orders(expected['session'])
+assert fingerprint(orders)==expected['order_sha256']
+expected['session_order_ids']=[item['order']['id'] for item in orders]
+reports=[gateway.order_report(oid) for oid in expected['session_order_ids']]
+assert all(report['archived'] and report['read_only'] for report in reports)
+# The historical order report binds event IDs omitted by the old session view.
+expected['order_report_sha256']=fingerprint([
+    dict(order=report['order'],quote_events=report['quote_events'],
+         no_fill_events=report.get('no_fill_events',[])) for report in reports])
 expected['fixture_version']=REVISION
 print(json.dumps(expected))
 """

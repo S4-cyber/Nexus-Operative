@@ -3,8 +3,13 @@ from contextlib import contextmanager
 import os
 from pathlib import Path
 import stat
+import threading
 
 from nexus.local_owner_scope import ProcessOwnerClaim
+
+
+_MARKER_CONTENT_LOCK=threading.Lock()
+_POSITIONAL_READ=getattr(os,'pread',None)
 
 
 def _fail(code):
@@ -27,9 +32,19 @@ def _opened_identity(path, fd, before=None, *, allow_empty=False):
 def _marker_content(fd, *, changed=False):
     """Require the fixed owner marker without changing it."""
     try:
-        os.lseek(fd,0,os.SEEK_SET)
-        marker=os.read(fd,2)
-        os.lseek(fd,0,os.SEEK_SET)
+        if _POSITIONAL_READ is not None:
+            # POSIX ownership descriptors may survive fork and share one open
+            # file description. A positional read neither consumes that shared
+            # offset nor depends on a process-local mutex inherited across fork.
+            marker=_POSITIONAL_READ(fd,2,0)
+        else:
+            # Windows exposes no pread. Its process creation does not inherit a
+            # live Python thread mutex, so serialize the complete offset-based
+            # fallback while retaining byte-lock/read ordering.
+            with _MARKER_CONTENT_LOCK:
+                os.lseek(fd,0,os.SEEK_SET)
+                marker=os.read(fd,2)
+                os.lseek(fd,0,os.SEEK_SET)
     except OSError:_fail('STORE_CHANGED' if changed else 'STORE_UNAVAILABLE')
     if marker!=b'0':_fail('STORE_CHANGED' if changed else 'STORE_UNAVAILABLE')
     return True

@@ -1,4 +1,5 @@
 """Durable shared-local provider POST pacing and recovery fences."""
+import builtins
 import os
 import sqlite3
 
@@ -378,6 +379,99 @@ def test_ownership_rechecks_lock_path_on_context_exit(
     assert displaced.is_file() is (os.name!='nt')
 
 
+@pytest.mark.parametrize('signal_type',(KeyboardInterrupt,SystemExit))
+@pytest.mark.parametrize('grouped',(False,True))
+def test_ownership_finalization_preserves_exact_process_control(
+        tmp_path,signal_type,grouped):
+    if grouped and not hasattr(builtins,'BaseExceptionGroup'):
+        pytest.skip('native exception groups require Python 3.11+')
+    budget=PaperProviderPostBudget(tmp_path/'post.sqlite3')
+    raised=signal_type(0) if signal_type is SystemExit else signal_type()
+    if grouped:
+        raised=builtins.BaseExceptionGroup('process control',[
+            RuntimeError('ordinary member'),
+            builtins.BaseExceptionGroup('nested',[raised])])
+    with pytest.raises(type(raised)) as observed:
+        with budget.ownership() as owner:
+            os.lseek(owner.fd,0,os.SEEK_SET)
+            assert os.write(owner.fd,b'X')==1
+            os.fsync(owner.fd)
+            raise raised
+    assert observed.value is raised
+    assert type(raised.__cause__) is ValueError
+    assert str(raised.__cause__)==(
+        'PAPER_PROVIDER_POST_BUDGET_OWNER_FILE_CHANGED')
+    with pytest.raises(ValueError,
+            match='^PAPER_PROVIDER_POST_BUDGET_OWNER_FILE_INVALID$'):
+        with budget.ownership():
+            pass
+
+
+@pytest.mark.parametrize('signal_type',(KeyboardInterrupt,SystemExit))
+def test_ownership_finalization_does_not_extend_process_control_traceback(
+        tmp_path,signal_type):
+    budget=PaperProviderPostBudget(tmp_path/'post.sqlite3')
+    owner=budget.ownership();owner.__enter__()
+    os.lseek(owner.fd,0,os.SEEK_SET)
+    assert os.write(owner.fd,b'X')==1
+    raised=signal_type(0) if signal_type is SystemExit else signal_type()
+    try:
+        raise raised
+    except BaseException as active:
+        active_traceback=active.__traceback__
+        try:
+            outcome=owner.__exit__(type(active),active,active_traceback)
+        except BaseException as escaped:
+            pytest.fail('finalizer re-raised and extended the active traceback: '
+                + type(escaped).__name__)
+        assert outcome is False
+        assert active.__traceback__ is active_traceback
+        assert type(active.__cause__) is ValueError
+        assert str(active.__cause__)==(
+            'PAPER_PROVIDER_POST_BUDGET_OWNER_FILE_CHANGED')
+
+
+def test_ownership_finalization_attempts_all_cleanup_and_keeps_first_failure(
+        tmp_path,monkeypatch):
+    budget=PaperProviderPostBudget(tmp_path/'post.sqlite3')
+    owner=budget.ownership();owner.__enter__();fd=owner.fd
+    os.lseek(fd,0,os.SEEK_SET);assert os.write(fd,b'X')==1
+    original_close=os.close;original_release=owner.process_owner.release
+    close_calls=0;release_calls=0
+    def close_then_raise(value):
+        nonlocal close_calls
+        close_calls+=1;original_close(value)
+        raise OSError('private close failure')
+    def release_then_raise():
+        nonlocal release_calls
+        release_calls+=1;original_release()
+        raise RuntimeError('private release failure')
+    monkeypatch.setattr(subject.os,'close',close_then_raise)
+    monkeypatch.setattr(owner.process_owner,'release',release_then_raise)
+    with pytest.raises(ValueError,
+            match='^PAPER_PROVIDER_POST_BUDGET_OWNER_FILE_CHANGED$'):
+        owner.__exit__()
+    assert close_calls==1 and release_calls==1
+    assert owner.process_owner.key is None
+    with pytest.raises(OSError):
+        os.fstat(fd)
+
+
+def test_ownership_release_failure_occurs_after_descriptor_close(
+        tmp_path,monkeypatch):
+    budget=PaperProviderPostBudget(tmp_path/'post.sqlite3')
+    owner=budget.ownership();owner.__enter__();fd=owner.fd
+    original_release=owner.process_owner.release
+    def release_then_raise():
+        original_release();raise RuntimeError('private release failure')
+    monkeypatch.setattr(owner.process_owner,'release',release_then_raise)
+    with pytest.raises(RuntimeError,match='^private release failure$'):
+        owner.__exit__()
+    assert owner.process_owner.key is None
+    with pytest.raises(OSError):
+        os.fstat(fd)
+
+
 @pytest.mark.parametrize('body_error',(False,True))
 def test_ownership_normalizes_missing_path_on_context_exit(
         tmp_path,body_error,monkeypatch):
@@ -445,6 +539,79 @@ def test_abandoned_lease_requires_exact_confirmed_interruption(tmp_path):
     assert state['next_allowed_at']==87402
     assert history[0]['outcome']=='INTERRUPTED_UNKNOWN'
     assert history[0]['actual_posts'] is None
+
+
+@pytest.mark.skipif(os.name == 'nt',
+    reason='Windows denies replacing an open owner marker')
+def test_replaced_owner_has_distinct_confirmed_unknown_interruption(tmp_path):
+    path=tmp_path/'post.sqlite3';budget=PaperProviderPostBudget(path)
+    owner,token=begin(budget);retained_owner=owner.identity()
+    replacement=tmp_path/'replacement-owner.lock'
+    replacement.write_bytes(owner.path.read_bytes())
+    os.replace(replacement,owner.path)
+    with pytest.raises(ValueError,match='OWNER_FILE_CHANGED'):
+        owner.__exit__()
+    cold=PaperProviderPostBudget(path);head=cold.inspect()['head_sha256']
+    with pytest.raises(ValueError,match='OWNER_SCOPE_CHANGED'):
+        cold.interrupt(token,expected_head=head,confirm_interrupted=True,
+            admission=lambda:1002)
+    result=cold.interrupt_replaced_owner(token,expected_head=head,
+        confirm_owner_replaced=True,confirm_uncertainty_preserved=True,
+        admission=lambda:1002)
+    state=cold.inspect();history=cold.history()
+    receipt=cold.replaced_owner_interruption_receipt()
+    assert result['head_sha256']==receipt['interruption_head_sha256']
+    assert receipt['previous_head_sha256']==head
+    assert receipt['token']==token
+    assert receipt['retained_owner_sha256']==retained_owner
+    assert receipt['replacement_owner_sha256']!=retained_owner
+    assert receipt['exact_interruption_replayed'] is True
+    assert receipt['read_only'] is True
+    assert state['pending_token'] is None and state['review_required'] is True
+    assert state['next_allowed_at']==87402
+    assert len(history)==1 and history[0]['outcome']=='INTERRUPTED_UNKNOWN'
+    assert history[0]['actual_posts'] is None
+    assert history[0]['request_after_head_sha256'] is None
+    assert all(result[key] is False for key in ('automatic_retry',
+        'automatic_recovery','owner_repaired','attempt_rearmed',
+        'ready_for_routing','release_approved'))
+
+
+def test_same_owner_cannot_use_replaced_owner_interruption(tmp_path):
+    path=tmp_path/'post.sqlite3';budget=PaperProviderPostBudget(path)
+    owner,token=begin(budget);owner.__exit__()
+    cold=PaperProviderPostBudget(path);state=cold.inspect()
+    before=path.read_bytes()
+    with pytest.raises(ValueError,match='OWNER_REPLACEMENT_REQUIRED'):
+        cold.interrupt_replaced_owner(token,
+            expected_head=state['head_sha256'],confirm_owner_replaced=True,
+            confirm_uncertainty_preserved=True,admission=lambda:1002)
+    assert path.read_bytes()==before
+    assert cold.inspect()==state and cold.history()==()
+
+
+@pytest.mark.parametrize(('token_value','head_value','owner_confirmed',
+                           'uncertainty_confirmed','reason'),(
+    ('bad',None,True,True,'TOKEN_INVALID'),
+    (None,'f'*64,True,True,'HEAD_DISAGREEMENT'),
+    (None,None,False,True,'CONFIRMATION_REQUIRED'),
+    (None,None,True,False,'CONFIRMATION_REQUIRED'),
+))
+def test_replaced_owner_interruption_rejects_unreviewed_or_stale_inputs(
+        tmp_path,token_value,head_value,owner_confirmed,
+        uncertainty_confirmed,reason):
+    path=tmp_path/'post.sqlite3';budget=PaperProviderPostBudget(path)
+    owner,token=begin(budget);owner.__exit__();state=budget.inspect()
+    before=path.read_bytes()
+    with pytest.raises(ValueError,match=reason):
+        budget.interrupt_replaced_owner(
+            token if token_value is None else token_value,
+            expected_head=(state['head_sha256'] if head_value is None
+                           else head_value),
+            confirm_owner_replaced=owner_confirmed,
+            confirm_uncertainty_preserved=uncertainty_confirmed,
+            admission=lambda:1002)
+    assert path.read_bytes()==before
 
 
 def test_provider_scope_and_chain_tampering_fail_closed(tmp_path):

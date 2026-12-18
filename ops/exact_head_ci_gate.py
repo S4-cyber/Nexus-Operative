@@ -29,14 +29,15 @@ REQUIRED = {
         "workflow_path": ".github/workflows/research-safety-windows.yml",
         "events": frozenset({"pull_request", "push", "workflow_dispatch"}),
         "jobs": frozenset({
-            "offline-regression-0-of-2", "offline-regression-1-of-2",
-            "offline-release-evidence", "portal-browser-help",
+            *(f"offline-regression-{index}-of-8" for index in range(8)),
+            "offline-release-evidence", "offline-ci-inventory-review",
+            "portal-browser-help",
         }),
     },
     "Windows simulated-research build": {
         "workflow_path": ".github/workflows/windows-release.yml",
         "events": frozenset({"push", "workflow_dispatch"}),
-        "jobs": frozenset({"test-and-build"}),
+        "jobs": frozenset({"test-and-build", *(f"installer-regression-{index}-of-8" for index in range(8))}),
     },
 }
 

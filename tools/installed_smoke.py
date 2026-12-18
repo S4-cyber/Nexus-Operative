@@ -9,6 +9,13 @@ import time
 import urllib.error
 import urllib.request
 
+if __package__:
+    from tools.windows_saved_setup_review import capture as capture_saved_setup
+    from tools.windows_saved_setup_review import verify as verify_saved_setup
+else:
+    from windows_saved_setup_review import capture as capture_saved_setup
+    from windows_saved_setup_review import verify as verify_saved_setup
+
 
 def request(base,path,method='GET',data=None):
     headers={'Origin':base,'Content-Type':'application/json'} if data is not None else {}
@@ -74,9 +81,22 @@ def verify_recovery(base,expected,fetch=request):
     assert recovery['halted'] and recovery['portfolio_reconciled']
     assert not recovery['orders'] and not recovery['execution_account']['account']['positions']
     assert fingerprint(recovery['execution_account'])==expected['account_sha256']
-    assert fingerprint(orders)==expected['order_sha256']
-    assert len(orders)==expected['archived_session_orders']
     legacy_event_trace='event_head_sha256' not in expected
+    pinned_prior='fixture_source_commit' in expected
+    if pinned_prior:
+        assert 'order_report_sha256' in expected
+        assert fingerprint(orders)==expected['order_report_sha256']
+    if pinned_prior and legacy_event_trace:
+        # Preserve the exact original digest AND the historical full report.
+        # The legacy session projection omitted event IDs and no-fill lists.
+        assert all(not item['no_fill_events'] for item in orders)
+        original=[dict(order=item['order'],quote_events=[
+            {key:value for key,value in quote.items() if key!='event_id'}
+            for quote in item['quote_events']]) for item in orders]
+        assert fingerprint(original)==expected['order_sha256']
+    else:
+        assert fingerprint(orders)==expected['order_sha256']
+    assert len(orders)==expected['archived_session_orders']
     events=evidence['durable_event_evidence']
     if legacy_event_trace:
         assert not evidence['local_consistency_ok']
@@ -96,7 +116,7 @@ def verify_recovery(base,expected,fetch=request):
         assert receipt['receipt_sha256']==expected['review_receipt_sha256']
         assert receipt['reason_codes_sha256']==expected['review_reason_codes_sha256']
         assert receipt['cut_evidence_stable'] is expected['cut_evidence_stable'] is True
-        assert receipt['independent_cut_binding_verified'] is expected['cut_binding_verified'] is False
+        assert receipt['independent_cut_binding_verified'] is expected['cut_binding_verified'] is True
         assert receipt['order_snapshot_stable_during_review'] is expected['order_snapshot_stable'] is True
     assert not evidence['provisional_active_session']
     assert evidence['quote_evidence']['head_sha256']==expected['quote_head_sha256']
@@ -152,9 +172,15 @@ def main():
     parser.add_argument('--output',required=True,type=Path)
     parser.add_argument('--expected-recovery',type=Path)
     parser.add_argument('--setup-check',choices=('first-run','saved'),help='Fixed disposable setup fixture; first-run changes virtual budget and disables Terrestrial for restart verification.')
+    parser.add_argument('--saved-setup-baseline',type=Path)
+    parser.add_argument('--saved-setup-review',type=Path)
     args=parser.parse_args()
     if args.setup_check and args.expected_recovery:parser.error('Setup fixtures and retained recovery fixtures require separate directories')
     if args.setup_check=='first-run' and args.expect_halted:parser.error('First-run setup requires an unused directory')
+    if (args.saved_setup_baseline is None)!=(args.saved_setup_review is None):
+        parser.error('Saved setup semantic review requires both evidence paths')
+    if args.saved_setup_baseline is not None and (args.setup_check!='saved' or not args.expect_halted):
+        parser.error('Saved setup semantic review requires the halted saved profile')
     if args.default_data_root is not None and os.name!='nt':parser.error('Default frozen Windows layout requires Windows')
     env,expected_data=launch_environment(args.data,args.default_data_root)
     accounting_names=('order_lifecycle.sqlite3','paper_portfolio.sqlite3','paper_forward.sqlite3')
@@ -164,6 +190,8 @@ def main():
         assert not any(os.path.lexists(expected_data/name) for name in retained_names), 'First-run setup requires missing settings and accounting'
     if args.setup_check=='saved':
         assert (expected_data/'portal_settings.sqlite3').is_file(), 'Saved setup fixture is missing'
+    if args.saved_setup_baseline is not None:
+        capture_saved_setup(expected_data/'portal_settings.sqlite3',args.saved_setup_baseline)
     if args.expect_halted or args.expected_recovery:
         assert initial_accounting['order_lifecycle.sqlite3'], 'Expected retained order journal is missing'
     if args.data is not None:expected_data.mkdir(parents=True,exist_ok=True)
@@ -204,6 +232,9 @@ def main():
             setup=verify_setup(base,args.setup_check) if args.setup_check else None
             restored=verify_recovery(base,json.loads(args.expected_recovery.read_text(encoding='utf-8'))) if args.expected_recovery else None
             halt_check=verify_halt(base,args.output.with_suffix('.halt.json'))
+            if args.saved_setup_review is not None:
+                verify_saved_setup(expected_data/'portal_settings.sqlite3',
+                    args.saved_setup_baseline,args.saved_setup_review)
             assert (expected_data/'order_lifecycle.sqlite3').is_file(), 'Explicit halt did not use the expected data layout'
             assert request(base,'/api/execution/recovery')['halted']
             args.output.write_text(json.dumps(dict(version=args.version,initial_halted=status['halted'],

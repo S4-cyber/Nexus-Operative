@@ -1,14 +1,94 @@
 # Windows distribution and acceptance evidence
 
+## Research regression gate before installer dispatch
+
+Exact-head research run `50128985918` passed browser/help, CI inventory, saved
+evidence and three full regression shards, but shard 3/4 failed before any
+installer dispatch because the actual disposable cadence worker exceeded its
+former 10-second verification join while completing a durable pause record.
+The bounded verifier now allows 30 seconds, covering its SQLite contention and
+production stop budgets plus headroom. Expiry still fails after one bounded
+containment stop/join. This does not change production scheduling or accept
+native Windows behavior. Require a fresh all-green exact-head research run
+before dispatching the Windows distribution workflow.
+
+## Verify the downloaded ZIP before extraction
+
+Keep the artifact as a ZIP and copy the exact version, source commit and ZIP
+SHA-256 from the reviewed GitHub Actions run. Use a separately reviewed
+v0.340.536-or-newer source checkout containing the verifier, then run:
+
+```powershell
+python .\tools\windows_distribution_archive_review.py .\NexusOperative-Windows-Distribution.zip --expected-version 0.340.534 --expected-source-commit f4ed98fb7af72e92398ea5cec47598e041dcc0f5 --expected-archive-sha256 5480c6659ee3525666d1bc36ccb8c140f7d278f87114bfaf9a882bc830799fa8
+```
+
+Those literal values identify the verified v0.340.534 paper/simulated preview;
+do not reuse them for a newer artifact. The reviewer reads the archive in
+place, extracts nothing and executes nothing. It requires the independently
+reported outer digest, exact root membership, both manifest layers, every
+streamed member digest, the exact installer/version/source binding and false
+broker, live, money, native-Windows and release authority. The historical
+v0.340.534 contract has eleven members; current distributions must also carry
+the source-pinned prior-build receipt.
+
+A passing result proves that the downloaded bytes match that reviewed artifact
+contract. It is not code signing, malware clearance, ordinary-owner install or
+native-window acceptance. Continue with the isolated owner checklist below and
+keep real-money permissions OFF.
+
+## Exact source and workflow attestation
+
+Run `50103120701` demonstrated that PyInstaller resolves relative data inputs
+against the selected spec directory. The pinned prior-version build therefore
+passes the absolute `dashboard` directory from the exact pinned checkout after
+requiring it to exist. Its spec, work and output paths remain runner-temporary;
+copying source assets into those paths is not an acceptable substitute. The
+failed run produced no distribution and must not be cited as installer success.
+
+For a manual Windows build, select the review branch containing the exact
+requested source commit in GitHub's **Use workflow from** control, then pass
+that same lowercase 40-character commit as `source_commit`. The workflow fails
+before dependency installation when its own definition commit differs from the
+checked-out source commit. It also verifies the exact HEAD and tracked-tree
+cleanliness after the full regression/PORTAL checks, before distribution
+binding, and immediately before upload. Before each check the workflow removes
+local Python bytecode/build metadata. The attestor then rejects every untracked
+path except the explicit phase-scoped prior-source and generated-output roots;
+pre-package output directories are not permitted. The closed artifact manifest
+continues to govern the allowed distribution membership and bytes.
+
+Python and Git executable paths are bound outside the checkout before the test
+step, together with the canonical repository, Git directory and index.
+Immutable prior-step outputs carry those identities and the reviewed source,
+while direct workflow context supplies the control identity; later steps cannot
+replace them through the mutable job environment. Each attestation uses the
+bound Python in isolated/no-site mode, removes inherited `GIT_*` controls,
+neutralizes system/global Git configuration, supplies the exact Git
+directory/worktree/index, disables and refuses replacement objects, and requires
+the resolved tree to equal the exact tree bound before tests. It must then
+return strict JSON matching every bound identity and phase. A checkout-local
+`sitecustomize`, standard-library shadow module, `python.exe` or `git.exe`,
+`core.worktree` redirect, replacement ref, or environment overwrite therefore
+cannot forge the attestation receipt.
+
+These checks prevent a dirty tracked checkout, an unreviewed packageable input
+or a different workflow revision from being labeled as the requested source.
+They are CI process evidence, not code signing, independent provenance,
+clean-machine acceptance or release approval. Retain the run URL and
+independently compare its workflow/source SHA with the manifest before
+reviewing a distribution.
+
 ## Installer semantic-result evidence
 
-The distribution now includes `installer-result-review.json` alongside
+The distribution now includes `release-trial-evidence.json`,
+`installer-phase-review.json` and `installer-result-review.json` alongside
 `artifact-manifest.json`, `distribution-binding-review.json`,
 `windows-owner-profile-probe.ps1` and `windows-owner-profile-review.py`. The
-inner manifest and distribution review bind the exact result-review bytes,
-digest, version, source commit, installer digest, phase session and required
-semantic assertions. Keep all files from one exact distribution together; do
-not substitute a result review from another run.
+inner manifest and distribution review bind the exact phase-review and
+result-review bytes and digests, version, source commit, installer digest,
+raw phase-log digest, phase session and required semantic assertions. Keep all
+files from one exact distribution together; do not substitute either review
+from another run.
 
 After generating the private ordinary-user probe, run the bundled reviewer with
 all shipped evidence inputs:
@@ -17,11 +97,12 @@ all shipped evidence inputs:
 $manifest = Get-Content -Raw .\artifact-manifest.json | ConvertFrom-Json
 $expectedVersion = [string]$manifest.version
 $expectedSourceCommit = [string]$manifest.source_commit
-python .\windows-owner-profile-review.py --probe .\owner-profile-probe.json --distribution-binding .\distribution-binding-review.json --installer-result-review .\installer-result-review.json --artifact-manifest .\artifact-manifest.json --distribution-envelope .\distribution-envelope.json --probe-tool .\windows-owner-profile-probe.ps1 --review-tool .\windows-owner-profile-review.py --expected-version $expectedVersion --expected-source-commit $expectedSourceCommit --output .\owner-profile-review.json
+python .\windows-owner-profile-review.py --probe .\owner-profile-probe.json --distribution-binding .\distribution-binding-review.json --installer-result-review .\installer-result-review.json --phase-review .\installer-phase-review.json --artifact-manifest .\artifact-manifest.json --distribution-envelope .\distribution-envelope.json --release-trial-evidence .\release-trial-evidence.json --release-evidence-verification .\release-evidence-verification.json --probe-tool .\windows-owner-profile-probe.ps1 --review-tool .\windows-owner-profile-review.py --expected-version $expectedVersion --expected-source-commit $expectedSourceCommit --output .\owner-profile-review.json
 ```
 
 This command validates a self-reported owner probe against the exact shipped
-chain. Before running it, independently compare `$expectedSourceCommit` with
+chain, including an independent hash of the shipped release-trial evidence.
+Before running it, independently compare `$expectedSourceCommit` with
 the intended GitHub Actions run and source review; the manifest is an identity
 input, not independent source authentication. Do not type a remembered version
 or commit from a different distribution. It does not establish clean-machine,
@@ -227,7 +308,7 @@ The installer workflow now creates a disposable linked paper fixture with inject
 
 ## Pinned prior-version data recovery
 
-Windows CI additionally checks out reviewed v0.64 commit `09bb7280cd2e654018d491db52e19660b2b8e180` into a separate source directory. A child Python process uses that source to create its own linked/archived paper fixture. The helper verifies the checkout's exact HEAD and rejects tracked changes. It records prior version and source commit in the baseline, backs up/restores a copy, then checks it through the new installed EXE's API using the same exact account/order/quote/policy comparisons. The original backup is reverified. Results live under the installer evidence artifact's `cross-version` directory.
+Windows CI additionally checks out reviewed v0.340.252 commit `5660ec19d66af6401d3bd4e6c271b6e8dc2bf461` into a separate source directory. This fixture predates the target while retaining the terminal-clock evidence required by current fail-closed recovery review. A child Python process uses that source to create its own linked/archived paper fixture. The helper verifies the checkout's exact HEAD and rejects tracked changes. It records prior version and source commit in the baseline, backs up/restores a copy, then checks it through the new installed EXE's API using the same exact account/order/quote/policy comparisons. The original backup is reverified. Results live under the installer evidence artifact's `cross-version` directory.
 
 This checks migration of one pinned prior source's generated data. It does not install the old Windows version or test replacing an old installation, default paths, native-window behavior or every historical schema. It uses current installed Python dependencies for fixture creation, not a reconstruction of the old runtime environment. Those broader acceptance cases remain open. Passing evidence must be from the new workflow's exact commit.
 

@@ -12,8 +12,9 @@ from nexus.alpaca_paper_contract import preview
 from nexus.broker_request_journal import BrokerRequestJournal
 
 
-def prepared(tmp_path, *, resolve_unknown=True):
-    budget, head, binding = subject._case(tmp_path, resolve_unknown=resolve_unknown)
+def prepared(tmp_path, *, resolve_unknown=True, interrupted=False):
+    budget, head, binding = subject._case(tmp_path,
+        resolve_unknown=resolve_unknown, interrupted=interrupted)
     return budget, head, binding
 
 
@@ -62,6 +63,31 @@ def test_unresolved_unknown_stays_review_required_even_with_accepted_activity(tm
     assert result['unresolved_unknown_attempts'] == 1
     assert result['reasons'] == ['UNRESOLVED_POST_OUTCOME']
     assert result['uncertainty_preserved'] and not result['automatic_retry']
+
+
+def test_recovered_interruption_binds_exact_accepted_activity(tmp_path):
+    budget,head,binding=prepared(tmp_path,interrupted=True)
+    result=subject.review(budget,expected_post_head=head,
+        account_bindings=[binding])
+    assert result['complete_local_post_activity_consistent']
+    assert result['exact_activity_bindings']==1
+    assert result['recovered_interrupted_attempts']==1
+    assert result['unresolved_unknown_attempts']==0
+    assert result['reasons']==[]
+
+
+def test_recovered_interruption_outcome_mismatch_cannot_bind_activity(
+        tmp_path,monkeypatch):
+    budget,head,binding=prepared(tmp_path,interrupted=True)
+    recoveries=budget.recovery_history()
+    monkeypatch.setattr(budget,'recovery_history',lambda:(dict(recoveries[0],
+        blocked_outcome='OUTCOME_UNKNOWN'),))
+    result=subject.review(budget,expected_post_head=head,
+        account_bindings=[binding])
+    assert not result['complete_local_post_activity_consistent']
+    assert result['recovered_interrupted_attempts']==0
+    assert 'POST_HISTORY_INCOMPLETE' in result['reasons']
+    assert 'UNRESOLVED_POST_OUTCOME' in result['reasons']
 
 
 def test_unbound_prepared_request_row_requires_review(tmp_path):

@@ -337,15 +337,15 @@ def fixture_report():
                 result['accepted_receipt_partition_complete'],
             all_retained_fees_explicitly_referenced=
                 result['all_retained_fees_explicitly_referenced'] and
-                result['retained_fee_records'] == 1 and
-                result['explicitly_referenced_fee_records'] == 1,
+                result['retained_fee_records'] == 2 and
+                result['explicitly_referenced_fee_records'] == 2,
             references_resolve_to_accepted_original_fills=
                 result['all_references_resolve_to_accepted_original_fills'],
             journal_file_fingerprints_rechecked=
                 result['journal_files_rechecked_unchanged'],
             semantic_reader_failures_rechecked=
                 result['semantic_reader_failures_rechecked'],
-            date_only_scope_preserved=result['date_only_fee_references'] == 1 and
+            date_only_scope_preserved=result['date_only_fee_references'] == 2 and
                 result['timestamped_fee_references'] == 0 and
                 result['reference_semantics_unverified'] is True,
             missing_fee_history_rejected=negative['missing'],

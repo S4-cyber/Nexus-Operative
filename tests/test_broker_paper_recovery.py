@@ -1,4 +1,5 @@
 """Injected HTTPS and temporary journal integration; never an actual broker."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -14,6 +15,8 @@ from nexus import broker_request_journal as storage
 from nexus import broker_paper_recovery as recovery
 from nexus import paper_credentials as credentials
 from nexus.broker_lookup_policy import LOOKUP_URL
+from nexus.paper_provider_read_budget import PaperProviderReadBudget
+from nexus.paper_read_pacing import PaperReadPacing
 from test_alpaca_paper_contract import plan, response
 from test_alpaca_paper_inspection import Opener, Response, account, ACCOUNT, OTHER, KEY, SECRET
 from test_paper_credentials import Vault
@@ -214,6 +217,158 @@ def test_credential_check_failure_preserves_pending_and_no_snapshot(journal):
     assert current(journal)['lookup']['pending'] and current(journal)['snapshot'] is None
 
 
+@pytest.mark.parametrize('failure', (
+    RuntimeError('private credential backend detail'),
+    transport.PaperInspectionError('private credential inspection detail'),
+))
+def test_credential_callback_failure_is_fixed_private_safe_and_preserves_pending(
+        journal, failure):
+    opener = Opener([account(), response(), account()])
+
+    def fail_credential_check():
+        raise failure
+
+    with pytest.raises(transport.PaperInspectionError) as caught:
+        recover(journal, opener, credential_check=fail_credential_check)
+
+    assert str(caught.value) == 'PAPER_RECOVERY_CREDENTIAL_CHECK_FAILED'
+    assert caught.value.__context__ is None
+    assert caught.value.__cause__ is None
+    assert 'private credential' not in str(caught.value)
+    assert len(opener.requests) == 3
+    assert all(response.closed for response in opener.responses)
+    state = current(journal)
+    assert state['lookup']['pending'] and state['snapshot'] is None
+
+
+@pytest.mark.parametrize('failure_type', (KeyboardInterrupt, SystemExit))
+def test_credential_callback_process_control_remains_observable_and_pending(
+        journal, failure_type):
+    opener = Opener([account(), response(), account()])
+
+    def stop_credential_check():
+        raise failure_type()
+
+    with pytest.raises(failure_type):
+        recover(journal, opener, credential_check=stop_credential_check)
+
+    assert len(opener.requests) == 3
+    assert all(response.closed for response in opener.responses)
+    state = current(journal)
+    assert state['lookup']['pending'] and state['snapshot'] is None
+
+
+@pytest.mark.parametrize('control', (
+    'permission_check', 'wall_clock', 'elapsed_clock'))
+@pytest.mark.parametrize('failure', (
+    RuntimeError('private recovery read-control backend detail'),
+    transport.PaperInspectionError(
+        'private recovery read-control inspection detail'),
+))
+def test_read_control_callback_failure_after_final_response_is_private_safe(
+        journal, control, failure):
+    opener = Opener([account(), response(), account()])
+    original = opener.open
+    armed = [False]
+
+    class ArmAfterClose:
+        def __init__(self, value):
+            self.value = value
+
+        def __enter__(self):
+            return self.value.__enter__()
+
+        def __exit__(self, *args):
+            try:
+                return self.value.__exit__(*args)
+            finally:
+                armed[0] = True
+
+    def open_and_arm(request, timeout):
+        value = original(request, timeout)
+        if len(opener.requests) == 3:
+            return ArmAfterClose(value)
+        return value
+
+    def checked(value):
+        if armed[0]:
+            raise failure
+        return value
+
+    opener.open = open_and_arm
+    callbacks = dict(
+        permission_check=lambda: checked(True),
+        wall_clock=lambda: checked(1000),
+        elapsed_clock=lambda: checked(50),
+    )
+    expected = ('PAPER_INSPECTION_PERMISSION_CHECK_FAILED'
+        if control == 'permission_check' else
+        'PAPER_INSPECTION_CLOCK_CHECK_FAILED')
+
+    with pytest.raises(transport.PaperInspectionError) as caught:
+        recover(journal, opener, **{control: callbacks[control]})
+
+    assert str(caught.value) == expected
+    assert caught.value.__context__ is None
+    assert caught.value.__cause__ is None
+    assert 'private recovery' not in str(caught.value)
+    assert len(opener.requests) == 3
+    assert all(response.closed for response in opener.responses)
+    assert all(response.reads > 0 for response in opener.responses)
+    state = current(journal)
+    assert state['lookup']['pending'] and state['snapshot'] is None
+
+
+@pytest.mark.parametrize('control', (
+    'permission_check', 'wall_clock', 'elapsed_clock'))
+@pytest.mark.parametrize('failure_type', (KeyboardInterrupt, SystemExit))
+def test_read_control_process_control_after_final_response_remains_observable(
+        journal, control, failure_type):
+    opener = Opener([account(), response(), account()])
+    original = opener.open
+    armed = [False]
+
+    class ArmAfterClose:
+        def __init__(self, value):
+            self.value = value
+
+        def __enter__(self):
+            return self.value.__enter__()
+
+        def __exit__(self, *args):
+            try:
+                return self.value.__exit__(*args)
+            finally:
+                armed[0] = True
+
+    def open_and_arm(request, timeout):
+        value = original(request, timeout)
+        if len(opener.requests) == 3:
+            return ArmAfterClose(value)
+        return value
+
+    def checked(value):
+        if armed[0]:
+            raise failure_type()
+        return value
+
+    opener.open = open_and_arm
+    callbacks = dict(
+        permission_check=lambda: checked(True),
+        wall_clock=lambda: checked(1000),
+        elapsed_clock=lambda: checked(50),
+    )
+
+    with pytest.raises(failure_type):
+        recover(journal, opener, **{control: callbacks[control]})
+
+    assert len(opener.requests) == 3
+    assert all(response.closed for response in opener.responses)
+    assert all(response.reads > 0 for response in opener.responses)
+    state = current(journal)
+    assert state['lookup']['pending'] and state['snapshot'] is None
+
+
 @pytest.mark.parametrize('kind', ['LOOKUP_BEGIN', 'LOOKUP_RESULT'])
 def test_permission_revoked_after_insert_rolls_back_before_commit(journal, monkeypatch, kind):
     allowed = [True]; original = journal._insert; opener = Opener([account(), response(), account()])
@@ -317,22 +472,23 @@ def test_not_found_does_not_erase_a_previously_observed_partial_fill(journal):
     assert state['lookup']['last_outcome'] == 'NOT_FOUND' and not state['automatic_retry']
 
 
-def test_saved_entry_change_is_checked_before_outcome_commit(journal, monkeypatch):
+def test_saved_entry_change_stops_before_account_recheck_and_outcome_commit(journal, monkeypatch):
     vault = Vault(); monkeypatch.setattr(credentials, '_vault', lambda: vault)
     monkeypatch.setattr(credentials, '_epoch', 0); monkeypatch.setattr(credentials, '_blocked', False)
     credentials.install(KEY, SECRET, confirm_store=True)
     opener = Opener([account(), response(), account()]); original = opener.open
     def changed(request, timeout):
         result = original(request, timeout)
-        if len(opener.requests) == 3:
+        if len(opener.requests) == 2:
             key = (credentials.SERVICE, credentials.ACCOUNT)
             record = json.loads(vault.data[key]); record['api_key'] = 'other_fixture_key_1234'
             vault.data[key] = json.dumps(record)
         return result
     opener.open = changed
-    with pytest.raises(transport.PaperInspectionError, match='CREDENTIALS_CHANGED'):
+    with pytest.raises(transport.PaperInspectionError, match='PERMISSION_REVOKED'):
         credentials.recover_saved(journal, 'nx_fixture', expected_account_id=ACCOUNT,
             confirm_read_only_paper=True, opener=opener, wall_clock=lambda: 1000, elapsed_clock=lambda: 50)
+    assert len(opener.requests) == 2
     assert current(journal)['lookup']['pending'] and current(journal)['snapshot'] is None
 
 
@@ -450,3 +606,354 @@ def test_revocation_after_result_commit_loses_ack_but_preserves_committed_observ
     state = current(journal)
     assert state['snapshot'] is not None and state['lookup']['pending'] is False
     assert state['lookup']['attempts'] == 1 and state['automatic_retry'] is False
+
+
+@pytest.mark.parametrize(('control', 'failure', 'expected'), (
+    ('credential_check', RuntimeError('private post-commit credential detail'),
+        'PAPER_RECOVERY_CREDENTIAL_CHECK_FAILED'),
+    ('credential_check', transport.PaperInspectionError(
+        'private post-commit credential inspection detail'),
+        'PAPER_RECOVERY_CREDENTIAL_CHECK_FAILED'),
+    ('permission_check', False, 'PAPER_INSPECTION_PERMISSION_REVOKED'),
+    ('permission_check', RuntimeError('private post-commit permission detail'),
+        'PAPER_INSPECTION_PERMISSION_CHECK_FAILED'),
+    ('permission_check', transport.PaperInspectionError(
+        'private post-commit permission inspection detail'),
+        'PAPER_INSPECTION_PERMISSION_CHECK_FAILED'),
+    ('wall_clock', RuntimeError('private post-commit wall detail'),
+        'PAPER_INSPECTION_CLOCK_CHECK_FAILED'),
+    ('wall_clock', transport.PaperInspectionError(
+        'private post-commit wall inspection detail'),
+        'PAPER_INSPECTION_CLOCK_CHECK_FAILED'),
+    ('elapsed_clock', RuntimeError('private post-commit elapsed detail'),
+        'PAPER_INSPECTION_CLOCK_CHECK_FAILED'),
+    ('elapsed_clock', transport.PaperInspectionError(
+        'private post-commit elapsed inspection detail'),
+        'PAPER_INSPECTION_CLOCK_CHECK_FAILED'),
+))
+def test_post_result_commit_read_control_loss_preserves_terminal_observation(
+        journal, monkeypatch, control, failure, expected):
+    armed = [False]
+    original = journal._lookup_write
+    opener = Opener([account(), response(status='partially_filled',
+        filled_qty='1', filled_avg_price='99'), account()])
+
+    def committed(identity, now, result=None, admission=None):
+        value = original(identity, now, result, admission=admission)
+        if result is not None:
+            armed[0] = True
+        return value
+
+    def checked(value):
+        if not armed[0]:
+            return value
+        if failure is False:
+            return False
+        raise failure
+
+    monkeypatch.setattr(journal, '_lookup_write', committed)
+    callbacks = dict(
+        credential_check=lambda: checked(True),
+        permission_check=lambda: checked(True),
+        wall_clock=lambda: checked(1000),
+        elapsed_clock=lambda: checked(50),
+    )
+    with pytest.raises(transport.PaperInspectionError) as caught:
+        recover(journal, opener, **{control: callbacks[control]})
+
+    assert str(caught.value) == expected
+    assert caught.value.__context__ is None
+    assert caught.value.__cause__ is None
+    assert 'private post-commit' not in str(caught.value)
+    assert len(opener.requests) == 3
+    assert all(item.closed and item.reads > 0 for item in opener.responses)
+    state = current(journal)
+    assert state['lookup']['pending'] is False
+    assert state['lookup']['last_outcome'] == 'FOUND'
+    assert state['snapshot']['filled_quantity'] == '1'
+    assert state['lookup']['attempts'] == 1
+    assert state['automatic_retry'] is False
+
+
+@pytest.mark.parametrize('control', (
+    'credential_check', 'permission_check', 'wall_clock', 'elapsed_clock'))
+@pytest.mark.parametrize('failure_type', (KeyboardInterrupt, SystemExit))
+def test_post_result_commit_process_control_remains_observable_and_terminal(
+        journal, monkeypatch, control, failure_type):
+    armed = [False]
+    original = journal._lookup_write
+    opener = Opener([account(), response(status='partially_filled',
+        filled_qty='1', filled_avg_price='99'), account()])
+
+    def committed(identity, now, result=None, admission=None):
+        value = original(identity, now, result, admission=admission)
+        if result is not None:
+            armed[0] = True
+        return value
+
+    def checked(value):
+        if armed[0]:
+            raise failure_type()
+        return value
+
+    monkeypatch.setattr(journal, '_lookup_write', committed)
+    callbacks = dict(
+        credential_check=lambda: checked(True),
+        permission_check=lambda: checked(True),
+        wall_clock=lambda: checked(1000),
+        elapsed_clock=lambda: checked(50),
+    )
+    with pytest.raises(failure_type):
+        recover(journal, opener, **{control: callbacks[control]})
+
+    assert len(opener.requests) == 3
+    assert all(item.closed and item.reads > 0 for item in opener.responses)
+    state = current(journal)
+    assert state['lookup']['pending'] is False
+    assert state['lookup']['last_outcome'] == 'FOUND'
+    assert state['snapshot']['filled_quantity'] == '1'
+    assert state['lookup']['attempts'] == 1
+    assert state['automatic_retry'] is False
+
+
+def test_post_result_commit_request_head_advance_blocks_publication(
+        journal, monkeypatch):
+    original = journal.finish_lookup_checked
+
+    def advanced(*args, **kwargs):
+        value = original(*args, **kwargs)
+        journal.prepare(plan(client_order_id='nx_concurrent_fixture'))
+        return value
+
+    monkeypatch.setattr(journal, 'finish_lookup_checked', advanced)
+    opener = Opener([account(), response(status='partially_filled',
+        filled_qty='1', filled_avg_price='99'), account()])
+    with pytest.raises(transport.PaperInspectionError,
+            match='PAPER_RECOVERY_RESULT_REPLAY_DISAGREEMENT'):
+        recover(journal, opener)
+
+    assert len(opener.requests) == 3
+    retained = storage.BrokerRequestJournal(journal.path, ACCOUNT).recovery()
+    request = next(item for item in retained['requests']
+        if item['client_order_id'] == 'nx_fixture')
+    assert request['lookup']['pending'] is False
+    assert request['lookup']['last_outcome'] == 'FOUND'
+    assert request['snapshot']['filled_quantity'] == '1'
+    assert request['automatic_retry'] is False
+
+
+def test_post_result_commit_forged_writer_return_blocks_publication(
+        journal, monkeypatch):
+    original = journal.finish_lookup_checked
+
+    def forged(*args, **kwargs):
+        value = original(*args, **kwargs)
+        value['snapshot'] = dict(value['snapshot'], filled_quantity='2')
+        return value
+
+    monkeypatch.setattr(journal, 'finish_lookup_checked', forged)
+    opener = Opener([account(), response(status='partially_filled',
+        filled_qty='1', filled_avg_price='99'), account()])
+    with pytest.raises(transport.PaperInspectionError,
+            match='PAPER_RECOVERY_RESULT_REPLAY_DISAGREEMENT'):
+        recover(journal, opener)
+
+    assert len(opener.requests) == 3
+    retained = current(storage.BrokerRequestJournal(journal.path, ACCOUNT))
+    assert retained['lookup']['pending'] is False
+    assert retained['lookup']['last_outcome'] == 'FOUND'
+    assert retained['snapshot']['filled_quantity'] == '1'
+    assert retained['automatic_retry'] is False
+
+
+def test_post_result_commit_equality_forged_writer_return_blocks_publication(
+        journal, monkeypatch):
+    class ForgedText(str):
+        def __eq__(self, other):
+            return True
+
+    original = journal.finish_lookup_checked
+
+    def forged(*args, **kwargs):
+        value = original(*args, **kwargs)
+        value['snapshot'] = dict(value['snapshot'],
+            filled_quantity=ForgedText('2'))
+        return value
+
+    monkeypatch.setattr(journal, 'finish_lookup_checked', forged)
+    opener = Opener([account(), response(status='partially_filled',
+        filled_qty='1', filled_avg_price='99'), account()])
+    with pytest.raises(transport.PaperInspectionError,
+            match='PAPER_RECOVERY_RESULT_REPLAY_DISAGREEMENT'):
+        recover(journal, opener)
+
+    assert len(opener.requests) == 3
+    retained = current(storage.BrokerRequestJournal(journal.path, ACCOUNT))
+    assert retained['lookup']['pending'] is False
+    assert retained['lookup']['last_outcome'] == 'FOUND'
+    assert retained['snapshot']['filled_quantity'] == '1'
+    assert retained['automatic_retry'] is False
+
+
+def test_account_completion_lost_ack_replays_exact_original_id_result(
+        journal, tmp_path, monkeypatch):
+    pacing = PaperReadPacing(tmp_path / 'pacing.sqlite3', ACCOUNT)
+    original = pacing.finish
+    calls = []
+
+    def lost_ack(*args, **kwargs):
+        calls.append((args, kwargs))
+        original(*args, **kwargs)
+        raise RuntimeError('private account completion acknowledgement')
+
+    monkeypatch.setattr(pacing, 'finish', lost_ack)
+    report = recover(journal, pacing=pacing)
+
+    assert report['journal']['lookup']['last_outcome'] == 'FOUND'
+    assert len(calls) == 1
+    retained = PaperReadPacing(pacing.path, ACCOUNT)
+    state = retained.inspect()
+    history = retained.operation_history()
+    assert state['pending_token'] is None
+    assert state['last_outcome'] == 'SUCCESS'
+    assert state['head_sha256'] == history[-1]['after_head_sha256']
+    assert history[-1]['operation'] == 'ORIGINAL_ID_RECOVERY'
+    assert history[-1]['normalized_result_bound'] is True
+
+
+def test_provider_completion_lost_ack_replays_exact_original_id_result(
+        journal, tmp_path, monkeypatch):
+    pacing = PaperReadPacing(tmp_path / 'pacing.sqlite3', ACCOUNT)
+    budget = PaperProviderReadBudget(tmp_path / 'provider.sqlite3')
+    original = budget.finish
+    calls = []
+
+    def lost_ack(*args, **kwargs):
+        calls.append((args, kwargs))
+        original(*args, **kwargs)
+        raise RuntimeError('private provider completion acknowledgement')
+
+    monkeypatch.setattr(budget, 'finish', lost_ack)
+    report = recover(journal, pacing=pacing, provider_budget=budget)
+
+    assert report['journal']['lookup']['last_outcome'] == 'FOUND'
+    assert len(calls) == 1
+    account_state = PaperReadPacing(pacing.path, ACCOUNT).inspect()
+    provider_state = PaperProviderReadBudget(budget.path).inspect()
+    provider_history = PaperProviderReadBudget(budget.path).history()
+    assert account_state['pending_token'] is None
+    assert account_state['last_outcome'] == 'SUCCESS'
+    assert provider_state['pending_token'] is None
+    assert provider_state['last_outcome'] == 'SUCCESS'
+    assert provider_state['head_sha256'] == provider_history[-1]['after_head_sha256']
+    assert provider_history[-1]['operation'] == 'ORIGINAL_ID_RECOVERY'
+    assert provider_history[-1]['actual_gets'] == 3
+
+
+def test_account_completion_durability_uncertainty_is_not_replayed(
+        journal, tmp_path, monkeypatch):
+    pacing = PaperReadPacing(tmp_path / 'pacing.sqlite3', ACCOUNT)
+
+    def uncertain(*_args, **_kwargs):
+        raise ValueError('PAPER_READ_PACING_COMMIT_DURABILITY_UNCERTAIN')
+
+    monkeypatch.setattr(pacing, 'finish', uncertain)
+    with pytest.raises(transport.PaperInspectionError,
+            match='PAPER_INSPECTION_RESPONSE_INVALID'):
+        recover(journal, pacing=pacing)
+
+    retained = PaperReadPacing(pacing.path, ACCOUNT).inspect()
+    request = journal.recovery()['requests'][0]
+    assert retained['pending_token'] is not None
+    assert retained['last_outcome'] is None
+    assert request['lookup']['last_outcome'] == 'FOUND'
+    assert request['snapshot'] is not None and request['lookup']['attempts'] == 1
+    assert request['automatic_retry'] is False
+
+
+def test_provider_completion_durability_uncertainty_is_not_replayed(
+        journal, tmp_path, monkeypatch):
+    pacing = PaperReadPacing(tmp_path / 'pacing.sqlite3', ACCOUNT)
+    budget = PaperProviderReadBudget(tmp_path / 'provider.sqlite3')
+
+    def uncertain(*_args, **_kwargs):
+        raise ValueError('PAPER_PROVIDER_READ_BUDGET_COMMIT_DURABILITY_UNCERTAIN')
+
+    monkeypatch.setattr(budget, 'finish', uncertain)
+    with pytest.raises(transport.PaperInspectionError,
+            match='PAPER_INSPECTION_RESPONSE_INVALID'):
+        recover(journal, pacing=pacing, provider_budget=budget)
+
+    account = PaperReadPacing(pacing.path, ACCOUNT).inspect()
+    provider = PaperProviderReadBudget(budget.path).inspect()
+    request = journal.recovery()['requests'][0]
+    assert account['pending_token'] is None and account['last_outcome'] == 'SUCCESS'
+    assert provider['pending_token'] is not None and provider['last_outcome'] is None
+    assert request['lookup']['last_outcome'] == 'FOUND'
+    assert request['snapshot'] is not None and request['lookup']['attempts'] == 1
+    assert request['automatic_retry'] is False
+
+
+def test_account_completion_rejects_instance_forged_cold_receipt(
+        journal, tmp_path, monkeypatch):
+    pacing = PaperReadPacing(tmp_path / 'pacing.sqlite3', ACCOUNT)
+
+    def forged_finish(token, **kwargs):
+        head = 'f' * 64
+        receipt = kwargs['receipt']
+        record = dict(begin_head_sha256=token, after_head_sha256=head,
+            operation='ORIGINAL_ID_RECOVERY', outcome='SUCCESS',
+            completed_at=1000, request_kinds=tuple(receipt['request_kinds']),
+            request_sha256=tuple(receipt['request_sha256']),
+            response_sha256=tuple(receipt['response_sha256']),
+            result_projection_sha256=receipt['result_projection_sha256'],
+            result_receipt_bound=True, request_targets_bound=True)
+        state = dict(pending_token=None, head_sha256=head, sessions=1,
+            last_outcome='SUCCESS', review_required=False,
+            next_allowed_at=1060, automatic_retry=False,
+            ready_for_routing=False, broker_wide_quota_verified=False)
+        monkeypatch.setattr(pacing, 'inspect', lambda: state)
+        monkeypatch.setattr(pacing, 'operation_history', lambda: (record,))
+        return head
+
+    monkeypatch.setattr(pacing, 'finish', forged_finish)
+    with pytest.raises(transport.PaperInspectionError,
+            match='ACCOUNT_COMPLETION_UNCERTAIN'):
+        recover(journal, pacing=pacing)
+
+    retained = PaperReadPacing(pacing.path, ACCOUNT).inspect()
+    assert retained['pending_token'] is not None
+    assert retained['last_outcome'] is None
+
+
+def test_provider_completion_rejects_instance_forged_cold_receipt(
+        journal, tmp_path, monkeypatch):
+    pacing = PaperReadPacing(tmp_path / 'pacing.sqlite3', ACCOUNT)
+    budget = PaperProviderReadBudget(tmp_path / 'provider.sqlite3')
+
+    def forged_finish(token, **kwargs):
+        head = 'e' * 64
+        record = dict(token=token, after_head_sha256=head,
+            account_sha256=hashlib.sha256(ACCOUNT.encode()).hexdigest(),
+            account_before_head_sha256='0' * 64,
+            account_after_head_sha256=kwargs['account_after_head_sha256'],
+            operation='ORIGINAL_ID_RECOVERY', outcome='SUCCESS',
+            actual_gets=kwargs['actual_gets'], completed_at=1000)
+        state = dict(pending_token=None, head_sha256=head,
+            completed_sessions=1, last_outcome='SUCCESS',
+            review_required=False, next_allowed_at=1060,
+            automatic_retry=False, ready_for_routing=False,
+            broker_wide_quota_verified=False,
+            distributed_ownership_verified=False)
+        monkeypatch.setattr(budget, 'inspect', lambda: state)
+        monkeypatch.setattr(budget, 'history', lambda: (record,))
+        return head
+
+    monkeypatch.setattr(budget, 'finish', forged_finish)
+    with pytest.raises(transport.PaperInspectionError,
+            match='PROVIDER_COMPLETION_UNCERTAIN'):
+        recover(journal, pacing=pacing, provider_budget=budget)
+
+    retained = PaperProviderReadBudget(budget.path).inspect()
+    assert retained['pending_token'] is not None
+    assert retained['last_outcome'] is None

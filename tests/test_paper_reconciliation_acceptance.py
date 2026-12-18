@@ -113,6 +113,107 @@ def test_four_observation_stability_guard_is_exact_bound_read_only_and_non_autho
         assert result[flag] is False
 
 
+def test_stability_guard_rejects_unavailable_position_balance_without_writes(tmp_path):
+    options=guarded(tmp_path)
+    observations=(
+        ('pre_opening_observation',EPOCH+98,EPOCH+99),
+        ('opening_observation',EPOCH+100,EPOCH+101),
+        ('closing_observation',EPOCH+102,EPOCH+103),
+        ('post_closing_observation',EPOCH+104,EPOCH+105),
+    )
+    for field,start,end in observations:
+        options[field]=_fixture_observation(
+            ACCOUNT,'1000','1',start,end,available='0.5')
+    before=snapshot(tmp_path)
+    with pytest.raises(ValueError,match=(
+            '^PAPER_RECONCILIATION_ACCEPTANCE_'
+            'GUARD_UNAVAILABLE_POSITION_BALANCE$')):
+        subject.review_with_stability_guards(**options)
+    assert snapshot(tmp_path)==before
+
+
+@pytest.mark.parametrize(('field','start','end'),(
+    ('pre_opening_observation',EPOCH+98,EPOCH+99),
+    ('opening_observation',EPOCH+100,EPOCH+101),
+    ('closing_observation',EPOCH+102,EPOCH+103),
+    ('post_closing_observation',EPOCH+104,EPOCH+105),
+))
+def test_stability_guard_rejects_each_single_unavailable_position_balance(
+        tmp_path,field,start,end):
+    options=guarded(tmp_path)
+    options[field]=_fixture_observation(
+        ACCOUNT,'1000','1',start,end,available='0.5')
+    before=snapshot(tmp_path)
+    with pytest.raises(ValueError,match=(
+            '^PAPER_RECONCILIATION_ACCEPTANCE_'
+            'GUARD_UNAVAILABLE_POSITION_BALANCE$')):
+        subject.review_with_stability_guards(**options)
+    assert snapshot(tmp_path)==before
+
+
+def test_unavailable_position_balance_precedes_guard_window_rejection(tmp_path):
+    options=guarded(tmp_path)
+    options['pre_opening_observation']=_fixture_observation(
+        ACCOUNT,'1000','1',EPOCH+99,EPOCH+100,available='0.5')
+    before=snapshot(tmp_path)
+    with pytest.raises(ValueError,match=(
+            '^PAPER_RECONCILIATION_ACCEPTANCE_'
+            'GUARD_UNAVAILABLE_POSITION_BALANCE$')):
+        subject.review_with_stability_guards(**options)
+    assert snapshot(tmp_path)==before
+
+
+def test_stability_guard_rejects_cash_buying_power_divergence_without_writes(
+        tmp_path):
+    options=guarded(tmp_path)
+    observations=(
+        ('pre_opening_observation',EPOCH+98,EPOCH+99),
+        ('opening_observation',EPOCH+100,EPOCH+101),
+        ('closing_observation',EPOCH+102,EPOCH+103),
+        ('post_closing_observation',EPOCH+104,EPOCH+105),
+    )
+    for field,start,end in observations:
+        options[field]=_fixture_observation(
+            ACCOUNT,'1000','0',start,end,buying='999')
+    before=snapshot(tmp_path)
+    with pytest.raises(ValueError,match=(
+            '^PAPER_RECONCILIATION_ACCEPTANCE_'
+            'GUARD_CASH_BUYING_POWER_DIVERGENCE$')):
+        subject.review_with_stability_guards(**options)
+    assert snapshot(tmp_path)==before
+
+
+@pytest.mark.parametrize(('field','start','end'),(
+    ('pre_opening_observation',EPOCH+98,EPOCH+99),
+    ('opening_observation',EPOCH+100,EPOCH+101),
+    ('closing_observation',EPOCH+102,EPOCH+103),
+    ('post_closing_observation',EPOCH+104,EPOCH+105),
+))
+def test_stability_guard_rejects_each_cash_buying_power_divergence(
+        tmp_path,field,start,end):
+    options=guarded(tmp_path)
+    options[field]=_fixture_observation(
+        ACCOUNT,'1000','0',start,end,buying='999')
+    before=snapshot(tmp_path)
+    with pytest.raises(ValueError,match=(
+            '^PAPER_RECONCILIATION_ACCEPTANCE_'
+            'GUARD_CASH_BUYING_POWER_DIVERGENCE$')):
+        subject.review_with_stability_guards(**options)
+    assert snapshot(tmp_path)==before
+
+
+def test_cash_buying_power_divergence_precedes_guard_window_rejection(tmp_path):
+    options=guarded(tmp_path)
+    options['pre_opening_observation']=_fixture_observation(
+        ACCOUNT,'1000','0',EPOCH+99,EPOCH+100,buying='999')
+    before=snapshot(tmp_path)
+    with pytest.raises(ValueError,match=(
+            '^PAPER_RECONCILIATION_ACCEPTANCE_'
+            'GUARD_CASH_BUYING_POWER_DIVERGENCE$')):
+        subject.review_with_stability_guards(**options)
+    assert snapshot(tmp_path)==before
+
+
 @pytest.mark.parametrize('field',[
     'pacing_path','activity_store_path','acceptance_store_path'])
 @pytest.mark.parametrize('guarded_review',[False,True])
@@ -576,6 +677,8 @@ def test_release_fixture_is_repeatable_vault_and_provider_silent():
     assert result['identity_replacement_failure_rejected']
     assert result['store_retarget_rejected']
     assert result['changed_guard_balance_rejected'] and result['unordered_guard_windows_rejected']
+    assert result['unavailable_position_balance_rejected']
+    assert result['cash_buying_power_divergence_rejected']
     assert result['outer_guard_window_coverage_rejected']
     assert result['guard_retained_fill_events_absent']
     assert result['guard_collection_observed_fill_events_absent']

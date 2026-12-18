@@ -34,7 +34,8 @@ PUBLIC_FIXTURE_KEYS = frozenset(('source', 'passed',
     'semantic_reader_failures_rechecked',
     'balance_disagreement_rejected',
     'insufficient_known_fee_funding_rejected',
-    'missing_fee_history_rejected', 'primary_replay_matches',
+    'missing_fee_history_rejected', 'partial_fill_fee_history_rejected',
+    'primary_replay_matches',
     'repeat_review_matches', 'journals_unchanged',
     'output_never_authoritative', *FLAGS))
 
@@ -138,6 +139,8 @@ def _reserve_path(records, opening):
         fee_orders.add(fill['broker_order_id'])
     if not fees_by_fill:
         _fail('FEES_REQUIRED')
+    if set(fees_by_fill) != set(fills):
+        _fail('ACCEPTED_FILL_WITHOUT_REFERENCED_FEE')
     fill_orders = {row['broker_order_id'] for row in fills.values()}
     if fee_orders != fill_orders:
         _fail('ACCEPTED_ORDER_WITHOUT_REFERENCED_FEE')
@@ -365,17 +368,22 @@ def fixture_report():
         failures = {}
         for name, changes, code in (
                 ('balance', {'closing_cash': '802'},
+                    'PAPER_PROVIDER_POST_KNOWN_FEE_RESERVE_'
                     'KNOWN_FEE_ADJUSTED_BALANCE_DISAGREEMENT'),
                 ('funding', {'opening_cash': '50', 'closing_cash': '1'},
+                    'PAPER_PROVIDER_POST_KNOWN_FEE_RESERVE_'
                     'KNOWN_FEE_DEBITS_NOT_COVERED'),
                 ('missing', {'fee_mode': None},
-                    'PAPER_PROVIDER_POST_FEE_REFERENCE_FEES_REQUIRED')):
+                    'PAPER_PROVIDER_POST_FEE_REFERENCE_FEES_REQUIRED'),
+                ('partial', {'fee_mode': 'partial_linked'},
+                    'PAPER_PROVIDER_POST_KNOWN_FEE_RESERVE_'
+                    'ACCEPTED_FILL_WITHOUT_REFERENCED_FEE')):
             args = _fixture(root / name, **changes)
             try:
                 review(**args)
                 failures[name] = False
             except ValueError as error:
-                failures[name] = code in str(error)
+                failures[name] = str(error) == code
         checks = dict(
             fee_reference_component_bound=
                 result['fee_reference_component_bound'],
@@ -392,6 +400,7 @@ def fixture_report():
             balance_disagreement_rejected=failures['balance'],
             insufficient_known_fee_funding_rejected=failures['funding'],
             missing_fee_history_rejected=failures['missing'],
+            partial_fill_fee_history_rejected=failures['partial'],
             primary_replay_matches=result == repeated,
             repeat_review_matches=result == repeated,
             journals_unchanged=unchanged,

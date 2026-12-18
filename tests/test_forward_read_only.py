@@ -5,6 +5,7 @@ from contextlib import closing
 from fastapi.testclient import TestClient
 import pytest
 import nexus.paper_forward as paper_forward
+from nexus.generative_history import summarize_recent_history
 from nexus.paper_forward import PaperForwardRunner
 from test_paper_forward import setup
 
@@ -17,7 +18,10 @@ def test_missing_reads_and_unknown_session_leave_storage_absent(tmp_path,monkeyp
     capacity=runner.storage_capacity()
     assert capacity['sessions_retained']==capacity['quote_observations_retained']==0
     assert capacity['read_only'] and not capacity['automatic_deletion']
-    assert runner.diagnostics()==dict(history=[],storage_capacity=capacity)
+    diagnostics=runner.diagnostics()
+    assert set(diagnostics)=={'history','storage_capacity','generative_history'}
+    assert diagnostics['history']==[] and diagnostics['storage_capacity']==capacity
+    assert diagnostics['generative_history']==summarize_recent_history([])
     with pytest.raises(ValueError,match='UNKNOWN_FORWARD_SESSION'):runner.evidence_report('a'*16)
     for path in ('/api/paper/forward','/api/paper/forward/sessions'):
         response=TestClient(backend.app).get(path)

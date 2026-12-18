@@ -17,7 +17,7 @@ SOURCE_COMMIT=re.compile(r'[0-9a-f]{40}')
 def fixtures(path,pending=True,missing_history=False):
     if path=='/api/paper/forward/trial-readiness?hours=72':
         from nexus.forward_trial_review import FLAGS
-        return dict(mode='READ_ONLY_PAPER_TRIAL_READINESS',read_only=True,hours=72,status='NO_RETAINED_HISTORY',history_present=False,review=None,after='2026-01-01T00:00:00Z',until='2026-01-04T00:00:00Z',quote_capacity=dict(retained=0,limit=100000,remaining=100000,estimated_additional_observations=51841,room_for_additional_requested_window=True),event_capacity=dict(retained=0,limit=203000,remaining=203000,estimated_additional_events=103685,room_for_additional_requested_window=True),session_capacity=dict(retained=0,limit=1000,remaining=1000,additional_sessions_required=1,room_for_additional_session=True),order_capacity=dict(journal_present=False,retained_position=False,ordinary_commands_remaining=8999,intents_remaining=1000,total_commands_remaining=10000,control_commands_reserved=1001,required_control_command_reserve=1001,emergency_control_reserve_clear=True,commands_per_cycle_upper_bound=12,intents_per_cycle_upper_bound=2,estimated_cycle_observations=51841,estimated_upper_bound_commands=622092,estimated_upper_bound_intents=103682,next_cycle_reserve_clear=True,room_for_conservative_requested_window=False),local_owner_quiescence=dict(checked=True,state='OWNER_PATH_ABSENCE_BOUND',retained_history_requires_owner_lock=True,active_owner_detected=False,cross_host_or_distributed_owner_checked=False,owner_file_created=False),**{flag:False for flag in FLAGS})
+        return dict(mode='READ_ONLY_PAPER_TRIAL_READINESS',read_only=True,hours=72,status='NO_RETAINED_HISTORY',history_present=False,review=None,after='2026-01-01T00:00:00Z',until='2026-01-04T00:00:00Z',quote_capacity=dict(retained=0,limit=100000,remaining=100000,estimated_additional_observations=51841,room_for_additional_requested_window=True),event_capacity=dict(retained=0,limit=203000,remaining=203000,estimated_additional_events=103685,room_for_additional_requested_window=True),exchange_admission_capacity=dict(retained=0,limit=100000,remaining=100000,estimated_additional_admissions=51841,room_for_additional_requested_window=True),session_capacity=dict(retained=0,limit=1000,remaining=1000,additional_sessions_required=1,room_for_additional_session=True),independent_emergency_cut=dict(status='CLEAR',requested=False,stable=True,canonical=False,record_sha256=None,read_only=True),order_capacity=dict(journal_present=False,retained_position=False,lifecycle_intake_allowed=True,ordinary_commands_remaining=8999,intents_remaining=1000,ordinary_intents_remaining=1000,exit_intent_reserve_active=False,exit_intents_remaining=0,total_commands_remaining=10000,control_commands_reserved=1001,required_control_command_reserve=1001,emergency_control_reserve_clear=True,commands_per_cycle_upper_bound=12,intents_per_cycle_upper_bound=2,next_cycle_commands_required=14,next_cycle_intents_required=2,estimated_cycle_observations=51841,estimated_upper_bound_commands=622094,estimated_upper_bound_intents=103682,next_cycle_reserve_clear=True,room_for_conservative_requested_window=False),local_owner_quiescence=dict(checked=True,state='OWNER_PATH_ABSENCE_BOUND',retained_history_requires_owner_lock=True,active_owner_detected=False,cross_host_or_distributed_owner_checked=False,owner_file_created=False),**{flag:False for flag in FLAGS})
     if path=='/api/research/found-markets':return dict(mode='BOUNDED_FOUND_MARKETS_RESEARCH',read_only=True,money_movement_enabled=False,paper_orders_enabled=False,live_orders_enabled=False,policy_changed=False,profitability_validated=False,selected=[],enabled=False,phase='STOPPED',fresh_summaries=0,catalog_candidates=0,requests_attempted=0,reason=None)
     if path=='/api/onboarding/tasks':return dict(checked_at=1000,summary='Automatic local observations; no execution permission.',items=[
         dict(necessity='BASELINE',id='engine',title='Use built-in research and AI',group='Start here',status='COMPLETE',checked=True,detail='Built-in numerical learning is included; no provider account is required.',tab='ai',target='counciltest'),
@@ -147,6 +147,15 @@ def run(output,channel=None,executable_path=None,source_commit=None):
                     if path=='/favicon.ico':request.fulfill(status=204);return
                     if request.request.method!='GET':
                         writes.append(path)
+                        if (path=='/api/paper/council' and request.request.method=='POST'
+                                and state.pop('council_sample',False)):
+                            from nexus.council import council
+                            from nexus.evidence_auditor import audit_evidence
+                            from nexus.research_queue import research_queue
+                            sample=request.request.post_data_json
+                            result=council(sample)
+                            result['research_queue']=research_queue(result,audit_evidence(sample))
+                            request.fulfill(json=result);return
                         paper_base='/api/execution/alpaca-paper/local-credentials/'
                         if path.startswith(paper_base):
                             action=path[len(paper_base):]
@@ -409,6 +418,19 @@ def run(output,channel=None,executable_path=None,source_commit=None):
                         raise ValueError('UNEXPECTED_PAPER_CONTROL_WRITES')
                     page.mouse.move(0,0);expect(panel).to_be_hidden()
                     page.screenshot(path=str(output/f'paper-credentials-{width}x{height}.png'))
+                    page.locator('#tab-ai').click()
+                    state['council_sample']=True
+                    page.locator('#counciltest').click()
+                    expect(page.locator('#councilstatus')).to_contain_text('NO_ORDER_AUTHORITY')
+                    checks=page.locator('#councildetails .market')
+                    expect(checks).to_have_count(6)
+                    expect(checks.first).to_contain_text('Compare the paper account snapshot')
+                    expect(page.locator('#counciltest')).to_be_enabled()
+                    if len(writes)!=8 or writes[-1]!='/api/paper/council':
+                        raise ValueError('UNEXPECTED_DIAGNOSTIC_WRITES')
+                    checks.first.scroll_into_view_if_needed()
+                    page.mouse.move(0,0)
+                    page.screenshot(path=str(output/f'council-{width}x{height}.png'))
                     if errors or blocked:raise ValueError('HELP_BROWSER_PAGE_ERRORS: '+repr(errors+blocked))
                     reports.append(dict(width=width,height=height,controls_hovered=tested,hover_sent_writes=False,keyboard_escape=True,private_value_isolated=True,matrix_modes=True,matrix_adjustment_inspection=True,hub_readonly_views=True,workspace_tabs=7,automatic_startup_checks=True,tab_switch_preserves_inputs=True,paper_credential_controls=True,managed_read_pacing_controls=True,portable_observation_download=True,offline_export_consistency_checked=True,intercepted_paper_reads_only=True))
                 except Exception as exc:

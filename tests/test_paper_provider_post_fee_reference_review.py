@@ -34,9 +34,9 @@ def test_binds_every_retained_fee_reference_without_writes(tmp_path):
     assert result['post_reconciliation_bound']
     assert result['complete_accepted_history_replayed']
     assert result['accepted_receipt_partition_complete']
-    assert result['retained_fee_records'] == 1
-    assert result['explicitly_referenced_fee_records'] == 1
-    assert result['date_only_fee_references'] == 1
+    assert result['retained_fee_records'] == 2
+    assert result['explicitly_referenced_fee_records'] == 2
+    assert result['date_only_fee_references'] == 2
     assert result['timestamped_fee_references'] == 0
     assert result['all_references_resolve_to_accepted_original_fills']
     assert result['journal_files_rechecked_unchanged']

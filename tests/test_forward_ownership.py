@@ -99,6 +99,73 @@ def test_active_owner_detects_in_place_marker_corruption(tmp_path):
     assert not candidate.held and candidate.path.read_bytes()==b'1'
 
 
+@pytest.mark.skipif(not hasattr(os,'pread'),
+    reason='platform requires serialized marker-read fallback')
+def test_concurrent_validation_never_touches_shared_marker_offset(
+        tmp_path,monkeypatch):
+    candidate=ForwardOwnership(tmp_path);candidate.acquire()
+    start=threading.Barrier(2);errors=[]
+    def shared_offset_used(*_args):
+        raise AssertionError('validation used the shared descriptor offset')
+    monkeypatch.setattr(ownership.os,'lseek',shared_offset_used)
+    monkeypatch.setattr(ownership.os,'read',shared_offset_used)
+
+    def validate():
+        start.wait(timeout=2)
+        try:candidate.validate()
+        except BaseException as error:errors.append(error)
+
+    workers=[threading.Thread(target=validate) for _ in range(2)]
+    for worker in workers:worker.start()
+    for worker in workers:worker.join(timeout=3)
+
+    assert not any(worker.is_alive() for worker in workers)
+    assert errors==[]
+    assert candidate.path.read_bytes()==b'0'
+    candidate.release()
+
+
+def test_offset_marker_fallback_serializes_complete_transaction(
+        tmp_path,monkeypatch):
+    candidate=ForwardOwnership(tmp_path);candidate.acquire()
+    gate=threading.Lock();counts=dict(enters=0,active=0,maximum=0)
+    events=[]
+    class Guard:
+        def __enter__(self):
+            gate.acquire();counts['enters']+=1;counts['active']+=1
+            counts['maximum']=max(counts['maximum'],counts['active'])
+        def __exit__(self,*_args):
+            counts['active']-=1;gate.release()
+
+    monkeypatch.setattr(ownership,'_POSITIONAL_READ',None,raising=False)
+    monkeypatch.setattr(ownership,'_MARKER_CONTENT_LOCK',Guard())
+    def seek(*_args):
+        assert counts['active']==1
+        events.append((threading.get_ident(),'seek'));return 0
+    def read(*_args):
+        assert counts['active']==1
+        events.append((threading.get_ident(),'read'));return b'0'
+    monkeypatch.setattr(ownership.os,'lseek',seek)
+    monkeypatch.setattr(ownership.os,'read',read)
+    start=threading.Barrier(2);errors=[]
+    def validate():
+        start.wait(timeout=2)
+        try:candidate.validate()
+        except BaseException as error:errors.append(error)
+
+    workers=[threading.Thread(target=validate) for _ in range(2)]
+    for worker in workers:worker.start()
+    for worker in workers:worker.join(timeout=3)
+
+    assert not any(worker.is_alive() for worker in workers)
+    assert errors==[]
+    assert counts==dict(enters=2,active=0,maximum=1)
+    assert [event for _,event in events]==['seek','read','seek']*2
+    assert events[0][0]==events[1][0]==events[2][0]
+    assert events[3][0]==events[4][0]==events[5][0]
+    candidate.release()
+
+
 def test_acquire_rechecks_marker_after_lock(tmp_path,monkeypatch):
     candidate=ForwardOwnership(tmp_path);candidate.acquire();candidate.release()
     original=ownership._marker_content;calls=[0]

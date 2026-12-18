@@ -37,5 +37,23 @@ const flush=()=>new Promise(setImmediate);
  const refresh=context.refreshStartupTasks();assert.equal(byId('startup-tasks').children.length,0);rejectRequest(Error('PRIVATE'));await refresh;
  assert.match(byId('startup-summary').textContent,/could not be verified/);assert.doesNotMatch(byId('startup-summary').textContent,/PRIVATE/);
  assert.equal(byId('startup-refresh').disabled,false);assert.equal(byId('startup-tasks').children.length,0);
+ const controller=html.split("// BEGIN COUNCIL DIAGNOSTIC")[1].split("// END COUNCIL DIAGNOSTIC")[0];
+ Object.assign(context,{jsonHeaders:{},value:id=>byId(id).value});
+ vm.runInContext(controller,context);
+ const run=byId('counciltest').onclick();
+ assert.equal(calls.at(-1).path,'/api/paper/council');
+ assert.equal(byId('counciltest').disabled,true);
+ resolveRequest({consensus:'REJECT',vetoes:['risk'],governor_decision:'NO_ORDER_AUTHORITY',
+  specialists:[{specialist:'risk',verdict:'VETO',reasons:['risk']}],
+  research_queue:[{instruction:'Review the paper ledger.'},{instruction:'Verify costs.'}]});
+ await run;
+ assert.match(byId('councilstatus').textContent,/NO_ORDER_AUTHORITY/);
+ assert.match(byId('councildetails').children[0].textContent,/Next check.*Review the paper ledger/);
+ assert.match(byId('councildetails').children[1].textContent,/VETO/);
+ const retry=byId('counciltest').onclick();
+ assert.equal(byId('councildetails').children.length,0);
+ rejectRequest(Error('PRIVATE'));await retry;
+ assert.doesNotMatch(byId('councilstatus').textContent,/PRIVATE/);
+ assert.equal(byId('counciltest').disabled,false);
  console.log('Workspace tabs: keyboard selection, retained form values, no action on navigation, automatic disabled checks, refresh coalescing and failed-read clearing passed.');
 })().catch(e=>{console.error(e);process.exitCode=1});

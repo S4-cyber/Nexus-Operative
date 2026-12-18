@@ -31,6 +31,7 @@ def run(shim,data,output,*extra):
 
 def test_fresh_start_then_halted_restart_validate_actual_write_destination(tmp_path):
     shim=launcher(tmp_path);data=tmp_path/'data';first=tmp_path/'fresh.json';second=tmp_path/'restart.json'
+    baseline=tmp_path/'saved-setup-baseline.json';review=tmp_path/'saved-setup-review.json'
     result=run(shim,data,first,'--setup-check','first-run')
     assert result.returncode==0,result.stderr
     initial=json.loads(first.read_text())
@@ -38,12 +39,16 @@ def test_fresh_start_then_halted_restart_validate_actual_write_destination(tmp_p
     assert initial['fresh_startup_preserved_missing_accounting']
     assert initial['expected_data_layout_verified_after_explicit_halt'] and initial['halt_persisted']
     assert (data/'order_lifecycle.sqlite3').is_file()
-    result=run(shim,data,second,'--expect-halted','--setup-check','saved')
+    result=run(shim,data,second,'--expect-halted','--setup-check','saved',
+        '--saved-setup-baseline',str(baseline),'--saved-setup-review',str(review))
     assert result.returncode==0,result.stderr
     restored=json.loads(second.read_text())
     assert restored['setup_check']['saved_choices_verified'] and restored['setup_check']['profile']=='saved'
     assert restored['initial_halted'] and not restored['fresh_startup_preserved_missing_accounting']
     assert restored['expected_data_layout_verified_after_explicit_halt']
+    semantic=json.loads(review.read_text())
+    assert semantic['configuration_unchanged'] and semantic['tier_permissions_unchanged']
+    assert semantic['audit_prefix_unchanged'] and semantic['expected_emergency_halt_appended']
 
 
 def test_missing_expected_history_is_not_silently_recreated(tmp_path):

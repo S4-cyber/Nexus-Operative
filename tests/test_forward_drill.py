@@ -5,12 +5,32 @@ import subprocess
 import sys
 import pytest
 from nexus import forward_drill as drill
+from nexus import paper_forward
 
 
 @pytest.mark.parametrize('rounds',[0,21,-1,True,None,1.5,'3'])
 def test_round_bound_rejects_before_launch(monkeypatch,rounds):
     monkeypatch.setattr(drill,'_child',lambda *args:pytest.fail('invalid input launched child'))
     with pytest.raises(ValueError,match='INVALID_FORWARD_DRILL_ROUNDS'):drill.run(rounds)
+
+
+@pytest.mark.parametrize('launch',(
+    drill._no_fill_crash,
+    drill._repeated_interruption,
+    drill._exchange_admission_crash,
+))
+def test_crash_drills_use_shared_bounded_windows_timeout(
+        tmp_path,monkeypatch,launch):
+    observed=[]
+
+    def timeout(*args,**kwargs):
+        observed.append(kwargs['timeout'])
+        raise subprocess.TimeoutExpired(args[0],kwargs['timeout'])
+
+    monkeypatch.setattr(drill.subprocess,'run',timeout)
+    with pytest.raises(subprocess.TimeoutExpired):
+        launch(tmp_path)
+    assert observed==[drill.CRASH_CHILD_TIMEOUT_SECONDS]==[180]
 
 
 def test_repeated_runner_drill_isolated_and_recovered(tmp_path,monkeypatch):
@@ -24,6 +44,8 @@ def test_repeated_runner_drill_isolated_and_recovered(tmp_path,monkeypatch):
     recovered=report['recovered']
     assert recovered['flat'] and recovered['portfolio_reconciled'] and recovered['halted']
     assert recovered['forward_stopped'] and recovered['ownership_released']
+    assert recovered['intermediate_event_policy_identity_rejected'] is True
+    assert recovered['intermediate_event_lifecycle_rejected'] is True
     assert len(recovered['sessions'])==2
     assert all(s['quote_observations']==14 for s in recovered['sessions'])
     assert all(s['modeled_buy_orders']==s['modeled_sell_orders']==1 for s in recovered['sessions'])
@@ -43,6 +65,28 @@ def test_repeated_runner_drill_isolated_and_recovered(tmp_path,monkeypatch):
         'automatic_repair','automatic_retries','automatic_restart','forward_enabled',
         'ownership_held','actual_provider_requests','broker_connected','live_orders_enabled',
         'release_approved'))
+
+
+def test_fresh_review_fails_if_event_policy_negative_is_not_rejected(
+        tmp_path,monkeypatch):
+    baseline=drill._child(tmp_path,1)
+    sessions=[item['session'] for item in baseline['recovered']['sessions']]
+    monkeypatch.setenv('NEXUS_PORTABLE_DATA',str(tmp_path))
+    monkeypatch.setattr(drill,'_intermediate_event_policy_identity_rejected',
+        lambda *args:False)
+    with pytest.raises(ValueError,match='FORWARD_DRILL_EVENT_POLICY_IDENTITY'):
+        drill._review(sessions)
+
+
+def test_fresh_review_fails_if_event_lifecycle_negative_is_not_rejected(
+        tmp_path,monkeypatch):
+    baseline=drill._child(tmp_path,1)
+    sessions=[item['session'] for item in baseline['recovered']['sessions']]
+    monkeypatch.setenv('NEXUS_PORTABLE_DATA',str(tmp_path))
+    monkeypatch.setattr(drill,'_intermediate_event_lifecycle_rejected',
+        lambda *args:False)
+    with pytest.raises(ValueError,match='FORWARD_DRILL_EVENT_LIFECYCLE'):
+        drill._review(sessions)
 
 
 @pytest.mark.parametrize('damage',['ledger','quotes','missing'])
@@ -68,10 +112,24 @@ def test_cross_process_disagreement_is_not_passed(monkeypatch):
 
 
 def test_cli_reports_injected_fixture_scope():
-    result=subprocess.run([sys.executable,'-m','nexus.forward_drill','--rounds','1'],capture_output=True,text=True,timeout=60)
+    # The complete CLI drill launches seven sequential children, each with the
+    # production-independent 180-second fixture deadline, before running the
+    # remaining in-process crash/durability treatments.  Keep one finite outer
+    # bound without pre-empting those child hang detectors on slower Windows
+    # runners.  This changes no runtime, transport or safety deadline.
+    timeout=drill.CLI_CHILD_PROCESS_COUNT*drill.CRASH_CHILD_TIMEOUT_SECONDS+180
+    result=subprocess.run([sys.executable,'-m','nexus.forward_drill','--rounds','1'],capture_output=True,text=True,timeout=timeout)
     assert result.returncode==0,result.stderr
     report=json.loads(result.stdout)
     assert report['mode']=='DISPOSABLE_FORWARD_RUNNER_DRILL' and report['cycles']==14
+
+
+def test_cli_child_process_budget_names_every_sequential_launch():
+    assert drill.CLI_CHILD_PROCESS_ROLES==(
+        'baseline_exercise','fresh_process_replay','fault_injection',
+        'no_fill_crash','repeated_interruption_fill_crash',
+        'repeated_interruption_no_fill_crash','exchange_admission_crash')
+    assert drill.CLI_CHILD_PROCESS_COUNT==len(drill.CLI_CHILD_PROCESS_ROLES)==7
 
 
 def test_repeated_interruption_uses_one_history_and_never_resumes(tmp_path):
@@ -160,3 +218,34 @@ def test_scheduler_cadence_uses_actual_worker_and_fails_closed(tmp_path):
     for field in ('actual_provider_requests','automatic_retries','broker_connected',
             'live_orders_enabled','sustained_forward_accepted','release_approved'):
         assert result[field] is False
+
+
+def test_scheduler_cadence_worker_budget_covers_durable_write_and_stop_bounds():
+    assert drill.SCHEDULER_CADENCE_JOIN_TIMEOUT_SECONDS >= (
+        paper_forward.DB_BUSY_TIMEOUT_MS / 1000
+        + paper_forward.STOP_JOIN_TIMEOUT + 4)
+    assert 0 < drill.SCHEDULER_CADENCE_CLEANUP_TIMEOUT_SECONDS <= 10
+
+
+def test_scheduler_cadence_worker_timeout_requests_bounded_cleanup():
+    class Stop:
+        def __init__(self):self.calls=0
+        def set(self):self.calls+=1
+
+    class Worker:
+        def __init__(self):self.joins=[];self.checks=0
+        def join(self,timeout):self.joins.append(timeout)
+        def is_alive(self):
+            self.checks+=1
+            return self.checks==1
+
+    class Runner:
+        def __init__(self):self._stop=Stop();self._thread=Worker()
+
+    runner=Runner()
+    with pytest.raises(ValueError,match='FORWARD_DRILL_SCHEDULER_WORKER_ALIVE'):
+        drill._await_scheduler_cadence_worker(runner)
+    assert runner._stop.calls==1
+    assert runner._thread.joins==[
+        drill.SCHEDULER_CADENCE_JOIN_TIMEOUT_SECONDS,
+        drill.SCHEDULER_CADENCE_CLEANUP_TIMEOUT_SECONDS]

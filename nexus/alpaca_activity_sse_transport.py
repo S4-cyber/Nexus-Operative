@@ -249,6 +249,13 @@ def _collect_once(api_key, api_secret, *, expected_account_id, since_id,
             guard = (nullcontext() if pre_open_guard is None else
                 pre_open_guard())
             with guard:
+                # Guard acquisition and its ownership proof may block while
+                # permission, the independent stop or credentials change.
+                # Refresh every control and the bounded request timeout while
+                # the lease is held, then leave the caller's crossed durable
+                # proof as the last local decision before provider IO.
+                if pre_open_guard is not None:
+                    timeout = checkpoint()
                 # Keep the caller's bounded ownership lease across both the
                 # final durable proof and the actual provider-open call.
                 # Cooperating cursor writers use the same lease and cannot
@@ -519,6 +526,61 @@ def fixture_report():
             'private redirect reason', {}, 'https://example.invalid')
     except ActivitySSETransportError as error:
         redirect_code = str(error)
+
+    def late_pre_open_veto_is_network_silent(failure, expected_code):
+        late_opener = Opener()
+        state = {'permission': True, 'stop': False, 'credential': True}
+
+        @contextmanager
+        def acquire_guard_then_revoke():
+            state[failure] = failure == 'stop'
+            yield
+
+        observed_code = None
+        try:
+            _collect_once('fixture_key_only_123',
+                'fixture_secret_only_123', expected_account_id=account,
+                since_id=cursor, confirm_read_only_paper=True,
+                opener=late_opener, wall_clock=lambda: 1000,
+                elapsed_clock=lambda: 50,
+                permission_check=lambda: state['permission'],
+                emergency_stop_check=lambda: state['stop'],
+                credential_check=lambda: state['credential'],
+                pre_open_guard=acquire_guard_then_revoke,
+                pre_open_check=lambda: True)
+        except ActivitySSETransportError as error:
+            observed_code = str(error)
+        return (observed_code ==
+            'ALPACA_ACTIVITY_SSE_TRANSPORT_' + expected_code and
+            not late_opener.requests)
+
+    def late_pre_open_time_budget_is_network_silent():
+        late_opener = Opener()
+        wall_values = iter((1000, 1020))
+        elapsed_values = iter((50, 70))
+
+        @contextmanager
+        def acquire_guard_after_budget_expires():
+            yield
+
+        observed_code = None
+        try:
+            _collect_once('fixture_key_only_123',
+                'fixture_secret_only_123', expected_account_id=account,
+                since_id=cursor, confirm_read_only_paper=True,
+                opener=late_opener, wall_clock=lambda: next(wall_values),
+                elapsed_clock=lambda: next(elapsed_values),
+                permission_check=lambda: True,
+                emergency_stop_check=lambda: False,
+                credential_check=lambda: True,
+                pre_open_guard=acquire_guard_after_budget_expires,
+                pre_open_check=lambda: True)
+        except ActivitySSETransportError as error:
+            observed_code = str(error)
+        return (observed_code ==
+            'ALPACA_ACTIVITY_SSE_TRANSPORT_TIME_BUDGET' and
+            not late_opener.requests)
+
     request, timeout = opener.requests[0]
     encoded = json.dumps(result, sort_keys=True)
     checks = dict(
@@ -548,6 +610,14 @@ def fixture_report():
         failed_redirect_cleanup_preserves_denial=redirect_code ==
             'ALPACA_ACTIVITY_SSE_TRANSPORT_REDIRECT_DENIED'
             and redirect_response.closed,
+        late_pre_open_safety_vetoes_network_silent=all(
+            late_pre_open_veto_is_network_silent(failure, expected)
+            for failure, expected in (
+                ('permission', 'PERMISSION_REVOKED'),
+                ('stop', 'EMERGENCY_STOP_ACTIVE'),
+                ('credential', 'CREDENTIALS_CHANGED'))),
+        late_pre_open_time_budget_network_silent=
+            late_pre_open_time_budget_is_network_silent(),
         no_identifier_or_credential_echo=all(token not in encoded for token in
             (account, cursor, 'fixture_key_only_123', 'fixture_secret_only_123',
              '11111111', '22222222')),

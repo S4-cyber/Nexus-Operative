@@ -220,6 +220,59 @@ def test_large_or_malformed_inputs_fail_without_partial_result_or_private_echo()
     with pytest.raises(ValueError): normalize(rows, orders * 501)
 
 
+class PolymorphicList(list):
+    pass
+
+
+class PolymorphicDict(dict):
+    pass
+
+
+class AliasedPrivateKey(str):
+    def __new__(cls, value, alias):
+        instance = super().__new__(cls, value)
+        instance.alias = alias
+        return instance
+
+    def __hash__(self):
+        return hash(self.alias)
+
+    def __eq__(self, other):
+        return other == self.alias
+
+
+@pytest.mark.parametrize('case', ('list', 'row', 'key'))
+def test_activity_input_containers_and_keys_require_exact_builtins(case):
+    rows, orders = inputs()
+    if case == 'list':
+        rows = PolymorphicList(rows)
+    elif case == 'row':
+        rows[0] = PolymorphicDict(rows[0])
+    else:
+        row = rows[0]
+        row[AliasedPrivateKey('PRIVATE_ACTIVITY_TYPE', 'activity_type')] = row.pop('activity_type')
+    with pytest.raises(ValueError,
+            match='^ALPACA_ACTIVITY_(INPUT_CAP|ROW_INVALID)$') as caught:
+        normalize(rows, orders)
+    assert 'PRIVATE_ACTIVITY_TYPE' not in str(caught.value)
+
+
+@pytest.mark.parametrize('case', ('list', 'row', 'key'))
+def test_order_input_containers_and_keys_require_exact_builtins(case):
+    rows, orders = inputs()
+    if case == 'list':
+        orders = PolymorphicList(orders)
+    elif case == 'row':
+        orders[0] = PolymorphicDict(orders[0])
+    else:
+        order = orders[0]
+        order[AliasedPrivateKey('PRIVATE_ORDER_SIDE', 'side')] = order.pop('side')
+    with pytest.raises(ValueError,
+            match='^ALPACA_ACTIVITY_(INPUT_CAP|ROW_INVALID)$') as caught:
+        normalize(rows, orders)
+    assert 'PRIVATE_ORDER_SIDE' not in str(caught.value)
+
+
 def test_total_byte_budget_counts_discarded_fields_before_copy_or_digest(monkeypatch):
     rows, orders = inputs(); monkeypatch.setattr(adapter, 'MAX_INPUT_BYTES', 30)
     with pytest.raises(ValueError, match='INPUT_BYTE_CAP'): normalize(rows, orders)

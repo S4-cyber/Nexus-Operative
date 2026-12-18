@@ -1,4 +1,28 @@
 # Nexus Operative — Main Launch Drive: v1.0
+## v0.340.539 — Deterministic independent-review handoffs
+
+The agency-agent adaptation is now a bounded, unused read-only library rather
+than an instruction prompt. It carries exact Scout/Council/Operator identities,
+criterion IDs, source references and source commits; every retry after the
+first binds the previous attempt digest and stops after three attempts.
+Criterion-specific receipts must be matched by separately supplied exact
+attestations before a review can PASS. Agent output cannot authorize an action,
+and the helper enforcing that boundary always returns false.
+
+Predecessor exact head `307acd90ad01699709b8319b14c50a46b02c94e4`
+completed all four hosted workflows. The eight regression shards recorded
+8,416 passed, 106 skipped and 32 subtests; saved-evidence verification matched
+sixteen profiles; three browser sizes exercised all 152 help-enabled controls
+without writes; security and both pinned synthetic reasoning comparisons
+completed. Those model comparisons remain synthetic diagnostics only.
+
+v0.340.539 synchronizes package, app, installer, roadmap and regenerated saved
+evidence. A fresh exact-head hosted pass and source-bound Windows distribution
+are still required; no prior installer is promoted to this source. No UI,
+provider, account, money or live permission changed. This is M9/D9 local
+review-evidence hardening; progress remains 38% weighted (30–45%), 0/9 accepted
+and no release or trading authority.
+
 ## v0.340.538 — Saved setup survives a real upgraded halt
 
 Windows run `50192557456` completed every regression shard (8,363 passed, 106

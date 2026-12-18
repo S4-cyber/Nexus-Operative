@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.538'
+REVISION = '0.340.539'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -2416,6 +2416,16 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
 DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + ' Exact-source Windows run 50192557456 passed all four regression shards and exercised the private prior install, in-place upgrade and upgraded startup, then exposed a contradictory saved-setup assertion after the smoke intentionally appended an emergency-halt audit. The replacement verifier proves setup and tier rows unchanged, the prior audit prefix unchanged and only the expected halt record appended; exact installer-only and uninstall byte preservation remain. Fresh exact-head hosted completion remains required.')
     if stage['id'] in ('D1','D9') else stage) for stage in DELIVERY_STAGES)
+
+CURRENT_HARDENING = "v0.340.539 synchronizes the deterministic agency-agent review adaptation validated at predecessor exact head 307acd90ad01699709b8319b14c50a46b02c94e4. The unused read-only handoff library binds exact role identities, criteria, source references and source commits; retries stop after three attempts and every later attempt binds the exact prior-attempt digest. PASS requires one exact-schema receipt per criterion plus independently supplied matching attestations. Count-only evidence, duplicate criteria, role aliasing, verdict subclasses and unrelated retry digests fail closed. Agent verdicts never grant action authority, the authorization helper always returns false and no runtime route, worker, provider, credential, order or funds path imports the library. The predecessor exact head passed four hosted workflows with 8,416 tests, 106 skips, 32 subtests, sixteen saved profiles, three browser viewports exercising all 152 help-enabled controls, public security and two pinned synthetic model comparisons. Fresh exact-head hosted evidence and a source-bound Windows distribution remain mandatory for v0.340.539; predecessor evidence and the v0.340.538 installer are not relabelled. Engagement stays OFF; limits, account checks, exits, seven tabs and black/bright-purple bottom-right hover help remain intact. This is M9/D9 local review-evidence hardening only. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), 0/9 stages accepted, no release or trading authority."
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; deterministic review-only agent handoffs now bind exact role identities, criteria, source references, source commits and independently supplied criterion attestations, enforce a three-attempt digest-linked ceiling and expose no action-authorizing verdict or runtime integration' if item.id=='M9' else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Deterministic review-only handoffs now require exact criterion receipts, independent matching attestations and digest-linked escalation with a three-attempt ceiling. Agent output grants no action authority and the library is not connected to runtime execution. Predecessor exact-head hosted research, browser, security and synthetic diagnostics passed; fresh v0.340.539 exact-head checks and a source-bound Windows distribution remain required.')
+    if stage['id']=='D9' else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 

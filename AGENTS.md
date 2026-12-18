@@ -1,4 +1,32 @@
 # Nexus Operative continuity instructions
+## v0.340.539 — Evidence-bound review handoffs
+
+- The unused read-only `nexus.agent_handoff` library defines deterministic
+  Scout/Council/Operator review envelopes. Every handoff binds exact role
+  identities, criteria, source references, constraints and a source commit.
+- Retry escalation has a hard three-attempt ceiling. Attempts two and three
+  require the exact prior-attempt SHA-256; exhaustion stops for independent
+  review and never authorizes an external action.
+- A PASS requires one exact-schema receipt per criterion plus independently
+  supplied attestations matching criterion, artifact, artifact digest, source
+  commit, handoff digest and verifier identity. Count-only evidence, duplicate
+  criteria, role aliasing, verdict subclasses and unrelated retry digests fail
+  closed.
+- Agent verdicts never grant action authority. The public authorization helper
+  always returns false, and the new library has no runtime route, worker,
+  brokerage import, provider request, credential access or money path.
+- Predecessor exact head `307acd90ad01699709b8319b14c50a46b02c94e4`
+  passed four hosted workflows: 8,416 tests, 106 skips and 32 subtests across
+  eight shards; sixteen saved release profiles; three browser viewports with
+  all 152 hover-help controls; public security and both pinned synthetic model
+  comparisons. The synthetic model scores confer no authority or performance
+  claim.
+- v0.340.539 synchronizes app, package, installer, canonical roadmap and saved
+  evidence. It still requires fresh exact-head hosted research/security and a
+  source-bound Windows distribution before consolidation. No control or
+  parameter changed; engagement remains OFF, and progress remains 38% weighted
+  (30–45%), with 0/9 accepted stages.
+
 ## v0.340.538 — Semantic saved-setup upgrade verification
 
 - Exact-source Windows run `50192557456` passed all four complete regression

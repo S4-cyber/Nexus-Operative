@@ -1,4 +1,31 @@
 # Nexus Operative versioning and launch gates
+## v0.340.539
+
+This prerelease synchronizes the deterministic agency-agent review adaptation
+already validated at predecessor exact head
+`307acd90ad01699709b8319b14c50a46b02c94e4`. Handoffs bind exact role
+identities, source commits, criteria and evidence references; retries stop after
+three attempts and later attempts must bind the prior attempt digest. PASS
+requires criterion-specific receipts and separately supplied exact matching
+attestations. Count-only evidence, duplicate criteria, role aliasing, verdict
+subclasses and unrelated retry digests fail closed.
+
+No verdict authorizes action: the authorization helper always returns false,
+and the module is not imported by a route, worker, brokerage adapter, provider,
+credential or money path. The predecessor exact head passed all four hosted
+workflows: 8,416 tests, 106 skips and 32 subtests across eight shards; sixteen
+saved profiles; three browser viewports exercising 152 help-enabled controls;
+public security and two pinned synthetic model comparisons. Synthetic scores
+are diagnostics only, not market performance or release evidence.
+
+App, package, installer, roadmap and saved evidence advance together to
+v0.340.539. Fresh exact-head hosted checks and a source-bound Windows
+distribution remain mandatory; predecessor results and the v0.340.538 Windows
+artifact cannot be relabelled. This is M9/D9 review-evidence hardening only,
+not authenticated broker-paper, sustained-market, native-owner Windows or
+release acceptance. No UI control, modifiable parameter or authority changed.
+Progress remains 38% weighted (30–45%), with 0/9 stages accepted.
+
 ## v0.340.538
 
 Exact-source Windows run `50192557456` passed all four complete regression

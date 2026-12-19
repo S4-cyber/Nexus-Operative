@@ -1,4 +1,28 @@
 # Nexus Operative — Main Launch Drive: v1.0
+
+## v0.340.541 — Council and source-history boundary consolidation
+
+The independently reviewed PR #212 batch is now part of development at signed
+merge `07ae0fb84c4a4c84b4012c31488d7c4f55257e24`, with the exact tested tree
+from review head `5e3b774c410b5300c3a85cf5e5c20f602de21046`.
+Paper Council calculations use bounded decimals for exclusive edge, exposure,
+daily-loss and stress comparisons and reject fractional sample counts. Source
+history retains duplicate, invalid and reversed-time failures; a later clean
+suffix cannot erase earlier review reasons.
+
+The exact review head passed public security, source replay, synthetic research,
+developer feedback, browser/help, all sixteen saved profiles and eight Windows
+shards reporting 8,439 tests, 106 skips and 37 subtests. All 152 hover-help
+controls were exercised at three viewports without writes. These are source and
+synthetic/offline results, not broker, market-performance or owner acceptance.
+
+The source-bound v0.340.540 Windows distribution remains historical evidence for
+its earlier source and must not be relabelled. v0.340.541 requires fresh
+exact-head hosted evidence and a new source-bound Windows distribution;
+ordinary-owner Windows review remains open. Engagement stays OFF. Weighted
+implementation remains 38% (30–45%, low confidence), with 0/9 accepted stages
+and no release or trading authority.
+
 ## v0.340.540 — Date-only retained-fee chronology fence
 
 Two exact local reconciliation layers now reject an explicitly linked

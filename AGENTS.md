@@ -1,4 +1,25 @@
 # Nexus Operative continuity instructions
+
+## v0.340.541 — Council and source-history boundary consolidation
+
+- Exact review head `5e3b774c410b5300c3a85cf5e5c20f602de21046` passed public
+  security, source replay, synthetic research, developer feedback,
+  browser/help, all sixteen saved profiles and all eight Windows shards. The
+  shards reported 8,439 tests, 106 skips and 37 subtests; all 152 hover-help
+  controls were exercised at three viewports without writes.
+- Signed development merge `07ae0fb84c4a4c84b4012c31488d7c4f55257e24`
+  retains the exact tested tree. Paper Council arithmetic uses bounded decimals
+  for exclusive edge, exposure, daily-loss and stress comparisons and rejects
+  fractional sample counts. Observation history fails closed on duplicate,
+  invalid or reversed times and never lets a clean suffix erase prior issues.
+- The source-bound v0.340.540 Windows distribution remains historical evidence
+  for its earlier source. Never relabel it as v0.340.541. Fresh exact-head
+  research/security and a new source-bound Windows distribution remain
+  mandatory; ordinary-owner Windows acceptance is still open.
+- No live, automatic-paper, provider, account, funding, cloud-production or
+  release authority changed. Engagement remains OFF, and progress remains 38%
+  weighted (30–45%), with 0/9 accepted stages.
+
 ## v0.340.540 — Date-only fee chronology fence
 
 - Explicitly linked date-only retained fees now fail closed when their reported

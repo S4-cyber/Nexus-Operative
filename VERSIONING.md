@@ -1,4 +1,30 @@
 # Nexus Operative versioning and launch gates
+
+## v0.340.541
+
+This prerelease synchronizes the independently reviewed paper Council and
+source-history boundary batch merged as signed development commit
+`07ae0fb84c4a4c84b4012c31488d7c4f55257e24`. The exact tested review head
+`5e3b774c410b5300c3a85cf5e5c20f602de21046` passed public security, source
+replay, synthetic research, developer feedback, browser/help, sixteen saved
+profiles and eight Windows shards reporting 8,439 tests, 106 skips and 37
+subtests.
+
+Bounded decimal Council comparisons preserve exclusive edge and exact exposure,
+daily-loss and stress boundaries; fractional sample counts reject. Observation
+history rejects duplicate, invalid and reversed times and retains earlier
+review reasons across a later clean suffix. Model output remains advisory and
+cannot grant action authority.
+
+The existing v0.340.540 Windows distribution is bound to its earlier source and
+remains historical evidence only. It must not be renamed or promoted as a
+v0.340.541 installer. Fresh exact-head hosted checks and a new source-bound
+Windows distribution remain mandatory, followed by ordinary-owner Windows
+review. This is M2/M3/M4/M8/M9 and D2/D3/D4/D9 source hardening, not
+authenticated broker-paper, sustained-market, cloud-production, funding, live
+or release acceptance. Engagement remains OFF. Progress remains 38% weighted
+(30–45%, low confidence), with 0/9 stages accepted.
+
 ## v0.340.540
 
 This prerelease closes a retained fee-chronology gap in the exact response

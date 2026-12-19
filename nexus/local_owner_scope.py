@@ -127,34 +127,107 @@ def owner_directory_matches(path, identity):
     return identity is not None and owner_directory_identity(path) == identity
 
 
-def owner_entry_parent_identity(path):
-    """Return the no-follow identity chain publishing an owner directory.
-
-    The first entry identifies ``path`` and each following entry identifies
-    its parent through the filesystem root.  The chain is process-local state;
-    it is never evidence of ACL safety or provider authority.
-    """
-    # Make relative callers traverse the complete lexical chain without using
-    # ``resolve()``, which would follow symlinks before the no-follow checks.
-    current = Path(os.path.abspath(path))
+def _posix_owner_entry_parent_identity(path):
+    """Walk one directory chain from root with held no-follow descriptors."""
+    nofollow = getattr(os, 'O_NOFOLLOW', 0)
+    directory = getattr(os, 'O_DIRECTORY', 0)
+    if not nofollow or not directory:
+        return None
+    flags = (os.O_RDONLY | directory | nofollow |
+        getattr(os, 'O_CLOEXEC', 0))
+    absolute = Path(os.path.abspath(os.fspath(path)))
+    parts = absolute.parts
+    if not parts or not absolute.anchor:
+        return None
+    current_fd = None
     chain = []
     seen = set()
     try:
-        while True:
+        current_fd = os.open(absolute.anchor, flags)
+        info = os.fstat(current_fd)
+        if not stat.S_ISDIR(info.st_mode):
+            return None
+        identity = (info.st_dev, info.st_ino)
+        chain.append(identity)
+        seen.add(identity)
+        for component in parts[1:]:
+            child_fd = os.open(component, flags, dir_fd=current_fd)
+            try:
+                child = os.fstat(child_fd)
+                if not stat.S_ISDIR(child.st_mode):
+                    os.close(child_fd)
+                    return None
+                identity = (child.st_dev, child.st_ino)
+                if identity in seen:
+                    os.close(child_fd)
+                    return None
+                seen.add(identity)
+                chain.append(identity)
+            except BaseException:
+                try:
+                    os.close(child_fd)
+                except OSError:
+                    pass
+                raise
+            parent_fd = current_fd
+            current_fd = child_fd
+            os.close(parent_fd)
+        return tuple(reversed(chain))
+    except (OSError, TypeError, ValueError, RuntimeError):
+        return None
+    finally:
+        if current_fd is not None:
+            try:
+                os.close(current_fd)
+            except OSError:
+                pass
+
+
+def _windows_owner_entry_parent_identity(path):
+    """Return a conservative Windows path snapshot without acceptance claims.
+
+    Python exposes no portable descriptor-relative Windows directory walk.
+    Inspect root-to-leaf so a stable reparse component is rejected before any
+    descendant is sampled. Native reparse-race acceptance remains independent.
+    """
+    absolute = Path(os.path.abspath(os.fspath(path)))
+    parts = absolute.parts
+    if not parts or not absolute.anchor:
+        return None
+    reparse = getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0x400)
+    current = Path(absolute.anchor)
+    chain = []
+    seen = set()
+    try:
+        for index, component in enumerate(parts):
+            if index:
+                current = current / component
             info = current.lstat()
-            if not stat.S_ISDIR(info.st_mode):
+            if (not stat.S_ISDIR(info.st_mode) or
+                    getattr(info, 'st_file_attributes', 0) & reparse):
                 return None
             identity = (info.st_dev, info.st_ino)
             if identity in seen:
                 return None
             seen.add(identity)
             chain.append(identity)
-            parent = current.parent
-            if parent == current:
-                return tuple(chain)
-            current = parent
+        return tuple(reversed(chain))
     except (OSError, RuntimeError):
         return None
+
+
+def owner_entry_parent_identity(path):
+    """Return the identity chain publishing an owner directory.
+
+    POSIX walks root-to-leaf using held descriptor-relative ``O_NOFOLLOW``
+    opens, so every sampled component belongs to one connected topology. The
+    first returned entry identifies ``path`` and each following entry its
+    parent through the root. Windows rejects stable reparse components but is
+    not promoted as native reparse-race acceptance.
+    """
+    if os.name == 'nt':
+        return _windows_owner_entry_parent_identity(path)
+    return _posix_owner_entry_parent_identity(path)
 
 
 def owner_entry_parent_matches(path, identity):

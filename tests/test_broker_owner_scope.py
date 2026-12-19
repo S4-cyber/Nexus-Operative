@@ -197,7 +197,10 @@ def test_created_broker_owner_binds_parent_sync_descriptor(
 
     def open_file(path, flags, *args, **kwargs):
         nonlocal substituted
-        if not substituted and flags & getattr(os, 'O_DIRECTORY', 0):
+        if (not substituted and
+                path == subject.path.parent and
+                flags & getattr(os, 'O_DIRECTORY', 0) and
+                kwargs.get('dir_fd') is None):
             substituted = True
             return original_open(foreign, flags, *args, **kwargs)
         return original_open(path, flags, *args, **kwargs)
@@ -230,9 +233,11 @@ def test_created_broker_owner_binds_parent_entry_sync_descriptor(
 
     def open_file(path, flags, *args, **kwargs):
         nonlocal directory_opens
-        if flags & getattr(os, 'O_DIRECTORY', 0):
+        if (path in (subject.path.parent, subject.path.parent.parent) and
+                flags & getattr(os, 'O_DIRECTORY', 0) and
+                kwargs.get('dir_fd') is None):
             directory_opens += 1
-            if directory_opens == 2:
+            if path == subject.path.parent.parent:
                 return original_open(foreign, flags, *args, **kwargs)
         return original_open(path, flags, *args, **kwargs)
 
@@ -607,6 +612,36 @@ def test_relative_owner_entry_chain_reaches_filesystem_root(tmp_path,
         Path('scope-root') / 'entry-parent')
     root_info = Path(tmp_path.anchor).lstat()
     assert identity[-1] == (root_info.st_dev, root_info.st_ino)
+
+
+@pytest.mark.skipif(os.name == 'nt',
+    reason='POSIX descriptor-relative no-follow traversal')
+def test_owner_entry_chain_rejects_mixed_symlink_replacement_snapshot(
+        tmp_path, monkeypatch):
+    target = tmp_path / 'target'
+    entry_parent = target / 'entry-parent'
+    entry_parent.mkdir(parents=True)
+    published = tmp_path / 'published'
+    published.symlink_to(target, target_is_directory=True)
+    requested = published / entry_parent.name
+    original_lstat = Path.lstat
+    swapped = False
+
+    def replace_after_descendant_sample(path):
+        nonlocal swapped
+        info = original_lstat(path)
+        if not swapped and path == requested:
+            published.unlink()
+            published.mkdir()
+            swapped = True
+        return info
+
+    # A pathname-by-pathname leaf-to-root sampler can observe the descendant
+    # through the symlink and then the replacement parent, manufacturing a
+    # chain that never existed. A descriptor-relative root-to-leaf walk must
+    # reject the symlink component before that mixed snapshot is possible.
+    monkeypatch.setattr(Path, 'lstat', replace_after_descendant_sample)
+    assert owner_scope.owner_entry_parent_identity(requested) is None
 
 
 @pytest.mark.parametrize('index', range(4))

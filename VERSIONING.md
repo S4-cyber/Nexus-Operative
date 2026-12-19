@@ -2,20 +2,21 @@
 
 ## v0.340.542
 
-This prerelease completes process-local directory-identity fencing for all four
-shared broker-paper owner locks: provider POST budget, provider GET budget,
-account-read pacing and Activity SSE cursor retention. Each lock records the
-complete no-follow directory chain through the filesystem root and rechecks it
-before marker preparation, during validation and on exit. Replacing a higher
-ancestor while preserving the immediate entry parent and owner directory now
-fails closed.
+This prerelease adds descriptor-bound process-local directory-identity fencing
+for all four shared broker-paper owner locks: provider POST budget, provider GET
+budget, account-read pacing and Activity SSE cursor retention. On POSIX, each
+lock opens every component relative to a held parent descriptor with
+`O_NOFOLLOW`, records one connected chain through the filesystem root and
+rechecks it before marker preparation, during validation and on exit. Replacing
+a higher ancestor or presenting an intermediate symlink fails closed.
 
 The mandatory saved owner-durability profile includes the independent
-ancestor-chain refusal. POSIX performs a real hierarchy replacement; Windows
-uses a retained-chain mismatch and explicitly does not claim native filesystem
-or ordinary-owner acceptance. The protection is process-local and does not
-prove ACL, administrator, sandbox, distributed-owner, power-loss, provider or
-broker authority.
+ancestor-chain and POSIX symlink-component refusals. Windows rejects stable
+reparse components and uses a retained-chain mismatch, but does not claim a
+portable descriptor-relative walk, native reparse-race safety, filesystem or
+ordinary-owner acceptance. The protection is process-local and does not prove
+ACL, administrator, sandbox, distributed-owner, power-loss, provider or broker
+authority.
 
 Predecessor exact review head `73014d2d1d9eed068f6786d7815e84d2345983eb`
 passed its required checks and produced a source-bound paper/simulated

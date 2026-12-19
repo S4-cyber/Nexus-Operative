@@ -1,20 +1,21 @@
 # Nexus Operative — Main Launch Drive: v1.0
 
-## v0.340.542 — Complete broker-owner ancestor fencing
+## v0.340.542 — Descriptor-bound broker-owner ancestor fencing
 
 The process-local owner markers shared by provider POST budgeting, provider GET
-budgeting, account-read pacing and Activity SSE cursor retention now bind the
-complete no-follow directory identity chain through the filesystem root. A
-higher ancestor replacement can no longer retain lock authority merely by
-moving the same immediate entry parent and owner directory back under the
-original path. Preparation, active validation and exit all fail closed.
+budgeting, account-read pacing and Activity SSE cursor retention now use a
+descriptor-relative, component-by-component no-follow walk on POSIX. It binds
+one connected root-to-leaf topology and rejects intermediate symlinks, so a
+higher ancestor replacement cannot retain lock authority by moving the same
+immediate entry parent and owner directory back under the original path.
+Preparation, active validation and exit all fail closed.
 
 The owner-durability saved profile independently requires the ancestor-chain
-refusal. Its POSIX fixture performs the actual hierarchy replacement; its
-Windows branch injects the identical retained-chain mismatch because an opened
-hierarchy cannot be portably renamed there. Neither branch proves ACL,
-administrator, sandbox, distributed-owner, provider, broker, power-loss or
-ordinary-user Windows acceptance.
+refusal and a POSIX symlink-component refusal. Windows rejects stable reparse
+components and injects the identical retained-chain mismatch, but Python has no
+portable descriptor-relative Windows directory walk. Native Windows
+reparse-race behavior, ACL, administrator, sandbox, distributed-owner,
+provider, broker, power-loss and ordinary-user acceptance remain unverified.
 
 Predecessor review head `73014d2d1d9eed068f6786d7815e84d2345983eb`
 passed its exact-head review stack and produced the source-bound paper/simulated

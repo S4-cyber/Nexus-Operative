@@ -1,16 +1,17 @@
 # Nexus Operative continuity instructions
 
-## v0.340.542 — Complete broker-owner ancestor fencing
+## v0.340.542 — Descriptor-bound broker-owner ancestor fencing
 
-- The four shared broker-paper coordination locks now pin the complete
-  no-follow directory identity chain through the filesystem root before marker
-  preparation and throughout active validation and exit. Replacing a higher
-  ancestor while preserving the same immediate entry parent and owner
-  directory fails closed.
+- On POSIX, the four shared broker-paper coordination locks now pin a
+  descriptor-relative, component-by-component `O_NOFOLLOW` directory identity
+  chain through the filesystem root before marker preparation and throughout
+  active validation and exit. A higher ancestor replacement fails closed, and
+  a mixed snapshot assembled through an intermediate symlink is rejected.
 - The mandatory owner-durability release profile includes an independent
-  ancestor-replacement refusal. POSIX exercises the actual retained hierarchy;
-  Windows exercises the same retained-chain mismatch without claiming native
-  owner-profile or filesystem acceptance.
+  ancestor-replacement refusal plus a POSIX symlink-component refusal. Windows
+  rejects stable reparse components and exercises the same retained-chain
+  mismatch, but Python supplies no portable descriptor-relative Windows walk;
+  native reparse-race, owner-profile and filesystem acceptance remain open.
 - Predecessor review head `73014d2d1d9eed068f6786d7815e84d2345983eb`
   passed its required exact-head checks and produced a source-bound
   paper/simulated v0.340.541 Windows distribution before merge commit

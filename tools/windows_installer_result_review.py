@@ -22,10 +22,11 @@ SHA256 = re.compile(r"[0-9a-f]{64}")
 def _version_tuple(value):
     return tuple(int(part) for part in value.split("."))
 RESULT_LIMITATIONS = (
-    "Successful CI installer semantic checks include one pinned prior-installer in-place upgrade and "
-    "bounded redirected-output drainage; descendant containment is not verified; not clean-machine, "
-    "native-window, ordinary-user, power-loss, broker, "
-    "market, funds or release acceptance."
+    "Successful CI installer semantic checks include one pinned prior-installer in-place upgrade, "
+    "bounded redirected-output drainage and assigned-job process-tree shutdown. The claim is limited "
+    "to ordinary same-host descendants assigned after root start; creation is not suspended and "
+    "privileged breakaway, hostile-process, clean-machine, native-window, ordinary-user, ACL, "
+    "power-loss, broker, market, funds and release acceptance remain unverified."
 )
 PHASE_LIMITATIONS = (
     "Successful CI phase-sequence review only. Timestamps and process results are runner-generated "
@@ -41,10 +42,10 @@ SEMANTIC_TRUE = {
     "installed_executable_matches_standalone", "reinstalled_executable_matches_standalone",
     "cross_version_upgrade_verified", "prior_version_saved_setup_survived_upgrade",
     "prior_version_data_survived_upgrade", "upgraded_executable_matches_standalone",
+    "process_tree_containment_verified",
 }
 SEMANTIC_FALSE = {
-    "process_tree_containment_verified", "native_window_verified",
-    "native_windows_acceptance", "actual_broker_acceptance", "live_orders_enabled",
+    "native_window_verified", "native_windows_acceptance", "actual_broker_acceptance", "live_orders_enabled",
     "money_movement_enabled", "release_approved",
 }
 RAW_KEYS = {

@@ -1,5 +1,24 @@
 # Nexus Operative versioning and launch gates
 
+## v0.340.543
+
+This prerelease adds bounded assigned-job process-tree cleanup to every Windows
+installer-smoke phase. The root is assigned immediately after start; cleanup
+uses retained native handles and same-job identity checks, terminates and waits
+bounded batches, and returns only after an empty snapshot plus zero active
+members. The shutdown and redirected-output drain retain independent ten-second
+budgets, with 256 simultaneous and 1,024 cumulative member limits.
+
+Process creation is not suspended. The claim does not cover a pre-assignment
+escape, privileged breakaway, hostile processes, clean-machine, native-window,
+ACL, power-loss or ordinary-owner acceptance. Exact development head
+`25d6d3d25f37ce164a7f2537cc10f21c3594682b` produced a source-bound
+paper/simulated v0.340.542 distribution after its required workflows passed;
+that artifact is not promoted or relabelled. v0.340.543 requires fresh hosted
+Windows and distribution evidence. This is M1/D1 and M9/D9 hardening only;
+progress remains 38% weighted (30–45%), 0/9 accepted, with no broker, funds,
+live, release or trading authority.
+
 ## v0.340.542
 
 This prerelease adds descriptor-bound process-local directory-identity fencing

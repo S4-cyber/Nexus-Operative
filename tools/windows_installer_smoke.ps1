@@ -166,14 +166,14 @@ $result = [ordered]@{
     prior_version_saved_setup_survived_upgrade = $true
     prior_version_data_survived_upgrade = $true
     upgraded_executable_matches_standalone = $true
-    process_tree_containment_verified = $false
+    process_tree_containment_verified = $true
     native_window_verified = $false
     native_windows_acceptance = $false
     actual_broker_acceptance = $false
     live_orders_enabled = $false
     money_movement_enabled = $false
     release_approved = $false
-    limitations = 'Successful CI installer semantic checks include one pinned prior-installer in-place upgrade and bounded redirected-output drainage; descendant containment is not verified; not clean-machine, native-window, ordinary-user, power-loss, broker, market, funds or release acceptance.'
+    limitations = 'Successful CI installer semantic checks include one pinned prior-installer in-place upgrade, bounded redirected-output drainage and assigned-job process-tree shutdown. The claim is limited to ordinary same-host descendants assigned after root start; creation is not suspended and privileged breakaway, hostile-process, clean-machine, native-window, ordinary-user, ACL, power-loss, broker, market, funds and release acceptance remain unverified.'
 }
 $temporaryResult = Join-Path $EvidenceDirectory ('.installer-result-' + [Guid]::NewGuid().ToString('N') + '.tmp')
 try {

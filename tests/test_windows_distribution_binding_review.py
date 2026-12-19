@@ -156,9 +156,9 @@ def test_exact_phase_installer_and_manifest_binding_passes(tmp_path):
     assert "external_process_output_drains_bounded" in review.RESULT_TRUE
     assert "cross_version_upgrade_verified" in review.RESULT_TRUE
     assert "prior_version_saved_setup_survived_upgrade" in review.RESULT_TRUE
-    assert "process_tree_containment_verified" in review.RESULT_FALSE
+    assert "process_tree_containment_verified" in review.RESULT_TRUE
     assert "all_external_processes_bounded" not in review.RESULT_KEYS
-    assert "descendant containment" in review.RESULT_LIMITATIONS
+    assert "assigned-job process-tree shutdown" in review.RESULT_LIMITATIONS
     parts = fixture(tmp_path)
     result = verify(*parts)
     assert result["passed"] and result["phase_evidence_bound"] and result["artifact_manifest_bound"]

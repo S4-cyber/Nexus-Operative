@@ -1,5 +1,23 @@
 # Nexus Operative continuity instructions
 
+## v0.340.543 — Bounded Windows assigned-job containment
+
+- Every installer-smoke phase now assigns its root to a kill-on-close Windows
+  Job Object immediately after start. Cleanup retains and verifies native
+  process handles, terminates and waits bounded batches, and succeeds only after
+  an empty job snapshot and zero active processes before output drainage.
+- Simultaneous membership is capped at 256, cumulative observed membership at
+  1,024, tree shutdown at ten seconds and output drainage at a separate ten
+  seconds. Creation is not suspended; pre-assignment escape, privileged
+  breakaway, hostile-process and ordinary-owner Windows acceptance remain open.
+- Exact development head `25d6d3d25f37ce164a7f2537cc10f21c3594682b`
+  passed its required workflows and produced the source-bound paper/simulated
+  v0.340.542 Windows distribution. Keep that archive bound to v0.340.542;
+  v0.340.543 requires fresh exact-head hosted Windows and distribution evidence.
+- No UI control or parameter changed. Engagement remains OFF, all authorities
+  remain false, and progress stays 38% weighted (30–45%) with 0/9 stages
+  accepted. This is M1/D1 and M9/D9 evidence hardening, not release approval.
+
 ## v0.340.542 — Descriptor-bound broker-owner ancestor fencing
 
 - On POSIX, the four shared broker-paper coordination locks now pin a

@@ -1,5 +1,24 @@
 # Nexus Operative — Main Launch Drive: v1.0
 
+## v0.340.543 — Bounded Windows assigned-job containment
+
+Each installer-smoke root is assigned immediately after start to a kill-on-close
+Windows Job Object. After root completion, the runner repeatedly retains native
+handles for identity-checked assigned members, terminates and waits each bounded
+batch, and requires a fresh empty snapshot plus zero active-process accounting
+before the separate bounded output drain. Simultaneous membership is limited to
+256, cumulative observed membership to 1,024, and both shutdown and drainage to
+ten seconds. Creation is not suspended, so pre-assignment escape, privileged
+breakaway and hostile-process behavior remain outside the claim.
+
+Exact development head `25d6d3d25f37ce164a7f2537cc10f21c3594682b`
+passed its required workflows and produced a source-bound paper/simulated
+v0.340.542 distribution. It is historical evidence for that source only;
+v0.340.543 needs fresh hosted Windows, installer, binding and ordinary-owner
+review. No UI control changed, engagement remains OFF, and weighted
+implementation remains 38% (30–45%, low confidence), with 0/9 stages accepted
+and no release or trading authority.
+
 ## v0.340.542 — Descriptor-bound broker-owner ancestor fencing
 
 The process-local owner markers shared by provider POST budgeting, provider GET

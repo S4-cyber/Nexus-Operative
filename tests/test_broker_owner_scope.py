@@ -616,32 +616,121 @@ def test_relative_owner_entry_chain_reaches_filesystem_root(tmp_path,
 
 @pytest.mark.skipif(os.name == 'nt',
     reason='POSIX descriptor-relative no-follow traversal')
-def test_owner_entry_chain_rejects_mixed_symlink_replacement_snapshot(
-        tmp_path, monkeypatch):
+def test_owner_entry_chain_rejects_stable_symlink_component(tmp_path):
     target = tmp_path / 'target'
     entry_parent = target / 'entry-parent'
     entry_parent.mkdir(parents=True)
     published = tmp_path / 'published'
     published.symlink_to(target, target_is_directory=True)
     requested = published / entry_parent.name
-    original_lstat = Path.lstat
+    assert owner_scope.owner_entry_parent_identity(requested) is None
+
+
+@pytest.mark.skipif(os.name == 'nt',
+    reason='POSIX descriptor-relative no-follow traversal')
+def test_owner_entry_chain_keeps_one_topology_during_path_replacement(
+        tmp_path, monkeypatch):
+    published = tmp_path / 'published'
+    entry_parent = published / 'entry-parent'
+    entry_parent.mkdir(parents=True)
+    replacement = tmp_path / 'replacement'
+    (replacement / entry_parent.name).mkdir(parents=True)
+    displaced = tmp_path / 'displaced'
+    published_info = published.stat()
+    entry_info = entry_parent.stat()
+    original_open = owner_scope.os.open
+    published_fd = None
     swapped = False
 
-    def replace_after_descendant_sample(path):
-        nonlocal swapped
-        info = original_lstat(path)
-        if not swapped and path == requested:
-            published.unlink()
-            published.mkdir()
+    def replace_between_components(path, flags, *args, **kwargs):
+        nonlocal published_fd, swapped
+        if (not swapped and path == entry_parent.name and
+                kwargs.get('dir_fd') == published_fd):
+            published.rename(displaced)
+            published.symlink_to(replacement, target_is_directory=True)
             swapped = True
-        return info
+        descriptor = original_open(path, flags, *args, **kwargs)
+        if path == published.name:
+            published_fd = descriptor
+        return descriptor
 
-    # A pathname-by-pathname leaf-to-root sampler can observe the descendant
-    # through the symlink and then the replacement parent, manufacturing a
-    # chain that never existed. A descriptor-relative root-to-leaf walk must
-    # reject the symlink component before that mixed snapshot is possible.
-    monkeypatch.setattr(Path, 'lstat', replace_after_descendant_sample)
-    assert owner_scope.owner_entry_parent_identity(requested) is None
+    monkeypatch.setattr(owner_scope.os, 'open', replace_between_components)
+    identity = owner_scope.owner_entry_parent_identity(entry_parent)
+    assert swapped is True
+    assert identity[:2] == ((entry_info.st_dev, entry_info.st_ino),
+        (published_info.st_dev, published_info.st_ino))
+    assert owner_scope.owner_entry_parent_identity(entry_parent) is None
+
+
+@pytest.mark.skipif(os.name == 'nt',
+    reason='POSIX descriptor-relative no-follow traversal')
+def test_owner_entry_chain_closes_invalid_child_descriptor_once(
+        tmp_path, monkeypatch):
+    entry_parent = tmp_path / 'scope-root' / 'entry-parent'
+    entry_parent.mkdir(parents=True)
+    original_open = owner_scope.os.open
+    original_fstat = owner_scope.os.fstat
+    original_close = owner_scope.os.close
+    leaf_fd = None
+    close_calls = 0
+
+    def record_open(path, flags, *args, **kwargs):
+        nonlocal leaf_fd
+        descriptor = original_open(path, flags, *args, **kwargs)
+        if path == entry_parent.name:
+            leaf_fd = descriptor
+        return descriptor
+
+    def reject_leaf(descriptor):
+        if descriptor == leaf_fd:
+            return type('NotDirectory', (), {'st_mode': stat.S_IFREG})()
+        return original_fstat(descriptor)
+
+    def fail_after_close(descriptor):
+        nonlocal close_calls
+        if descriptor == leaf_fd:
+            close_calls += 1
+            if close_calls == 1:
+                original_close(descriptor)
+            raise OSError('ambiguous close result')
+        original_close(descriptor)
+
+    monkeypatch.setattr(owner_scope.os, 'open', record_open)
+    monkeypatch.setattr(owner_scope.os, 'fstat', reject_leaf)
+    monkeypatch.setattr(owner_scope.os, 'close', fail_after_close)
+    assert owner_scope.owner_entry_parent_identity(entry_parent) is None
+    assert close_calls == 1
+
+
+@pytest.mark.skipif(os.name == 'nt',
+    reason='POSIX descriptor-relative no-follow traversal')
+def test_owner_entry_chain_rejects_final_descriptor_close_uncertainty(
+        tmp_path, monkeypatch):
+    entry_parent = tmp_path / 'scope-root' / 'entry-parent'
+    entry_parent.mkdir(parents=True)
+    original_open = owner_scope.os.open
+    original_close = owner_scope.os.close
+    leaf_fd = None
+    close_calls = 0
+
+    def record_open(path, flags, *args, **kwargs):
+        nonlocal leaf_fd
+        descriptor = original_open(path, flags, *args, **kwargs)
+        if path == entry_parent.name:
+            leaf_fd = descriptor
+        return descriptor
+
+    def fail_after_close(descriptor):
+        nonlocal close_calls
+        original_close(descriptor)
+        if descriptor == leaf_fd:
+            close_calls += 1
+            raise OSError('ambiguous final close result')
+
+    monkeypatch.setattr(owner_scope.os, 'open', record_open)
+    monkeypatch.setattr(owner_scope.os, 'close', fail_after_close)
+    assert owner_scope.owner_entry_parent_identity(entry_parent) is None
+    assert close_calls == 1
 
 
 @pytest.mark.parametrize('index', range(4))

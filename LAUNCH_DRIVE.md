@@ -24,8 +24,10 @@ v0.340.541 and is not promoted. Post-merge Windows run `50429958393` passed all
 eight regression shards plus source binding, EXE, prior-installer and current-
 installer construction, then ended failure while the installed/reinstall/
 uninstall smoke remained in progress. No phase review or distribution upload
-ran, and the job-log endpoint returned `BlobNotFound`; no code assertion is
-claimed and no replacement run was started. v0.340.542 requires fresh hosted
+ran. GitHub's terminal annotation reports that the hosted runner lost
+communication with the server, while the job-log endpoint returns
+`BlobNotFound`. This does not establish a code assertion or a passing installer
+result, and no replacement run was started. v0.340.542 requires fresh hosted
 research, security, saved-evidence, browser and Windows results. No UI control
 or modifiable parameter changed; engagement remains OFF. Weighted
 implementation remains 38% (30–45%, low confidence), with 0/9 accepted stages

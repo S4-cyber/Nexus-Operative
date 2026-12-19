@@ -19,9 +19,10 @@
 - Post-merge Windows run `50429958393` passed all eight regression shards and
   built the EXE, prior installer and current installer, then ended failure while
   installed/reinstall/uninstall step 16 remained in progress. No phase review
-  or artifact upload ran and GitHub returned `BlobNotFound` for the job log at
-  checkpoint time. Do not rerun, diagnose a code assertion or publish over this
-  gate until the exact log/annotation is available.
+  or artifact upload ran. The terminal GitHub annotation reports that the hosted
+  runner lost communication with the server; the job-log endpoint still returns
+  `BlobNotFound`. This is a recorded runner disconnect, not a passing installer
+  result or a diagnosed code assertion, and no replacement run was started.
 - This is process-local D4/M8 reconciliation ownership hardening, not ACL,
   administrator, sandbox, distributed-owner, provider, broker or ordinary-user
   Windows acceptance. No UI control or parameter changed. Engagement remains

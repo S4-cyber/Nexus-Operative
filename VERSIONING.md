@@ -23,10 +23,12 @@ v0.340.541 Windows distribution before merge
 `86f59625133593242aa9390e25f6cdb0144bf377`. It cannot be relabelled as
 v0.340.542. Post-merge Windows run `50429958393` passed all eight regression
 shards and constructed both installers, then ended failure with the installed
-smoke still in progress; no phase review or upload ran and no job log was
-available at checkpoint time. No source defect or replacement success is
-inferred. App, package, installer, roadmap and saved evidence advance together;
-fresh exact-head hosted and Windows evidence remain mandatory. This is
+smoke still in progress; no phase review or upload ran. The terminal annotation
+reports that the hosted runner lost communication with the server, and the job
+log remains unavailable as `BlobNotFound`. No source defect, passing installer
+result or replacement success is inferred. App, package, installer, roadmap and
+saved evidence advance together; fresh exact-head hosted and Windows evidence
+remain mandatory. This is
 D4/M8/M9 local reconciliation and evidence hardening, not authenticated broker-
 paper, sustained-market, funding, cloud, live or release acceptance. No UI
 control or parameter changed and engagement remains OFF. Progress stays 38%

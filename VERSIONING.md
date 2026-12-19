@@ -1,5 +1,40 @@
 # Nexus Operative versioning and launch gates
 
+## v0.340.542
+
+This prerelease adds descriptor-bound process-local directory-identity fencing
+for all four shared broker-paper owner locks: provider POST budget, provider GET
+budget, account-read pacing and Activity SSE cursor retention. On POSIX, each
+lock opens every component relative to a held parent descriptor with
+`O_NOFOLLOW`, records one connected chain through the filesystem root and
+rechecks it before marker preparation, during validation and on exit. Replacing
+a higher ancestor or presenting an intermediate symlink fails closed.
+
+The mandatory saved owner-durability profile includes the independent
+ancestor-chain and POSIX symlink-component refusals. Windows rejects stable
+reparse components and uses a retained-chain mismatch, but does not claim a
+portable descriptor-relative walk, native reparse-race safety, filesystem or
+ordinary-owner acceptance. The protection is process-local and does not prove
+ACL, administrator, sandbox, distributed-owner, power-loss, provider or broker
+authority.
+
+Predecessor exact review head `73014d2d1d9eed068f6786d7815e84d2345983eb`
+passed its required checks and produced a source-bound paper/simulated
+v0.340.541 Windows distribution before merge
+`86f59625133593242aa9390e25f6cdb0144bf377`. It cannot be relabelled as
+v0.340.542. Post-merge Windows run `50429958393` passed all eight regression
+shards and constructed both installers, then ended failure with the installed
+smoke still in progress; no phase review or upload ran. The terminal annotation
+reports that the hosted runner lost communication with the server, and the job
+log remains unavailable as `BlobNotFound`. No source defect, passing installer
+result or replacement success is inferred. App, package, installer, roadmap and
+saved evidence advance together; fresh exact-head hosted and Windows evidence
+remain mandatory. This is
+D4/M8/M9 local reconciliation and evidence hardening, not authenticated broker-
+paper, sustained-market, funding, cloud, live or release acceptance. No UI
+control or parameter changed and engagement remains OFF. Progress stays 38%
+weighted (30–45%, low confidence), with 0/9 stages accepted.
+
 ## v0.340.541
 
 This prerelease synchronizes the independently reviewed paper Council and

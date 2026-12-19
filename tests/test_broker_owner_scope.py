@@ -1,5 +1,6 @@
 """POSIX mode-bit fences shared by broker-paper coordination locks."""
 import os
+from pathlib import Path
 import stat
 import threading
 
@@ -196,7 +197,10 @@ def test_created_broker_owner_binds_parent_sync_descriptor(
 
     def open_file(path, flags, *args, **kwargs):
         nonlocal substituted
-        if not substituted and flags & getattr(os, 'O_DIRECTORY', 0):
+        if (not substituted and
+                path == subject.path.parent and
+                flags & getattr(os, 'O_DIRECTORY', 0) and
+                kwargs.get('dir_fd') is None):
             substituted = True
             return original_open(foreign, flags, *args, **kwargs)
         return original_open(path, flags, *args, **kwargs)
@@ -229,9 +233,11 @@ def test_created_broker_owner_binds_parent_entry_sync_descriptor(
 
     def open_file(path, flags, *args, **kwargs):
         nonlocal directory_opens
-        if flags & getattr(os, 'O_DIRECTORY', 0):
+        if (path in (subject.path.parent, subject.path.parent.parent) and
+                flags & getattr(os, 'O_DIRECTORY', 0) and
+                kwargs.get('dir_fd') is None):
             directory_opens += 1
-            if directory_opens == 2:
+            if path == subject.path.parent.parent:
                 return original_open(foreign, flags, *args, **kwargs)
         return original_open(path, flags, *args, **kwargs)
 
@@ -565,6 +571,184 @@ def test_active_broker_owner_detects_parent_entry_replacement(
         os.replace(entry_parent, retired)
         entry_parent.mkdir()
         os.replace(retired / owner_directory.name, owner_directory)
+    with pytest.raises(ValueError, match=f'^{prefix}_OWNER_FILE_CHANGED$'):
+        owner.validate()
+    with pytest.raises(ValueError, match=f'^{prefix}_OWNER_FILE_CHANGED$'):
+        owner.__exit__(None, None, None)
+    assert (owner.fd is None and owner.directory_identity is None and
+        owner.entry_parent_identity is None)
+
+
+@pytest.mark.skipif(os.name == 'nt',
+    reason='Windows does not portably rename an opened owner hierarchy')
+def test_broker_owner_rejects_ancestor_replacement_before_prepare(tmp_path):
+    scope_root = tmp_path / 'scope-root'
+    entry_parent = scope_root / 'entry-parent'
+    owner_directory = entry_parent / 'owner-directory'
+    owner_directory.mkdir(parents=True)
+    path = owner_directory / 'owner.lock'
+    directory_identity = owner_scope.owner_directory_identity(owner_directory)
+    entry_parent_identity = owner_scope.owner_entry_parent_identity(
+        entry_parent)
+    descriptor, created = owner_scope.open_owner_file(path)
+    retired = tmp_path / 'retired-scope-root'
+    os.replace(scope_root, retired)
+    scope_root.mkdir()
+    os.replace(retired / entry_parent.name, entry_parent)
+    try:
+        assert not owner_scope.prepare_owner_file(path, descriptor, created,
+            directory_identity, entry_parent_identity)
+    finally:
+        os.close(descriptor)
+    assert path.read_bytes() == b''
+
+
+def test_relative_owner_entry_chain_reaches_filesystem_root(tmp_path,
+        monkeypatch):
+    entry_parent = tmp_path / 'scope-root' / 'entry-parent'
+    entry_parent.mkdir(parents=True)
+    monkeypatch.chdir(tmp_path)
+    identity = owner_scope.owner_entry_parent_identity(
+        Path('scope-root') / 'entry-parent')
+    root_info = Path(tmp_path.anchor).lstat()
+    assert identity[-1] == (root_info.st_dev, root_info.st_ino)
+
+
+@pytest.mark.skipif(os.name == 'nt',
+    reason='POSIX descriptor-relative no-follow traversal')
+def test_owner_entry_chain_rejects_stable_symlink_component(tmp_path):
+    target = tmp_path / 'target'
+    entry_parent = target / 'entry-parent'
+    entry_parent.mkdir(parents=True)
+    published = tmp_path / 'published'
+    published.symlink_to(target, target_is_directory=True)
+    requested = published / entry_parent.name
+    assert owner_scope.owner_entry_parent_identity(requested) is None
+
+
+@pytest.mark.skipif(os.name == 'nt',
+    reason='POSIX descriptor-relative no-follow traversal')
+def test_owner_entry_chain_keeps_one_topology_during_path_replacement(
+        tmp_path, monkeypatch):
+    published = tmp_path / 'published'
+    entry_parent = published / 'entry-parent'
+    entry_parent.mkdir(parents=True)
+    replacement = tmp_path / 'replacement'
+    (replacement / entry_parent.name).mkdir(parents=True)
+    displaced = tmp_path / 'displaced'
+    published_info = published.stat()
+    entry_info = entry_parent.stat()
+    original_open = owner_scope.os.open
+    published_fd = None
+    swapped = False
+
+    def replace_between_components(path, flags, *args, **kwargs):
+        nonlocal published_fd, swapped
+        if (not swapped and path == entry_parent.name and
+                kwargs.get('dir_fd') == published_fd):
+            published.rename(displaced)
+            published.symlink_to(replacement, target_is_directory=True)
+            swapped = True
+        descriptor = original_open(path, flags, *args, **kwargs)
+        if path == published.name:
+            published_fd = descriptor
+        return descriptor
+
+    monkeypatch.setattr(owner_scope.os, 'open', replace_between_components)
+    identity = owner_scope.owner_entry_parent_identity(entry_parent)
+    assert swapped is True
+    assert identity[:2] == ((entry_info.st_dev, entry_info.st_ino),
+        (published_info.st_dev, published_info.st_ino))
+    assert owner_scope.owner_entry_parent_identity(entry_parent) is None
+
+
+@pytest.mark.skipif(os.name == 'nt',
+    reason='POSIX descriptor-relative no-follow traversal')
+def test_owner_entry_chain_closes_invalid_child_descriptor_once(
+        tmp_path, monkeypatch):
+    entry_parent = tmp_path / 'scope-root' / 'entry-parent'
+    entry_parent.mkdir(parents=True)
+    original_open = owner_scope.os.open
+    original_fstat = owner_scope.os.fstat
+    original_close = owner_scope.os.close
+    leaf_fd = None
+    close_calls = 0
+
+    def record_open(path, flags, *args, **kwargs):
+        nonlocal leaf_fd
+        descriptor = original_open(path, flags, *args, **kwargs)
+        if path == entry_parent.name:
+            leaf_fd = descriptor
+        return descriptor
+
+    def reject_leaf(descriptor):
+        if descriptor == leaf_fd:
+            return type('NotDirectory', (), {'st_mode': stat.S_IFREG})()
+        return original_fstat(descriptor)
+
+    def fail_after_close(descriptor):
+        nonlocal close_calls
+        if descriptor == leaf_fd:
+            close_calls += 1
+            if close_calls == 1:
+                original_close(descriptor)
+            raise OSError('ambiguous close result')
+        original_close(descriptor)
+
+    monkeypatch.setattr(owner_scope.os, 'open', record_open)
+    monkeypatch.setattr(owner_scope.os, 'fstat', reject_leaf)
+    monkeypatch.setattr(owner_scope.os, 'close', fail_after_close)
+    assert owner_scope.owner_entry_parent_identity(entry_parent) is None
+    assert close_calls == 1
+
+
+@pytest.mark.skipif(os.name == 'nt',
+    reason='POSIX descriptor-relative no-follow traversal')
+def test_owner_entry_chain_rejects_final_descriptor_close_uncertainty(
+        tmp_path, monkeypatch):
+    entry_parent = tmp_path / 'scope-root' / 'entry-parent'
+    entry_parent.mkdir(parents=True)
+    original_open = owner_scope.os.open
+    original_close = owner_scope.os.close
+    leaf_fd = None
+    close_calls = 0
+
+    def record_open(path, flags, *args, **kwargs):
+        nonlocal leaf_fd
+        descriptor = original_open(path, flags, *args, **kwargs)
+        if path == entry_parent.name:
+            leaf_fd = descriptor
+        return descriptor
+
+    def fail_after_close(descriptor):
+        nonlocal close_calls
+        original_close(descriptor)
+        if descriptor == leaf_fd:
+            close_calls += 1
+            raise OSError('ambiguous final close result')
+
+    monkeypatch.setattr(owner_scope.os, 'open', record_open)
+    monkeypatch.setattr(owner_scope.os, 'close', fail_after_close)
+    assert owner_scope.owner_entry_parent_identity(entry_parent) is None
+    assert close_calls == 1
+
+
+@pytest.mark.parametrize('index', range(4))
+def test_active_broker_owner_detects_ancestor_replacement(tmp_path, index):
+    scope_root = tmp_path / 'scope-root'
+    entry_parent = scope_root / 'entry-parent'
+    owner_directory = entry_parent / 'owner-directory'
+    owner_directory.mkdir(parents=True)
+    prefix, subject = subjects(owner_directory)[index]
+    owner = subject.ownership()
+    owner.__enter__()
+    if os.name == 'nt':
+        owner.entry_parent_identity = ((-1, -1),)
+    else:
+        retired = tmp_path / 'retired-scope-root'
+        os.replace(scope_root, retired)
+        scope_root.mkdir()
+        os.replace(retired / entry_parent.name, entry_parent)
     with pytest.raises(ValueError, match=f'^{prefix}_OWNER_FILE_CHANGED$'):
         owner.validate()
     with pytest.raises(ValueError, match=f'^{prefix}_OWNER_FILE_CHANGED$'):

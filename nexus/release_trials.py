@@ -54,6 +54,7 @@ PACING_PUBLIC_KEYS = frozenset(('read_completion','snapshot_time',
 OWNER_SCOPE_DURABILITY_CHECKS = ('fresh_marker_file_synced',
     'file_sync_uncertainty_denied','inherited_marker_resynced',
     'preopen_parent_entry_replacement_denied',
+    'ancestor_chain_replacement_denied',
     'active_parent_entry_replacement_denied')
 OWNER_SCOPE_DURABILITY_FLAGS = ('native_windows_owner_profile_accepted',
     'broker_account_accepted','release_approved')
@@ -67,6 +68,7 @@ OWNER_SCOPE_DURABILITY_SCOPES = {
 }
 OWNER_SCOPE_DURABILITY_PUBLIC_KEYS = frozenset((
     'source','passed','platform_scope','parent_directory_sync_supported',
+    'descriptor_component_nofollow_verified',
     'limitations',*OWNER_SCOPE_DURABILITY_CHECKS,
     *OWNER_SCOPE_DURABILITY_PARENT_CHECKS,*OWNER_SCOPE_DURABILITY_FLAGS))
 INSPECTION_LIMITATIONS=('Fixed response objects and clocks; no actual credentials, provider, '
@@ -1464,7 +1466,9 @@ def _owner_scope_durability_trial():
             def substitute_parent(value, flags, *args, **kwargs):
                 nonlocal substituted
                 if (not substituted and
-                        flags & getattr(os, 'O_DIRECTORY', 0)):
+                        value == path.parent and
+                        flags & getattr(os, 'O_DIRECTORY', 0) and
+                        kwargs.get('dir_fd') is None):
                     substituted = True
                     return original_open(foreign, flags, *args, **kwargs)
                 return original_open(value, flags, *args, **kwargs)
@@ -1518,9 +1522,11 @@ def _owner_scope_durability_trial():
 
             def substitute_entry_parent(value, flags, *args, **kwargs):
                 nonlocal directory_opens
-                if flags & getattr(os, 'O_DIRECTORY', 0):
+                if (value in (path.parent, path.parent.parent) and
+                        flags & getattr(os, 'O_DIRECTORY', 0) and
+                        kwargs.get('dir_fd') is None):
                     directory_opens += 1
-                    if directory_opens == 2:
+                    if value == path.parent.parent:
                         return original_open(foreign, flags, *args, **kwargs)
                 return original_open(value, flags, *args, **kwargs)
 
@@ -1569,6 +1575,18 @@ def _owner_scope_durability_trial():
         inherited_marker_resynced = (created is False and inherited_ok and
             inherited_syncs == inherited_expected_syncs)
 
+        descriptor_component_nofollow_verified = False
+        if parent_supported:
+            component_target = root / 'component-target'
+            component_entry_parent = component_target / 'entry-parent'
+            component_entry_parent.mkdir(parents=True)
+            component_published = root / 'component-published'
+            component_published.symlink_to(
+                component_target, target_is_directory=True)
+            descriptor_component_nofollow_verified = (
+                scope.owner_entry_parent_identity(
+                    component_published / component_entry_parent.name) is None)
+
         path, identity, entry_identity, descriptor = candidate(
             'preopen-entry-parent')
         try:
@@ -1577,6 +1595,42 @@ def _owner_scope_durability_trial():
                     (-1, -1)))
         finally:
             os.close(descriptor)
+
+        ancestor_root = root / 'ancestor-preopen'
+        ancestor_entry_parent = ancestor_root / 'entry-parent'
+        ancestor_owner_directory = ancestor_entry_parent / 'owner-directory'
+        ancestor_owner_directory.mkdir(parents=True)
+        ancestor_path = ancestor_owner_directory / 'owner.lock'
+        ancestor_identity = scope.owner_directory_identity(
+            ancestor_owner_directory)
+        ancestor_entry_identity = scope.owner_entry_parent_identity(
+            ancestor_entry_parent)
+        _require(ancestor_identity is not None and
+            ancestor_entry_identity is not None,
+            'OWNER_DURABILITY_ANCESTOR_DIRECTORY')
+        ancestor_descriptor, ancestor_created = scope.open_owner_file(
+            ancestor_path)
+        if os.name == 'nt':
+            # Native Windows cannot portably rename an opened hierarchy. Use
+            # the same retained-chain mismatch without claiming owner-profile
+            # or filesystem acceptance.
+            ancestor_entry_identity = tuple(
+                ((device + 1, inode) if index == 1 else (device, inode))
+                for index, (device, inode) in enumerate(
+                    ancestor_entry_identity))
+        else:
+            retired_ancestor_root = root / 'retired-ancestor-preopen'
+            os.replace(ancestor_root, retired_ancestor_root)
+            ancestor_root.mkdir()
+            os.replace(retired_ancestor_root / ancestor_entry_parent.name,
+                ancestor_entry_parent)
+        try:
+            ancestor_chain_replacement_denied = (
+                not scope.prepare_owner_file(
+                    ancestor_path, ancestor_descriptor, ancestor_created,
+                    ancestor_identity, ancestor_entry_identity))
+        finally:
+            os.close(ancestor_descriptor)
 
         from nexus.paper_provider_post_budget import PaperProviderPostBudget
         active_scope = root / 'active-entry-parent'
@@ -1619,6 +1673,8 @@ def _owner_scope_durability_trial():
         inherited_marker_resynced=inherited_marker_resynced,
         preopen_parent_entry_replacement_denied=
             preopen_parent_entry_replacement_denied,
+        ancestor_chain_replacement_denied=
+            ancestor_chain_replacement_denied,
         active_parent_entry_replacement_denied=
             active_parent_entry_replacement_denied)
     return dict(source='TEMPORARY_LOCAL_OWNER_DURABILITY_FIXTURE',
@@ -1631,6 +1687,8 @@ def _owner_scope_durability_trial():
         platform_scope=('POSIX_FILE_AND_DIRECTORY_SYNC' if parent_supported
             else 'WINDOWS_FILE_SYNC_ONLY'),
         parent_directory_sync_supported=parent_supported,
+        descriptor_component_nofollow_verified=
+            descriptor_component_nofollow_verified,
         parent_sync_uncertainty_denied=parent_sync_uncertainty_denied,
         wrong_parent_descriptor_denied=wrong_parent_descriptor_denied,
         parent_entry_sync_uncertainty_denied=
@@ -1640,8 +1698,10 @@ def _owner_scope_durability_trial():
         native_windows_owner_profile_accepted=False,
         broker_account_accepted=False, release_approved=False,
         limitations=('Disposable local file-sync and POSIX directory-sync '
-            'fixture only; no physical power-loss, native Windows profile, '
-            'broker account, distributed ownership or release acceptance.'))
+            'fixture only. POSIX descriptor-relative components reject '
+            'symlinks; Windows path snapshots do not prove native reparse-race '
+            'safety. No physical power-loss, native Windows profile, broker '
+            'account, distributed ownership or release acceptance.'))
 
 
 def _pacing_trial():
@@ -3233,6 +3293,8 @@ def _validate(profile, result):
         parent_supported=OWNER_SCOPE_DURABILITY_SCOPES.get(platform_scope)
         _require(type(parent_supported) is bool and
             owner['parent_directory_sync_supported'] is parent_supported and
+            owner['descriptor_component_nofollow_verified'] is
+                parent_supported and
             (all(owner[key] is True for key in
                 OWNER_SCOPE_DURABILITY_PARENT_CHECKS) if parent_supported else
              all(owner[key] is None for key in

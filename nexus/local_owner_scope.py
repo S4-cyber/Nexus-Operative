@@ -127,21 +127,118 @@ def owner_directory_matches(path, identity):
     return identity is not None and owner_directory_identity(path) == identity
 
 
-def owner_entry_parent_identity(path):
-    """Return one no-follow directory identity without making a scope claim."""
+def _posix_owner_entry_parent_identity(path):
+    """Walk one directory chain from root with held no-follow descriptors."""
+    nofollow = getattr(os, 'O_NOFOLLOW', 0)
+    directory = getattr(os, 'O_DIRECTORY', 0)
+    if not nofollow or not directory:
+        return None
+    flags = (os.O_RDONLY | directory | nofollow |
+        getattr(os, 'O_CLOEXEC', 0))
+    absolute = Path(os.path.abspath(os.fspath(path)))
+    parts = absolute.parts
+    if not parts or not absolute.anchor:
+        return None
+    descriptors = []
+    chain = []
+    seen = set()
+    result = None
+    cleanup_failed = False
     try:
-        info = path.lstat()
-    except OSError:
+        descriptors.append(os.open(absolute.anchor, flags))
+        info = os.fstat(descriptors[-1])
+        if not stat.S_ISDIR(info.st_mode):
+            raise OSError('owner ancestry root is not a directory')
+        identity = (info.st_dev, info.st_ino)
+        chain.append(identity)
+        seen.add(identity)
+        for component in parts[1:]:
+            descriptors.append(os.open(
+                component, flags, dir_fd=descriptors[-1]))
+            child = os.fstat(descriptors[-1])
+            if not stat.S_ISDIR(child.st_mode):
+                raise OSError('owner ancestry component is not a directory')
+            identity = (child.st_dev, child.st_ino)
+            if identity in seen:
+                raise OSError('owner ancestry contains a repeated identity')
+            seen.add(identity)
+            chain.append(identity)
+        result = tuple(reversed(chain))
+    except (OSError, TypeError, ValueError, RuntimeError):
+        result = None
+    finally:
+        for descriptor in reversed(descriptors):
+            try:
+                os.close(descriptor)
+            except OSError:
+                # POSIX close errors are ambiguous: the descriptor may already
+                # be released and reused, so retrying can close unrelated
+                # state. One failed cleanup attempt invalidates this sample.
+                cleanup_failed = True
+    return None if cleanup_failed else result
+
+
+def _windows_owner_entry_parent_identity(path):
+    """Return a conservative Windows path snapshot without acceptance claims.
+
+    Python exposes no portable descriptor-relative Windows directory walk.
+    Inspect root-to-leaf so a stable reparse component is rejected before any
+    descendant is sampled. Native reparse-race acceptance remains independent.
+    """
+    absolute = Path(os.path.abspath(os.fspath(path)))
+    parts = absolute.parts
+    if not parts or not absolute.anchor:
         return None
-    if not stat.S_ISDIR(info.st_mode):
+    reparse = getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0x400)
+    current = Path(absolute.anchor)
+    chain = []
+    seen = set()
+    try:
+        for index, component in enumerate(parts):
+            if index:
+                current = current / component
+            info = current.lstat()
+            if (not stat.S_ISDIR(info.st_mode) or
+                    getattr(info, 'st_file_attributes', 0) & reparse):
+                return None
+            identity = (info.st_dev, info.st_ino)
+            if identity in seen:
+                return None
+            seen.add(identity)
+            chain.append(identity)
+        return tuple(reversed(chain))
+    except (OSError, RuntimeError):
         return None
-    return info.st_dev, info.st_ino
+
+
+def owner_entry_parent_identity(path):
+    """Return the identity chain publishing an owner directory.
+
+    POSIX walks root-to-leaf using held descriptor-relative ``O_NOFOLLOW``
+    opens, so every sampled component belongs to one connected topology. The
+    first returned entry identifies ``path`` and each following entry its
+    parent through the root. Windows rejects stable reparse components but is
+    not promoted as native reparse-race acceptance.
+    """
+    if os.name == 'nt':
+        return _windows_owner_entry_parent_identity(path)
+    return _posix_owner_entry_parent_identity(path)
 
 
 def owner_entry_parent_matches(path, identity):
-    """Recheck the exact directory that publishes the owner-directory entry."""
+    """Recheck the complete directory chain publishing the owner entry."""
     return (identity is not None and
         owner_entry_parent_identity(path) == identity)
+
+
+def _owner_entry_parent_head(identity):
+    """Return the exact immediate entry-parent identity from a valid chain."""
+    if (type(identity) is not tuple or not identity or
+            any(type(item) is not tuple or len(item) != 2 or
+                type(item[0]) is not int or type(item[1]) is not int
+                for item in identity)):
+        return None
+    return identity[0]
 
 
 def open_owner_file(path):
@@ -187,6 +284,9 @@ def _sync_owner(path, fd, directory_identity, entry_parent_identity):
     flags = (os.O_RDONLY | getattr(os, 'O_DIRECTORY', 0) |
         getattr(os, 'O_CLOEXEC', 0) | getattr(os, 'O_NOFOLLOW', 0))
     entry_parent = path.parent.parent
+    entry_parent_head = _owner_entry_parent_head(entry_parent_identity)
+    if entry_parent_head is None:
+        return False
     if not owner_entry_parent_matches(entry_parent, entry_parent_identity):
         return False
     try:
@@ -217,12 +317,12 @@ def _sync_owner(path, fd, directory_identity, entry_parent_identity):
     try:
         opened = os.fstat(entry_parent_fd)
         if (not stat.S_ISDIR(opened.st_mode) or
-                (opened.st_dev, opened.st_ino) != entry_parent_identity):
+                (opened.st_dev, opened.st_ino) != entry_parent_head):
             return False
         os.fsync(entry_parent_fd)
         final = os.fstat(entry_parent_fd)
         return (stat.S_ISDIR(final.st_mode) and
-            (final.st_dev, final.st_ino) == entry_parent_identity and
+            (final.st_dev, final.st_ino) == entry_parent_head and
             owner_entry_parent_matches(entry_parent, entry_parent_identity) and
             owner_directory_matches(path.parent, directory_identity))
     except OSError:

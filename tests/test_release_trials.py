@@ -1383,6 +1383,10 @@ def test_pacing_fixture_reports_actual_retained_fences_without_provider_authorit
 
 def test_pacing_profile_requires_owner_scope_durability_fences(monkeypatch, pacing_sample):
     result=pacing_sample;trials._validate('pacing',result)
+    assert result['owner_scope_durability'][
+        'ancestor_chain_replacement_denied'] is True
+    assert result['owner_scope_durability'][
+        'descriptor_component_nofollow_verified'] is (os.name != 'nt')
     recorded=result['owner_scope_durability']['platform_scope']
     monkeypatch.setattr(trials,'os',type('ForeignHost',(),{
         'name':'nt' if os.name!='nt' else 'posix'})())
@@ -1396,6 +1400,11 @@ def test_pacing_profile_requires_owner_scope_durability_fences(monkeypatch, paci
     changed=copy.deepcopy(result)
     changed['owner_scope_durability'][
         'parent_directory_sync_supported']=os.name=='nt'
+    with pytest.raises(ValueError,match='OWNER_DURABILITY_PARENT'):
+        trials._validate('pacing',changed)
+    changed=copy.deepcopy(result)
+    changed['owner_scope_durability'][
+        'descriptor_component_nofollow_verified']=os.name=='nt'
     with pytest.raises(ValueError,match='OWNER_DURABILITY_PARENT'):
         trials._validate('pacing',changed)
     changed=copy.deepcopy(result)

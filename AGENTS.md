@@ -1,5 +1,34 @@
 # Nexus Operative continuity instructions
 
+## v0.340.542 — Descriptor-bound broker-owner ancestor fencing
+
+- On POSIX, the four shared broker-paper coordination locks now pin a
+  descriptor-relative, component-by-component `O_NOFOLLOW` directory identity
+  chain through the filesystem root before marker preparation and throughout
+  active validation and exit. A higher ancestor replacement fails closed, and
+  a mixed snapshot assembled through an intermediate symlink is rejected.
+- The mandatory owner-durability release profile includes an independent
+  ancestor-replacement refusal plus a POSIX symlink-component refusal. Windows
+  rejects stable reparse components and exercises the same retained-chain
+  mismatch, but Python supplies no portable descriptor-relative Windows walk;
+  native reparse-race, owner-profile and filesystem acceptance remain open.
+- Predecessor review head `73014d2d1d9eed068f6786d7815e84d2345983eb`
+  passed its required exact-head checks and produced a source-bound
+  paper/simulated v0.340.541 Windows distribution before merge commit
+  `86f59625133593242aa9390e25f6cdb0144bf377`. Do not relabel that archive as
+  v0.340.542; fresh exact-head hosted and Windows evidence remain mandatory.
+- Post-merge Windows run `50429958393` passed all eight regression shards and
+  built the EXE, prior installer and current installer, then ended failure while
+  installed/reinstall/uninstall step 16 remained in progress. No phase review
+  or artifact upload ran. The terminal GitHub annotation reports that the hosted
+  runner lost communication with the server; the job-log endpoint still returns
+  `BlobNotFound`. This is a recorded runner disconnect, not a passing installer
+  result or a diagnosed code assertion, and no replacement run was started.
+- This is process-local D4/M8 reconciliation ownership hardening, not ACL,
+  administrator, sandbox, distributed-owner, provider, broker or ordinary-user
+  Windows acceptance. No UI control or parameter changed. Engagement remains
+  OFF, and progress remains 38% weighted (30–45%), with 0/9 accepted stages.
+
 ## v0.340.541 — Council and source-history boundary consolidation
 
 - Exact review head `5e3b774c410b5300c3a85cf5e5c20f602de21046` passed public

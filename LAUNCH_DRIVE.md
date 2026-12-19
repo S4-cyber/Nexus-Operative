@@ -1,5 +1,39 @@
 # Nexus Operative — Main Launch Drive: v1.0
 
+## v0.340.542 — Descriptor-bound broker-owner ancestor fencing
+
+The process-local owner markers shared by provider POST budgeting, provider GET
+budgeting, account-read pacing and Activity SSE cursor retention now use a
+descriptor-relative, component-by-component no-follow walk on POSIX. It binds
+one connected root-to-leaf topology and rejects intermediate symlinks, so a
+higher ancestor replacement cannot retain lock authority by moving the same
+immediate entry parent and owner directory back under the original path.
+Preparation, active validation and exit all fail closed.
+
+The owner-durability saved profile independently requires the ancestor-chain
+refusal and a POSIX symlink-component refusal. Windows rejects stable reparse
+components and injects the identical retained-chain mismatch, but Python has no
+portable descriptor-relative Windows directory walk. Native Windows
+reparse-race behavior, ACL, administrator, sandbox, distributed-owner,
+provider, broker, power-loss and ordinary-user acceptance remain unverified.
+
+Predecessor review head `73014d2d1d9eed068f6786d7815e84d2345983eb`
+passed its exact-head review stack and produced the source-bound paper/simulated
+v0.340.541 Windows distribution before development merge
+`86f59625133593242aa9390e25f6cdb0144bf377`. That archive remains bound to
+v0.340.541 and is not promoted. Post-merge Windows run `50429958393` passed all
+eight regression shards plus source binding, EXE, prior-installer and current-
+installer construction, then ended failure while the installed/reinstall/
+uninstall smoke remained in progress. No phase review or distribution upload
+ran. GitHub's terminal annotation reports that the hosted runner lost
+communication with the server, while the job-log endpoint returns
+`BlobNotFound`. This does not establish a code assertion or a passing installer
+result, and no replacement run was started. v0.340.542 requires fresh hosted
+research, security, saved-evidence, browser and Windows results. No UI control
+or modifiable parameter changed; engagement remains OFF. Weighted
+implementation remains 38% (30–45%, low confidence), with 0/9 accepted stages
+and no release or trading authority.
+
 ## v0.340.541 — Council and source-history boundary consolidation
 
 The independently reviewed PR #212 batch is now part of development at signed

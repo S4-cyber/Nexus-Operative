@@ -1,5 +1,32 @@
 # Nexus Operative continuity instructions
 
+## v0.340.542 — Complete broker-owner ancestor fencing
+
+- The four shared broker-paper coordination locks now pin the complete
+  no-follow directory identity chain through the filesystem root before marker
+  preparation and throughout active validation and exit. Replacing a higher
+  ancestor while preserving the same immediate entry parent and owner
+  directory fails closed.
+- The mandatory owner-durability release profile includes an independent
+  ancestor-replacement refusal. POSIX exercises the actual retained hierarchy;
+  Windows exercises the same retained-chain mismatch without claiming native
+  owner-profile or filesystem acceptance.
+- Predecessor review head `73014d2d1d9eed068f6786d7815e84d2345983eb`
+  passed its required exact-head checks and produced a source-bound
+  paper/simulated v0.340.541 Windows distribution before merge commit
+  `86f59625133593242aa9390e25f6cdb0144bf377`. Do not relabel that archive as
+  v0.340.542; fresh exact-head hosted and Windows evidence remain mandatory.
+- Post-merge Windows run `50429958393` passed all eight regression shards and
+  built the EXE, prior installer and current installer, then ended failure while
+  installed/reinstall/uninstall step 16 remained in progress. No phase review
+  or artifact upload ran and GitHub returned `BlobNotFound` for the job log at
+  checkpoint time. Do not rerun, diagnose a code assertion or publish over this
+  gate until the exact log/annotation is available.
+- This is process-local D4/M8 reconciliation ownership hardening, not ACL,
+  administrator, sandbox, distributed-owner, provider, broker or ordinary-user
+  Windows acceptance. No UI control or parameter changed. Engagement remains
+  OFF, and progress remains 38% weighted (30–45%), with 0/9 accepted stages.
+
 ## v0.340.541 — Council and source-history boundary consolidation
 
 - Exact review head `5e3b774c410b5300c3a85cf5e5c20f602de21046` passed public

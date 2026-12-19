@@ -1,5 +1,6 @@
 """POSIX mode-bit fences shared by broker-paper coordination locks."""
 import os
+from pathlib import Path
 import stat
 import threading
 
@@ -565,6 +566,65 @@ def test_active_broker_owner_detects_parent_entry_replacement(
         os.replace(entry_parent, retired)
         entry_parent.mkdir()
         os.replace(retired / owner_directory.name, owner_directory)
+    with pytest.raises(ValueError, match=f'^{prefix}_OWNER_FILE_CHANGED$'):
+        owner.validate()
+    with pytest.raises(ValueError, match=f'^{prefix}_OWNER_FILE_CHANGED$'):
+        owner.__exit__(None, None, None)
+    assert (owner.fd is None and owner.directory_identity is None and
+        owner.entry_parent_identity is None)
+
+
+@pytest.mark.skipif(os.name == 'nt',
+    reason='Windows does not portably rename an opened owner hierarchy')
+def test_broker_owner_rejects_ancestor_replacement_before_prepare(tmp_path):
+    scope_root = tmp_path / 'scope-root'
+    entry_parent = scope_root / 'entry-parent'
+    owner_directory = entry_parent / 'owner-directory'
+    owner_directory.mkdir(parents=True)
+    path = owner_directory / 'owner.lock'
+    directory_identity = owner_scope.owner_directory_identity(owner_directory)
+    entry_parent_identity = owner_scope.owner_entry_parent_identity(
+        entry_parent)
+    descriptor, created = owner_scope.open_owner_file(path)
+    retired = tmp_path / 'retired-scope-root'
+    os.replace(scope_root, retired)
+    scope_root.mkdir()
+    os.replace(retired / entry_parent.name, entry_parent)
+    try:
+        assert not owner_scope.prepare_owner_file(path, descriptor, created,
+            directory_identity, entry_parent_identity)
+    finally:
+        os.close(descriptor)
+    assert path.read_bytes() == b''
+
+
+def test_relative_owner_entry_chain_reaches_filesystem_root(tmp_path,
+        monkeypatch):
+    entry_parent = tmp_path / 'scope-root' / 'entry-parent'
+    entry_parent.mkdir(parents=True)
+    monkeypatch.chdir(tmp_path)
+    identity = owner_scope.owner_entry_parent_identity(
+        Path('scope-root') / 'entry-parent')
+    root_info = Path(tmp_path.anchor).lstat()
+    assert identity[-1] == (root_info.st_dev, root_info.st_ino)
+
+
+@pytest.mark.parametrize('index', range(4))
+def test_active_broker_owner_detects_ancestor_replacement(tmp_path, index):
+    scope_root = tmp_path / 'scope-root'
+    entry_parent = scope_root / 'entry-parent'
+    owner_directory = entry_parent / 'owner-directory'
+    owner_directory.mkdir(parents=True)
+    prefix, subject = subjects(owner_directory)[index]
+    owner = subject.ownership()
+    owner.__enter__()
+    if os.name == 'nt':
+        owner.entry_parent_identity = ((-1, -1),)
+    else:
+        retired = tmp_path / 'retired-scope-root'
+        os.replace(scope_root, retired)
+        scope_root.mkdir()
+        os.replace(retired / entry_parent.name, entry_parent)
     with pytest.raises(ValueError, match=f'^{prefix}_OWNER_FILE_CHANGED$'):
         owner.validate()
     with pytest.raises(ValueError, match=f'^{prefix}_OWNER_FILE_CHANGED$'):

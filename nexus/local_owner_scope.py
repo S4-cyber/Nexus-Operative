@@ -128,20 +128,49 @@ def owner_directory_matches(path, identity):
 
 
 def owner_entry_parent_identity(path):
-    """Return one no-follow directory identity without making a scope claim."""
+    """Return the no-follow identity chain publishing an owner directory.
+
+    The first entry identifies ``path`` and each following entry identifies
+    its parent through the filesystem root.  The chain is process-local state;
+    it is never evidence of ACL safety or provider authority.
+    """
+    # Make relative callers traverse the complete lexical chain without using
+    # ``resolve()``, which would follow symlinks before the no-follow checks.
+    current = Path(os.path.abspath(path))
+    chain = []
+    seen = set()
     try:
-        info = path.lstat()
-    except OSError:
+        while True:
+            info = current.lstat()
+            if not stat.S_ISDIR(info.st_mode):
+                return None
+            identity = (info.st_dev, info.st_ino)
+            if identity in seen:
+                return None
+            seen.add(identity)
+            chain.append(identity)
+            parent = current.parent
+            if parent == current:
+                return tuple(chain)
+            current = parent
+    except (OSError, RuntimeError):
         return None
-    if not stat.S_ISDIR(info.st_mode):
-        return None
-    return info.st_dev, info.st_ino
 
 
 def owner_entry_parent_matches(path, identity):
-    """Recheck the exact directory that publishes the owner-directory entry."""
+    """Recheck the complete directory chain publishing the owner entry."""
     return (identity is not None and
         owner_entry_parent_identity(path) == identity)
+
+
+def _owner_entry_parent_head(identity):
+    """Return the exact immediate entry-parent identity from a valid chain."""
+    if (type(identity) is not tuple or not identity or
+            any(type(item) is not tuple or len(item) != 2 or
+                type(item[0]) is not int or type(item[1]) is not int
+                for item in identity)):
+        return None
+    return identity[0]
 
 
 def open_owner_file(path):
@@ -187,6 +216,9 @@ def _sync_owner(path, fd, directory_identity, entry_parent_identity):
     flags = (os.O_RDONLY | getattr(os, 'O_DIRECTORY', 0) |
         getattr(os, 'O_CLOEXEC', 0) | getattr(os, 'O_NOFOLLOW', 0))
     entry_parent = path.parent.parent
+    entry_parent_head = _owner_entry_parent_head(entry_parent_identity)
+    if entry_parent_head is None:
+        return False
     if not owner_entry_parent_matches(entry_parent, entry_parent_identity):
         return False
     try:
@@ -217,12 +249,12 @@ def _sync_owner(path, fd, directory_identity, entry_parent_identity):
     try:
         opened = os.fstat(entry_parent_fd)
         if (not stat.S_ISDIR(opened.st_mode) or
-                (opened.st_dev, opened.st_ino) != entry_parent_identity):
+                (opened.st_dev, opened.st_ino) != entry_parent_head):
             return False
         os.fsync(entry_parent_fd)
         final = os.fstat(entry_parent_fd)
         return (stat.S_ISDIR(final.st_mode) and
-            (final.st_dev, final.st_ino) == entry_parent_identity and
+            (final.st_dev, final.st_ino) == entry_parent_head and
             owner_entry_parent_matches(entry_parent, entry_parent_identity) and
             owner_directory_matches(path.parent, directory_identity))
     except OSError:

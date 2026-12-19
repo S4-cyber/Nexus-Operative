@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.541'
+REVISION = '0.340.542'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -2435,6 +2435,16 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
 
 DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + ' Explicitly linked date-only retained fees now reject a reported calendar day before the referenced accepted fill in both exact response-bundle and provider-POST fee-reference review; saved synthetic controls make the refusal mandatory without promoting source, completeness, funds or broker acceptance.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
+CURRENT_HARDENING = "v0.340.542 completes process-local directory-identity fencing for the shared provider POST budget, provider GET budget, account-read pacing and Activity SSE cursor owner locks. Every lock now pins the complete no-follow directory chain through the filesystem root before marker preparation and throughout active validation and exit. Replacing a higher ancestor while preserving the immediate entry parent and owner directory fails closed. The mandatory owner-durability profile independently requires the ancestor-chain refusal; POSIX performs the actual hierarchy replacement while Windows injects the same retained-chain mismatch without claiming native owner-profile or filesystem acceptance. Predecessor exact review head 73014d2d1d9eed068f6786d7815e84d2345983eb passed its required checks and produced a source-bound paper/simulated v0.340.541 Windows distribution before development merge 86f59625133593242aa9390e25f6cdb0144bf377. That archive is historical evidence for its exact source and is not relabelled. Fresh v0.340.542 hosted research, security, saved-evidence, browser and Windows results remain mandatory. ACL, administrator, sandbox, distributed ownership, provider, broker, ordinary-user Windows, sustained-market, cloud, funding, live and release acceptance remain unverified. Engagement stays OFF; limits, account checks, exits, seven tabs and black/bright-purple bottom-right hover help remain intact. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), 0/9 stages accepted, no release or trading authority."
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; all four shared broker-paper owner locks now pin and recheck the complete no-follow directory identity chain through the filesystem root, and mandatory saved evidence rejects a higher-ancestor replacement that preserves the immediate entry parent and owner directory' if item.id in ('M8','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Provider POST/GET budgeting, account-read pacing and Activity SSE cursor retention now fail closed when any retained directory ancestor is replaced, even if the same immediate entry parent and owner directory are moved back under the original path. Mandatory saved evidence exercises the independent refusal without claiming provider, broker, distributed-owner or Windows owner-profile acceptance.')
     if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'

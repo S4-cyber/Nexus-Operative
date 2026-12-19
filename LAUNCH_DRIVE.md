@@ -1,5 +1,36 @@
 # Nexus Operative — Main Launch Drive: v1.0
 
+## v0.340.542 — Complete broker-owner ancestor fencing
+
+The process-local owner markers shared by provider POST budgeting, provider GET
+budgeting, account-read pacing and Activity SSE cursor retention now bind the
+complete no-follow directory identity chain through the filesystem root. A
+higher ancestor replacement can no longer retain lock authority merely by
+moving the same immediate entry parent and owner directory back under the
+original path. Preparation, active validation and exit all fail closed.
+
+The owner-durability saved profile independently requires the ancestor-chain
+refusal. Its POSIX fixture performs the actual hierarchy replacement; its
+Windows branch injects the identical retained-chain mismatch because an opened
+hierarchy cannot be portably renamed there. Neither branch proves ACL,
+administrator, sandbox, distributed-owner, provider, broker, power-loss or
+ordinary-user Windows acceptance.
+
+Predecessor review head `73014d2d1d9eed068f6786d7815e84d2345983eb`
+passed its exact-head review stack and produced the source-bound paper/simulated
+v0.340.541 Windows distribution before development merge
+`86f59625133593242aa9390e25f6cdb0144bf377`. That archive remains bound to
+v0.340.541 and is not promoted. Post-merge Windows run `50429958393` passed all
+eight regression shards plus source binding, EXE, prior-installer and current-
+installer construction, then ended failure while the installed/reinstall/
+uninstall smoke remained in progress. No phase review or distribution upload
+ran, and the job-log endpoint returned `BlobNotFound`; no code assertion is
+claimed and no replacement run was started. v0.340.542 requires fresh hosted
+research, security, saved-evidence, browser and Windows results. No UI control
+or modifiable parameter changed; engagement remains OFF. Weighted
+implementation remains 38% (30–45%, low confidence), with 0/9 accepted stages
+and no release or trading authority.
+
 ## v0.340.541 — Council and source-history boundary consolidation
 
 The independently reviewed PR #212 batch is now part of development at signed

@@ -54,6 +54,7 @@ PACING_PUBLIC_KEYS = frozenset(('read_completion','snapshot_time',
 OWNER_SCOPE_DURABILITY_CHECKS = ('fresh_marker_file_synced',
     'file_sync_uncertainty_denied','inherited_marker_resynced',
     'preopen_parent_entry_replacement_denied',
+    'ancestor_chain_replacement_denied',
     'active_parent_entry_replacement_denied')
 OWNER_SCOPE_DURABILITY_FLAGS = ('native_windows_owner_profile_accepted',
     'broker_account_accepted','release_approved')
@@ -1578,6 +1579,42 @@ def _owner_scope_durability_trial():
         finally:
             os.close(descriptor)
 
+        ancestor_root = root / 'ancestor-preopen'
+        ancestor_entry_parent = ancestor_root / 'entry-parent'
+        ancestor_owner_directory = ancestor_entry_parent / 'owner-directory'
+        ancestor_owner_directory.mkdir(parents=True)
+        ancestor_path = ancestor_owner_directory / 'owner.lock'
+        ancestor_identity = scope.owner_directory_identity(
+            ancestor_owner_directory)
+        ancestor_entry_identity = scope.owner_entry_parent_identity(
+            ancestor_entry_parent)
+        _require(ancestor_identity is not None and
+            ancestor_entry_identity is not None,
+            'OWNER_DURABILITY_ANCESTOR_DIRECTORY')
+        ancestor_descriptor, ancestor_created = scope.open_owner_file(
+            ancestor_path)
+        if os.name == 'nt':
+            # Native Windows cannot portably rename an opened hierarchy. Use
+            # the same retained-chain mismatch without claiming owner-profile
+            # or filesystem acceptance.
+            ancestor_entry_identity = tuple(
+                ((device + 1, inode) if index == 1 else (device, inode))
+                for index, (device, inode) in enumerate(
+                    ancestor_entry_identity))
+        else:
+            retired_ancestor_root = root / 'retired-ancestor-preopen'
+            os.replace(ancestor_root, retired_ancestor_root)
+            ancestor_root.mkdir()
+            os.replace(retired_ancestor_root / ancestor_entry_parent.name,
+                ancestor_entry_parent)
+        try:
+            ancestor_chain_replacement_denied = (
+                not scope.prepare_owner_file(
+                    ancestor_path, ancestor_descriptor, ancestor_created,
+                    ancestor_identity, ancestor_entry_identity))
+        finally:
+            os.close(ancestor_descriptor)
+
         from nexus.paper_provider_post_budget import PaperProviderPostBudget
         active_scope = root / 'active-entry-parent'
         active_owner_directory = active_scope / 'owner-directory'
@@ -1619,6 +1656,8 @@ def _owner_scope_durability_trial():
         inherited_marker_resynced=inherited_marker_resynced,
         preopen_parent_entry_replacement_denied=
             preopen_parent_entry_replacement_denied,
+        ancestor_chain_replacement_denied=
+            ancestor_chain_replacement_denied,
         active_parent_entry_replacement_denied=
             active_parent_entry_replacement_denied)
     return dict(source='TEMPORARY_LOCAL_OWNER_DURABILITY_FIXTURE',

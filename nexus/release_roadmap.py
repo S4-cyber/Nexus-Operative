@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.544'
+REVISION = '0.340.545'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -2466,6 +2466,16 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
 DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + ' Reconciliation now rejects malformed, foreign, internally contradictory or unstable supplied public evidence before any private journal path is selected or replayed, without promoting source, account, funds or broker authority.')
     if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
+CURRENT_HARDENING = "v0.340.545 binds the strict offline POST/GET/Activity-SSE uncertainty matrix to canonical SHA-256 references for each of its seven exact-schema public component reports. The downstream release consumer independently requires the exact seven-name mapping and expected digest values, built-in dictionaries and lowercase 64-character digests; reordered dictionaries remain stable, while missing, extra, altered, uppercase or polymorphic mappings fail closed. The references identify supplied public fixture content only and do not attest execution, origin, provider, credentials, account or market delivery. No provider, vault, network, storage write, order, funds, UI control or modifiable parameter is added; engagement remains OFF and the seven tabs plus black/bright-purple bottom-right hover help remain intact. Exact development commit 45fe2192708a30a234149f47ddf1d109d360a4e8 passed security, research and Windows workflows and produced the source-bound paper/simulated v0.340.544 distribution; that unsigned artifact remains bound to its source and cannot be relabelled. Fresh v0.340.545 exact-head hosted and Windows evidence remain mandatory. This advances local M8.2/M9 evidence-reference integrity only, not authenticated broker-paper, sustained-market, native-owner Windows, funding, cloud, live, release or profit acceptance. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), 0/9 stages accepted, no release or trading authority."
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; the offline POST/GET/Activity-SSE uncertainty matrix now retains canonical SHA-256 references to all seven exact validated public component reports, and the release consumer independently enforces their fixed names and expected values without treating references as execution or source attestation' if item.id in ('M8','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' The offline broker-paper uncertainty matrix now binds its seven strict component reports by canonical digest while preserving every false provider, routing, funds, live and release authority flag.')
+    if stage['id'] in ('D4','D9') else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 

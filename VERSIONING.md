@@ -1,5 +1,32 @@
 # Nexus Operative versioning and launch gates
 
+## v0.340.545
+
+This prerelease adds deterministic evidence references to the offline
+POST/GET/Activity-SSE uncertainty matrix. After validating each exact component
+schema and every required true/false boundary, the matrix canonically serializes
+the seven public component dictionaries and retains their SHA-256 digests. The
+release consumer independently requires the fixed seven-name built-in mapping,
+exact expected digest values and lowercase 64-character encoding. Reordered
+dictionaries are stable; missing, extra, altered, uppercase and polymorphic
+inventories fail closed.
+
+The digests identify supplied fixture content only. They do not attest fixture
+execution or origin and do not prove provider identity, credentials, account,
+source delivery, broker-wide pacing, native durability, market realism, funds,
+routing or profitability. No provider, vault, network, write, order, funds, UI
+control or modifiable parameter is added; engagement remains OFF.
+
+Exact development source `45fe2192708a30a234149f47ddf1d109d360a4e8`
+passed security, research and Windows workflows and produced the source-bound
+paper/simulated v0.340.544 distribution. That unsigned artifact is historical
+evidence for its exact source and is not promoted or relabelled. App, package,
+installer, roadmap and saved evidence move together to v0.340.545; fresh
+exact-head hosted and Windows evidence plus ordinary-owner Windows review remain
+mandatory. This is M8.2/M9 local evidence-reference hardening, not
+authenticated broker-paper, sustained-market, funding, cloud, live, release or
+profit acceptance. Progress remains 38% weighted (30–45%), 0/9 accepted.
+
 ## v0.340.544
 
 This prerelease moves complete supplied-public-evidence validation ahead of

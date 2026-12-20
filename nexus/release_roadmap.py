@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.543'
+REVISION = '0.340.544'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -2456,6 +2456,16 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
 DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + ' Installer phases now fail closed unless their assigned Windows Job Object reaches an empty member snapshot and zero active-process accounting inside the fixed shutdown bound.')
     if stage['id'] in ('D1','D9') else stage) for stage in DELIVERY_STAGES)
+
+CURRENT_HARDENING = "v0.340.544 validates every caller-supplied public observation and activity-head reference before selecting, opening or replaying any private reconciliation journal. The two-observation review rejects malformed portable evidence before private path admission. The four-observation guarded review also rejects malformed or foreign-account evidence, repeated manifests, mixed source labels, open orders, unavailable BTC, cash/buying-power disagreement, unordered windows and adjacent balance changes before private history access. Accepted evidence still traverses the existing bounded single-link journal identity, fingerprint, store-binding, full replay and final semantic rechecks. No provider, vault, network, write, order or funds route is added. No UI control or modifiable parameter changed; engagement remains OFF and the seven tabs plus black/bright-purple bottom-right hover help remain intact. The source-bound v0.340.543 Windows distribution remains historical evidence for its exact source and is not relabelled; fresh v0.340.544 hosted and Windows evidence remain mandatory. This advances M4/M8 and D4 reconciliation privacy and fail-closed input handling only, not authenticated broker-paper, sustained-market, funding, cloud, live, ordinary-owner Windows or release acceptance. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), 0/9 stages accepted, no release or trading authority."
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; both private reconciliation entry points now validate all caller-supplied public observation and activity-head evidence before selecting or replaying any private journal, while accepted evidence retains the complete private identity, fingerprint, binding, replay and semantic rechecks' if item.id in ('M4','M8') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Reconciliation now rejects malformed, foreign, internally contradictory or unstable supplied public evidence before any private journal path is selected or replayed, without promoting source, account, funds or broker authority.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 

@@ -53,8 +53,10 @@ def test_self_consistent_target_receipt_must_match_retained_scope_without_repair
     assert probe.status(**options) == state
     assert evidence._sqlite_files_snapshot(tmp_path) == before
     assert acceptance.inspect()['records'] == gate.inspect()['sessions'] == activity.inspect()['retained_batches'] == 1
-    # Both composed reviews must refuse before reading observations or requests.
-    with pytest.raises(ValueError, match='ACCEPTED_HISTORY_REQUIRED'):
+    # Reconciliation rejects supplied public evidence before private history;
+    # the request composition still rejects accepted-history disagreement before
+    # selecting its separate request journal.
+    with pytest.raises(ValueError, match='PAPER_OBSERVATION_INVALID'):
         balances.review(**options, expected_activity_head=activity.inspect()['head_sha256'],
             opening_observation={}, closing_observation={})
     with pytest.raises(ValueError, match='ACCEPTED_HISTORY_REQUIRED'):

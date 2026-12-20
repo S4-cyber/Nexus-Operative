@@ -1,5 +1,32 @@
 # Nexus Operative — Main Launch Drive: v1.0
 
+## v0.340.544 — Public-evidence preflight before private reconciliation
+
+The two-observation reconciliation review now validates both caller-supplied
+portable observations, as well as the activity-head reference, before it
+selects or opens any private pacing, activity or acceptance journal. The
+four-observation stability review performs its complete public-input screening
+first: schema and account identity, distinct manifests, one declared source,
+zero open orders, zero unavailable BTC, equal cash and buying power, ordered
+guard windows and stable adjacent balances. Malformed, foreign or contradictory
+input therefore cannot trigger private journal discovery or replay.
+
+Accepted public evidence still traverses the existing bounded single-link file
+admission, stable identities and fingerprints, store binding, complete accepted
+history replay and final semantic rechecks. This does not attest the provider,
+source, account or coverage, prove spendable funds, authorize a network call or
+order, or approve release. It adds no provider, vault, write, order or funds
+route and retains all OFF-by-default permissions and exits.
+
+Exact development head `03b2569df5c30d69b8c1dcdb3b3827ac9fec6203`
+passed public security, research-safety and Windows distribution workflows. Its
+paper/simulated v0.340.543 Windows archive is historical evidence for that exact
+source and cannot be relabelled. v0.340.544 requires fresh exact-head hosted and
+Windows evidence plus ordinary-owner Windows review. No UI control or modifiable
+parameter changed; the seven workspaces and black/bright-purple bottom-right
+hover help remain intact. Weighted implementation stays 38% (30–45%, low
+confidence), with 0/9 stages accepted and no release or trading authority.
+
 ## v0.340.543 — Bounded Windows assigned-job containment
 
 Each installer-smoke root is assigned immediately after start to a kill-on-close

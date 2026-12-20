@@ -1,5 +1,26 @@
 # Nexus Operative continuity instructions
 
+## v0.340.544 — Public-evidence preflight before private reconciliation
+
+- Both reconciliation entry points now validate every supplied public
+  observation and the expected activity-head reference before selecting,
+  opening or replaying private pacing, activity or acceptance journals.
+- The guarded four-observation review additionally rejects foreign accounts,
+  repeated manifests, mixed source labels, open orders, unavailable BTC,
+  cash/buying-power disagreement, unordered windows and adjacent balance
+  changes before private path admission. Accepted input still receives the
+  complete bounded journal identity, fingerprint, store-binding, replay and
+  final semantic rechecks.
+- Exact development head `03b2569df5c30d69b8c1dcdb3b3827ac9fec6203`
+  passed its public security, research-safety and Windows distribution
+  workflows. Its source-bound paper/simulated v0.340.543 archive remains bound
+  to that source; v0.340.544 requires fresh exact-head hosted and Windows
+  evidence and ordinary-owner Windows review.
+- No UI control or parameter changed. Engagement remains OFF, every external
+  authority remains false, and progress stays 38% weighted (30–45%) with 0/9
+  stages accepted. This is M4/M8 and D4 privacy/fail-closed hardening, not
+  provider, broker, funding, live, cloud, release or profit acceptance.
+
 ## v0.340.543 — Bounded Windows assigned-job containment
 
 - Every installer-smoke phase now assigns its root to a kill-on-close Windows

@@ -202,6 +202,8 @@ def review(*, expected_account_id, pacing_path, activity_store_path,
     if (type(expected_activity_head) is not str or
             re.fullmatch(r'[0-9a-f]{64}',expected_activity_head) is None):
         _fail('ACTIVITY_HEAD_REFERENCE')
+    first,last=(portable.validate(opening_observation),
+        portable.validate(closing_observation))
     journal_paths,journal_limits,journal_identities,journal_fingerprints=_journal_file_scope(
         pacing_path, activity_store_path, acceptance_store_path)
     stable_files=_stable_reader(journal_paths,journal_limits,journal_identities,
@@ -222,8 +224,6 @@ def review(*, expected_account_id, pacing_path, activity_store_path,
     if before['retention_head_sha256'] != expected_activity_head:
         _fail('ACTIVITY_HEAD_DISAGREEMENT')
 
-    first,last=stable_read(lambda:(portable.validate(opening_observation),
-        portable.validate(closing_observation)))
     retained=stable_read(activity_store.inspect)
     scopes=stable_read(acceptance_store.replay_scopes)
     if retained['head_sha256'] != expected_activity_head or len(scopes) != before['accepted_transitions']:
@@ -386,6 +386,36 @@ def review_with_stability_guards(*, expected_account_id, pacing_path, activity_s
         acceptance_store_path, expected_activity_head, pre_opening_observation,
         opening_observation, closing_observation, post_closing_observation):
     """Bind four ordered supplied observations without promoting them to quiet instants."""
+    if (type(expected_activity_head) is not str or
+            re.fullmatch(r'[0-9a-f]{64}',expected_activity_head) is None):
+        _fail('ACTIVITY_HEAD_REFERENCE')
+    observations=[portable.validate(value) for value in
+        (pre_opening_observation,opening_observation,closing_observation,
+         post_closing_observation)]
+    pre_opening,opening,closing,post_closing=observations
+    if any(value['account_id']!=expected_account_id for value in observations):
+        _fail('GUARD_ACCOUNT_DISAGREEMENT')
+    if len({value['manifest_sha256'] for value in observations})!=4:
+        _fail('GUARD_MANIFEST_REUSE')
+    if len({value['source'] for value in observations})!=1:
+        _fail('GUARD_SOURCE_DISAGREEMENT')
+    if any(value['open_order_count']!=0 for value in observations):
+        _fail('GUARD_OPEN_ORDERS_UNRECONCILED')
+    if any(value['checks']!='OBSERVED_FIELDS_COVERED' for value in observations):
+        _fail('GUARD_OBSERVATION_REQUIRES_REVIEW')
+    if any(value['observed_inventory']['btc_unavailable_difference']!='0'
+            for value in observations):
+        _fail('GUARD_UNAVAILABLE_POSITION_BALANCE')
+    if any(value['observed_inventory']['cash']!=
+            value['observed_inventory']['non_marginable_buying_power']
+            for value in observations):
+        _fail('GUARD_CASH_BUYING_POWER_DIVERGENCE')
+    windows=_guard_windows(pre_opening,opening,closing,post_closing)
+    for guard,inner in ((pre_opening,opening),(closing,post_closing)):
+        if (guard['account_fields_sha256']!=inner['account_fields_sha256'] or
+            guard['position_count']!=inner['position_count'] or
+            guard['observed_inventory']!=inner['observed_inventory']):
+            _fail('GUARD_BALANCE_CHANGED')
     journal_paths,journal_limits,journal_identities,journal_fingerprints=_journal_file_scope(
         pacing_path, activity_store_path, acceptance_store_path)
     stable_files=_stable_reader(journal_paths,journal_limits,journal_identities,
@@ -402,34 +432,6 @@ def review_with_stability_guards(*, expected_account_id, pacing_path, activity_s
         acceptance_store_path=journal_paths[2])
     before=stable_read(lambda: acceptance_status(**status_options))
     if not _accepted(before): _fail('ACCEPTED_HISTORY_REQUIRED')
-    observations=stable_read(lambda:[portable.validate(value) for value in
-        (pre_opening_observation,opening_observation,closing_observation,
-         post_closing_observation)])
-    pre_opening,opening,closing,post_closing=observations
-    if any(value['account_id']!=expected_account_id for value in observations):
-        _fail('GUARD_ACCOUNT_DISAGREEMENT')
-    if len({value['manifest_sha256'] for value in observations})!=4:
-        _fail('GUARD_MANIFEST_REUSE')
-    if len({value['source'] for value in observations})!=1:
-        _fail('GUARD_SOURCE_DISAGREEMENT')
-    if any(value['checks']!='OBSERVED_FIELDS_COVERED' for value in observations):
-        _fail('GUARD_OBSERVATION_REQUIRES_REVIEW')
-    if any(value['open_order_count']!=0 for value in observations):
-        _fail('GUARD_OPEN_ORDERS_UNRECONCILED')
-    if any(value['observed_inventory']['btc_unavailable_difference']!='0'
-            for value in observations):
-        _fail('GUARD_UNAVAILABLE_POSITION_BALANCE')
-    if any(value['observed_inventory']['cash']!=
-            value['observed_inventory']['non_marginable_buying_power']
-            for value in observations):
-        _fail('GUARD_CASH_BUYING_POWER_DIVERGENCE')
-    windows=stable_read(lambda:_guard_windows(
-        pre_opening,opening,closing,post_closing))
-    for guard,inner in ((pre_opening,opening),(closing,post_closing)):
-        if (guard['account_fields_sha256']!=inner['account_fields_sha256'] or
-            guard['position_count']!=inner['position_count'] or
-            guard['observed_inventory']!=inner['observed_inventory']):
-            _fail('GUARD_BALANCE_CHANGED')
 
     accepted=stable_read(lambda: review(expected_account_id=expected_account_id,
         pacing_path=journal_paths[0],activity_store_path=journal_paths[1],

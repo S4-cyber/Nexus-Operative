@@ -53,6 +53,20 @@ def relabel_source(observation, source):
     return result
 
 
+def alter_public_observation(observation, **changes):
+    """Change allowlisted public fields and retain portable hash consistency."""
+    result=copy.deepcopy(observation);result.update(changes)
+    timing={key:float(value) if '.' in value or 'e' in value else int(value)
+        for key,value in result['read_timing'].items()}
+    scope=dict(profile='nexus.paper-account-observation.v1',**{k:result[k] for k in
+        ('account_fields_sha256','reported_inventory_sha256','position_count',
+         'open_order_count','source')},read_timing=timing)
+    result['observation_sha256']=subject.sha(scope)
+    result['manifest_sha256']=subject.sha({k:v for k,v in result.items()
+        if k!='manifest_sha256'})
+    return result
+
+
 def test_complete_accepted_history_binds_exact_observations_and_head_without_writes(tmp_path):
     options=prepared(tmp_path);before=snapshot(tmp_path);result=subject.review(**options)
     assert result['mode']=='PAPER_RECONCILIATION_ACCEPTANCE_REVIEW'
@@ -408,6 +422,73 @@ def test_equality_forging_activity_head_is_rejected_before_journal_reads(tmp_pat
     with pytest.raises(ValueError,match='ACTIVITY_HEAD_REFERENCE'):
         subject.review(**options)
     assert called is False and snapshot(tmp_path)==before
+
+
+def test_supplied_observation_is_validated_before_private_journal_reads(
+        tmp_path, monkeypatch):
+    options = prepared(tmp_path)
+    before = snapshot(tmp_path)
+    called = False
+
+    def forbidden(*_args, **_kwargs):
+        nonlocal called
+        called = True
+        raise AssertionError('private journal preflight must not run')
+
+    monkeypatch.setattr(subject, '_journal_file_scope', forbidden)
+    options['opening_observation'] = []
+    with pytest.raises(ValueError, match='PAPER_OBSERVATION_INVALID'):
+        subject.review(**options)
+    assert called is False and snapshot(tmp_path) == before
+
+
+@pytest.mark.parametrize(('change', 'error'), (
+    ({'expected_activity_head': object()}, 'ACTIVITY_HEAD_REFERENCE'),
+    ({'pre_opening_observation': []}, 'PAPER_OBSERVATION_INVALID'),
+    ({'opening_observation': lambda _options: _fixture_observation(
+        'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '1000', '0',
+        EPOCH + 100, EPOCH + 101)}, 'GUARD_ACCOUNT_DISAGREEMENT'),
+    ({'pre_opening_observation': lambda options: copy.deepcopy(
+        options['opening_observation'])}, 'GUARD_MANIFEST_REUSE'),
+    ({'post_closing_observation': lambda options: relabel_source(
+        options['post_closing_observation'], 'PAPER_HTTPS_READS')},
+        'GUARD_SOURCE_DISAGREEMENT'),
+    ({'post_closing_observation': lambda options: alter_public_observation(
+        options['post_closing_observation'], checks='REVIEW_REQUIRED')},
+        'GUARD_OBSERVATION_REQUIRES_REVIEW'),
+    ({'post_closing_observation': lambda options: alter_public_observation(
+        options['post_closing_observation'], checks='REVIEW_REQUIRED',
+        open_order_count=1)}, 'GUARD_OPEN_ORDERS_UNRECONCILED'),
+    ({'post_closing_observation': lambda _options: _fixture_observation(
+        ACCOUNT, '1000', '1', EPOCH + 104, EPOCH + 105, available='0.5')},
+        'GUARD_UNAVAILABLE_POSITION_BALANCE'),
+    ({'post_closing_observation': lambda _options: _fixture_observation(
+        ACCOUNT, '1000', '0', EPOCH + 104, EPOCH + 105, buying='999')},
+        'GUARD_CASH_BUYING_POWER_DIVERGENCE'),
+    ({'pre_opening_observation': lambda _options: _fixture_observation(
+        ACCOUNT, '1000', '0', EPOCH + 99, EPOCH + 100)},
+        'GUARD_WINDOWS_NOT_ORDERED'),
+    ({'post_closing_observation': lambda _options: _fixture_observation(
+        ACCOUNT, '999', '0', EPOCH + 104, EPOCH + 105)},
+        'GUARD_BALANCE_CHANGED'),
+))
+def test_guarded_public_evidence_preflights_before_private_journal_reads(
+        tmp_path, monkeypatch, change, error):
+    options = guarded(tmp_path)
+    before = snapshot(tmp_path)
+    called = False
+
+    def forbidden(*_args, **_kwargs):
+        nonlocal called
+        called = True
+        raise AssertionError('private journal preflight must not run')
+
+    monkeypatch.setattr(subject, '_journal_file_scope', forbidden)
+    options.update({key: value(options) if callable(value) else value
+        for key, value in change.items()})
+    with pytest.raises(ValueError, match=error):
+        subject.review_with_stability_guards(**options)
+    assert called is False and snapshot(tmp_path) == before
 
 
 def test_any_journal_change_during_composition_is_rejected(tmp_path,monkeypatch):

@@ -13,6 +13,8 @@ SSE_CONSUMERS = frozenset({
     "test_reconciliation_release_schemas_do_not_trust_producer_keys",
     "test_reconciliation_top_level_schema_does_not_trust_producer_authorities",
     "test_reconciliation_top_level_schema_does_not_trust_producer_keys",
+    "test_transport_release_accepts_exact_component_digest_references",
+    "test_transport_release_rejects_invalid_component_digest_references",
     "test_transport_release_scope_does_not_trust_producer_constants",
     "test_upstream_activity_sse_release_authority_does_not_trust_producer_flags",
     "test_upstream_activity_sse_release_reports_require_exact_builtin_schema",

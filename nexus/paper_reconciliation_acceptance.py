@@ -195,6 +195,22 @@ def _declared_window_coverage(receipts, scopes, first, last):
     return [dict(after=start, until=end) for start, end in merged]
 
 
+def _preflight_pair_observations(*, expected_account_id,
+        opening_observation, closing_observation):
+    """Validate and detach public pair identity before private journals."""
+    if type(expected_account_id) is not str:
+        _fail('ACCOUNT_REFERENCE')
+    try:
+        account = adapter._uuid(expected_account_id)
+    except ValueError:
+        _fail('ACCOUNT_REFERENCE')
+    first, last = (portable.validate(opening_observation),
+        portable.validate(closing_observation))
+    if first['account_id'] != account or last['account_id'] != account:
+        _fail('ACCOUNT_DISAGREEMENT')
+    return first, last
+
+
 def review(*, expected_account_id, pacing_path, activity_store_path,
            acceptance_store_path, expected_activity_head,
            opening_observation, closing_observation):
@@ -202,8 +218,10 @@ def review(*, expected_account_id, pacing_path, activity_store_path,
     if (type(expected_activity_head) is not str or
             re.fullmatch(r'[0-9a-f]{64}',expected_activity_head) is None):
         _fail('ACTIVITY_HEAD_REFERENCE')
-    first,last=(portable.validate(opening_observation),
-        portable.validate(closing_observation))
+    first,last=_preflight_pair_observations(
+        expected_account_id=expected_account_id,
+        opening_observation=opening_observation,
+        closing_observation=closing_observation)
     journal_paths,journal_limits,journal_identities,journal_fingerprints=_journal_file_scope(
         pacing_path, activity_store_path, acceptance_store_path)
     stable_files=_stable_reader(journal_paths,journal_limits,journal_identities,
@@ -382,16 +400,15 @@ def _guard_declared_sources_agree(retained, scopes, source):
     return True
 
 
-def review_with_stability_guards(*, expected_account_id, pacing_path, activity_store_path,
-        acceptance_store_path, expected_activity_head, pre_opening_observation,
-        opening_observation, closing_observation, post_closing_observation):
-    """Bind four ordered supplied observations without promoting them to quiet instants."""
-    if (type(expected_activity_head) is not str or
-            re.fullmatch(r'[0-9a-f]{64}',expected_activity_head) is None):
-        _fail('ACTIVITY_HEAD_REFERENCE')
-    observations=[portable.validate(value) for value in
+def _preflight_stability_observations(*,expected_account_id,
+        pre_opening_observation,opening_observation,closing_observation,
+        post_closing_observation):
+    """Validate and detach all public guard evidence before private paths."""
+    if type(expected_account_id) is not str:
+        _fail('GUARD_ACCOUNT_DISAGREEMENT')
+    observations=tuple(portable.validate(value) for value in
         (pre_opening_observation,opening_observation,closing_observation,
-         post_closing_observation)]
+         post_closing_observation))
     pre_opening,opening,closing,post_closing=observations
     if any(value['account_id']!=expected_account_id for value in observations):
         _fail('GUARD_ACCOUNT_DISAGREEMENT')
@@ -416,6 +433,23 @@ def review_with_stability_guards(*, expected_account_id, pacing_path, activity_s
             guard['position_count']!=inner['position_count'] or
             guard['observed_inventory']!=inner['observed_inventory']):
             _fail('GUARD_BALANCE_CHANGED')
+    return observations,windows
+
+
+def review_with_stability_guards(*, expected_account_id, pacing_path, activity_store_path,
+        acceptance_store_path, expected_activity_head, pre_opening_observation,
+        opening_observation, closing_observation, post_closing_observation):
+    """Bind four ordered supplied observations without promoting them to quiet instants."""
+    if (type(expected_activity_head) is not str or
+            re.fullmatch(r'[0-9a-f]{64}',expected_activity_head) is None):
+        _fail('ACTIVITY_HEAD_REFERENCE')
+    observations,windows=_preflight_stability_observations(
+        expected_account_id=expected_account_id,
+        pre_opening_observation=pre_opening_observation,
+        opening_observation=opening_observation,
+        closing_observation=closing_observation,
+        post_closing_observation=post_closing_observation)
+    pre_opening,opening,closing,post_closing=observations
     journal_paths,journal_limits,journal_identities,journal_fingerprints=_journal_file_scope(
         pacing_path, activity_store_path, acceptance_store_path)
     stable_files=_stable_reader(journal_paths,journal_limits,journal_identities,

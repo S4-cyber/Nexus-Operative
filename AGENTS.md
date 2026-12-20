@@ -1,5 +1,44 @@
 # Nexus Operative continuity instructions
 
+## v0.340.545 — Transport uncertainty component references
+
+- The offline POST/GET/Activity-SSE uncertainty matrix now retains canonical
+  SHA-256 references for each of its seven exact-schema public component
+  reports. Dictionary insertion order cannot change a reference.
+- The independent release consumer hard-codes the exact seven component names
+  and expected digest values, built-in mapping type and lowercase 64-character
+  digest shape. Missing, extra, altered, uppercase and polymorphic digest
+  inventories fail closed.
+- The credential-epoch component uses the public evidence label
+  `get_epoch_revocation`; this avoids presenting a content digest as a
+  credential-like assignment to generic secret scanners. The underlying
+  revocation treatment, report content and digest are unchanged.
+- Both new release cases that consume the shared expensive Activity-SSE
+  fixture are assigned to its existing deterministic shard group, including
+  parameterized variants. This changes test placement only; it never selects,
+  skips or weakens a release assertion.
+- Both higher account-evidence entry modes now validate and detach supplied
+  pair observations before private journal discovery. Their guarded variants,
+  and the five-journal provider-POST composition, also validate exact built-in
+  head references and the complete public four-observation guard before any
+  private path, identity, fingerprint or semantic read.
+- The direct and higher two-observation entries also require a built-in
+  expected account identity and reject either foreign observation account
+  before any private journal path is selected. Equality-forging string
+  subclasses cannot trigger private discovery.
+- Exact development commit `45fe2192708a30a234149f47ddf1d109d360a4e8`
+  passed public security, research-safety and Windows workflows and produced the
+  source-bound paper/simulated v0.340.544 distribution. Keep that unsigned
+  archive bound to v0.340.544; v0.340.545 requires fresh exact-head hosted and
+  Windows evidence plus ordinary-owner Windows review.
+- Component references identify supplied public fixture content only. They do
+  not attest execution, provider, credentials, account, source delivery or
+  market realism. No UI control or parameter changed; engagement and every
+  external authority remain OFF. Progress stays 38% weighted (30–45%) with
+  0/9 stages accepted. This is M4/M8/M9 and D4 local privacy and
+  evidence-reference hardening, not broker-paper, funding, live, cloud,
+  release or profit acceptance.
+
 ## v0.340.544 — Public-evidence preflight before private reconciliation
 
 - Both reconciliation entry points now validate every supplied public

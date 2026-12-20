@@ -442,6 +442,39 @@ def test_supplied_observation_is_validated_before_private_journal_reads(
     assert called is False and snapshot(tmp_path) == before
 
 
+@pytest.mark.parametrize('change', (
+    'forged_expected_account', 'foreign_opening', 'foreign_closing'))
+def test_pair_account_identity_preflights_before_private_journal_reads(
+        tmp_path, monkeypatch, change):
+    class EqualAccount(str):
+        __hash__ = str.__hash__
+        def __eq__(self, other): return True
+        def __ne__(self, other): return False
+
+    options = prepared(tmp_path)
+    before = snapshot(tmp_path)
+    called = False
+
+    def forbidden(*_args, **_kwargs):
+        nonlocal called
+        called = True
+        raise AssertionError('private journal preflight must not run')
+
+    monkeypatch.setattr(subject, '_journal_file_scope', forbidden)
+    if change == 'forged_expected_account':
+        options['expected_account_id'] = EqualAccount(ACCOUNT)
+        error = 'ACCOUNT_REFERENCE'
+    else:
+        field = 'opening_observation' if change == 'foreign_opening' else 'closing_observation'
+        options[field] = _fixture_observation(
+            'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '1000', '0',
+            EPOCH + 100, EPOCH + 101)
+        error = 'ACCOUNT_DISAGREEMENT'
+    with pytest.raises(ValueError, match=error):
+        subject.review(**options)
+    assert called is False and snapshot(tmp_path) == before
+
+
 @pytest.mark.parametrize(('change', 'error'), (
     ({'expected_activity_head': object()}, 'ACTIVITY_HEAD_REFERENCE'),
     ({'pre_opening_observation': []}, 'PAPER_OBSERVATION_INVALID'),

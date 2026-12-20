@@ -78,6 +78,92 @@ def test_guarded_bundle_binds_all_components_without_writes_or_authority(tmp_pat
     assert snapshot(tmp_path)==before and subject.review_with_stability_guards(**args)==r
 
 
+@pytest.mark.parametrize('entrypoint',('review','review_current'))
+def test_pair_public_evidence_preflights_before_private_journal_discovery(
+        tmp_path,monkeypatch,entrypoint):
+    args=options(tmp_path);before=snapshot(tmp_path);called=False
+    if entrypoint=='review_current':args=current_options(args)
+    args['opening_observation']=[]
+    def forbidden(*_args,**_kwargs):
+        nonlocal called;called=True
+        raise AssertionError('private journal discovery must not run')
+    monkeypatch.setattr(subject,'_review_paths',forbidden)
+    with pytest.raises(ValueError,match='PAPER_OBSERVATION_INVALID'):
+        getattr(subject,entrypoint)(**args)
+    assert called is False and snapshot(tmp_path)==before
+
+
+@pytest.mark.parametrize('entrypoint',('review','review_current'))
+@pytest.mark.parametrize('change',(
+    'forged_expected_account','foreign_opening','foreign_closing'))
+def test_pair_account_identity_preflights_before_private_journal_discovery(
+        tmp_path,monkeypatch,entrypoint,change):
+    args=options(tmp_path);before=snapshot(tmp_path);called=False
+    if entrypoint=='review_current':args=current_options(args)
+    if change=='forged_expected_account':
+        args['expected_account_id']=EqualText(args['expected_account_id'])
+        error='ACCOUNT_REFERENCE'
+    else:
+        field='opening_observation' if change=='foreign_opening' else 'closing_observation'
+        args[field]=observations._fixture_observation(
+            'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','1000','0',EPOCH-2,EPOCH-1)
+        error='ACCOUNT_DISAGREEMENT'
+    def forbidden(*_args,**_kwargs):
+        nonlocal called;called=True
+        raise AssertionError('private journal discovery must not run')
+    monkeypatch.setattr(subject,'_review_paths',forbidden)
+    with pytest.raises(ValueError,match=error):
+        getattr(subject,entrypoint)(**args)
+    assert called is False and snapshot(tmp_path)==before
+
+
+@pytest.mark.parametrize('entrypoint',(
+    'review_with_stability_guards','review_current_with_stability_guards'))
+def test_guarded_public_evidence_preflights_before_private_journal_discovery(
+        tmp_path,monkeypatch,entrypoint):
+    args=guarded_options(tmp_path);before=snapshot(tmp_path);called=False
+    if entrypoint=='review_current_with_stability_guards':args=current_options(args)
+    args['pre_opening_observation']=copy.deepcopy(args['opening_observation'])
+    def forbidden(*_args,**_kwargs):
+        nonlocal called;called=True
+        raise AssertionError('private journal discovery must not run')
+    monkeypatch.setattr(subject,'_review_paths',forbidden)
+    with pytest.raises(ValueError,match='GUARD_MANIFEST_REUSE'):
+        getattr(subject,entrypoint)(**args)
+    assert called is False and snapshot(tmp_path)==before
+
+
+@pytest.mark.parametrize('field',('expected_request_head','expected_activity_head'))
+def test_guarded_head_references_fail_before_private_journal_discovery(
+        tmp_path,monkeypatch,field):
+    args=guarded_options(tmp_path);before=snapshot(tmp_path);called=False
+    args[field]=EqualText('0'*64)
+    def forbidden(*_args,**_kwargs):
+        nonlocal called;called=True
+        raise AssertionError('private journal discovery must not run')
+    monkeypatch.setattr(subject,'_review_paths',forbidden)
+    with pytest.raises(ValueError,match='HEAD_REFERENCE'):
+        subject.review_with_stability_guards(**args)
+    assert called is False and snapshot(tmp_path)==before
+
+
+@pytest.mark.parametrize('entrypoint',(
+    'review_with_stability_guards','review_current_with_stability_guards'))
+def test_guarded_account_identity_fails_before_private_journal_discovery(
+        tmp_path,monkeypatch,entrypoint):
+    args=guarded_options(tmp_path);before=snapshot(tmp_path);called=False
+    if entrypoint=='review_current_with_stability_guards':args=current_options(args)
+    args['expected_account_id']=EqualText(
+        'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb')
+    def forbidden(*_args,**_kwargs):
+        nonlocal called;called=True
+        raise AssertionError('private journal discovery must not run')
+    monkeypatch.setattr(subject,'_review_paths',forbidden)
+    with pytest.raises(ValueError,match='GUARD_ACCOUNT_DISAGREEMENT'):
+        getattr(subject,entrypoint)(**args)
+    assert called is False and snapshot(tmp_path)==before
+
+
 def test_guarded_bundle_rejects_changed_guard_and_post_component_request_race(tmp_path,monkeypatch):
     args=guarded_options(tmp_path);changed=dict(args,
         pre_opening_observation=observations._fixture_observation(
@@ -268,6 +354,43 @@ def command(args,opening,closing):
     for flag,key in (('expected-account','expected_account_id'),('request-journal','request_journal_path'),('pacing','pacing_path'),('activity-store','activity_store_path'),('acceptance-store','acceptance_store_path'),('request-head','expected_request_head'),('activity-head','expected_activity_head')):
         result+=['--'+flag,str(args[key])]
     return result+['--opening',str(opening),'--closing',str(closing)]
+
+
+@pytest.mark.parametrize('change',('foreign_opening','foreign_closing'))
+def test_cli_account_identity_preflights_before_private_journal_discovery(
+        tmp_path,monkeypatch,capsys,change):
+    args=options(tmp_path)
+    supplied={
+        'opening.json':args['opening_observation'],
+        'closing.json':args['closing_observation'],
+    }
+    field='opening.json' if change=='foreign_opening' else 'closing.json'
+    supplied[field]=observations._fixture_observation(
+        'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','1000','0',EPOCH-2,EPOCH-1)
+    monkeypatch.setattr(subject.observations,'_load_file',
+        lambda path,**_kwargs:copy.deepcopy(supplied[Path(path).name]))
+    def observation_only(path):
+        candidate=Path(path)
+        if candidate.name not in supplied:
+            pytest.fail('private journal discovery must not run')
+        return candidate,candidate.resolve()
+    monkeypatch.setattr(subject,'_private_path',observation_only)
+    monkeypatch.setattr(sys,'argv',['fixture',
+        *command(args,'opening.json','closing.json')])
+    assert subject.main()==2
+    assert capsys.readouterr().out=='PAPER_ACCOUNT_EVIDENCE_FAILED\n'
+
+
+def test_cli_observation_path_safety_preflights_before_file_read(
+        tmp_path,monkeypatch,capsys):
+    args=options(tmp_path)
+    protected=Path(subject.__file__).resolve()
+    monkeypatch.setattr(subject.observations,'_load_file',
+        lambda *_args,**_kwargs:pytest.fail('protected observation path read'))
+    monkeypatch.setattr(sys,'argv',['fixture',
+        *command(args,protected,'closing.json')])
+    assert subject.main()==2
+    assert capsys.readouterr().out=='PAPER_ACCOUNT_EVIDENCE_FAILED\n'
 
 
 def test_actual_fresh_cli_is_network_vault_silent_and_preserves_files(tmp_path):

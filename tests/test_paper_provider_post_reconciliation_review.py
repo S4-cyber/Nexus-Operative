@@ -202,6 +202,57 @@ def test_stale_heads_and_related_aliases_fail_closed(tmp_path):
         subject.review(**changed)
 
 
+@pytest.mark.parametrize('field',(
+    'expected_post_head','expected_request_head','expected_activity_head'))
+def test_head_references_fail_before_private_path_selection(tmp_path,monkeypatch,field):
+    class EqualHead(str):
+        __hash__=str.__hash__
+        def __eq__(self,other):return True
+        def __ne__(self,other):return False
+
+    options=subject._fixture(tmp_path);before=files(tmp_path);called=False
+    options[field]=EqualHead('0'*64)
+    def forbidden(*_args,**_kwargs):
+        nonlocal called;called=True
+        raise AssertionError('private path selection must not run')
+    monkeypatch.setattr(subject,'_frozen_path',forbidden)
+    with pytest.raises(ValueError,match='HEAD_REFERENCE'):
+        subject.review(**options)
+    assert called is False and files(tmp_path)==before
+
+
+def test_contextual_public_evidence_fails_before_private_file_capture(
+        tmp_path,monkeypatch):
+    options=subject._fixture(tmp_path);before=files(tmp_path);called=False
+    options['pre_opening_observation']=copy.deepcopy(
+        options['opening_observation'])
+    def forbidden(*_args,**_kwargs):
+        nonlocal called;called=True
+        raise AssertionError('private file capture must not run')
+    monkeypatch.setattr(subject,'_frozen_path',forbidden)
+    with pytest.raises(ValueError,match='GUARD_MANIFEST_REUSE'):
+        subject.review(**options)
+    assert called is False and files(tmp_path)==before
+
+
+def test_account_identity_fails_before_private_path_selection(tmp_path,monkeypatch):
+    class EqualAccount(str):
+        __hash__=str.__hash__
+        def __eq__(self,other):return True
+        def __ne__(self,other):return False
+
+    options=subject._fixture(tmp_path);before=files(tmp_path);called=False
+    options['account_id']=EqualAccount(
+        'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb')
+    def forbidden(*_args,**_kwargs):
+        nonlocal called;called=True
+        raise AssertionError('private path selection must not run')
+    monkeypatch.setattr(subject,'_frozen_path',forbidden)
+    with pytest.raises(ValueError,match='GUARD_ACCOUNT_DISAGREEMENT'):
+        subject.review(**options)
+    assert called is False and files(tmp_path)==before
+
+
 def test_component_authority_or_guard_disagreement_refuses(tmp_path, monkeypatch):
     options = subject._fixture(tmp_path)
     original_post = subject.post_activity.review

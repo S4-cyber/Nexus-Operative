@@ -108,6 +108,7 @@ def test_direct_reader_and_recovery_review_preflight_precedes_session_or_journal
 def test_composed_acceptance_and_offline_reviews_refuse_before_any_journal_read(tmp_path,monkeypatch,operation,suffix):
     from nexus import paper_activity_acceptance_probe as activity,paper_request_activity_acceptance as requests
     from nexus import paper_account_evidence_review as account,paper_execution_quality_review as quality
+    from nexus import paper_observation_review as observations
     def denied(*args,**kwargs):pytest.fail('conflicting paths reached journal replay')
     monkeypatch.setattr(PaperReadPacing,'inspect',denied)
     root=tmp_path/'missing';request=root/'request.sqlite3';pacing=request.with_name(request.name+suffix)
@@ -117,7 +118,9 @@ def test_composed_acceptance_and_offline_reviews_refuse_before_any_journal_read(
         if operation=='activity_probe':activity.probe(**common,expected_request_head='0'*64,after='2026-10-17T00:00:00Z',until='2026-10-18T00:00:00Z',confirm_read_only_paper=True)
         elif operation=='activity_status':activity.status(**common)
         elif operation=='request_review':requests.review(**common,expected_request_head='0'*64,expected_activity_head='0'*64)
-        elif operation=='account_review':account.review_current(**common,opening_observation={},closing_observation={})
+        elif operation=='account_review':account.review_current(**common,
+            opening_observation=observations._fixture_observation(ACCOUNT,'1000','0',1,2),
+            closing_observation=observations._fixture_observation(ACCOUNT,'1000','0',3,4))
         else:quality.review(**common,expected_request_head='0'*64,expected_activity_head='0'*64,client_order_id='nx_original',benchmark={})
     assert not root.exists()
 

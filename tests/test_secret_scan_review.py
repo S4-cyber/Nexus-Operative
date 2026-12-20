@@ -16,6 +16,19 @@ def finding(line=24):
         Secret='REDACTED', Match='PRIVATE_MATCH', Author='PRIVATE_AUTHOR', Message='PRIVATE_MESSAGE')
 
 
+def transport_finding(commit):
+    line=policy.TRANSPORT_REVIEWED_LOCATION[0]
+    return dict(RuleID='generic-api-key', Commit=commit,
+        File=policy.TRANSPORT_FIXTURE_PATH,
+        StartLine=line, EndLine=policy.TRANSPORT_REVIEWED_LOCATION[1],
+        StartColumn=policy.TRANSPORT_REVIEWED_LOCATION[2],
+        EndColumn=policy.TRANSPORT_REVIEWED_LOCATION[3],
+        Fingerprint=(f'{commit}:{policy.TRANSPORT_FIXTURE_PATH}:'
+            f'generic-api-key:{line}'),
+        Secret='REDACTED', Match='PRIVATE_MATCH', Author='PRIVATE_AUTHOR',
+        Message='PRIVATE_MESSAGE')
+
+
 def refingerprint(row):
     row['Fingerprint']=f"{row['Commit']}:{row['File']}:{row['RuleID']}:{row['StartLine']}"
 
@@ -31,6 +44,57 @@ def test_two_exact_findings_require_one_complete_blob_proof(monkeypatch):
     assert result['blocking_findings']==0 and result['locations']==[]
     assert not result['history_rewritten'] and not result['scan_exclusions_added']
     assert 'PRIVATE' not in json.dumps(result)
+
+
+def test_exact_transport_findings_require_each_immutable_blob_proof(monkeypatch):
+    commits=sorted(policy.TRANSPORT_FIXTURE_COMMITS);proofs=[]
+    monkeypatch.setattr(policy,'_transport_fixture_proof',
+        lambda repository,commit:proofs.append((repository,commit)))
+    result=policy.review([transport_finding(commit) for commit in commits],
+        scan_exit_code=1,repository='repo')
+    assert proofs==[('repo',commit) for commit in commits]
+    assert result['passed'] and result['scan_complete']
+    assert result['raw_findings']==result['reviewed_synthetic_findings']==2
+    assert result['blocking_findings']==0
+
+
+@pytest.mark.parametrize('commit',sorted(policy.TRANSPORT_FIXTURE_COMMITS))
+def test_one_sided_transport_result_is_incomplete(monkeypatch,commit):
+    proofs=[]
+    monkeypatch.setattr(policy,'_transport_fixture_proof',
+        lambda repository,observed:proofs.append((repository,observed)))
+    result=policy.review([transport_finding(commit)],scan_exit_code=1,
+        repository='repo')
+    assert proofs==[('repo',commit)]
+    assert not result['passed'] and not result['scan_complete']
+    assert not result['reviewed_scope_complete']
+    assert result['reviewed_synthetic_findings']==1
+    assert result['blocking_findings']==0
+
+
+def test_all_four_exact_historical_findings_are_reviewed(monkeypatch):
+    monkeypatch.setattr(policy,'_fixture_proof',lambda _:None)
+    monkeypatch.setattr(policy,'_transport_fixture_proof',lambda *_:None)
+    rows=[finding(),finding(25),*(transport_finding(commit)
+        for commit in sorted(policy.TRANSPORT_FIXTURE_COMMITS))]
+    result=policy.review(rows,scan_exit_code=1,repository='repo')
+    assert result['passed'] and result['reviewed_synthetic_findings']==4
+
+
+@pytest.mark.parametrize('change',['commit','path','rule','line','column'])
+def test_transport_fixture_change_remains_blocking(monkeypatch,change):
+    row=transport_finding(next(iter(policy.TRANSPORT_FIXTURE_COMMITS)))
+    if change=='commit':row['Commit']='f'*40
+    if change=='path':row['File']='validation/other.json'
+    if change=='rule':row['RuleID']='another-rule'
+    if change=='line':row['StartLine']=row['EndLine']=5899
+    if change=='column':row['EndColumn']=105
+    refingerprint(row)
+    monkeypatch.setattr(policy,'_transport_fixture_proof',
+        lambda *_:pytest.fail('unreviewed scope was exempted'))
+    result=policy.review([row],scan_exit_code=1,repository='repo')
+    assert not result['passed'] and result['blocking_findings']==1
+    assert result['reviewed_synthetic_findings']==0
 
 
 @pytest.mark.parametrize('line',[24,25])
@@ -133,9 +197,29 @@ def test_blob_proof_requires_exact_bytes_bounded_size_and_fixed_git_reference(mo
         return SimpleNamespace(stdout=str(len(raw)).encode() if '-s' in command else raw)
     monkeypatch.setattr(policy.subprocess,'run',run)
     policy._fixture_proof('repo')
+    assert all(command[1]=='--no-replace-objects' for command in calls)
     assert all(command[-1]==policy.FIXTURE_COMMIT+':'+policy.FIXTURE_PATH for command in calls)
     monkeypatch.setattr(policy,'FIXTURE_SHA256','0'*64)
     with pytest.raises(policy.SecretReviewError):policy._fixture_proof('repo')
+
+
+def test_transport_blob_proof_pins_commit_path_and_complete_bytes(monkeypatch):
+    raw=b'reviewed deterministic transport report';calls=[]
+    commit=next(iter(policy.TRANSPORT_FIXTURE_COMMITS))
+    monkeypatch.setattr(policy,'TRANSPORT_FIXTURE_SHA256',
+        hashlib.sha256(raw).hexdigest())
+    def run(command,**kwargs):
+        calls.append(command)
+        return SimpleNamespace(stdout=(str(len(raw)).encode()
+            if '-s' in command else raw))
+    monkeypatch.setattr(policy.subprocess,'run',run)
+    policy._transport_fixture_proof('repo',commit)
+    assert all(command[1]=='--no-replace-objects' for command in calls)
+    assert all(command[-1]==commit+':'+policy.TRANSPORT_FIXTURE_PATH
+        for command in calls)
+    monkeypatch.setattr(policy,'TRANSPORT_FIXTURE_SHA256','0'*64)
+    with pytest.raises(policy.SecretReviewError):
+        policy._transport_fixture_proof('repo',commit)
     monkeypatch.setattr(policy.subprocess,'run',lambda *a,**k:SimpleNamespace(stdout=b'1048577'))
     with pytest.raises(policy.SecretReviewError):policy._fixture_proof('repo')
 

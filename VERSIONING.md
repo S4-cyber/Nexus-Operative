@@ -1,5 +1,32 @@
 # Nexus Operative versioning and launch gates
 
+## v0.340.544
+
+This prerelease moves complete supplied-public-evidence validation ahead of
+private reconciliation journal admission. The two-observation path rejects an
+invalid activity-head reference or malformed portable observation before any
+private path selection. The guarded four-observation path additionally rejects
+account disagreement, duplicate manifests, mixed source labels, open orders,
+unavailable BTC, cash/buying-power divergence, invalid window ordering and
+adjacent balance changes before private journal selection, opening or replay.
+
+Valid input remains subject to all existing private single-link file limits,
+identity and fingerprint stability, store binding, full accepted-history replay
+and final semantic rechecks. The change adds no provider, credential-vault,
+network, write, order or funds capability and does not attest source, account,
+coverage, holds or spendable funds.
+
+Exact development source `03b2569df5c30d69b8c1dcdb3b3827ac9fec6203`
+passed public security, research-safety and Windows distribution workflows and
+produced a source-bound paper/simulated v0.340.543 archive. That archive is not
+promoted or relabelled. App, package, installer, roadmap and saved evidence move
+together to v0.340.544; fresh exact-head hosted and Windows evidence and
+ordinary-owner Windows review remain mandatory. This is M4/M8 and D4 local
+privacy/fail-closed hardening, not authenticated broker-paper, sustained-market,
+funding, cloud, live, release or profit acceptance. No UI control or parameter
+changed, engagement remains OFF and progress remains 38% weighted (30–45%),
+0/9 accepted.
+
 ## v0.340.543
 
 This prerelease adds bounded assigned-job process-tree cleanup to every Windows

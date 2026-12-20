@@ -150,9 +150,13 @@ def test_activity_requires_matching_normalized_result_across_all_history(tmp_pat
     assert state['latest_acceptance_record_replayed'] is state['all_pacing_request_targets_bound'] is True
     assert state['all_pacing_normalized_results_bound'] is False
     assert state['cross_journal_recovery_state']=='ACCEPTED_NORMALIZED_RESULT_UNVERIFIED_REVIEW_REQUIRED'
-    for review,extra in ((balances.review,dict(opening_observation={},closing_observation={})),
-        (requests.review,dict(request_journal_path=tmp_path/'absent.sqlite3',expected_request_head='0'*64))):
-        with pytest.raises(ValueError,match='ACCEPTED_HISTORY_REQUIRED'):
+    for review,extra,error in ((balances.review,
+            dict(opening_observation={},closing_observation={}),
+            'PAPER_OBSERVATION_INVALID'),
+        (requests.review,
+            dict(request_journal_path=tmp_path/'absent.sqlite3',expected_request_head='0'*64),
+            'ACCEPTED_HISTORY_REQUIRED')):
+        with pytest.raises(ValueError,match=error):
             review(**args,expected_activity_head=store.inspect()['head_sha256'],**extra)
     assert recovery._sqlite_files_snapshot(tmp_path)==before
 

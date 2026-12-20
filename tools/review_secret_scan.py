@@ -1,8 +1,8 @@
 """Review redacted Gitleaks results without excluding any scanned history.
 
-Only two exact findings in one immutable synthetic acceptance fixture have
-been reviewed. New commits, paths, locations, rules or source bytes remain
-blocking. This policy never prints secret, match, author or message fields.
+Only four exact findings in three immutable synthetic fixtures have been
+reviewed. New commits, paths, locations, rules or source bytes remain blocking.
+This policy never prints secret, match, author or message fields.
 """
 import argparse
 import hashlib
@@ -21,6 +21,13 @@ FIXTURE_SHA256 = 'e7f156518badf1a1334a58599043ab61c228297105e39c380a854b6cb61be0
 # Both lines assign explicitly fixture-labelled constants, subsequently
 # replaced by repeated-character markers. The complete original blob is pinned.
 REVIEWED_LOCATIONS = {(24, 24, 2, 34), (25, 25, 2, 40)}
+TRANSPORT_FIXTURE_COMMITS = frozenset((
+    '707ef913cb7e05a32ea1c015c69f952f3d4ca75c',
+    'c3fa75440d611c084bbaf7724903c00052b6ea29'))
+TRANSPORT_FIXTURE_PATH = 'validation/release_trials_0_340_545.json'
+TRANSPORT_FIXTURE_SHA256 = (
+    '8eb9b09ce5a606534b9aedbcbd7f1f85fa5ac203905abafc9f87256107c03b1a')
+TRANSPORT_REVIEWED_LOCATION = (5898, 5898, 13, 106)
 MODE = 'REDACTED_FULL_HISTORY_SECRET_REVIEW'
 
 
@@ -61,15 +68,25 @@ def load_report(path):
     return json.loads(raw.decode('utf-8'), object_pairs_hook=_pairs, parse_constant=lambda _: _fail())
 
 
-def _fixture_proof(repository):
-    reference = FIXTURE_COMMIT + ':' + FIXTURE_PATH
-    command = ['git', '-C', str(repository), 'cat-file']
+def _blob_proof(repository, *, commit, path, expected_sha256):
+    reference = commit + ':' + path
+    command = ['git', '--no-replace-objects', '-C', str(repository), 'cat-file']
     size = subprocess.run([*command, '-s', reference], capture_output=True, timeout=10, check=True)
     if not 1 <= int(size.stdout) <= 1024 * 1024:
         _fail()
     blob = subprocess.run([*command, 'blob', reference], capture_output=True, timeout=10, check=True).stdout
-    if len(blob) != int(size.stdout) or hashlib.sha256(blob).hexdigest() != FIXTURE_SHA256:
+    if len(blob) != int(size.stdout) or hashlib.sha256(blob).hexdigest() != expected_sha256:
         _fail()
+
+
+def _fixture_proof(repository):
+    _blob_proof(repository, commit=FIXTURE_COMMIT, path=FIXTURE_PATH,
+        expected_sha256=FIXTURE_SHA256)
+
+
+def _transport_fixture_proof(repository, commit):
+    _blob_proof(repository, commit=commit, path=TRANSPORT_FIXTURE_PATH,
+        expected_sha256=TRANSPORT_FIXTURE_SHA256)
 
 
 def review(rows, *, scan_exit_code, repository):
@@ -79,6 +96,7 @@ def review(rows, *, scan_exit_code, repository):
         _fail()
     blocking = []
     reviewed_locations = set()
+    reviewed_transport_commits = set()
     seen = set()
     proof_checked = False
     for row in rows:
@@ -107,6 +125,13 @@ def review(rows, *, scan_exit_code, repository):
                 _fixture_proof(repository)
                 proof_checked = True
             reviewed_locations.add(location)
+        elif (commit in TRANSPORT_FIXTURE_COMMITS and
+                path == TRANSPORT_FIXTURE_PATH and
+                rule == 'generic-api-key' and
+                location == TRANSPORT_REVIEWED_LOCATION):
+            if commit not in reviewed_transport_commits:
+                _transport_fixture_proof(repository, commit)
+            reviewed_transport_commits.add(commit)
         else:
             blocking.append(dict(rule=rule, commit=commit, line=location[0],
                 file_sha256=hashlib.sha256(path.encode()).hexdigest()))
@@ -115,16 +140,24 @@ def review(rows, *, scan_exit_code, repository):
     # presenting either one of the two individually valid locations.  New-only
     # reports remain ordinary blocking findings, while any reviewed location
     # requires the complete atomic set.
-    reviewed_scope_complete = (not reviewed_locations or
+    original_scope_complete = (not reviewed_locations or
         reviewed_locations == REVIEWED_LOCATIONS)
+    # The two transport findings are the same immutable generated blob on two
+    # separately reachable review commits.  If either is present, require the
+    # complete reviewed pair so a truncated scanner report cannot pass.
+    transport_scope_complete = (not reviewed_transport_commits or
+        reviewed_transport_commits == TRANSPORT_FIXTURE_COMMITS)
+    reviewed_scope_complete = (original_scope_complete and
+        transport_scope_complete)
     return dict(mode=MODE, scan_complete=reviewed_scope_complete,
         reviewed_scope_complete=reviewed_scope_complete,
         passed=reviewed_scope_complete and not blocking,
         scanner_exit_code=scan_exit_code, raw_findings=len(rows),
-        reviewed_synthetic_findings=len(reviewed_locations),
+        reviewed_synthetic_findings=(len(reviewed_locations) +
+            len(reviewed_transport_commits)),
         blocking_findings=len(blocking), locations=blocking,
         history_rewritten=False, scan_exclusions_added=False,
-        limitations='Two exact historical synthetic findings only; all other findings block. '
+        limitations='Four exact historical synthetic findings only; all other findings block. '
             'A completed scan/review is not a guarantee that no secret exists.')
 
 

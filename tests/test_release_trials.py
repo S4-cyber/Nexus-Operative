@@ -2714,6 +2714,39 @@ def test_transport_release_scope_does_not_trust_producer_constants(
         trials._validate('reconciliation_acceptance',result)
 
 
+def test_transport_release_accepts_exact_component_digest_references(
+        activity_sse_release_result):
+    result=copy.deepcopy(activity_sse_release_result)
+
+    trials._validate('reconciliation_acceptance',result)
+
+
+@pytest.mark.parametrize('mutation',(
+    'wrong_digest','invalid','missing','extra','subclass'))
+def test_transport_release_rejects_invalid_component_digest_references(
+        activity_sse_release_result,mutation):
+    result=copy.deepcopy(activity_sse_release_result)
+    digests=result['transport_uncertainty_matrix'][
+        'component_report_sha256']
+    if mutation=='wrong_digest':
+        digests['post_transport']='0'*64
+    elif mutation=='invalid':
+        digests['post_transport']='A'*64
+    elif mutation=='missing':
+        digests.pop('post_transport')
+    elif mutation=='extra':
+        digests['private_component']='0'*64
+    else:
+        class DigestMapping(dict):
+            pass
+        result['transport_uncertainty_matrix'][
+            'component_report_sha256']=DigestMapping(digests)
+
+    with pytest.raises(ValueError,
+            match='^RELEASE_TRIAL_TRANSPORT_UNCERTAINTY_MATRIX$'):
+        trials._validate('reconciliation_acceptance',result)
+
+
 @pytest.mark.parametrize(('module_name','component','code'), (
     ('nexus.paper_provider_post_reconciliation_review',
         'provider_post_reconciliation',

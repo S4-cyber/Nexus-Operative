@@ -6,6 +6,8 @@ authority.  The matrix is deliberately compact: component details stay in
 their separately validated release-profile reports.
 """
 import builtins
+import hashlib
+import json
 
 MODE = 'OFFLINE_PAPER_TRANSPORT_UNCERTAINTY_MATRIX'
 SOURCE = 'SYNTHETIC_LOCAL_POST_GET_SSE_UNCERTAINTY_MATRIX'
@@ -14,7 +16,9 @@ LIMITATIONS = (
     'SSE fixtures only. It proves that the reviewed local treatments cover '
     'single-attempt admission, unknown outcomes, lost acknowledgements, '
     'explicit recovery, bounded pacing, emergency-stop revocation and cold '
-    'replay together. It does not attest provider identity, an authorized '
+    'replay together. Canonical SHA-256 references identify the exact '
+    'validated public component dictionaries, but do not attest their '
+    'execution or origin. It does not attest provider identity, an authorized '
     'paper account, credentials, source delivery, broker-wide quotas, native '
     'durability, fees, funds, holdings, routing, sustained operation, '
     'performance, profitability or release acceptance.')
@@ -332,8 +336,19 @@ GET_CREDENTIAL_REVOCATION_KEYS = frozenset((
 GET_CREDENTIAL_REVOCATION_FALSE = GET_REVOCATION_FALSE
 
 PUBLIC_FIXTURE_KEYS = frozenset((
-    'mode', 'source', 'passed', 'surfaces_verified', *CHECKS,
+    'mode', 'source', 'passed', 'surfaces_verified',
+    'component_report_sha256', *CHECKS,
     *AUTHORITY_FLAGS, 'limitations'))
+
+COMPONENT_REPORT_NAMES = (
+    'get_recovery', 'post_transport', 'post_recovery',
+    'post_interruption', 'sse_reconnect', 'get_revocation',
+    'get_credential_revocation')
+
+
+def _report_sha256(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True,
+        separators=(',', ':')).encode()).hexdigest()
 
 
 def _component(value, *, keys, source, false_fields):
@@ -373,6 +388,10 @@ def review(get_recovery, post_transport, post_recovery, post_interruption,
         keys=GET_CREDENTIAL_REVOCATION_KEYS,
         source=GET_CREDENTIAL_REVOCATION_SOURCE,
         false_fields=GET_CREDENTIAL_REVOCATION_FALSE)
+    reports=(get_recovery, post_transport, post_recovery, post_interruption,
+        sse_reconnect, get_revocation, get_credential_revocation)
+    component_report_sha256={name:_report_sha256(report)
+        for name,report in zip(COMPONENT_REPORT_NAMES,reports,strict=True)}
     checks = dict(
         get_auth_denial_review_bound=True,
         get_lost_acknowledgement_replayed=True,
@@ -407,7 +426,8 @@ def review(get_recovery, post_transport, post_recovery, post_interruption,
         all_component_schemas_exact=True,
         all_external_authority_denied=True)
     return dict(mode=MODE, source=SOURCE, passed=all(checks.values()),
-        surfaces_verified=3, **checks,
+        surfaces_verified=3,
+        component_report_sha256=component_report_sha256, **checks,
         **{flag: False for flag in AUTHORITY_FLAGS},
         limitations=LIMITATIONS)
 

@@ -5,6 +5,8 @@ import os
 import pytest
 
 from tools import windows_installer_result_review as review
+from tools import windows_distribution_binding_review as distribution_review
+from tools import windows_owner_profile_review as owner_review
 
 
 VERSION = "0.340.364"
@@ -66,9 +68,9 @@ def test_exact_semantic_result_is_bound_to_phase_without_authority():
     assert "prior_version_saved_setup_survived_upgrade" in review.SEMANTIC_TRUE
     assert "prior_version_data_survived_upgrade" in review.SEMANTIC_TRUE
     assert "upgraded_executable_matches_standalone" in review.SEMANTIC_TRUE
-    assert "process_tree_containment_verified" in review.SEMANTIC_FALSE
+    assert "process_tree_containment_verified" in review.SEMANTIC_TRUE
     assert "all_external_processes_bounded" not in review.RAW_KEYS
-    assert "descendant containment" in review.RESULT_LIMITATIONS
+    assert "assigned-job process-tree shutdown" in review.RESULT_LIMITATIONS
     result = verify(*fixture())
     assert result["passed"] and result["phase_evidence_bound"]
     assert result["exact_source_bound"] and result["installer_digest_bound"]
@@ -88,6 +90,14 @@ def test_exact_semantic_result_is_bound_to_phase_without_authority():
     assert result["reinstalled_executable_matches_standalone"] is True
     assert all(result[key] is True for key in review.SEMANTIC_TRUE)
     assert all(result[key] is False for key in review.SEMANTIC_FALSE)
+
+
+def test_process_tree_claim_keeps_one_exact_limited_scope_across_reviewers():
+    assert review.RESULT_LIMITATIONS == distribution_review.RESULT_LIMITATIONS
+    assert review.RESULT_LIMITATIONS == owner_review.INSTALLER_RESULT_LIMITATIONS
+    assert "creation is not suspended" in review.RESULT_LIMITATIONS
+    assert "privileged breakaway" in review.RESULT_LIMITATIONS
+    assert "native-window" in review.RESULT_LIMITATIONS
 
 
 def test_equal_semantics_different_phase_review_bytes_change_binding():

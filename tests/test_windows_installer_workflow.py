@@ -22,6 +22,17 @@ def test_installer_smoke_bounds_root_wait_and_output_drains_and_records_phases()
     assert '$Process.Kill($true)' in process_script
     assert '. "$PSScriptRoot/windows_bounded_process.ps1"' in script
     assert '$ProcessOutputDrainTimeoutMilliseconds = 10000' in process_script
+    assert '$ProcessTreeShutdownTimeoutMilliseconds = 10000' in process_script
+    assert 'JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE' in process_script
+    assert 'AssignProcessToJobObject' in process_script
+    assert 'QueryInformationJobObject' in process_script
+    assert 'IsProcessInJob' in process_script
+    assert 'OpenProcess(PROCESS_TERMINATE | SYNCHRONIZE |' in process_script
+    assert 'TerminateProcess(process, 1)' in process_script
+    assert 'WaitForSingleObject(process, (uint)remaining)' in process_script
+    assert 'MaximumSimultaneousMembers = 256' in process_script
+    assert 'MaximumCumulativeMembers = 1024' in process_script
+    assert process_script.index('$job.TerminateAndWait($ProcessTreeShutdownTimeoutMilliseconds)') < process_script.index('$drainTask =')
     assert '[System.Threading.Tasks.Task]::WhenAll' in process_script
     assert '.Wait($ProcessOutputDrainTimeoutMilliseconds)' in process_script
     assert '$process.WaitForExit()' not in process_script
@@ -62,7 +73,7 @@ def test_installer_smoke_bounds_root_wait_and_output_drains_and_records_phases()
     assert "Upgrade uninstall modified upgraded saved setup" in script
     assert script.index('$upgradeSettingsHashAfterStart =') < script.index("'upgrade-uninstall' 180")
     assert script.index("'upgrade-uninstall' 180") < script.index('$upgradeSettingsHashAfterStart)')
-    assert "process_tree_containment_verified = $false" in script
+    assert "process_tree_containment_verified = $true" in script
     assert "all_external_processes_bounded" not in script
     assert "phase_evidence_recorded = $true" in script
     assert "maximum_root_process_timeout_seconds = 300" in script
@@ -93,7 +104,8 @@ def test_installer_smoke_bounds_root_wait_and_output_drains_and_records_phases()
 @pytest.mark.skipif(sys.platform != 'win32', reason='PowerShell process-handle behavior requires Windows')
 @pytest.mark.parametrize(('mode','expected_status','expected_exit','result_exists'), (
     ('normal','completed',0,True),
-    ('inherited-handle','failed',7,False),
+    ('inherited-handle','completed',0,True),
+    ('branching-tree','completed',0,True),
 ))
 def test_bounded_process_executes_normal_and_inherited_handle_cases(
         tmp_path, mode, expected_status, expected_exit, result_exists):
@@ -104,13 +116,20 @@ def test_bounded_process_executes_normal_and_inherited_handle_cases(
     child_pid=tmp_path/f'{mode}.pid'
     child_release=tmp_path/f'{mode}.release'
     child_exited=tmp_path/f'{mode}.exited'
+    grandchild_pid=tmp_path/f'{mode}.grandchild.pid'
     parent_script=tmp_path/'spawn_inherited_child.py'
     child_script=tmp_path/'hold_inherited_handles.py'
+    grandchild_script=tmp_path/'hold_grandchild.py'
     parent_script.write_text(
-        "import subprocess,sys\nsubprocess.Popen([sys.executable,*sys.argv[1:]],"
-        "stdout=sys.stdout,stderr=sys.stderr)\n",encoding='utf-8')
+        "import os,subprocess,sys,time\n"
+        "subprocess.Popen([sys.executable,*sys.argv[1:]],stdout=sys.stdout,stderr=sys.stderr)\n"
+        "deadline=time.monotonic()+5\n"
+        "while time.monotonic()<deadline and not (os.path.exists(sys.argv[2]) and (len(sys.argv)<=5 or os.path.exists(sys.argv[5]))):\n"
+        " time.sleep(0.02)\n",encoding='utf-8')
     child_script.write_text(
-        "import os,sys,time\n"
+        "import os,subprocess,sys,time\n"
+        "if len(sys.argv)>5:\n"
+        " subprocess.Popen([sys.executable,sys.argv[5],sys.argv[4]],stdout=sys.stdout,stderr=sys.stderr)\n"
         "open(sys.argv[1],'w',encoding='utf-8').write(str(os.getpid()))\n"
         "deadline=time.monotonic()+20\n"
         "while not os.path.exists(sys.argv[2]) and time.monotonic() < deadline:\n"
@@ -120,6 +139,10 @@ def test_bounded_process_executes_normal_and_inherited_handle_cases(
         "    with open(temporary,'w',encoding='utf-8') as marker:\n"
         "        marker.write('released')\n"
         "    os.replace(temporary,sys.argv[3])\n",encoding='utf-8')
+    grandchild_script.write_text(
+        "import os,sys,time\n"
+        "open(sys.argv[1],'w',encoding='utf-8').write(str(os.getpid()))\n"
+        "time.sleep(20)\n",encoding='utf-8')
     harness.write_text(r'''param(
     [Parameter(Mandatory=$true)][string]$Module,
     [Parameter(Mandatory=$true)][string]$Python,
@@ -129,8 +152,10 @@ def test_bounded_process_executes_normal_and_inherited_handle_cases(
     [Parameter(Mandatory=$true)][string]$ChildPid,
     [Parameter(Mandatory=$true)][string]$ChildRelease,
     [Parameter(Mandatory=$true)][string]$ChildExited,
+    [Parameter(Mandatory=$true)][string]$GrandchildPid,
     [Parameter(Mandatory=$true)][string]$ParentScript,
     [Parameter(Mandatory=$true)][string]$ChildScript,
+    [Parameter(Mandatory=$true)][string]$GrandchildScript,
     [Parameter(Mandatory=$true)][string]$Mode
 )
 $ErrorActionPreference = 'Stop'
@@ -145,7 +170,9 @@ function Write-Phase([string]$Label, [string]$Status, [int]$TimeoutSeconds) {
 }
 . $Module
 try {
-    if ($Mode -eq 'inherited-handle') {
+    if ($Mode -eq 'branching-tree') {
+        Invoke-BoundedProcess $Python @($ParentScript,$ChildScript,$ChildPid,$ChildRelease,$ChildExited,$GrandchildPid,$GrandchildScript) 'fixture' 6
+    } elseif ($Mode -eq 'inherited-handle') {
         Invoke-BoundedProcess $Python @($ParentScript,$ChildScript,$ChildPid,$ChildRelease,$ChildExited) 'fixture' 2
     } else {
         Invoke-BoundedProcess $Python @('-c',"print('ok')") 'fixture' 2
@@ -164,23 +191,32 @@ try {
         '-Result',os.fspath(result),'-ErrorResult',os.fspath(error_result),
         '-ChildPid',os.fspath(child_pid),'-ChildRelease',os.fspath(child_release),
         '-ChildExited',os.fspath(child_exited),
+        '-GrandchildPid',os.fspath(grandchild_pid),
         '-ParentScript',os.fspath(parent_script),'-ChildScript',os.fspath(child_script),
+        '-GrandchildScript',os.fspath(grandchild_script),
         '-Mode',mode,
     ],timeout=18,check=False,capture_output=True,text=True)
     assert completed.returncode == expected_exit, (completed.stdout,completed.stderr)
     records=[json.loads(line) for line in evidence.read_text(encoding='utf-8-sig').splitlines()]
     assert [record['status'] for record in records] == ['started',expected_status]
     assert result.exists() is result_exists
-    if mode == 'inherited-handle':
-        assert error_result.read_text(encoding='utf-8') == (
-            'Installer smoke phase output streams did not close within the fixed bound: fixture')
-        assert int(child_pid.read_text(encoding='utf-8')) > 0
+    if mode in {'inherited-handle','branching-tree'}:
+        assert not error_result.exists()
+        pid=int(child_pid.read_text(encoding='utf-8'))
+        assert pid > 0
         assert not child_exited.exists()
-        child_release.write_text('release',encoding='utf-8')
-        deadline=time.monotonic()+5
-        while time.monotonic() < deadline and not child_exited.exists():
-            time.sleep(0.05)
-        assert child_exited.read_text(encoding='utf-8') == 'released'
+        import ctypes
+        handle=ctypes.windll.kernel32.OpenProcess(0x1000,False,pid)
+        if handle:
+            ctypes.windll.kernel32.CloseHandle(handle)
+        assert not handle
+        if mode == 'branching-tree':
+            descendant=int(grandchild_pid.read_text(encoding='utf-8'))
+            assert descendant > 0
+            handle=ctypes.windll.kernel32.OpenProcess(0x1000,False,descendant)
+            if handle:
+                ctypes.windll.kernel32.CloseHandle(handle)
+            assert not handle
     else:
         assert not error_result.exists()
 

@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.542'
+REVISION = '0.340.543'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -2446,6 +2446,16 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
 DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + ' Provider POST/GET budgeting, account-read pacing and Activity SSE cursor retention now fail closed when any retained directory ancestor is replaced, even if the same immediate entry parent and owner directory are moved back under the original path. Mandatory saved evidence exercises the independent refusal without claiming provider, broker, distributed-owner or Windows owner-profile acceptance.')
     if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
+CURRENT_HARDENING = "v0.340.543 assigns every Windows installer-smoke root to a kill-on-close Job Object immediately after start. Root completion is followed by a fixed ten-second shutdown that repeatedly snapshots at most 256 assigned members, retains identity-checked process handles, terminates and waits each batch, bounds cumulative membership at 1,024 and returns only after a fresh empty snapshot plus zero native active-process accounting. Redirected-output drainage remains a separate fixed ten-second phase. Creation is not suspended, so pre-assignment escape, privileged breakaway, hostile processes, clean-machine, native-window, ACL and ordinary-owner acceptance remain open. Exact development head 25d6d3d25f37ce164a7f2537cc10f21c3594682b passed its research, security and Windows workflows and produced a source-bound paper/simulated v0.340.542 distribution; that artifact remains bound to v0.340.542 and is not relabelled. Fresh v0.340.543 hosted Windows and distribution evidence remain mandatory. No UI control or modifiable parameter changed; engagement stays OFF and the seven tabs plus black/bright-purple bottom-right hover help remain intact. This is M1/D1 and M9/D9 installer-containment evidence hardening, not broker, sustained-market, funding, cloud, live or release acceptance. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), 0/9 stages accepted, no release or trading authority."
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; Windows installer phases now require bounded assigned-job process-tree shutdown before output drainage, with fresh hosted Windows execution still required' if item.id in ('M1','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Installer phases now fail closed unless their assigned Windows Job Object reaches an empty member snapshot and zero active-process accounting inside the fixed shutdown bound.')
+    if stage['id'] in ('D1','D9') else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'
 

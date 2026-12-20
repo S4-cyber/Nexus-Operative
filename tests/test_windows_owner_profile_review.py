@@ -225,9 +225,9 @@ def test_exact_owner_profile_probe_is_bound_without_promoting_authority(tmp_path
     assert "external_process_output_drains_bounded" in review.INSTALLER_RESULT_TRUE
     assert "cross_version_upgrade_verified" in review.INSTALLER_RESULT_TRUE
     assert "prior_version_saved_setup_survived_upgrade" in review.INSTALLER_RESULT_TRUE
-    assert "process_tree_containment_verified" in review.INSTALLER_RESULT_FALSE
+    assert "process_tree_containment_verified" in review.INSTALLER_RESULT_TRUE
     assert "all_external_processes_bounded" not in review.INSTALLER_RESULT_KEYS
-    assert "descendant containment" in review.INSTALLER_RESULT_LIMITATIONS
+    assert "assigned-job process-tree shutdown" in review.INSTALLER_RESULT_LIMITATIONS
     parts = fixture(tmp_path)
     result = verify(parts)
     assert result["passed"] and result["ordinary_user_profile_checked"]

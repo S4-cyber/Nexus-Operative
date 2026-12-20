@@ -53,9 +53,11 @@ RELEASE_EVIDENCE_VERIFICATION_LIMITATIONS = (
     "deployment or release approval. Independent evidence and owner approval remain required."
 )
 INSTALLER_RESULT_LIMITATIONS = (
-    "Successful CI installer semantic checks include one pinned prior-installer in-place upgrade and "
-    "bounded redirected-output drainage; descendant containment is not verified; not clean-machine, "
-    "native-window, ordinary-user, power-loss, broker, market, funds or release acceptance."
+    "Successful CI installer semantic checks include one pinned prior-installer in-place upgrade, "
+    "bounded redirected-output drainage and assigned-job process-tree shutdown. The claim is limited "
+    "to ordinary same-host descendants assigned after root start; creation is not suspended and "
+    "privileged breakaway, hostile-process, clean-machine, native-window, ordinary-user, ACL, "
+    "power-loss, broker, market, funds and release acceptance remain unverified."
 )
 PHASE_LIMITATIONS = (
     "Successful CI phase-sequence review only. Timestamps and process results are runner-generated "
@@ -71,10 +73,10 @@ INSTALLER_RESULT_TRUE = {
     "installer_digest_bound", "single_session_bound", "installed_executable_matches_standalone",
     "reinstalled_executable_matches_standalone", "cross_version_upgrade_verified",
     "prior_version_saved_setup_survived_upgrade", "prior_version_data_survived_upgrade",
-    "upgraded_executable_matches_standalone",
+    "upgraded_executable_matches_standalone", "process_tree_containment_verified",
 }
 INSTALLER_RESULT_FALSE = {
-    "process_tree_containment_verified", "native_window_verified", "native_windows_acceptance",
+    "native_window_verified", "native_windows_acceptance",
     "actual_broker_acceptance", "live_orders_enabled", "money_movement_enabled", "release_approved",
 }
 INSTALLER_RESULT_KEYS = {

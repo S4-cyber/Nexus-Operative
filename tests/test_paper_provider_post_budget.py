@@ -437,10 +437,9 @@ def test_ownership_finalization_attempts_all_cleanup_and_keeps_first_failure(
     owner=budget.ownership();owner.__enter__();fd=owner.fd
     os.lseek(fd,0,os.SEEK_SET);assert os.write(fd,b'X')==1
     original_close=os.close;original_release=owner.process_owner.release
-    close_calls=0;release_calls=0
+    closed_descriptors=[];release_calls=0
     def close_then_raise(value):
-        nonlocal close_calls
-        close_calls+=1;original_close(value)
+        closed_descriptors.append(value);original_close(value)
         raise OSError('private close failure')
     def release_then_raise():
         nonlocal release_calls
@@ -451,7 +450,10 @@ def test_ownership_finalization_attempts_all_cleanup_and_keeps_first_failure(
     with pytest.raises(ValueError,
             match='^PAPER_PROVIDER_POST_BUDGET_OWNER_FILE_CHANGED$'):
         owner.__exit__()
-    assert close_calls==1 and release_calls==1
+    # Descriptor-bound ancestry validation may close retained directory
+    # descriptors through this deliberately global monkeypatch. The finalizer
+    # must still close its exact marker descriptor once and attempt release.
+    assert closed_descriptors.count(fd)==1 and release_calls==1
     assert owner.process_owner.key is None
     with pytest.raises(OSError):
         os.fstat(fd)

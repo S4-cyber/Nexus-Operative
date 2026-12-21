@@ -17,6 +17,27 @@ python -m tools.reasoning_eval
 
 For fee changes, try equality at the conservative edge threshold, one unit on either side, a halt with an unreconciled account and a stale quote with a thin sample. Run the complete regression, browser and release evidence checks before acceptance. Release and live authority remain separate.
 
+## Run parallel checks from a clean Git checkout
+
+Use a separate, activated development environment with Python 3.11 or 3.12. Start with two workers on a laptop. Raise the count only when there is spare memory and CPU. The plan command checks the Windows worker count without running the suite.
+
+```sh
+git status --short --branch
+git diff --check
+python -m pip install -e ".[dev]"
+python -m pip install "pytest>=8,<10" "pytest-split==0.11.0"
+python -m tools.parallel_checks --workers 8 --plan
+python -m tools.parallel_checks --workers 2
+```
+
+[pytest-split](https://github.com/jerry-git/pytest-split) 0.11.0 (MIT) assigns the timed units with `least_duration`. The wrapper checks each assignment against the native scheduler and rejects missing, extra, empty, repeated or moved units. Untimed cases keep the existing stable fallback. All workers must finish successfully. Operative keeps the four expensive shared fixtures on one worker per fixture. Other parameterized cases use a stable identifier in the timing table so the table does not contain their arguments. Each worker collects the suite and runs its own subset. A simultaneous pytest-split CLI filter and Nexus shard filter is an error.
+
+The pull request feedback job uses the Linux Python 3.12 lock in `tools/split.txt`. Keep the adapter and lock together when updating the plugin. The release workflow consumes the same placement hints without requiring the plugin. Local checks never substitute for Windows validation or review.
+
+### Refresh the hints
+
+Start from a complete green [Windows run](https://github.com/S4-cyber/Nexus-Operative/actions/runs/50733779151). Use the 25 slowest phase records per worker. Sum setup, call and teardown by `ops.shard_costs.schedule_key(nodeid)` and round seconds. Update existing hints and add a new key at 14 seconds or more. Retain earlier estimates below the reporting cutoff. Treat these incomplete timings as relative weights. Compare the slowest worker and total pass, skip and failure counts across complete runs before attributing a speed change to the schedule. Never commit raw duration caches or test arguments.
+
 ## Next product checks
 
 1. Extend M3 and M4 with independently labeled timing, duplicate fill, fee, stale quote and conflicting account cases. Preserve every stop and amount limit. Keep uncertain outcomes pending reconciliation.

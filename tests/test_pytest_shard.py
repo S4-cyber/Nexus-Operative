@@ -97,3 +97,19 @@ def test_real_expensive_fixture_consumers_share_one_group_per_fixture():
         indices = {shard_number(TRIALS + name + param, 8)
                    for name in names for param in ("", "[extra]")}
         assert len(indices) == 1
+
+
+def test_mixing_two_shard_selectors_cannot_silently_drop_tests():
+    from ops.pytest_shard import pytest_collection_modifyitems
+    from types import SimpleNamespace
+    options = {"--nexus-shard-index": 0, "--nexus-shard-count": 2, "splits": 2}
+    with pytest.raises(pytest.UsageError, match="PYTEST_SHARD_CONFLICT"):
+        pytest_collection_modifyitems(SimpleNamespace(getoption=lambda name, default=None: options.get(name, default)), [])
+
+
+def test_timing_keys_keep_parameter_values_out_of_the_table():
+    from ops.shard_costs import SLOW_CASES, schedule_key
+    one = schedule_key("tests/test_a.py::test_x[private value]")
+    two = schedule_key("tests/test_a.py::test_x[other]")
+    assert one != two and "private" not in one
+    assert all("[" not in key for key in SLOW_CASES)

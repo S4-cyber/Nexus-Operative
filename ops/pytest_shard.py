@@ -31,16 +31,20 @@ def balanced_slots(costs, count):
 
 
 @lru_cache(maxsize=15)
-def _schedule(count):
-    return balanced_slots(SLOW_CASES, count)
+def _schedule(count, use_split):
+    native = balanced_slots(SLOW_CASES, count)
+    if use_split:
+        from tools.parallel_checks import split_plan
+        return split_plan(SLOW_CASES, count, native)
+    return native
 
 
-def shard_number(nodeid, count):
+def shard_number(nodeid, count, *, use_split=False):
     """Return the sole stable shard assigned to one exact pytest node id."""
     if (type(nodeid) is not str or not nodeid or
             type(count) is not int or not 2 <= count <= 16):
         raise ValueError("PYTEST_SHARD_ARGUMENT_INVALID")
-    measured = _schedule(count).get(schedule_key(nodeid))
+    measured = _schedule(count, use_split).get(schedule_key(nodeid))
     if measured is not None:
         return measured
     return int.from_bytes(sha256(nodeid.encode("utf-8")).digest()[:8], "big") % count
@@ -55,6 +59,7 @@ def shard_options(index, count):
 
 def pytest_addoption(parser):
     group = parser.getgroup("nexus-ci-shard")
+    group.addoption("--nexus-use-pytest-split", action="store_true")
     group.addoption("--nexus-shard-index", type=int, default=None)
     group.addoption("--nexus-shard-count", type=int, default=None)
 
@@ -62,13 +67,16 @@ def pytest_addoption(parser):
 def pytest_collection_modifyitems(config, items):
     index = config.getoption("--nexus-shard-index")
     count = config.getoption("--nexus-shard-count")
-    if index is None and count is None:
+    use_split = config.getoption("--nexus-use-pytest-split")
+    if index is None and count is None and not use_split:
         return
+    if config.getoption("splits", default=None) is not None:
+        raise pytest.UsageError("PYTEST_SHARD_CONFLICT")
     try:
         index, count = shard_options(index, count)
     except ValueError as error:
         raise pytest.UsageError(str(error)) from error
-    assigned = [(item, shard_number(item.nodeid, count)) for item in items]
+    assigned = [(item, shard_number(item.nodeid, count, use_split=use_split)) for item in items]
     selected = [item for item, shard in assigned if shard == index]
     deselected = [item for item, shard in assigned if shard != index]
     if not selected:

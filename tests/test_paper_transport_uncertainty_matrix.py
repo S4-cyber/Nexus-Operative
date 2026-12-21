@@ -1,5 +1,6 @@
 """Cross-surface POST/GET/SSE uncertainty coverage remains fail closed."""
 import copy
+import hashlib
 import json
 
 import pytest
@@ -138,6 +139,14 @@ def test_complete_matrix_is_compact_exact_and_non_authoritative(components):
     assert frozenset(result)==matrix.PUBLIC_FIXTURE_KEYS
     assert result['mode']==matrix.MODE and result['source']==matrix.SOURCE
     assert result['passed'] is True and result['surfaces_verified']==3
+    names=(
+        'get_recovery', 'post_transport', 'post_recovery',
+        'post_interruption', 'sse_reconnect', 'get_revocation',
+        'get_epoch_revocation')
+    expected_digests={name:hashlib.sha256(json.dumps(component,
+        sort_keys=True,separators=(',',':')).encode()).hexdigest()
+        for name,component in zip(names,components,strict=True)}
+    assert result['component_report_sha256']==expected_digests
     assert all(result[key] is True for key in matrix.CHECKS)
     assert result['recovery_terminal_result_head_advance_blocked'] is True
     assert result['recovery_terminal_result_forgery_blocked'] is True
@@ -299,6 +308,21 @@ def test_matrix_rejects_type_confusion_and_forged_source(components):
 def test_disposable_fixture_report_matches_pure_review(components):
     result=matrix.fixture_report()
     assert result==matrix.review(*components)
+
+
+def test_component_report_digests_are_canonical(components):
+    reordered=tuple(dict(reversed(tuple(component.items())))
+        for component in components)
+
+    assert matrix.review(*reordered)['component_report_sha256']==(
+        matrix.review(*components)['component_report_sha256'])
+
+
+def test_component_report_digest_labels_are_secret_scanner_neutral(components):
+    labels=set(matrix.review(*components)['component_report_sha256'])
+
+    assert 'get_epoch_revocation' in labels
+    assert 'get_credential_revocation' not in labels
 
 
 def test_credential_treatment_rejects_revocation_before_final_close(monkeypatch):

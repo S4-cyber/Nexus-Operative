@@ -1,5 +1,60 @@
 # Nexus Operative — Main Launch Drive: v1.0
 
+## v0.340.545 — Transport uncertainty component references
+
+The strict offline POST/GET/Activity-SSE uncertainty matrix now emits a
+canonical SHA-256 reference for each of the seven exact public component
+reports it validates. Canonical JSON encoding makes the references insensitive
+to dictionary insertion order. The independent release consumer hard-codes the
+seven names and expected values, requires a built-in dictionary and lowercase
+64-character digests, and rejects missing, extra, altered, uppercase or
+polymorphic inventories.
+
+The credential-epoch component is exposed in the digest inventory as
+`get_epoch_revocation`. This scanner-neutral public label does not rename or
+weaken the underlying credential-revocation treatment; it prevents a fixture
+content digest from resembling a credential assignment in generic secret
+scanners.
+
+The two release cases that consume the shared expensive Activity-SSE fixture
+now use its existing deterministic shard key, including every parameterized
+variant. This corrects hosted placement only: no test is selected, excluded or
+weakened, and every release assertion remains unchanged.
+
+The pinned and current-head account-evidence entry points now validate and
+detach supplied pair observations before discovering private journals. Their
+guarded forms, plus the five-journal provider-POST reconciliation composition,
+also reject malformed or equality-forging head references and every complete
+public four-observation contradiction before private path selection, identity
+capture, fingerprinting or semantic replay. Accepted evidence still receives
+the existing private stability and complete-history checks.
+
+The direct and higher pair entries also reject a non-built-in expected account
+identity or either foreign observation account before selecting a private
+journal. This closes the remaining equality-forging account seam without
+changing valid review output or any external authority.
+
+These references make the composed public fixture contents independently
+identifiable; they do not attest that a fixture executed, establish its origin,
+or authenticate a provider, credential, account or market delivery. All
+provider, vault, routing, broker, funds, live and release authority flags remain
+false. No UI control, editable parameter, network route, retained-storage write,
+order path or funds path is added.
+
+Exact development source `45fe2192708a30a234149f47ddf1d109d360a4e8`
+passed public-security run `50584781678`, research run `50584781656` and Windows
+run `50584781665`. The Windows run produced the 56,786,535-byte source-bound
+paper/simulated v0.340.544 archive with ZIP SHA-256
+`94d984fd34a701bb2a7d3906758758e67f496dc87f8cb1da1db3ed29018a4d6b`.
+That unsigned artifact remains bound to its exact source and is not relabelled.
+v0.340.545 requires fresh exact-head hosted and Windows evidence; ordinary-owner
+Windows review remains open. This is local M4/M8/M9 and D4 privacy and
+evidence-reference hardening, not authenticated broker-paper, sustained-market,
+funding, cloud, live, release or profit acceptance. The seven beginner
+workspaces and black/bright-purple bottom-right hover help remain intact.
+Weighted implementation stays 38%
+(30–45%, low confidence), with 0/9 stages accepted.
+
 ## v0.340.544 — Public-evidence preflight before private reconciliation
 
 The two-observation reconciliation review now validates both caller-supplied

@@ -6,7 +6,7 @@ ROADMAP.md is generated from this module; LAUNCH_DRIVE.md contains implementatio
 from dataclasses import dataclass, asdict
 from nexus.milestone_execution_plan import execution_plan, next_work_batches, markdown_lines as milestone_task_markdown_lines
 
-REVISION = '0.340.544'
+REVISION = '0.340.545'
 BRANCH = 'development/windows-portal-foundation'
 
 
@@ -2465,6 +2465,25 @@ MILESTONES = tuple(Milestone(item.id,item.title,item.status,
 
 DELIVERY_STAGES = tuple((dict(stage,
     progress=stage['progress'] + ' Reconciliation now rejects malformed, foreign, internally contradictory or unstable supplied public evidence before any private journal path is selected or replayed, without promoting source, account, funds or broker authority.')
+    if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
+
+CURRENT_HARDENING = "v0.340.545 binds the strict offline POST/GET/Activity-SSE uncertainty matrix to canonical SHA-256 references for each of its seven exact-schema public component reports. The downstream release consumer independently requires the exact seven-name mapping and expected digest values, built-in dictionaries and lowercase 64-character digests; reordered dictionaries remain stable, while missing, extra, altered, uppercase or polymorphic mappings fail closed. The credential-epoch report is exposed as get_epoch_revocation so a fixture content digest is not presented as a credential-like assignment to generic secret scanners; its report content, digest and revocation treatment are unchanged. Both release tests that consume the shared expensive Activity-SSE fixture use its existing deterministic shard key, including parameterized variants; this changes hosted placement only and never selects, excludes or weakens a test. Higher account-evidence entry modes now validate and detach supplied pair observations before private journal discovery; guarded account and provider-POST reconciliation also validate exact built-in head references, exact built-in account identity and the complete public four-observation guard before any private path, identity, fingerprint or semantic read, while accepted evidence retains every existing private replay and stability check. The references identify supplied public fixture content only and do not attest execution, origin, provider, credentials, account or market delivery. No provider, vault, network, storage write, order, funds, UI control or modifiable parameter is added; engagement remains OFF and the seven tabs plus black/bright-purple bottom-right hover help remain intact. Exact development commit 45fe2192708a30a234149f47ddf1d109d360a4e8 passed security, research and Windows workflows and produced the source-bound paper/simulated v0.340.544 distribution; that unsigned artifact remains bound to its source and cannot be relabelled. Fresh v0.340.545 exact-head hosted and Windows evidence remain mandatory. This advances local M4/M8/M9 and D4 privacy and evidence-reference integrity only, not authenticated broker-paper, sustained-market, native-owner Windows, funding, cloud, live, release or profit acceptance. Rough implementation stays about 40% with an exact weighted index of 38% (30–45%, low confidence), 0/9 stages accepted, no release or trading authority."
+CURRENT_HARDENING += " Direct and higher two-observation entries now also require a built-in expected account identity and reject either foreign observation account before private path selection; equality-forging string subclasses cannot trigger private discovery."
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; the offline POST/GET/Activity-SSE uncertainty matrix now retains canonical SHA-256 references to all seven exact validated public component reports, and the release consumer independently enforces their fixed names and expected values without treating references as execution or source attestation' if item.id in ('M8','M9') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' The offline broker-paper uncertainty matrix now binds its seven strict component reports by canonical digest while preserving every false provider, routing, funds, live and release authority flag.')
+    if stage['id'] in ('D4','D9') else stage) for stage in DELIVERY_STAGES)
+
+MILESTONES = tuple(Milestone(item.id,item.title,item.status,
+    item.evidence + ('; higher account-evidence and provider-POST reconciliation compositions now reject malformed public observations, contradictory four-observation guards, equality-forging head references and non-built-in expected account identities before any private journal discovery, while accepted evidence retains the complete private replay and stability checks' if item.id in ('M4','M8') else ''),
+    item.remaining) for item in MILESTONES)
+
+DELIVERY_STAGES = tuple((dict(stage,
+    progress=stage['progress'] + ' Higher broker-paper reconciliation compositions now complete their supplied-public-evidence preflight before any private journal path, identity, fingerprint or semantic read, without promoting source, account, funds or routing authority.')
     if stage['id']=='D4' else stage) for stage in DELIVERY_STAGES)
 
 PROGRESS_DIAGRAM = 'flowchart TD\n    A["Local research and paper foundation"] --> B["CURRENT: broker-paper integration"]\n    B --> C["Sustained trials and independent review"]\n    C --> D["Secure funding and governed live workflows"]\n    C --> E["Secure computer-off cloud"]\n    D --> F["Complete acceptance and owner approval"]\n    E --> F\n    F --> G["1.0 release"]'

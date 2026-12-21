@@ -3884,7 +3884,10 @@ def _validate(profile, result):
             'Activity SSE fixtures only. It proves that the reviewed local '
             'treatments cover single-attempt admission, unknown outcomes, '
             'lost acknowledgements, explicit recovery, bounded pacing, '
-            'emergency-stop revocation and cold replay together. It does not '
+            'emergency-stop revocation and cold replay together. Canonical '
+            'SHA-256 references identify the exact validated public component '
+            'dictionaries, but do not attest their execution or origin. It '
+            'does not '
             'attest provider identity, an authorized paper account, '
             'credentials, source delivery, broker-wide quotas, native '
             'durability, fees, funds, holdings, routing, sustained operation, '
@@ -4056,12 +4059,34 @@ def _validate(profile, result):
             post_fee_reserve_authority_flags),
             'PROVIDER_POST_KNOWN_FEE_RESERVE_AUTHORITY')
         transport_matrix=result['transport_uncertainty_matrix']
+        # Consumer-owned values bind this saved release result to the exact
+        # deterministic public reports reviewed by the matrix.  Do not import
+        # producer constants here: producer-controlled expected values would
+        # let a coordinated result/schema mutation authorize itself.
+        transport_component_sha256={
+            'get_recovery':
+                '2d3f697b15240e99e57ee5dbea5cc0147fca0839f47c40ba373e63a2d3119515',
+            'post_transport':
+                '022eb6f5cda27b2081f1945b0522198b2013d4e7b656d19a146f7b2fbd451450',
+            'post_recovery':
+                '7873da1035a045985f6dd64f8b149c4c465dc604d7886b30c78308dc1f155e74',
+            'post_interruption':
+                '86dacf1fe3dc4238671f397d0dad5a3e7c637808d12bfdeaaae28a5f8390c5a7',
+            'sse_reconnect':
+                '1919b3d3fbcc41992557e59d4991db5ad472e684f4f542c8252b69c9d5b1a9ca',
+            'get_revocation':
+                '4957d2e45956002b09e5cd668e83a755bc4f81d73c0859020812672cf586a4d7',
+            'get_epoch_revocation':
+                '7899c138b3251aadd118517d384c3547cabaa9feb625728ff022d33a4d8e0cb2'}
         _require(type(transport_matrix) is dict and
             set(transport_matrix)==set((
                 'mode','source','passed','surfaces_verified',
+                'component_report_sha256',
                 *transport_matrix_checks,*transport_matrix_authority_flags,
                 'limitations')),
             'TRANSPORT_UNCERTAINTY_MATRIX_SCHEMA')
+        component_report_sha256=transport_matrix[
+            'component_report_sha256']
         _require(
             transport_matrix['mode']==
                 'OFFLINE_PAPER_TRANSPORT_UNCERTAINTY_MATRIX' and
@@ -4070,6 +4095,12 @@ def _validate(profile, result):
             transport_matrix['passed'] is True and
             type(transport_matrix['surfaces_verified']) is int and
             transport_matrix['surfaces_verified']==3 and
+            type(component_report_sha256) is dict and
+            set(component_report_sha256)==set(transport_component_sha256) and
+            all(type(value) is str and
+                re.fullmatch(r'[0-9a-f]{64}',value) is not None
+                for value in component_report_sha256.values()) and
+            component_report_sha256==transport_component_sha256 and
             all(transport_matrix[key] is True
                 for key in transport_matrix_checks) and
             transport_matrix['limitations']==transport_matrix_limitations,

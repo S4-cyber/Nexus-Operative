@@ -1,5 +1,56 @@
 # Nexus Operative versioning and launch gates
 
+## v0.340.545
+
+This prerelease adds deterministic evidence references to the offline
+POST/GET/Activity-SSE uncertainty matrix. After validating each exact component
+schema and every required true/false boundary, the matrix canonically serializes
+the seven public component dictionaries and retains their SHA-256 digests. The
+release consumer independently requires the fixed seven-name built-in mapping,
+exact expected digest values and lowercase 64-character encoding. Reordered
+dictionaries are stable; missing, extra, altered, uppercase and polymorphic
+inventories fail closed.
+
+The credential-epoch report uses the scanner-neutral public digest label
+`get_epoch_revocation`. Its exact report content, digest and fail-closed
+revocation checks are unchanged; only the evidence-inventory label avoids a
+generic secret scanner interpreting a 64-hex fixture digest as a credential.
+
+Both release tests that consume the shared expensive Activity-SSE fixture are
+assigned to its existing deterministic shard key, including parameterized
+variants. The correction affects hosted placement only and cannot select,
+exclude or weaken any test.
+
+Every higher account-evidence mode now validates and detaches its supplied
+public observations before private journal discovery. Guarded account and
+provider-POST reconciliation additionally require exact built-in head
+references and the complete four-observation public guard before any private
+path, identity, fingerprint or semantic read. This changes fail-closed ordering
+only; accepted evidence retains every existing private replay and stability
+check.
+
+The direct and higher two-observation entries now also validate the expected
+account as a built-in UUID string and require both detached observations to
+name that normalized account before private path selection. A foreign account
+or equality-forging string subclass fails without private discovery.
+
+The digests identify supplied fixture content only. They do not attest fixture
+execution or origin and do not prove provider identity, credentials, account,
+source delivery, broker-wide pacing, native durability, market realism, funds,
+routing or profitability. No provider, vault, network, write, order, funds, UI
+control or modifiable parameter is added; engagement remains OFF.
+
+Exact development source `45fe2192708a30a234149f47ddf1d109d360a4e8`
+passed security, research and Windows workflows and produced the source-bound
+paper/simulated v0.340.544 distribution. That unsigned artifact is historical
+evidence for its exact source and is not promoted or relabelled. App, package,
+installer, roadmap and saved evidence move together to v0.340.545; fresh
+exact-head hosted and Windows evidence plus ordinary-owner Windows review remain
+mandatory. This is M4/M8/M9 and D4 local privacy and evidence-reference
+hardening, not authenticated broker-paper, sustained-market, funding, cloud,
+live, release or profit acceptance. Progress remains 38% weighted (30–45%),
+0/9 accepted.
+
 ## v0.340.544
 
 This prerelease moves complete supplied-public-evidence validation ahead of

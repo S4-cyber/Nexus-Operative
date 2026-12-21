@@ -17,7 +17,6 @@ from nexus.broker_activity_store import MAX_DATABASE_BYTES as ACTIVITY_DATABASE_
 from nexus import paper_request_activity_acceptance as requests
 from nexus import paper_reconciliation_acceptance as inventory
 from nexus import paper_observation_review as observations
-from nexus import portable_paper_observation as portable
 from nexus.paper_activity_acceptance_store import MAX_DATABASE_BYTES as ACCEPTANCE_DATABASE_BYTES
 from nexus.paper_activity_acceptance_probe import status as acceptance_status, _private_path
 from nexus.paper_read_pacing import MAX_DATABASE_BYTES as PACING_DATABASE_BYTES
@@ -42,6 +41,12 @@ PUBLIC_FIXTURE_KEYS=frozenset(('source','passed','component_heads_bound',
 
 
 def _fail(code):raise ValueError('PAPER_ACCOUNT_EVIDENCE_'+code)
+
+
+def _require_head_references(*heads):
+    if any(type(head) is not str or re.fullmatch(r'[0-9a-f]{64}',head) is None
+            for head in heads):
+        _fail('HEAD_REFERENCE')
 
 
 def _review_paths(request_journal_path,pacing_path,activity_store_path,acceptance_store_path):
@@ -88,6 +93,10 @@ def review_current(*,expected_account_id,request_journal_path,pacing_path,activi
     No lock/reservation or atomic cross-database snapshot is implied. A changed
     sampled head fails the ordinary review; there is no automatic retry.
     """
+    first,last=inventory._preflight_pair_observations(
+        expected_account_id=expected_account_id,
+        opening_observation=opening_observation,
+        closing_observation=closing_observation)
     paths=_review_paths(request_journal_path,pacing_path,activity_store_path,acceptance_store_path)
     stable_read,fingerprints=_stable_reader(paths)
     current=stable_read(lambda: acceptance_status(expected_account_id=expected_account_id,
@@ -100,7 +109,7 @@ def review_current(*,expected_account_id,request_journal_path,pacing_path,activi
         request_journal_path=request_journal_path,
         pacing_path=pacing_path,activity_store_path=activity_store_path,acceptance_store_path=acceptance_store_path,
         expected_request_head=request['head_sha256'],expected_activity_head=current['retention_head_sha256'],
-        opening_observation=opening_observation,closing_observation=closing_observation))
+        opening_observation=first,closing_observation=last))
     # Also fence the pacing/acceptance heads sampled before request replay.
     if any(result[key]!=current[source] for key,source in
            (('pacing_head_sha256','pacing_head_sha256'),('acceptance_head_sha256','acceptance_head_sha256'))):
@@ -112,6 +121,13 @@ def review_current_with_stability_guards(*,expected_account_id,request_journal_p
         activity_store_path,acceptance_store_path,pre_opening_observation,
         opening_observation,closing_observation,post_closing_observation):
     """Sample current heads once, then run the guarded pinned composition."""
+    observations,_=inventory._preflight_stability_observations(
+        expected_account_id=expected_account_id,
+        pre_opening_observation=pre_opening_observation,
+        opening_observation=opening_observation,
+        closing_observation=closing_observation,
+        post_closing_observation=post_closing_observation)
+    pre_opening,opening,closing,post_closing=observations
     paths=_review_paths(request_journal_path,pacing_path,activity_store_path,acceptance_store_path)
     stable_read,fingerprints=_stable_reader(paths)
     current=stable_read(lambda: acceptance_status(expected_account_id=expected_account_id,
@@ -125,8 +141,8 @@ def review_current_with_stability_guards(*,expected_account_id,request_journal_p
         activity_store_path=activity_store_path,acceptance_store_path=acceptance_store_path,
         expected_request_head=request['head_sha256'],
         expected_activity_head=current['retention_head_sha256'],
-        pre_opening_observation=pre_opening_observation,opening_observation=opening_observation,
-        closing_observation=closing_observation,post_closing_observation=post_closing_observation))
+        pre_opening_observation=pre_opening,opening_observation=opening,
+        closing_observation=closing,post_closing_observation=post_closing))
     if any(result[key]!=current[source] for key,source in
            (('pacing_head_sha256','pacing_head_sha256'),('acceptance_head_sha256','acceptance_head_sha256'))):
         _fail('JOURNALS_CHANGED_DURING_REVIEW')
@@ -189,11 +205,13 @@ def review(*,expected_account_id,request_journal_path,pacing_path,activity_store
            acceptance_store_path,expected_request_head,expected_activity_head,
            opening_observation,closing_observation):
     """Compose current heads once; disagreement remains diagnostic, never authority."""
-    for head in (expected_request_head,expected_activity_head):
-        if type(head) is not str or re.fullmatch('[0-9a-f]{64}',head) is None:_fail('HEAD_REFERENCE')
+    _require_head_references(expected_request_head,expected_activity_head)
+    first,last=inventory._preflight_pair_observations(
+        expected_account_id=expected_account_id,
+        opening_observation=opening_observation,
+        closing_observation=closing_observation)
     paths=_review_paths(request_journal_path,pacing_path,activity_store_path,acceptance_store_path)
     stable_read,fingerprints=_stable_reader(paths)
-    first,last=portable.validate(opening_observation),portable.validate(closing_observation)
     common=dict(expected_account_id=expected_account_id,pacing_path=pacing_path,
         activity_store_path=activity_store_path,acceptance_store_path=acceptance_store_path)
     before=stable_read(lambda: acceptance_status(**common))
@@ -251,6 +269,14 @@ def review_with_stability_guards(*,expected_account_id,request_journal_path,paci
         activity_store_path,acceptance_store_path,expected_request_head,expected_activity_head,
         pre_opening_observation,opening_observation,closing_observation,post_closing_observation):
     """Compose exact request/activity heads with the four-observation guard."""
+    _require_head_references(expected_request_head,expected_activity_head)
+    observations,_=inventory._preflight_stability_observations(
+        expected_account_id=expected_account_id,
+        pre_opening_observation=pre_opening_observation,
+        opening_observation=opening_observation,
+        closing_observation=closing_observation,
+        post_closing_observation=post_closing_observation)
+    pre_opening,opening,closing,post_closing=observations
     paths=_review_paths(request_journal_path,pacing_path,activity_store_path,acceptance_store_path)
     stable_read,fingerprints=_stable_reader(paths)
     if fingerprints is None:raise ValueError('PAPER_ACCOUNT_EVIDENCE_FILE_SET_UNAVAILABLE') from None
@@ -258,14 +284,14 @@ def review_with_stability_guards(*,expected_account_id,request_journal_path,paci
         request_journal_path=request_journal_path,
         pacing_path=pacing_path,activity_store_path=activity_store_path,
         acceptance_store_path=acceptance_store_path,expected_request_head=expected_request_head,
-        expected_activity_head=expected_activity_head,opening_observation=opening_observation,
-        closing_observation=closing_observation))
+        expected_activity_head=expected_activity_head,opening_observation=opening,
+        closing_observation=closing))
     guarded=stable_read(lambda: inventory.review_with_stability_guards(
         expected_account_id=expected_account_id,
         pacing_path=pacing_path,activity_store_path=activity_store_path,
         acceptance_store_path=acceptance_store_path,expected_activity_head=expected_activity_head,
-        pre_opening_observation=pre_opening_observation,opening_observation=opening_observation,
-        closing_observation=closing_observation,post_closing_observation=post_closing_observation))
+        pre_opening_observation=pre_opening,opening_observation=opening,
+        closing_observation=closing,post_closing_observation=post_closing))
     inner=guarded.get('accepted_reconciliation_review')
     if (type(inner) is not dict or sha(inner)!=base['inventory_review_sha256'] or
         guarded.get('account_sha256')!=base['account_sha256'] or
@@ -414,24 +440,43 @@ def main():
         if args.request_head is not None or args.activity_head is not None:parser.error('head selection')
     elif args.request_head is None or args.activity_head is None:parser.error('head selection')
     try:
-        # Reject source-checkout/private-path aliases before prompting or reading.
         if (bool(args.pre_opening)!=bool(args.post_closing) or
             (args.pre_opening_encrypted or args.post_closing_encrypted) and not args.pre_opening):
             _fail('BOTH_STABILITY_GUARDS_REQUIRED')
-        named=[args.request_journal,args.pacing,args.activity_store,args.acceptance_store,args.opening,args.closing]
-        if args.pre_opening:named.extend((args.pre_opening,args.post_closing))
-        resolved=[_private_path(p)[1] for p in named]
-        if len(set(resolved))!=len(named):_fail('DISTINCT_INPUT_PATHS_REQUIRED')
         guarded=bool(args.pre_opening)
+        observation_names=[args.opening,args.closing]
+        if guarded:observation_names.extend((args.pre_opening,args.post_closing))
+        observation_paths=[_private_path(path) for path in observation_names]
+        observation_resolved=[resolved for _,resolved in observation_paths]
+        if len(set(observation_resolved))!=len(observation_names):
+            _fail('DISTINCT_INPUT_PATHS_REQUIRED')
+        opening_path,closing_path=(path for path,_ in observation_paths[:2])
         operation=(review_current_with_stability_guards if args.use_current_heads else review_with_stability_guards) if guarded else (review_current if args.use_current_heads else review)
         heads={} if args.use_current_heads else dict(expected_request_head=args.request_head,expected_activity_head=args.activity_head)
         observations_input=dict(
-            opening_observation=observations._load_file(args.opening,encrypted=args.opening_encrypted,label='Opening'),
-            closing_observation=observations._load_file(args.closing,encrypted=args.closing_encrypted,label='Closing'))
+            opening_observation=observations._load_file(opening_path,encrypted=args.opening_encrypted,label='Opening'),
+            closing_observation=observations._load_file(closing_path,encrypted=args.closing_encrypted,label='Closing'))
         if guarded:
+            pre_opening_path,post_closing_path=(path for path,_ in observation_paths[2:])
             observations_input.update(
-                pre_opening_observation=observations._load_file(args.pre_opening,encrypted=args.pre_opening_encrypted,label='Pre-opening guard'),
-                post_closing_observation=observations._load_file(args.post_closing,encrypted=args.post_closing_encrypted,label='Post-closing guard'))
+                pre_opening_observation=observations._load_file(pre_opening_path,encrypted=args.pre_opening_encrypted,label='Pre-opening guard'),
+                post_closing_observation=observations._load_file(post_closing_path,encrypted=args.post_closing_encrypted,label='Post-closing guard'))
+            detached,_=inventory._preflight_stability_observations(
+                expected_account_id=args.expected_account,**observations_input)
+            observations_input=dict(zip((
+                'pre_opening_observation','opening_observation',
+                'closing_observation','post_closing_observation'),detached))
+        else:
+            opening,closing=inventory._preflight_pair_observations(
+                expected_account_id=args.expected_account,**observations_input)
+            observations_input=dict(opening_observation=opening,
+                closing_observation=closing)
+        # Only account-bound public evidence may trigger private journal path
+        # selection. Successful inputs still receive the complete alias check.
+        journals=[args.request_journal,args.pacing,args.activity_store,args.acceptance_store]
+        journal_resolved=[_private_path(path)[1] for path in journals]
+        if len(set((*journal_resolved,*observation_resolved)))!=len(journals)+len(observation_names):
+            _fail('DISTINCT_INPUT_PATHS_REQUIRED')
         result=operation(expected_account_id=args.expected_account,request_journal_path=args.request_journal,
             pacing_path=args.pacing,activity_store_path=args.activity_store,acceptance_store_path=args.acceptance_store,
             **heads,**observations_input)

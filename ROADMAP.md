@@ -114,6 +114,7 @@ Priority: P0; external dependency: Offline/Windows.
 Priority: P0; external dependency: Broker-paper/independent.
 
 - [ ] M4.1 Reproduce idempotent order state machine (OFFLINE_CANDIDATE; 3–5 engineering days). Acceptance evidence: Crash/lost-ack/unknown/duplicate requests, partial fills, cancel and expiry replay.
+  - Offline replay checkpoint `fc2b47f4e7f47f059044a9ffdbb6291c2004cc42` covers lost commit acknowledgements after a partial fill, cancellation or expiry. Independent review remains open.
 - [ ] M4.2 Review fee, hold and balance conservation (OFFLINE_CANDIDATE; 3–5 engineering days). Acceptance evidence: Fixture-backed partial fills, reservations, fees, cash and positions.
 - [ ] M4.3 Capture authorized paper snapshots (EXTERNAL_OR_NATIVE_GATE; 3–7 engineering days; authorized broker required). Acceptance evidence: Privately preserve provider identity, source, account and bounded execution/fee receipts.
 - [ ] M4.4 Match broker activity with internal accounting (EXTERNAL_OR_NATIVE_GATE; 4–8 engineering days; broker evidence required). Acceptance evidence: Independently reconcile orders, timestamps, fees, holds, open terms and positions.

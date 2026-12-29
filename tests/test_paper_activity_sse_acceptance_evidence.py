@@ -94,3 +94,23 @@ def test_rotated_inflight_fixture_requires_review_without_another_get():
     assert result['actual_provider_access'] is False
     assert result['ready_for_routing'] is False
     assert result['release_approved'] is False
+
+
+def test_emergency_fixture_owns_private_root_and_parent(tmp_path):
+    import os
+    import tempfile
+    from pathlib import Path
+    from nexus.paper_activity_sse_acceptance_evidence import _fixture_root
+
+    shared = tmp_path / 'shared'
+    shared.mkdir()
+    if os.name == 'posix':
+        shared.chmod(0o777)
+    with tempfile.TemporaryDirectory(dir=shared) as directory:
+        root = _fixture_root(directory)
+        assert root.parent == Path(directory)
+        assert root.is_dir()
+        if os.name == 'posix':
+            for path in (root.parent, root):
+                assert path.stat().st_uid == os.geteuid()
+                assert path.stat().st_mode & 0o077 == 0

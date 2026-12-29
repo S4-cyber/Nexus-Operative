@@ -205,6 +205,13 @@ print(json.dumps({'snapshot_consistent':value['snapshot_consistent'],
     return json.loads(child.stdout)
 
 
+def _fixture_root(directory: str) -> Path:
+    """Keep both the root and its parent private for the independent stop."""
+    root = Path(directory) / "data"
+    root.mkdir(mode=0o700)
+    return root
+
+
 def _independent_stop(root):
     expression = r'''
 import json,sys
@@ -249,7 +256,7 @@ def fixture_report():
     try:
         with tempfile.TemporaryDirectory(
                 prefix='nexus-activity-sse-acceptance-evidence-') as directory:
-            root = Path(directory)
+            root = _fixture_root(directory)
             initial, raw = _segments()
             source = root/'initial.json'
             source.write_text(canonical(initial), encoding='utf-8')
@@ -335,7 +342,7 @@ def failure_fixture_report():
     try:
         with tempfile.TemporaryDirectory(
                 prefix='nexus-activity-sse-failure-evidence-') as directory:
-            root = Path(directory)
+            root = _fixture_root(directory)
             initial, _ = _segments()
             source = root/'initial.json'
             source.write_text(canonical(initial), encoding='utf-8')
@@ -466,7 +473,7 @@ def retry_fixture_report():
     try:
         with tempfile.TemporaryDirectory(
                 prefix='nexus-activity-sse-retry-evidence-') as directory:
-            root = Path(directory)
+            root = _fixture_root(directory)
             initial, raw = _segments()
             source = root/'initial.json'
             source.write_text(canonical(initial), encoding='utf-8')
@@ -601,7 +608,7 @@ def revoked_retry_fixture_report():
     try:
         with tempfile.TemporaryDirectory(
                 prefix='nexus-activity-sse-revoked-retry-evidence-') as directory:
-            root = Path(directory)
+            root = _fixture_root(directory)
             initial, raw = _segments()
             source = root/'initial.json'
             source.write_text(canonical(initial), encoding='utf-8')
@@ -748,7 +755,7 @@ def rotated_inflight_fixture_report():
         with tempfile.TemporaryDirectory(
                 prefix='nexus-activity-sse-rotated-inflight-evidence-'
                 ) as directory:
-            root = Path(directory)
+            root = _fixture_root(directory)
             initial, raw = _segments()
             source = root/'initial.json'
             source.write_text(canonical(initial), encoding='utf-8')
@@ -818,7 +825,7 @@ def rotated_inflight_fixture_report():
                     rotations[0]['live_orders_enabled'] is False and
                     rotations[0]['money_movement_enabled'] is False),
                 rotated_pair_replaces_original_record=(
-                    vault.raw != original_record and
+                    type(vault.raw) is str and vault.raw != original_record and
                     rotated_record['api_key'] == ROTATED_KEY and
                     rotated_record['api_secret'] == ROTATED_SECRET and
                     KEY not in vault.raw and SECRET not in vault.raw),

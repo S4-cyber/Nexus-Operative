@@ -155,6 +155,7 @@ Priority: P0; external dependency: Authorized paper account.
 
 - [ ] M8.1 Verify paper-only provider identity and entitlements (EXTERNAL_OR_NATIVE_GATE; 2–4 engineering days; broker access required). Acceptance evidence: Scoped credentials, hostname, account and quota policy; no live permissions.
 - [ ] M8.2 Finish single-attempt POST/GET/SSE uncertainty matrix (OFFLINE_CANDIDATE; 4–7 engineering days). Acceptance evidence: Lost acknowledgements, revoked permissions, stream gaps, pacing and fail-closed replays.
+  - Offline replay checkpoint `77faeb26d87a868f63538cf962100bf7f2d93684` rejects non-built-in string keys in all seven component reports. Independent review remains open.
 - [ ] M8.3 Supervise bounded actual paper order lifecycle (EXTERNAL_OR_NATIVE_GATE; 3–7 engineering days; supervised paper account required). Acceptance evidence: Paper-only accepted/unknown order, fill and cancellation receipts.
 - [ ] M8.4 Validate provider quota, clock and reconnect semantics (EXTERNAL_OR_NATIVE_GATE; 3–6 engineering days; broker access required). Acceptance evidence: Real headers, activity delivery, ordering, provider-wide pacing and deduplication.
 - [ ] M8.5 Obtain independent broker-paper account reconciliation (EXTERNAL_OR_NATIVE_GATE; 3–6 engineering days; independent review). Acceptance evidence: Account, fees, holds, cash, positions, source and original events reviewed.

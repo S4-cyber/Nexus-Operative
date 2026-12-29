@@ -496,6 +496,9 @@ def markdown_lines():
             lines.append("- [ ] " + task["id"] + " " + task["title"] +
                          " (" + task["mode"] + "; " + task["effort_estimate"] + "). " +
                          "Acceptance evidence: " + task["required_evidence"] + ".")
+            if task["id"] == "M8.2":
+                lines.append("  - Offline replay checkpoint `77faeb26d87a868f63538cf962100bf7f2d93684` rejects "
+                             "non-built-in string keys in all seven component reports. Independent review remains open.")
     lines.extend(("", "### Per-run execution discipline", "",
         "1. Read current development head, active PR/sprint, source roadmap, AGENTS,",
         "   LAUNCH_DRIVE, VERSIONING and exact-head CI failures before selecting work.",

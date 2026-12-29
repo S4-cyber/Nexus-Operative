@@ -279,6 +279,17 @@ def test_matrix_rejects_schema_extensions(components,component):
         matrix.review(*changed)
 
 
+@pytest.mark.parametrize('component',(0,1,2,3,4,5,6))
+def test_matrix_rejects_non_builtin_component_keys(components,component):
+    class EqualKey(str):
+        pass
+    changed=copy.deepcopy(components)
+    report=changed[component]
+    report[EqualKey('source')]=report.pop('source')
+    with pytest.raises(ValueError,match='MATRIX_SCHEMA'):
+        matrix.review(*changed)
+
+
 def test_matrix_rejects_type_confusion_and_forged_source(components):
     changed=copy.deepcopy(components);changed[0]['passed']=1
     with pytest.raises(ValueError,match='MATRIX_TYPE'):

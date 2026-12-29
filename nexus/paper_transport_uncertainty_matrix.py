@@ -352,7 +352,8 @@ def _report_sha256(value):
 
 
 def _component(value, *, keys, source, false_fields):
-    if type(value) is not dict or frozenset(value) != keys:
+    if (type(value) is not dict or any(type(key) is not str for key in value)
+            or frozenset(value) != keys):
         raise ValueError('PAPER_TRANSPORT_UNCERTAINTY_MATRIX_SCHEMA')
     if type(value.get('source')) is not str or value['source'] != source:
         raise ValueError('PAPER_TRANSPORT_UNCERTAINTY_MATRIX_SOURCE')

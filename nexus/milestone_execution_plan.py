@@ -514,6 +514,9 @@ def markdown_lines():
             if task["id"] == "M3.3":
                 lines.append("  - Offline checkpoint `41f763d05dad2ab1512ba0ea9d629ce591f73bd8` covers two-quote recovery after gaps over 90 seconds, including interruption, restart, clock, halt and trial replay checks. See M3.2 for overload evidence. "
                              "Independent review remains open.")
+            if task["id"] == "M7.2":
+                lines.append("  - Offline checkpoint `92e5a172cd49d9d2bc4513c4755d630499207866` covers session head checks and unioned public coverage excluding missing cycles and injected data. "
+                             "Independent review remains open.")
             if task["id"] == "M8.2":
                 lines.append("  - Offline replay checkpoint `77faeb26d87a868f63538cf962100bf7f2d93684` rejects "
                              "non-built-in string keys in all seven component reports. Independent review remains open.")

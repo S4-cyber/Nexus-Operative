@@ -151,6 +151,7 @@ Priority: P0; external dependency: Genuine-feed/Windows.
 
 - [ ] M7.1 Finish cold-runner restart and stop fault matrix (EXTERNAL_OR_NATIVE_GATE; 3–5 engineering days). Acceptance evidence: Exercise independent stop, queue loss, stale state and orphaned tasks.
 - [ ] M7.2 Prove observational coverage semantics (OFFLINE_CANDIDATE; 2–4 engineering days). Acceptance evidence: Use exact session heads and eligible unioned intervals excluding gaps/injection.
+  - Offline checkpoint `92e5a172cd49d9d2bc4513c4755d630499207866` covers session head checks and unioned public coverage excluding missing cycles and injected data. Independent review remains open.
 - [ ] M7.3 Conduct supervised 72-hour genuine-feed paper trial (EXTERNAL_OR_NATIVE_GATE; At least 72 calendar hours plus 2–4 analysis days). Acceptance evidence: Record actual source, interruptions and 95% coverage target as diagnostic only.
 - [ ] M7.4 Review incidents and actual cost/execution outcomes (EXTERNAL_OR_NATIVE_GATE; 3–6 engineering days; independent review). Acceptance evidence: Independent fee, loss, drawdown, outage and recovery assessment.
 - [ ] M7.5 Exercise owner native-profile sustained recovery (EXTERNAL_OR_NATIVE_GATE; 3–6 engineering days; owner Windows required). Acceptance evidence: Retain private restart/cold-replay and ordinary-user operating evidence.

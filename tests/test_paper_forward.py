@@ -181,7 +181,8 @@ def test_synchronized_gap_revalidates_without_warming_on_sample(tmp_path,monkeyp
     resumed.stop()
 
 
-@pytest.mark.parametrize('interruption',['duplicate','timeout','conflict','restart'])
+@pytest.mark.parametrize('interruption',[
+    'duplicate','regression','stale','missing','timeout','conflict','restart'])
 def test_no_partial_pair_survives_interruption(tmp_path,monkeypatch,interruption):
     r,g,c=setup(tmp_path,monkeypatch)
     r.single_cycle()
@@ -195,9 +196,15 @@ def test_no_partial_pair_survives_interruption(tmp_path,monkeypatch,interruption
     else:
         def missing(product):raise TimeoutError()
         if interruption=='duplicate':c.stamp=c.now-5
+        if interruption=='regression':c.stamp=c.now-6
+        if interruption=='stale':
+            r.fetcher=lambda product:dict(c.quote(product),received_at=c.now-3)
+        if interruption=='missing':r.fetcher=lambda product:None
         if interruption=='timeout':r.fetcher=missing
         if interruption=='conflict':c.price=150
-        assert r.single_cycle()['reason'] in ('DUPLICATE_EXCHANGE_TICK','QUOTE_UNAVAILABLE_OR_INVALID')
+        expected={'duplicate':'DUPLICATE_EXCHANGE_TICK','regression':'EXCHANGE_TIME_REGRESSION'}
+        assert r.single_cycle()['reason']==expected.get(interruption,'QUOTE_UNAVAILABLE_OR_INVALID')
+        assert r._stamp==(c.now if interruption=='conflict' else c.now-5)
         c.stamp=None;r.fetcher=c.quote;c.price=100
     c.now+=5
     assert r.single_cycle()['reason']==GAP_WAIT

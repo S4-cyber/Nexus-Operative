@@ -40,6 +40,26 @@ def test_kraken_parser_allowlist_and_fixed_transport():
     with pytest.raises(ValueError):fetch_kraken("SHIB-USD",transport=lambda _: payload)
     with pytest.raises(ValueError):parse_kraken("BTC-USD",{"error":["fail"],"result":{}})
 
+@pytest.mark.parametrize('product,pair',[
+    ('BTC-USD','XXBTZUSD'),('BTC-USD','XBTUSD'),('ETH-USD','XETHZUSD'),
+    ('ETH-USD','ETHUSD'),('SOL-USD','SOLUSD')])
+def test_kraken_result_identity_must_match_requested_pair(product,pair):
+    payload={'error':[],'result':{pair:{'b':['99.9'],'a':['100.1']}}}
+    assert parse_kraken(product,payload,received_at=1000)['product']==product
+    other='ETH-USD' if product=='BTC-USD' else 'BTC-USD'
+    with pytest.raises(ValueError,match='Unexpected Kraken ticker pair'):
+        parse_kraken(other,payload,received_at=1000)
+    with pytest.raises(ValueError,match='Public Kraken market data unavailable or invalid'):
+        fetch_kraken(other,transport=lambda _:payload,now=1000)
+
+
+def test_incompatible_pair_with_matching_prices_cannot_corroborate():
+    payload={'error':[],'result':{'XXBTZEUR':{'b':['99.9'],'a':['100.1']}}}
+    result=crosscheck('BTC-USD',coinbase_reader=lambda _:coin(),
+        kraken_reader=lambda product:fetch_kraken(product,transport=lambda _:payload,now=1000))
+    assert result['decision']=='VETO' and result['trade_approval'] is False
+
+
 def test_read_only_crosscheck_no_provider_fails_closed():
     report=crosscheck("BTC-USD",coinbase_reader=lambda _:coin(),kraken_reader=lambda _:(_ for _ in ()).throw(ValueError("offline")))
     assert report["decision"]=="VETO"

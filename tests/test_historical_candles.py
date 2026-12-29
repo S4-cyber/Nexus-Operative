@@ -20,6 +20,24 @@ def test_candle_parser_rejects_bad_prices_and_open_bars():
     except ValueError:pass
     else:assert False,"duplicate OHLC was accepted"
 
+def test_conflicting_duplicate_batch_cannot_mask_gap_or_erase_revision(tmp_path,monkeypatch):
+    monkeypatch.setenv("NEXUS_PORTABLE_DATA",str(tmp_path))
+    def submit(rows):
+        return collect("BTC-USD",60,now=1200,transport=lambda _:rows)
+    submit([row(1080),row(960)])
+    before=history("BTC-USD",60)
+    assert "MISSING_BAR_INTERVAL" in before["issues"]
+    with pytest.raises(ValueError,match="Duplicated candle timestamp"):
+        submit([row(1020),row(960,101),row(960,102)])
+    assert history("BTC-USD",60)==before
+    assert submit([row(1020),row(960,101)])["revised"]==1
+    assert submit([row(960)])["revised"]==1
+    after=history("BTC-USD",60)
+    assert "MISSING_BAR_INTERVAL" not in after["issues"] and "REVISED_BAR" in after["issues"]
+    assert after["candles"][0]["revision_count"]==2
+    assert not after["suitable_for_backtesting"] and not after["live_orders_enabled"]
+
+
 def test_collect_gap_revision_and_integrity(tmp_path,monkeypatch):
     monkeypatch.setenv("NEXUS_PORTABLE_DATA",str(tmp_path))
     data=[row(900),row(960),row(1080)]

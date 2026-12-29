@@ -11,6 +11,7 @@ from urllib.request import Request, urlopen
 from nexus.public_data import PRODUCTS, read_ticker
 
 KRAKEN_PAIRS={"BTC-USD":"XBTUSD","ETH-USD":"ETHUSD","SOL-USD":"SOLUSD"}
+KRAKEN_RESULT_PAIRS={"BTC-USD":"XXBTZUSD","ETH-USD":"XETHZUSD","SOL-USD":"SOLUSD"}
 KRAKEN_URL="https://api.kraken.com/0/public/Ticker?pair="
 MAX_PAYLOAD=65536
 MAX_SKEW_SECONDS=5
@@ -29,7 +30,9 @@ def parse_kraken(product,payload,received_at=None):
         raise ValueError("Unexpected public Kraken reply")
     result=payload.get("result")
     if not isinstance(result,dict) or len(result)!=1:raise ValueError("Ambiguous Kraken ticker pair")
-    ticker=next(iter(result.values()))
+    pair,ticker=next(iter(result.items()))
+    if type(pair) is not str or pair not in (KRAKEN_PAIRS[product],KRAKEN_RESULT_PAIRS[product]):
+        raise ValueError("Unexpected Kraken ticker pair")
     if not isinstance(ticker,dict):raise ValueError("Invalid Kraken ticker data")
     try:
         bid=positive(ticker["b"][0])

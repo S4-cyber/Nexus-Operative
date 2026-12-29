@@ -310,8 +310,12 @@ def test_fixture_cli_is_disposable_and_deterministic(tmp_path,monkeypatch):
     assert not list(tmp_path.iterdir()) and dict(os.environ)==before
 
 
-def test_lost_commit_ack_reopens_authoritative_observation_and_duplicate_is_safe(store,monkeypatch):
+@pytest.mark.parametrize('status',['partially_filled','canceled','expired'])
+def test_lost_commit_ack_reopens_authoritative_observation_and_duplicate_is_safe(store,monkeypatch,status):
     armed(store);original=store._connect
+    terminal=status!='partially_filled'
+    if terminal:
+        store.observe('nx_fixture',response(status='partially_filled',filled_qty='1',filled_avg_price='99'))
     class LostAck:
         def __init__(self,db):self.db=db
         def __getattr__(self,key):return getattr(self.db,key)
@@ -322,12 +326,20 @@ def test_lost_commit_ack_reopens_authoritative_observation_and_duplicate_is_safe
         db=original(write)
         return LostAck(db) if write else db
     monkeypatch.setattr(store,'_connect',connect)
-    raw=response(status='partially_filled',filled_qty='1',filled_avg_price='99')
+    raw=response(1 if terminal else 0,status=status,filled_qty='1',filled_avg_price='99')
     with pytest.raises(sqlite3.OperationalError):store.observe('nx_fixture',raw)
     cold=journal.BrokerRequestJournal(store.path,ACCOUNT)
-    assert cold.recovery()['requests'][0]['snapshot']['filled_quantity']=='1'
+    before=cold.recovery();request=before['requests'][0];snapshot=request['snapshot']
+    assert snapshot['status']==status and snapshot['terminal'] is terminal
+    assert snapshot['cancellation_confirmed'] is (status=='canceled')
+    assert snapshot['filled_quantity']=='1' and snapshot['average_fill_price']=='99'
+    assert not request['automatic_retry'] and not request['sendable'] and not request['ledger_applied']
+    if terminal:
+        assert request['recovery_state']=='OBSERVED_TERMINAL_RECONCILIATION_REQUIRED'
+    assert cold.mark_submission_uncertain('nx_fixture')['duplicate']
     assert cold.observe('nx_fixture',raw)['duplicate']
-    assert cold.recovery()['retained_events']==4
+    assert before['retained_events']==(5 if terminal else 4)
+    assert cold.recovery()==before
 
 
 def test_exact_observation_receipt_replays_prefix_after_later_lookup(store):

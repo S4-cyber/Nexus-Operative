@@ -143,6 +143,7 @@ def _quote_recheck(point, policy, guard, previous_exchange):
 
     This is another check on the same supplied source, not independent market
     verification. Use the recorded evaluation time, not the reviewer's clock.
+    A None verdict identifies a validated, still ineligible gap sample.
     """
     exchange_at=None
     try:
@@ -166,6 +167,12 @@ def _quote_recheck(point, policy, guard, previous_exchange):
         if previous_exchange is not None and exchanged<=previous_exchange:
             return False,previous_exchange,exchange_at
         previous_exchange=exchanged
+        if (point['quote_eligible'] is False and
+                point.get('error_type')==feed_policy.GAP_WAIT):
+            feed=guard.evaluate(quote,now,quarantine=True)
+            if feed['reasons']==[feed_policy.GAP_WAIT]:
+                return None,previous_exchange,exchange_at
+            return False,previous_exchange,exchange_at
         if (point['quote_eligible'] is not True or
                 point.get('error_type') is not None):
             return False,previous_exchange,exchange_at
@@ -291,6 +298,7 @@ def _review_bound(path, *, after, until, start, end, stable_source,
         for payload, in db.execute('SELECT payload FROM forward_quotes'):
             if type(payload) is not str or forward_evidence.canonical(json.loads(payload))!=payload:_fail()
         interval_candidates=[];cross_session_points=[];seen=selected=eligible=revalidated=disagreements=public=injected=unknown=flagged=0;session_count=0
+        gap_pairs={}
         events_in_window=legacy_unbound=outcome_disagreements=event_incidents=0
         modeled_execution_events=0;modeled_in_window_by_session={}
         events_by_quote_point={}
@@ -434,13 +442,20 @@ def _review_bound(path, *, after, until, start, end, stable_source,
             else:
                 event_points=[];session_event_complete=False
             session_quote_errors=0
-            guard=FeedGuard();previous_exchange=None
+            guard=FeedGuard();previous_exchange=None;sample=None
             for point in points:
                 if point['policy_sha256']!=expected or type(point['quote_eligible']) is not bool:_fail()
                 at=_number(point['evaluated_at']);source=point['source_mode']
                 if not session_start<=at<=session_end:_fail()
+                if sample and sample[:2]!=(point['cycle']-1,source):
+                    guard.interrupt()
+                    sample=None
                 checked,previous_exchange,exchange_at=_quote_recheck(
                     point,policy,guard,previous_exchange)
+                if checked is False:guard.interrupt()
+                if checked and sample and source==PUBLIC:
+                    gap_pairs[sid,point['cycle']]=sample[2]
+                sample=(point['cycle'],source,at) if checked is None else None
                 checked_eligible=point['quote_eligible'] is True and checked
                 good=checked_eligible and source==PUBLIC
                 # Cross-session boundary validation needs retained context just
@@ -519,7 +534,7 @@ def _review_bound(path, *, after, until, start, end, stable_source,
             # recycled later with different prices.
             prior_exchange=highest_exchange_seen.get(product)
             if prior_exchange is not None and exchange_at<=prior_exchange:
-                if checked_eligible:cross_rejected.add((sid,cycle))
+                cross_rejected.add((sid,cycle))
             else:highest_exchange_seen[product]=exchange_at
             if not checked_eligible or (sid,cycle) in cross_rejected:continue
             prices=tuple(FeedGuard.number(quote[key])
@@ -527,6 +542,11 @@ def _review_bound(path, *, after, until, start, end, stable_source,
             previous=previous_global.get(product)
             if previous is not None:
                 old_at,old_sid,old_prices=previous;elapsed=at-old_at
+                if (elapsed>feed_policy.MAX_GAP_SECONDS and
+                        (gap_pairs.get((sid,cycle),old_at)-old_at<=feed_policy.MAX_GAP_SECONDS
+                         or (sid,cycle-1) in cross_rejected)):
+                    cross_rejected.add((sid,cycle))
+                    continue
                 if (old_sid!=sid and 0<=elapsed<=feed_policy.MAX_GAP_SECONDS and
                         any(abs(current-old)/old*100>feed_policy.MAX_JUMP_PCT
                             for current,old in zip(prices,old_prices))):

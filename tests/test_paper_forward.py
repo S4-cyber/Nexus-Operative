@@ -8,6 +8,7 @@ import sys
 import threading
 import pytest
 from nexus.paper_forward import PaperForwardRunner
+from nexus.feed_guard import GAP_WAIT
 from nexus.durable_orders import DurableOrderGateway
 from nexus.tier_permissions import configure
 from nexus import forward_evidence
@@ -154,6 +155,69 @@ def test_duplicate_exchange_tick_is_ineligible_and_does_not_poison_guard(
     assert points[-1]['quote_eligible'] is True
     assert points[-1]['error_type'] is None
     assert r._stamp==1040 and g.recovery_report()['orders']==[]
+
+
+def test_synchronized_gap_revalidates_without_warming_on_sample(tmp_path,monkeypatch):
+    r,g,c=setup(tmp_path,monkeypatch)
+    r.single_cycle()
+    c.now+=90
+    assert r.single_cycle()['reason']=='WARMUP_REQUIRES_SIX_DISTINCT_TICKS'
+    c.now+=90.001;c.price=150
+    first=r.single_cycle()
+    assert first['decision']=='VETO' and first['reason']==GAP_WAIT
+    assert r._stamp==c.now and not r._prices and r._failures==0
+    c.now+=5;c.price=151
+    assert r.single_cycle()['reason']=='WARMUP_REQUIRES_SIX_DISTINCT_TICKS'
+    assert len(r._prices)==1 and not g.recovery_report()['orders']
+    with r._read_db() as db:
+        points=forward_evidence.review(db,r._session)['points']
+    assert [p['quote_eligible'] for p in points]==[True,True,False,True]
+    assert points[-2]['error_type']==GAP_WAIT and points[-2]['exchange_admission_sha256']
+    r.stop()
+    resumed=PaperForwardRunner(g,c.quote,lambda:c.now)
+    resumed.prepare('terrestrial')
+    c.now+=5;c.price=100
+    assert resumed.single_cycle()['reason']=='QUOTE_UNAVAILABLE_OR_INVALID'
+    resumed.stop()
+
+
+@pytest.mark.parametrize('interruption',['duplicate','timeout','conflict','restart'])
+def test_no_partial_pair_survives_interruption(tmp_path,monkeypatch,interruption):
+    r,g,c=setup(tmp_path,monkeypatch)
+    r.single_cycle()
+    c.now+=91
+    assert r.single_cycle()['reason']==GAP_WAIT
+    c.now+=5
+    if interruption=='restart':
+        r.stop()
+        r=PaperForwardRunner(g,c.quote,lambda:c.now)
+        r.prepare('terrestrial')
+    else:
+        def missing(product):raise TimeoutError()
+        if interruption=='duplicate':c.stamp=c.now-5
+        if interruption=='timeout':r.fetcher=missing
+        if interruption=='conflict':c.price=150
+        assert r.single_cycle()['reason'] in ('DUPLICATE_EXCHANGE_TICK','QUOTE_UNAVAILABLE_OR_INVALID')
+        c.stamp=None;r.fetcher=c.quote;c.price=100
+    c.now+=5
+    assert r.single_cycle()['reason']==GAP_WAIT
+    c.now+=5
+    assert r.single_cycle()['reason']=='WARMUP_REQUIRES_SIX_DISTINCT_TICKS'
+    assert len(r._prices)==1 and not g.recovery_report()['orders']
+    r.stop()
+    with r._read_db() as db:
+        assert r._retained_feed_baseline(db,r._policy)['exchange_at']==c.now
+
+
+def test_gap_sample_cannot_clear_emergency_halt(tmp_path,monkeypatch):
+    r,g,c=setup(tmp_path,monkeypatch)
+    r.single_cycle()
+    c.now+=91
+    assert r.single_cycle()['reason']==GAP_WAIT
+    g.emergency_halt()
+    c.now+=5
+    assert r.single_cycle()['reason']=='HALT_OR_RECONCILIATION_VETO'
+    assert not r.status()['enabled'] and not g.recovery_report()['orders']
 
 
 def test_cold_restart_retains_exchange_and_price_baselines(tmp_path,monkeypatch):

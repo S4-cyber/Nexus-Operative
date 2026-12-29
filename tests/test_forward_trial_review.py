@@ -426,8 +426,10 @@ def test_rotating_sessions_cannot_reset_price_jump_guard(tmp_path,monkeypatch):
         prices[f'{index+1:016x}']=100 if index%2==0 else 1000
     path=database(tmp_path,monkeypatch,sessions);reprice_sessions(path,prices)
     result=run(path,72*3600)
-    assert result['coverage_fraction']=='0.667052'
-    assert result['uncovered_seconds']=='86300'
+    # The first boundary conflicts at 300s. No later session supplies a
+    # quarantined sample, so elapsed time alone cannot reset the guard.
+    assert result['declared_public_covered_seconds']=='290'
+    assert result['uncovered_seconds']=='258910'
     assert result['recorded_eligibility_disagreements_in_window']>0
     assert result['operational_incidents_present'] is True
     assert result['incident_free_coverage_target_met'] is False
@@ -646,6 +648,29 @@ def test_high_coverage_target_still_requires_no_eligibility_contradictions(tmp_p
     result=run(path,72*3600)
     assert float(result['coverage_fraction'])>0.99 and not result['declared_coverage_target_met']
     assert result['recorded_eligibility_disagreements_in_window']==1
+
+
+@pytest.mark.parametrize('restart',[False,True])
+def test_gap_evidence_replays_only_the_confirming_tick(tmp_path,monkeypatch,restart):
+    points=[(91,False,trial.feed_policy.GAP_WAIT),(96,True),(101,True)]
+    first=[(0,True)]
+    sessions=[(first,trial.PUBLIC,'STOPPED'),(points,trial.PUBLIC,'STOPPED')] if restart else [
+        (first+points,trial.PUBLIC,'STOPPED')]
+    path=database(tmp_path,monkeypatch,sessions,admissions=True)
+    result=run(path,101)
+    assert result['revalidated_eligible_observations_in_window']==3
+    assert result['recorded_eligibility_disagreements_in_window']==0
+    assert result['declared_public_covered_seconds']=='5'
+    assert result['operational_incidents_present'] is True
+
+
+def test_conflicting_gap_sample_cannot_validate_later_coverage(tmp_path,monkeypatch):
+    points=[(0,True),(91,False,trial.feed_policy.GAP_WAIT),(96,True),(101,True)]
+    path=database(tmp_path,monkeypatch,[(points,trial.PUBLIC,'STOPPED')])
+    rewrite(path,lambda p:p['quote'].update(last='200'))
+    result=run(path,101)
+    assert result['recorded_eligibility_disagreements_in_window']==2
+    assert result['declared_public_covered_seconds']=='0'
 
 
 def test_sparse_endpoints_never_turn_calendar_span_into_covered_uptime(tmp_path,monkeypatch):

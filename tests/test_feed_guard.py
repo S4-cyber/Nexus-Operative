@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 from nexus.app import app
-from nexus.feed_guard import FeedGuard
+from nexus.feed_guard import FeedGuard, GAP_WAIT
 
 class EqualText(str):
     __hash__=str.__hash__
@@ -19,6 +19,40 @@ def test_good_readonly_quote_not_executable():
     assert d["decision"]=="READ_ONLY_OBSERVATION"
     assert d["live_orders_enabled"] is False
     assert d["independent_price_verification"] is False
+
+
+def test_gap_boundary_quarantines_only_the_affected_product():
+    g=FeedGuard()
+    assert g.evaluate(q(),1000)['reasons']==[]
+    assert g.evaluate(q(received=1090),1090)['reasons']==[]
+    sample=q(200,199.9,200.1,1180.001)
+    first=g.evaluate(sample,1180.001)
+    assert first['decision']=='VETO' and first['reasons']==[GAP_WAIT]
+    assert not first['live_orders_enabled']
+    assert g.evaluate(q(received=1181,product='ETH-USD'),1181)['reasons']==[]
+    second=g.evaluate(q(201,200.9,201.1,1185),1185)
+    assert second['decision']=='READ_ONLY_OBSERVATION' and not second['live_orders_enabled']
+    assert g.evaluate(q(received=1186),1186)['reasons']==['UNCONFIRMED_PRICE_JUMP']
+
+
+@pytest.mark.parametrize('bad',[
+    None,q(received=1080),q(received=1091),q(116,received=1096),
+    q(100,119.9,120.1,1096),q(100,90,110,1096),dict(q(received=1096),orders_allowed=True)])
+def test_interrupted_gap_requires_two_new_samples(bad):
+    g=FeedGuard()
+    g.evaluate(q(),1000)
+    assert g.evaluate(q(received=1091),1091)['reasons']==[GAP_WAIT]
+    assert g.evaluate(bad,1096)['decision']=='VETO'
+    assert g.evaluate(q(received=1101),1101)['reasons']==[GAP_WAIT]
+    assert g.evaluate(q(received=1106),1106)['reasons']==[]
+
+
+def test_expired_sample_starts_new_pair_and_exact_limits_are_inclusive():
+    g=FeedGuard()
+    g.evaluate(q(),1000)
+    for t in (1091,1182):
+        assert g.evaluate(q(received=t),t)['reasons']==[GAP_WAIT]
+    assert g.evaluate(q(115,received=1272),1272)['reasons']==[]
 
 def test_stale_spread_crossed_and_source_veto():
     g=FeedGuard()

@@ -18,7 +18,7 @@ from datetime import datetime
 from decimal import Decimal, ROUND_DOWN
 from pathlib import Path
 from nexus.durable_orders import gateway
-from nexus.feed_guard import FeedGuard
+from nexus.feed_guard import FeedGuard, GAP_WAIT
 from nexus.public_data import PUBLIC_PRICE_MAX, PUBLIC_PRICE_MIN, read_ticker
 from nexus.tier_permissions import require_entry, TIERS
 from nexus.execution_capacity import resumable_exit_mandate
@@ -323,7 +323,7 @@ class PaperForwardRunner:
                 marker=admissions.get(point['cycle'])
                 if admission is None:
                     observations.append((at,started_at,session,point['cycle'],
-                        stamp,quote,eligible))
+                        stamp,quote,eligible,point.get('error_type')==GAP_WAIT))
                     continue
                 if binding is None:
                     # Duplicate/regressed, malformed and stale observations
@@ -372,19 +372,30 @@ class PaperForwardRunner:
                         quote=point['quote'];eligible=point.get(
                             'quote_eligible') is True
                     observations.append((at,started_at,session,cycle,stamp,
-                        quote,eligible))
+                        quote,eligible,point is not None and point.get('error_type')==GAP_WAIT))
         if not observations:return None
         guard=FeedGuard();exchange_floor=None;price_baseline=None
-        for at,started_at,session,cycle,stamp,quote,eligible in sorted(
+        expected=None
+        for at,started_at,session,cycle,stamp,quote,eligible,sample in sorted(
                 observations,key=lambda item:item[:4]):
+            if expected is not None and expected!=(session,cycle):
+                guard.interrupt(PRODUCT)
+            expected=None
             if exchange_floor is not None and stamp<=exchange_floor:
-                if eligible:
+                if eligible or sample:
                     raise ValueError('FORWARD_RETAINED_FEED_BASELINE_INVALID')
+                guard.interrupt(PRODUCT)
                 continue
             # Fresh rejected observations consume only the timestamp. They
             # cannot become the reference price for a later observation.
             exchange_floor=stamp
-            if not eligible:continue
+            if not eligible:
+                guard.interrupt(PRODUCT)
+                if sample:
+                    if guard.evaluate(quote,at,quarantine=True)['reasons']!=[GAP_WAIT]:
+                        raise ValueError('FORWARD_RETAINED_FEED_BASELINE_INVALID')
+                    expected=(session,cycle+1)
+                continue
             if quote is None:
                 raise ValueError('FORWARD_RETAINED_FEED_BASELINE_INVALID')
             if guard.evaluate(quote,at)['decision']=='VETO':
@@ -849,6 +860,7 @@ class PaperForwardRunner:
                 stamp=exchange.timestamp()
                 received=quote['received_at']
                 if self._stamp is not None and stamp<=self._stamp:
+                    self._guard.interrupt(PRODUCT)
                     reason=('DUPLICATE_EXCHANGE_TICK' if stamp==self._stamp else
                         'EXCHANGE_TIME_REGRESSION')
                     # A repeated/regressed exchange tick is retained but never
@@ -870,11 +882,16 @@ class PaperForwardRunner:
                 self._record_exchange_admission(quote,stamp)
                 self._stamp=stamp
                 feed=self._guard.evaluate(quote,now)
+                if feed['reasons']==[GAP_WAIT]:
+                    self._record_quote(quote,False,GAP_WAIT)
+                    self._prices.clear();self._last_rank=0
+                    return self._record('VETO',GAP_WAIT)
                 if feed['decision']=='VETO':
                     raise ValueError('STALE_OR_UNVERIFIED_FORWARD_QUOTE')
                 bid=Decimal(str(quote['bid']));ask=Decimal(str(quote['ask']))
                 if not bid.is_finite() or not ask.is_finite():raise ValueError('INVALID_QUOTE')
             except (ValueError,KeyError,TypeError,OSError,TimeoutError) as exc:
+                self._guard.interrupt(PRODUCT)
                 self._record_quote(admitted_quote,False,type(exc).__name__)
                 self._prices.clear();self._last_rank=0
                 self._failures+=1;self._error=type(exc).__name__

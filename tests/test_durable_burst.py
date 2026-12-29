@@ -29,6 +29,39 @@ def test_burst_measures_linked_queue_and_bounds_overload(tmp_path):
     assert not report['target_validated'] and report['broker_orders']==0
 
 
+def test_burst_expiry_boundary_excludes_stale_work_from_durable_latency(tmp_path):
+    # Start the third roundtrip exactly at the limit. All later starts are stale.
+    times=iter([0,0,.010,.050,.070,.250,.280,.281,.282,.283,.284,.285,.290])
+    report=measure(tmp_path,30,clock=lambda:next(times))
+    assert report['overflow_rejections']==22 and report['duplicate_rejections']==1
+    assert report['completed_roundtrips']==3 and report['expired_before_execution']==5
+    assert report['durable_roundtrip_latency']==dict(p50_ms=20,p95_ms=30,p99_ms=30)
+    assert report['admitted_to_completion_latency']==dict(p50_ms=70,p95_ms=280,p99_ms=280)
+    assert report['durable_commands']==27 and report['durable_capacity']['intent_count']==6
+    assert report['durable_capacity']['control_commands_reserved']==1001
+    assert report['capacity_bounds_verified'] and report['halted'] and report['accounting_consistent']
+
+
+def test_timed_overload_preserves_recovery_capacity(tmp_path,record_property):
+    report=measure(tmp_path,30)
+    completed=report['completed_roundtrips']
+    assert completed+report['expired_before_execution']==CAPACITY
+    assert report['overflow_rejections']==30-CAPACITY
+    assert report['capacity_bounds_verified'] and report['accounting_consistent']
+    assert report['durable_commands']==3+8*completed
+    assert report['durable_capacity']['intent_count']==2*completed
+    assert report['durable_capacity']['control_commands_reserved']==1001
+    assert report['halted'] and not report['target_validated']
+    for key in ('completed_roundtrips','expired_before_execution','overflow_rejections','durable_commands'):
+        record_property(key,report[key])
+    for name in ('queue_wait_latency','durable_roundtrip_latency'):
+        timing=report[name]
+        if timing is not None:
+            assert 0<=timing['p50_ms']<=timing['p95_ms']<=timing['p99_ms']
+            for key,value in timing.items():
+                record_property(name+'_'+key,value)
+
+
 def test_expired_queue_never_creates_orders(tmp_path):
     now=iter(range(50))
     report=measure(tmp_path,4,clock=lambda:next(now))

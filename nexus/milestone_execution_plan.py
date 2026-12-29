@@ -523,6 +523,9 @@ def markdown_lines():
             if task["id"] == "M1.5":
                 lines.append("  - Offline checkpoint `8e2d1557c3ba550bba7dfd6a2c7c8dead2cad781` verifies the 0.340.545 archive, 12 allowed files, installer and EXE hashes and both manifests. [Windows shard 7](https://github.com/S4-cyber/Nexus-Operative/actions/runs/50733779126/job/156553422375) ran the separate wheel installation test. "
                              "Independent review remains open.")
+            if task["id"] == "M2.1":
+                lines.append("  - Offline checkpoint `fb3091bfb9343d2cbf40ae11e70cc4b5110dd84a` documents venue use restrictions, clock domains, missing intervals and correction handling in the [market data policy](docs/market_data_policy.md). "
+                             "Independent review remains open.")
             if task["id"] == "M8.2":
                 lines.append("  - Offline replay checkpoint `77faeb26d87a868f63538cf962100bf7f2d93684` rejects "
                              "non-built-in string keys in all seven component reports. Independent review remains open.")

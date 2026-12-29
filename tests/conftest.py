@@ -11,3 +11,13 @@ def local_test_transport(monkeypatch):
         kwargs.setdefault('client',('127.0.0.1',50000))
         original(self,*args,**kwargs)
     monkeypatch.setattr(TestClient,'__init__',initialize)
+
+
+@pytest.fixture
+def synthetic_forward_profile():
+    """A fresh copy per consumer. Never relabel the historical release archive."""
+    import json
+    from pathlib import Path
+
+    path = Path(__file__).parent / "fixtures" / "forward_coverage.json"
+    return json.loads(path.read_text(encoding="utf-8"))

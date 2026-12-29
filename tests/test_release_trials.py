@@ -4034,12 +4034,15 @@ def test_exchange_admission_crash_fixture_closes_windows_sensitive_connections(
             connection.execute('SELECT 1')
 
 
-def test_forward_trial_coverage_cannot_promote_injected_evidence_to_market_acceptance():
-    from pathlib import Path
-    from nexus.release_roadmap import REVISION
+def test_forward_trial_coverage_cannot_promote_injected_evidence_to_market_acceptance(
+        synthetic_forward_profile):
     from nexus.forward_trial_review import FLAGS
-    path=Path(__file__).resolve().parents[1]/'validation'/('release_trials_'+REVISION.replace('.','_')+'.json')
-    result=json.loads(path.read_text())['profiles']['forward'];trials._validate('forward',result)
+    result=synthetic_forward_profile
+    trials._validate('forward',result)
+    stale=copy.deepcopy(result)
+    stale['recovered']['coverage_review']['limitations']='obsolete coverage rules'
+    with pytest.raises(ValueError,match='FORWARD_COVERAGE_SCOPE'):
+        trials._validate('forward',stale)
     for target,field,code in ((result,'unconsumed','FORWARD_PROFILE_SCHEMA'),
         (result['recovered'],'unconsumed','FORWARD_RECOVERY_SCHEMA'),
         (result['fault_injection'],'unconsumed','FORWARD_FAULT_SCHEMA'),

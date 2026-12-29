@@ -11,10 +11,13 @@ from nexus import release_evidence as evidence
 
 
 @pytest.fixture
-def report():
+def report(synthetic_forward_profile):
     # Reuse existing synthetic result data, explicitly rebinding test metadata.
     # This demonstrates why matching hashes alone are NOT execution attestation.
     value=json.loads((evidence.ROOT/('validation/release_trials_'+evidence.REVISION.replace('.','_')+'.json')).read_text())
+    # Only the current forward fixture implements missing-cycle coverage.
+    # This composite is deliberately test-only, never a new release receipt.
+    value['profiles']['forward']=synthetic_forward_profile
     value['version']=evidence.REVISION;value['source_fingerprint']=evidence.source_digest(evidence.ROOT)
     return value
 

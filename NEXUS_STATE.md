@@ -34,3 +34,16 @@ private temporary directory. On POSIX the stop requires both directories to
 be owner-controlled. Using a shared temporary parent directly caused a valid
 refusal. Keep the production checks in place. The local acceptance evidence,
 emergency cut and installed wheel suites passed 102 tests together.
+
+## Release test inputs
+
+The HTTP emergency cross-check uses the same private-parent rule as the
+Activity SSE fixtures. The saved 0.340.545 report predates the missing-cycle
+coverage contract. Preserve that historical artifact. The test-only forward
+profile in tests/fixtures/forward_coverage.json was produced by
+`nexus.forward_drill.run(20)` and checked by
+`nexus.release_trials._validate('forward', profile)` on Python 3.12.14.
+Regenerate only from a verified synthetic run when the contract changes.
+Composite test data cannot establish execution or release acceptance.
+The local HTTP and cut checks passed 95 tests. The evidence, roadmap
+and forward validation checks passed 60 tests.

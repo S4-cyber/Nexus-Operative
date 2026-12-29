@@ -1222,6 +1222,8 @@ def test_final_cross_check_fixture_requires_closing_fingerprint_guard(monkeypatc
 def test_final_cross_check_fixture_binds_priority_process_control_cut():
     from nexus import emergency_cut_tool
     report=emergency_cut_tool.final_cut_cross_check_fixture()
+    assert report['passed'] is True
+    assert report['final_cross_check_verified'] is True
     assert report['priority_keyboard_interrupt_cut_preserved'] is True
     assert report['priority_system_exit_cut_preserved'] is True
 

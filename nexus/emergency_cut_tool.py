@@ -516,7 +516,10 @@ def final_cut_cross_check_fixture():
 
     with tempfile.TemporaryDirectory(
             prefix='nexus-emergency-final-cross-check-') as directory:
-        root=Path(directory)
+        # The independent stop verifies the parent too. A shared temp
+        # directory cannot serve as that trust boundary on POSIX.
+        root=Path(directory)/'data'
+        root.mkdir(mode=0o700)
         result=activate(root)
         order_path=root/'order_lifecycle.sqlite3'
         cold=DurableOrderGateway(order_path).halt_recovery_report()

@@ -125,6 +125,28 @@ def test_open_or_pending_cancel_orders_require_reservation_review_even_when_path
     assert report['reasons']==['NONTERMINAL_ORDER_RESERVATIONS_REQUIRE_REVIEW']
 
 
+@pytest.mark.parametrize('status',['partially_filled','pending_cancel','canceled','expired'])
+def test_partial_fills_conserve_both_assets_without_releasing_open_holds(status):
+    value=data()
+    terminal=status in ('canceled','expired')
+    for order in value['orders']:
+        order.update(status=status,terminal=terminal,cancellation_confirmed=status=='canceled')
+    value['orders'][0]['requested_quantity']='2'
+    value['orders'][1]['filled_quantity']='0.5'
+    value['executions'][1]['quantity']='0.5'
+    value['fees'][1]['amount']='0.055'
+    # Buy 1 BTC for 100 USD, then sell 0.5 BTC for 55 USD before fees.
+    value['observed_balances']={'USD':'954.945','BTC':'0.499'}
+    report=path.analyze_and_project(**value)
+    cash=report['cash_path']
+    assert report['fees_by_asset']=={'BTC':'0.001','USD':'0.055'}
+    assert report['projected_balances']==cash['fee_reserved_ending_balances']==value['observed_balances']
+    assert cash['declared_debits_covered'] and cash['ending_balances_match_aggregate']
+    assert cash['declared_path_consistency_ok'] is terminal
+    assert cash['reasons']==([] if terminal else ['NONTERMINAL_ORDER_RESERVATIONS_REQUIRE_REVIEW'])
+    assert not cash['spendable_funds_verified'] and not cash['ready_for_routing']
+
+
 @pytest.mark.parametrize('change',['coverage','missing_fee','missing_execution','balances'])
 def test_incomplete_aggregate_evidence_does_not_produce_a_partially_invented_path(change):
     value=data()

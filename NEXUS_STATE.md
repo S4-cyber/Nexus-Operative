@@ -2,22 +2,22 @@
 
 ## Last Passed Task
 
-M4.5 terminal disagreement. Contradictory cancellation and expiry observations fail in both directions. Cold recovery preserves the exact journal state, excludes a retry or new lookup and grants no trade or money authority.
+M3.1 admission inventory. Duplicate mutating method and path registrations now fail closed. Verified tier and account requirements, disabled automatic startup and resumption, and no model promotion authority.
 
 ## Commit SHA
 
-`59d92d803427b51dde21eb42d59bba61a47f26af` on `review/m4-5-terminal-disagreement`, based on [`1a30508a317d`](https://github.com/S4-cyber/Nexus-Operative/commit/1a30508a317d33d499487bf4e6fde2fa3c5a6cd0).
+`8176deda32fffd12e607a0aeffabcc633fd65609` on `review/m3-1-admission-map`, based on [`5eaa00d47c10`](https://github.com/S4-cyber/Nexus-Operative/commit/5eaa00d47c10ef835455f28a2b48abf12ff1bc09).
 
 ## Verification
 
-`python -m pytest -q tests/test_broker_request_journal.py -k "terminal_disagreement or conflicting_transition or lost_commit_ack"`
+`python -m pytest -q tests/test_authority_inventory.py`
 
-6 passed, 35 deselected on Python 3.12.16. One existing Starlette TestClient deprecation warning.
+39 passed on Python 3.12.16. One existing Starlette TestClient deprecation warning.
 
 ## Next Task
 
-M3.1 is the next offline candidate. Map admission authorities and verify OFF defaults, tier and account requirements, no implicit resumption and no learned-policy promotion. Recheck the remote head and CI before editing.
+M3.2 is the next offline candidate. Measure durable p50/p95/p99, overflow, command and ID bounds, expiry and emergency reserve under bursts. Recheck the remote head and CI before editing.
 
 ## Known Notes
 
-M4.3 and M4.4 require actual paper evidence. M4.5 still needs independent review. M8.1 and M8.3–M8.5 are external gates. All milestones remain subject to independent review. No account access, broker calls, funding, live orders or release authorized. No change to acceptance counts or progress estimates.
+Runtime inventory binds the observed routes. Independent operational and account review remain pending. All milestones remain subject to independent review. No account access, broker calls, funding, live orders or release authorized. No change to acceptance counts or progress estimates.

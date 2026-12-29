@@ -505,6 +505,9 @@ def markdown_lines():
             if task["id"] == "M4.5":
                 lines.append("  - Offline checkpoint `59d92d803427b51dde21eb42d59bba61a47f26af` covers disputed terminal observations after reopening. "
                              "Independent review remains open.")
+            if task["id"] == "M3.1":
+                lines.append("  - Offline checkpoint `8176deda32fffd12e607a0aeffabcc633fd65609` covers duplicate route rejection and admission gates. "
+                             "Independent review remains open.")
             if task["id"] == "M8.2":
                 lines.append("  - Offline replay checkpoint `77faeb26d87a868f63538cf962100bf7f2d93684` rejects "
                              "non-built-in string keys in all seven component reports. Independent review remains open.")

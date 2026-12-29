@@ -57,9 +57,16 @@ def test_every_authority_denies_external_and_automatic_authority():
         assert all(authority[flag] is False for flag in AUTHORITY_FLAGS)
     by_id = {row["id"]: row for row in report["authorities"]}
     assert by_id["TIER_PERMISSION"]["default"] == "OFF"
+    assert by_id["LOCAL_PAPER_ENTRY"]["default"] == "DENIED"
+    assert "TIER_PERMISSION_ON" in by_id["LOCAL_PAPER_ENTRY"]["gates"]
+    assert "POST_LOCK_GATE_RECHECK" in by_id["LOCAL_PAPER_ENTRY"]["gates"]
     assert by_id["EXPERIMENTAL_FORWARD_SESSION"]["default"] == "STOPPED"
     assert by_id["OPTIONAL_AI_ADVISORY"]["default"] == "OFF"
     assert by_id["BROKER_PAPER_READ"]["default"] == "OFF"
+    assert "EXPECTED_PAPER_ACCOUNT" in by_id["BROKER_PAPER_READ"]["gates"]
+    assert "EXPLICIT_CONFIRMATION" in by_id["BROKER_PAPER_READ"]["gates"]
+    assert by_id["LEARNED_MODEL_OUTPUT"]["default"] == "NO_PROMOTION_AUTHORITY"
+    assert "NO_POLICY_WRITE" in by_id["LEARNED_MODEL_OUTPUT"]["gates"]
     assert by_id["PRODUCTION_RELEASE"]["routes"] == []
     assert by_id["PRODUCTION_RELEASE"]["default"] == "NOT_APPROVED"
     assert by_id["LOCAL_PAPER_REDUCING_EXIT"]["reducing_exit_available_during_cut"] is True
@@ -158,6 +165,19 @@ def test_unreviewed_external_mutation_route_fails_closed(path):
     candidate=SimpleNamespace(routes=[*app.routes,unexpected])
     with pytest.raises(ValueError,
             match="ADMISSION_AUTHORITY_MUTATING_ROUTE_INVENTORY_MISMATCH"):
+        snapshot(candidate)
+
+
+@pytest.mark.parametrize("method,path", [
+    ("PUT", "/api/tiers/{tier}/permission"),
+    ("POST", "/api/paper/portfolio/buy"),
+    ("POST", "/api/execution/alpaca-paper/local-credentials/inspect"),
+    ("POST", "/api/paper/model-council"),
+])
+def test_duplicate_runtime_binding_fails_closed(method, path):
+    duplicate = SimpleNamespace(path=path, methods={method})
+    candidate = SimpleNamespace(routes=[*app.routes, duplicate])
+    with pytest.raises(ValueError, match="ADMISSION_AUTHORITY_MUTATING_ROUTE_INVENTORY_MISMATCH"):
         snapshot(candidate)
 
 

@@ -391,6 +391,8 @@ def snapshot(application):
         path = getattr(route, "path", None)
         for method in getattr(route, "methods", ()) or ():
             if method not in ("HEAD", "OPTIONS") and isinstance(path, str):
+                if method in MUTATING_METHODS and (method, path) in available:
+                    raise ValueError("ADMISSION_AUTHORITY_MUTATING_ROUTE_INVENTORY_MISMATCH")
                 available.add((method, path))
     mutating_rows,reviewed_mutating=_reviewed_mutating_routes()
     external_rows=_reviewed_external_boundaries()

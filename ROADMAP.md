@@ -100,6 +100,7 @@ Priority: P1; external dependency: Source/independent.
 - [ ] M2.2 Stress gaps, conflicts and revisions (OFFLINE_CANDIDATE; 3–5 engineering days). Acceptance evidence: Exercise out-of-order, duplicate, missing, stale and incompatible-feed fail-closed fixtures.
   - Offline checkpoint `e19f67b35fbda9dcb7a18b57c5edbe301f4855fc` covers wrong Kraken pairs, interrupted recovery, duplicate candles and reversions with synthetic data. Independent review remains open.
 - [ ] M2.3 Retain immutable public-feed provenance (OFFLINE_CANDIDATE; 3–5 engineering days). Acceptance evidence: Use bounded hash-verified receipts, deduplication and restart/outage coverage tests.
+  - Offline checkpoint `8b7c69047354beec7a90d9f9d9e6561c06f6c40e` covers [rolling retention](docs/market_data_policy.md), full-window migration, replay after eviction, outage and process restart. Independent review remains open.
 - [ ] M2.4 Collect independently witnessed genuine feeds (EXTERNAL_OR_NATIVE_GATE; 3–7 engineering days; actual source-dependent). Acceptance evidence: Keep real source evidence and rate/clock/outage diagnostics private.
 - [ ] M2.5 Audit listing and survivorship effects (EXTERNAL_OR_NATIVE_GATE; 2–4 engineering days; independent review). Acceptance evidence: Independent review of delistings, revisions, licensing and source consistency.
 

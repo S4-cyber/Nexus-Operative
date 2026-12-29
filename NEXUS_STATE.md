@@ -2,22 +2,19 @@
 
 ## Last Passed Task
 
-M2.2 synthetic incompatible feed, gap and revision checks. The Kraken reader now binds the returned pair to the requested product. A conflicting duplicate candle batch cannot hide a gap, and reversing a revision does not erase its history.
-
-## Commit SHA
-
-`e19f67b35fbda9dcb7a18b57c5edbe301f4855fc` on `review/nexus-1-0-sequential`, based on [`a68874e46537`](https://github.com/S4-cyber/Nexus-Operative/commit/a68874e465377b0eca66f9a2c22ac019ec89314d).
+M2.3 offline implementation at `8b7c69047354beec7a90d9f9d9e6561c06f6c40e` on `codex/v1-release-sprint`
+from `dd1070ca`. The owner selected rolling retention with durable per-product
+replay protection. This supersedes the decision request on `bdfe0fd6`.
+See [storage and upgrade limits](docs/market_data_policy.md).
 
 ## Verification
 
-`python -m pytest -q tests/test_cross_venue.py tests/test_paper_forward.py tests/test_historical_candles.py tests/test_feed_guard.py`
-
-99 passed on the second run on Python 3.12.16. One existing Starlette TestClient deprecation warning.
+Python 3.12.14, `python -m pytest -q tests/test_tick_history.py`, 9 passed.
+Includes 20,000-row legacy migration, conflicting timestamps, outage,
+independent process restart, damage and SQLite contention. Synthetic only.
 
 ## Next Task
 
-M2.3 — Retain immutable public-feed provenance with bounded receipts, deduplication and restart/outage tests. Recheck the remote head and CI before editing.
-
-## Known Notes
-
-The first run expected internal parser messages at the public wrapper. Tests now check both error boundaries separately. The second run passed. Fixture-only evidence. See [source permissions](docs/market_data_policy.md). M3.3 owner option 2 is retained at f33547428ff0. All milestones remain subject to independent review. No account access, broker calls, funding, live orders or release authorized. No change to acceptance counts or progress estimates.
+M2.4 requires independently witnessed genuine feed evidence and source permissions.
+Keep records private. No change to trading authority or milestone acceptance.
+Review this branch before repeating M2.3. Do not relabel earlier Windows artifacts.

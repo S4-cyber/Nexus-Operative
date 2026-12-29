@@ -28,3 +28,21 @@ This is a review policy. The existing readers cannot establish the user's licens
 - Cross-venue comparison checks local receipt ages, capture skew, spreads and midpoint divergence. A second provider cannot convert an unknown event time into a verified timestamp or clear a paper veto.
 - Use only closed bars. Coinbase can omit intervals with no ticks. Preserve the gap. The historical cache replaces changed content at the same product, granularity and start while incrementing `revision_count`. Exclude revised or corrupt rows from stable history. The hub deduplicates equivalent payloads and quarantines conflicting content. Never backdate a correction or count it as independent corroboration.
 - Count only eligible adjacent public cycles in the same session within 10 seconds, clip to the review window and union overlaps. Skip both sides of missing or rejected observations. Injected observations earn zero public coverage. A coverage report cannot authorize a trial or release.
+
+## M2.3 rolling public receipts
+
+The owner selected rolling retention. The latest 20,000 observations across
+products remain available in chronological_quotes.sqlite3. Under the same
+SQLite write lock, each product keeps its last exchange timestamp, row ID,
+receipt digest and expiry flag, with a checksum over all fields. The first
+write upgrades the legacy database from the latest retained receipts before
+pruning. It cannot reconstruct already lost observations. Back up the database
+before upgrading and avoid mixing old and new writers.
+
+An equal timestamp (including a price conflict) or earlier event returns
+DUPLICATE_OR_OUT_OF_ORDER even after eviction or restart. HISTORY_EXPIRED
+means at least one receipt for that product rolled out since migration.
+A missing or inconsistent head blocks capture and reports TICK_INTEGRITY_ERROR
+on inspection. Preserve the file and restore a known-good backup for review.
+Local checksums detect damage, not deliberate rewriting. No archival guarantee,
+gap filling, paper execution evidence or external authority is implied.

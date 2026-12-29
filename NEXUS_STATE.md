@@ -16,7 +16,20 @@ M3.2 mixed queue expiry and overload measurements. Local 30-request burst, 8 adm
 
 ## Next Task
 
-M3.3 is the next offline candidate. Exercise stale, discontinuous, overloaded and missing feeds and bad clocks. Recheck the remote head and CI before editing.
+**[BLOCKED] M3.3 — Inject bad clocks, quotes and source loss.** Await the owner's decision on recovery after a gap. Resume from the last verified implementation and roadmap at [`d0ec1ee2f475`](https://github.com/S4-cyber/Nexus-Operative/commit/d0ec1ee2f4753733131ac0cc93137a470a2ee93b). Recheck the remote head and CI before editing.
+
+### Failsafe checkpoint
+
+Stopped during discovery. No M3.3 implementation, test run or runtime error occurred. There is no error output to quote. The exact M3.3 acceptance text is “Prove stale, discontinuous, overloaded and missing feeds fail closed.”
+
+The likely cause is a missing recovery rule. In `nexus/feed_guard.py` lines 67–81, the jump check only compares successive observations up to MAX_GAP_SECONDS (90 seconds) apart. A longer gap can replace the baseline with the first otherwise valid observation. In `nexus/paper_forward.py` lines 785–787, the clock check compares wall and monotonic elapsed time. A gap can occur while both clocks advance together. These are separate conditions.
+
+Both options would veto the first observation after a gap over 90 seconds. Neither would grant account access, clear an emergency stop or restart a stopped session.
+
+1. Latch a per-product hold until the owner explicitly resets the baseline. Require another fresh quote after reset before normal checks resume.
+2. Quarantine the first fresh quote as a comparison sample. In an already active session only, let a second fresh, strictly later quote within the gap and price bounds return to the normal checks. Keep the hold on stale, missing or conflicting evidence.
+
+Record the owner's selection before editing. Cover exactly 90 seconds, just over 90 seconds, and recovery with synchronized clocks in the chosen implementation. The checkpoint branch is `wip/failsafe-m3-3-feed-gap`. It contains a state note only. No broken source or rescue changes exist.
 
 ## Known Notes
 

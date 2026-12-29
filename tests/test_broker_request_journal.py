@@ -116,6 +116,31 @@ def test_observation_requires_durable_attempt_and_conflicting_transition_rolls_b
         assert store.recovery()==before
 
 
+@pytest.mark.parametrize('terminal,conflict',[('canceled','expired'),('expired','canceled')])
+def test_terminal_disagreement_cannot_rearm_recovery_after_restart(store,terminal,conflict):
+    armed(store)
+    fill=dict(filled_qty='1',filled_avg_price='99')
+    store.observe('nx_fixture',response(status='partially_filled',**fill))
+    store.observe('nx_fixture',response(1,status=terminal,**fill))
+    before=store.recovery()
+    with pytest.raises(ValueError,match='^BROKER_TERMINAL_STATE_CHANGED$'):
+        store.observe('nx_fixture',response(2,status=conflict,**fill))
+    cold=journal.BrokerRequestJournal(store.path,ACCOUNT)
+    assert cold.recovery()==before
+    assert before['requests'][0]['snapshot']['status']==terminal
+    assert not before['ledger_applied'] and not before['automatic_resume']
+    submission=cold.submission_review('nx_fixture',evaluated_at=1002)
+    lookup=cold.lookup_review(evaluated_at=1002)
+    assert submission['status']=='BLOCKED' and 'ORIGINAL_ID_RECOVERY_REQUIRED' in submission['reasons']
+    assert not submission['sendable'] and not submission['routing_authorized']
+    assert lookup['selected_client_order_id'] is None and lookup['skipped_terminal']==1
+    assert not lookup['lookup_admitted'] and not lookup['ready_for_routing']
+    for review in (submission,lookup):
+        assert not review['automatic_submission'] and not review['automatic_retry']
+        assert not review['live_orders_enabled'] and not review['money_movement_enabled']
+    assert cold.recovery()==before
+
+
 def test_equality_forging_client_id_cannot_corrupt_durable_request_identity(store):
     class ForgedClientId(str):
         def __hash__(self): return hash('nx_fixture')

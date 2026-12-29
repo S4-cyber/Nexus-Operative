@@ -2,22 +2,22 @@
 
 ## Last Passed Task
 
-M7.2 offline interval review. Missing cycles break coverage even within 10 seconds. In a 20-second fixture the public interval union is 17 seconds, with 3 seconds still uncovered despite injection. Swapped quote and exchange admission heads fail review even with equal counts.
+M1.4 review stack reconciliation for 0.340.545. See [the release record](docs/release_stack_0_340_545.md) for exact PRs, checks, sources, artifact IDs and SHA-256 values.
 
 ## Commit SHA
 
-`92e5a172cd49d9d2bc4513c4755d630499207866` on `review/nexus-1-0-sequential`, based on [`f33547428ff0`](https://github.com/S4-cyber/Nexus-Operative/commit/f33547428ff0c491db552a4ac38910039bcb4b44).
+`0a5adfd516b5b91d839bd34d7b5cebe91fd0ba69` on `review/nexus-1-0-sequential`, based on [`bd9068adf2e2`](https://github.com/S4-cyber/Nexus-Operative/commit/bd9068adf2e216d4540e1ab2dabb533d185246e9).
 
 ## Verification
 
-`python -m pytest -q tests/test_forward_trial_review.py`
+`python ../.sync/check_stack.py`
 
-113 passed on Python 3.12.16. One existing Starlette TestClient deprecation warning.
+PASS for PRs #218–221, 15 CI results, 9 Windows jobs, two downloaded ZIPs and both source fingerprints on Python 3.12.16.
 
 ## Next Task
 
-M1.4 — Reconcile stacked review releases. Verify PR ancestry, CI outcomes and package/evidence source identities. M7.3–M7.5 and M1.1–M1.3 need external or native evidence. Recheck the remote head and CI before editing.
+M1.5 — Audit the exact versioned Windows distribution and manifest from run 50733779126. Preserve the original artifact identities. Recheck the remote head and CI before editing.
 
 ## Known Notes
 
-These are synthetic offline tests. No supervised 72-hour observation has been credited. M3.3 owner option 2 is preserved in 41f763d05dad, with the 198-test result and restart caveat in f33547428ff0. The security workflow passed at that checkpoint. All milestones remain subject to independent review. No account access, broker calls, funding, live orders or release authorized. No change to acceptance counts or progress estimates.
+The verification command used a workspace-only comparison script and captured GitHub metadata. The linked record provides the reproducible inputs and comparison procedure. PR #221 and this review branch have no Windows package from their own HEAD. M7.2 is recorded at bd9068adf2e2 and M3.3 owner option 2 at f33547428ff0. Security passed at both checkpoints. All milestones remain subject to independent review. No account access, broker calls, funding, live orders or release authorized. No change to acceptance counts or progress estimates.

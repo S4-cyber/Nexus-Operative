@@ -517,6 +517,9 @@ def markdown_lines():
             if task["id"] == "M7.2":
                 lines.append("  - Offline checkpoint `92e5a172cd49d9d2bc4513c4755d630499207866` covers session head checks and unioned public coverage excluding missing cycles and injected data. "
                              "Independent review remains open.")
+            if task["id"] == "M1.4":
+                lines.append("  - Offline checkpoint `0a5adfd516b5b91d839bd34d7b5cebe91fd0ba69` records the 0.340.545 Windows build at merge 0603ce07795d and its distinct review descendants in [the release record](docs/release_stack_0_340_545.md). "
+                             "Independent review remains open.")
             if task["id"] == "M8.2":
                 lines.append("  - Offline replay checkpoint `77faeb26d87a868f63538cf962100bf7f2d93684` rejects "
                              "non-built-in string keys in all seven component reports. Independent review remains open.")

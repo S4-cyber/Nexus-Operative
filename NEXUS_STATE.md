@@ -18,3 +18,11 @@ independent process restart, damage and SQLite contention. Synthetic only.
 M2.4 requires independently witnessed genuine feed evidence and source permissions.
 Keep records private. No change to trading authority or milestone acceptance.
 Review this branch before repeating M2.3. Do not relabel earlier Windows artifacts.
+
+## M3.3 recovery drill integration
+
+The repeated-interruption drill now requires the first post-gap quote to be
+vetoed before the next fresh quote can produce a simulated reduction. The
+regression verifies START, VETO, SELL, STOP and a separate START from the
+saved ledger. Both abrupt exits (77 and 78) and review holds remain required.
+All 24 cases in tests/test_forward_drill.py passed locally on Python 3.12.14.

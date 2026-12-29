@@ -166,7 +166,7 @@ def _broker_intent_binding(directory):
     previous=os.environ.get('NEXUS_PORTABLE_DATA')
     try:
         os.environ['NEXUS_PORTABLE_DATA']=str(root);configure('terrestrial',True)
-        clock={'now':1000,'price':100}
+        clock:dict[str,float]={'now':1000,'price':100}
         def quote(product):
             return dict(product=product,provider='coinbase_exchange_public',read_only=True,
                 orders_allowed=False,bid=clock['price'],ask=clock['price']+.01,
@@ -177,7 +177,7 @@ def _broker_intent_binding(directory):
         outcome=None
         for index in range(7):
             clock.update(now=1000+index*5,price=100+index*.1);outcome=runner.single_cycle()
-        _require(outcome['decision']=='BUY','BROKER_INTENT_FILL')
+        _require(outcome is not None and outcome['decision']=='BUY','BROKER_INTENT_FILL')
         runner.stop('DISPOSABLE_BROKER_INTENT_BINDING')
         review=runner.evidence_report(runner.status()['session'])
         asset=dict(symbol='BTC/USD',**{'class':'crypto'},status='active',
@@ -282,15 +282,15 @@ def _intermediate_event_policy_identity_rejected(source,after,until):
     from nexus import forward_event_evidence
     from nexus.forward_trial_review import review as coverage_review
     source=Path(source);before=source.read_bytes()
-    handle,path=tempfile.mkstemp(prefix='event-policy-negative-',suffix='.sqlite3',
+    handle,filename=tempfile.mkstemp(prefix='event-policy-negative-',suffix='.sqlite3',
         dir=source.parent)
-    os.close(handle);path=Path(path)
+    os.close(handle);path=Path(filename)
     try:
         shutil.copyfile(source,path)
         with closing(sqlite3.connect(path)) as db,db:
             rows=db.execute('SELECT session,sequence,payload FROM forward_events '
                 'ORDER BY session,sequence').fetchall()
-            previous={};counts={};changed=False
+            previous:dict[str,str]={};counts:dict[str,int]={};changed=False
             for session,sequence,raw in rows:
                 data=json.loads(raw)
                 if not changed and data['record'].get('decision')=='HOLD':
@@ -585,7 +585,8 @@ def _process_control_cleanup(root,name):
     root=Path(root);root.mkdir();os.environ['NEXUS_PORTABLE_DATA']=str(root)
     configure('terrestrial',True)
     signal=KeyboardInterrupt if name=='keyboard_interrupt' else SystemExit
-    threading=__import__('threading');observed=[];raised=threading.Event()
+    import threading
+    observed=[];raised=threading.Event()
     entered=threading.Event();release=threading.Event()
     previous_hook=threading.excepthook
     def hook(arguments):
@@ -692,23 +693,27 @@ def _scheduler_cadence_case(root,name):
     from nexus.tier_permissions import configure
     root=Path(root);root.mkdir();os.environ['NEXUS_PORTABLE_DATA']=str(root)
     configure('terrestrial',True)
-    scheduler={'now':100.0,'waits':[]};starts=[];holder={}
+    now=100.0
+    starts:list[float]=[]
+    waits:list[float]=[]
     target=2 if name=='overrun' else 3
 
     def scheduler_clock():
         if name=='invalid_clock':return float('nan')
-        return scheduler['now']
+        return now
 
     def scheduler_wait(seconds):
-        scheduler['waits'].append(seconds)
-        if name=='clock_regression':scheduler['now']-=1
-        elif name!='stalled_clock':scheduler['now']+=seconds
-        if name in ('nominal','overrun') and len(scheduler['waits'])==target:
-            holder['runner']._pause_scheduler('DISPOSABLE_CADENCE_COMPLETE')
+        nonlocal now
+        waits.append(seconds)
+        if name=='clock_regression':now-=1
+        elif name!='stalled_clock':now+=seconds
+        if name in ('nominal','overrun') and len(waits)==target:
+            runner._pause_scheduler('DISPOSABLE_CADENCE_COMPLETE')
 
     def fetch(product):
-        starts.append(scheduler['now'])
-        if name=='overrun' and len(starts)==1:scheduler['now']+=7
+        nonlocal now
+        starts.append(now)
+        if name=='overrun' and len(starts)==1:now+=7
         return dict(product=product,provider='coinbase_exchange_public',read_only=True,
             orders_allowed=False,bid=100.0,ask=100.01,last=100.0,received_at=1000.0,
             exchange_time=datetime.fromtimestamp(1000,timezone.utc).isoformat())
@@ -716,7 +721,6 @@ def _scheduler_cadence_case(root,name):
     gateway=DurableOrderGateway(root/'order_lifecycle.sqlite3')
     runner=PaperForwardRunner(gateway,fetch,lambda:1000.0,
         scheduler_clock=scheduler_clock,scheduler_wait=scheduler_wait)
-    holder['runner']=runner
     runner.start('terrestrial');_await_scheduler_cadence_worker(runner)
     history=list(reversed(runner.history()))
     cadence_reason_codes=frozenset(('INVALID_SCHEDULER_CLOCK','SCHEDULER_CLOCK_REGRESSION',
@@ -829,12 +833,12 @@ def _no_fill_crash(directory):
         recovery=gateway.recovery_report()
         mandate=next((order for order in recovery['orders']
             if order.get('intent_scope')=='POSITION_REDUCING_EXIT'),None)
-        _require(mandate is not None,'NO_FILL_CRASH_MANDATE')
+        if mandate is None:raise ValueError('FORWARD_DRILL_NO_FILL_CRASH_MANDATE')
         report=gateway.order_report(mandate['id']);attempts=report['no_fill_events']
         runner=PaperForwardRunner(gateway);status=runner.status()
         interrupted=next((session for session in runner.sessions()['sessions']
             if session['effective_state']=='INTERRUPTED_OR_PRIOR_SESSION'),None)
-        _require(interrupted is not None,'NO_FILL_CRASH_SESSION')
+        if interrupted is None:raise ValueError('FORWARD_DRILL_NO_FILL_CRASH_SESSION')
         evidence=runner.evidence_report(interrupted['session'])
         events=evidence['durable_event_evidence']
         replayed=DurableOrderGateway(root/'order_lifecycle.sqlite3').order_report(mandate['id'])
@@ -877,18 +881,18 @@ def _repeated_interruption_worker(directory,phase):
     os.environ['NEXUS_PORTABLE_DATA']=str(root)
     gateway=DurableOrderGateway(root/'order_lifecycle.sqlite3')
     if phase=='fill_gap':
-        configure('terrestrial',True);clock={'now':1000,'price':10}
-        def quote(product):
+        configure('terrestrial',True);clock:dict[str,float]={'now':1000,'price':10}
+        def fill_quote(product):
             return dict(product=product,provider='coinbase_exchange_public',read_only=True,
                 orders_allowed=False,bid=clock['price'],ask=clock['price']+.01,
                 last=clock['price'],received_at=clock['now'],
                 exchange_time=datetime.fromtimestamp(clock['now'],timezone.utc).isoformat())
-        runner=PaperForwardRunner(gateway,quote,lambda:clock['now']);runner.prepare('terrestrial')
+        runner=PaperForwardRunner(gateway,fill_quote,lambda:clock['now']);runner.prepare('terrestrial')
         original_record=runner._record
-        def record(decision,reason,**extra):
+        def fill_record(decision,reason,**extra):
             if decision=='BUY':os._exit(77)
             return original_record(decision,reason,**extra)
-        runner._record=record
+        runner._record=fill_record
         for index in range(7):
             clock.update(now=1000+index*5,price=10+index*.01);runner.single_cycle()
         raise ValueError('FORWARD_DRILL_REPEATED_FILL_HOOK_NOT_REACHED')
@@ -900,11 +904,18 @@ def _repeated_interruption_worker(directory,phase):
             last=clock['price'],received_at=clock['now'],
             exchange_time=datetime.fromtimestamp(clock['now'],timezone.utc).isoformat())
     first=PaperForwardRunner(gateway,quote,lambda:clock['now']);first.prepare('terrestrial')
+    # The prior child stopped at 1030. A quote at 2000 can only start
+    # revalidation. Require the veto before exercising the reduction path.
+    from nexus.feed_guard import GAP_WAIT
+    sample=first.single_cycle()
+    _require(sample['decision']=='VETO' and sample['reason']==GAP_WAIT,
+             'REPEATED_GAP_QUARANTINE')
+    clock.update(now=2005)
     _require(first.single_cycle()['decision']=='SELL','REPEATED_INITIAL_SLICE')
     first.stop('DISPOSABLE_REPEATED_INTERRUPTION_SETUP')
     cold=DurableOrderGateway(gateway.path)
     resumed=PaperForwardRunner(cold,quote,lambda:clock['now'])
-    resumed.prepare('terrestrial');clock.update(now=2005,price=251)
+    resumed.prepare('terrestrial');clock.update(now=2010,price=251)
     original_restore=cold._restore;delayed=[False]
     def restore(db):
         state=original_restore(db);restored=state[0]
@@ -948,11 +959,11 @@ def _repeated_interruption(directory):
         runner=PaperForwardRunner(gateway);sessions=runner.sessions()['sessions']
         fill_session=next((item for item in sessions
             if item['effective_state']=='INTERRUPTED_OR_PRIOR_SESSION'),None)
-        _require(fill_session is not None,'REPEATED_FILL_SESSION')
+        if fill_session is None:raise ValueError('FORWARD_DRILL_REPEATED_FILL_SESSION')
         before=runner.evidence_report(fill_session['session'])
         entry=next((order for order in gateway.recovery_report()['orders']
             if order.get('side')=='BUY'),None)
-        _require(entry is not None,'REPEATED_ENTRY')
+        if entry is None:raise ValueError('FORWARD_DRILL_REPEATED_ENTRY')
         cancelled=gateway.cancel(entry['id'])
         _require(cancelled.get('status')=='SIMULATED_CANCELLED','REPEATED_EXPLICIT_CANCEL')
         reviewed=cancelled.get('sent_to_broker') is False
@@ -971,11 +982,11 @@ def _repeated_interruption(directory):
                 interrupted.append((item,evidence))
         no_fill_pair=next(((item,evidence) for item,evidence in interrupted
             if evidence['quote_evidence']['observations']==1),None)
-        _require(no_fill_pair is not None,'REPEATED_NO_FILL_SESSION')
+        if no_fill_pair is None:raise ValueError('FORWARD_DRILL_REPEATED_NO_FILL_SESSION')
         no_fill_session,no_fill_evidence=no_fill_pair
         mandate=next((order for order in recovery['orders']
             if order.get('intent_scope')=='POSITION_REDUCING_EXIT'),None)
-        _require(mandate is not None,'REPEATED_MANDATE')
+        if mandate is None:raise ValueError('FORWARD_DRILL_REPEATED_MANDATE')
         entry_report=gateway.order_report(entry['id'])
         report=gateway.order_report(mandate['id']);attempts=report['no_fill_events']
         replayed=DurableOrderGateway(root/'order_lifecycle.sqlite3').order_report(mandate['id'])

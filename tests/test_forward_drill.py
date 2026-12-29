@@ -134,6 +134,18 @@ def test_cli_child_process_budget_names_every_sequential_launch():
 
 def test_repeated_interruption_uses_one_history_and_never_resumes(tmp_path):
     result=drill._repeated_interruption(tmp_path)
+    from contextlib import closing
+    from nexus.feed_guard import GAP_WAIT
+    with closing(sqlite3.connect(tmp_path/'paper_forward.sqlite3')) as db:
+        events=[json.loads(row[0]) for row in db.execute(
+            'SELECT detail FROM cycles WHERE at>=2000 ORDER BY id')]
+    assert [event['decision'] for event in events]==['START','VETO','SELL','STOP','START']
+    start,sample,confirmed,stop,restart=events
+    assert start['session']==sample['session']==stop['session']!=restart['session']
+    assert (sample['cycle'],confirmed['cycle'])==(1,2)
+    assert (sample['decision'],sample['reason'])==('VETO',GAP_WAIT)
+    assert sample['session']==confirmed['session']
+    assert confirmed['at']>sample['at'] and confirmed['decision']=='SELL'
     assert set(result)==drill.REPEATED_INTERRUPTION_PUBLIC_KEYS
     assert result['mode']=='DISPOSABLE_REPEATED_INTERRUPTION_RECOVERY'
     assert result['process_exit_codes']==[77,78] and result['interruptions']==2

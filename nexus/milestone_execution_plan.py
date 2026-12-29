@@ -526,6 +526,9 @@ def markdown_lines():
             if task["id"] == "M2.1":
                 lines.append("  - Offline checkpoint `fb3091bfb9343d2cbf40ae11e70cc4b5110dd84a` documents venue use restrictions, clock domains, missing intervals and correction handling in the [market data policy](docs/market_data_policy.md). "
                              "Independent review remains open.")
+            if task["id"] == "M2.2":
+                lines.append("  - Offline checkpoint `e19f67b35fbda9dcb7a18b57c5edbe301f4855fc` covers wrong Kraken pairs, interrupted recovery, duplicate candles and reversions with synthetic data. "
+                             "Independent review remains open.")
             if task["id"] == "M8.2":
                 lines.append("  - Offline replay checkpoint `77faeb26d87a868f63538cf962100bf7f2d93684` rejects "
                              "non-built-in string keys in all seven component reports. Independent review remains open.")

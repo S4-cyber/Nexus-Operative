@@ -35,6 +35,7 @@ def database(tmp_path,monkeypatch,sessions,*,admissions=False):
             if admissions:evidence.initialize_exchange_admissions(db,sid)
             for cycle,point in enumerate(points,1):
                 offset,eligible=point[:2];error_type=point[2] if len(point)>2 else None
+                if len(point)>3:cycle=point[3]
                 quote=dict(provider='coinbase_exchange_public',product='BTC-USD',
                     bid='100',ask='100.1',last='100',received_at=START+offset,
                     exchange_time=until(offset),read_only=True,orders_allowed=False)
@@ -50,7 +51,7 @@ def database(tmp_path,monkeypatch,sessions,*,admissions=False):
             first=START+points[0][0] if points else START;last=START+points[-1][0] if points else START
             decision='STOP' if state=='STOPPED' else 'PAUSED' if state=='PAUSED' else 'HOLD'
             reason='MANUAL_STOP' if state=='STOPPED' else 'TEST_'+state
-            terminal=dict(at=last,decision=decision,reason=reason,session=sid,cycle=len(rows),
+            terminal=dict(at=last,decision=decision,reason=reason,session=sid,cycle=rows[-1][1] if rows else 0,
                 quote_evidence_sha256=previous if rows else None,policy_id=policy['id'],
                 policy_sha256=policy['policy_sha256'],product=policy['product'],
                 tier='terrestrial',simulation_only=True,clock_sample_valid=True)
@@ -58,8 +59,8 @@ def database(tmp_path,monkeypatch,sessions,*,admissions=False):
                 session=sid,cycle=0,quote_evidence_sha256=None,policy_id=policy['id'],
                 policy_sha256=policy['policy_sha256'],product=policy['product'],tier='terrestrial',
                 simulation_only=True,clock_sample_valid=True)]
-            for cycle,(_,_,_,_,quote_digest) in enumerate(rows,1):
-                records.append(dict(at=START+points[cycle-1][0],decision='HOLD',reason='TEST_OUTCOME',
+            for point,(_,cycle,_,_,quote_digest) in zip(points,rows):
+                records.append(dict(at=START+point[0],decision='HOLD',reason='TEST_OUTCOME',
                     session=sid,cycle=cycle,quote_evidence_sha256=quote_digest,policy_id=policy['id'],
                     policy_sha256=policy['policy_sha256'],product=policy['product'],tier='terrestrial',
                     simulation_only=True,clock_sample_valid=True))
@@ -1198,6 +1199,39 @@ def test_coverage_target_does_not_hide_nonmanual_termination(tmp_path,monkeypatc
     assert result['incident_free_coverage_target_met'] is False
     assert result['other_stopped_sessions']==1 and result['clean_manual_stop_sessions']==0
     assert 'SESSION_TERMINATION_REQUIRES_REVIEW' in result['review_reasons']
+
+
+def test_missing_cycle_breaks_only_its_own_interval_with_exact_heads(tmp_path,monkeypatch):
+    path=database(tmp_path,monkeypatch,[
+        ([(0,True),(5,True),(15,True,None,4),(20,True,None,5)],trial.PUBLIC,'STOPPED'),
+        ([(2,True),(7,True),(12,True)],trial.PUBLIC,'STOPPED'),
+        ([(11,True),(14,True),(16,True)],trial.INJECTED,'STOPPED')],admissions=True)
+    before=path.read_bytes()
+    result=run(path,20)
+    # The second session extends [0,5] through 12. Only [15,20] remains
+    # after the missing third cycle. Injected ticks cannot fill [12,15].
+    assert result['declared_public_covered_seconds']=='17'
+    assert result['uncovered_seconds']=='3' and result['uncovered_intervals']==1
+    assert result['injected_observations']==3
+    assert result['exchange_admission_incidents_in_window']==0
+    assert result['event_trace_complete'] is False
+    assert 'DURABLE_EVENT_TRACE_INCOMPLETE' in result['review_reasons']
+    assert not result['incident_free_coverage_target_met']
+    assert path.read_bytes()==before
+
+
+@pytest.mark.parametrize('table',['forward_quote_heads','forward_exchange_admission_heads'])
+def test_matching_counts_cannot_substitute_another_sessions_head(tmp_path,monkeypatch,table):
+    path=database(tmp_path,monkeypatch,[
+        ([(0,True),(5,True)],trial.PUBLIC,'STOPPED'),
+        ([(2,True),(7,True)],trial.PUBLIC,'STOPPED')],admissions=True)
+    assert run(path,7)['declared_public_covered_seconds']=='7'
+    with closing(sqlite3.connect(path)) as db,db:
+        db.execute(f'UPDATE {table} SET head=(SELECT head FROM {table} WHERE session=?) WHERE session=?',
+            ('0000000000000002','0000000000000001'))
+    before=path.read_bytes()
+    with pytest.raises(ValueError):run(path,7)
+    assert path.read_bytes()==before
 
 
 def test_overlap_is_unioned_once_and_session_boundaries_never_bridged(tmp_path,monkeypatch):

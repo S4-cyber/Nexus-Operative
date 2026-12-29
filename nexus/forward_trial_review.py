@@ -45,7 +45,7 @@ LIMITATIONS=('Private local operational evidence only. Coverage requires both a 
     'valid points are clipped to the window and overlaps unioned once; every in-window quote must retain a matching durable '
     'pre-evaluation exchange-admission chain, and exchange time must also advance across retained '
     'session boundaries, and a repeated or regressed point removes both adjacent candidate intervals; every point and terminal event must remain bound '
-    'to its recorded session lifecycle; gaps over10 seconds, invalid points and session '
+    'to its recorded session lifecycle; missing cycles, gaps over 10 seconds, invalid points and session '
     'boundaries are not bridged, and over-limit uncovered gaps remain operational incidents even when aggregate coverage '
     'exceeds 95%. This rechecks supplied content, not independent feeds, clock authenticity, genuine market '
     'data, uptime, broker execution, profitability, account reconciliation or a passed sustained trial. BUY/SELL outcomes '
@@ -477,7 +477,9 @@ def _review_bound(path, *, after, until, start, end, stable_source,
                 if previous is not None:
                     old,was_good,old_cycle=previous;gap=at-old
                     if gap<0:_fail()
-                    if good and was_good and 0<gap<=MAX_GAP_SECONDS:
+                    if point['cycle']!=old_cycle+1:
+                        session_event_complete=False
+                    elif good and was_good and 0<gap<=MAX_GAP_SECONDS:
                         left,right=max(start,old),min(end,at)
                         if left<right:
                             interval_candidates.append((left,right,

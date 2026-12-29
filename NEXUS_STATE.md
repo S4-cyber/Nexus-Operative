@@ -2,22 +2,22 @@
 
 ## Last Passed Task
 
-M1.4 review stack reconciliation for 0.340.545. See [the release record](docs/release_stack_0_340_545.md) for exact PRs, checks, sources, artifact IDs and SHA-256 values.
+M1.5 offline audit of the 0.340.545 distribution at 0603ce07795d. [GitHub artifact 17412175084](https://github.com/S4-cyber/Nexus-Operative/actions/runs/50733779126/artifacts/17412175084) is the exact input. Save it unchanged as ../.sync/dist.zip to repeat the command.
 
 ## Commit SHA
 
-`0a5adfd516b5b91d839bd34d7b5cebe91fd0ba69` on `review/nexus-1-0-sequential`, based on [`bd9068adf2e2`](https://github.com/S4-cyber/Nexus-Operative/commit/bd9068adf2e216d4540e1ab2dabb533d185246e9).
+`8e2d1557c3ba550bba7dfd6a2c7c8dead2cad781` on `review/nexus-1-0-sequential`, based on [`7d67384bdd87`](https://github.com/S4-cyber/Nexus-Operative/commit/7d67384bdd87824be7231bc1b9f73da2b0ecaf16).
 
 ## Verification
 
-`python ../.sync/check_stack.py`
+`python -m ops.audit_windows_0_340_545 ../.sync/dist.zip`
 
-PASS for PRs #218–221, 15 CI results, 9 Windows jobs, two downloaded ZIPs and both source fingerprints on Python 3.12.16.
+PASS for SHA-256, exact file set, JSON home-path/private-key checks, byte-for-byte manifest regeneration, and installed/reinstalled EXE hashes on Python 3.12.16.
 
 ## Next Task
 
-M1.5 — Audit the exact versioned Windows distribution and manifest from run 50733779126. Preserve the original artifact identities. Recheck the remote head and CI before editing.
+M2.1 — Specify source rights and timestamp policy. Document venues, revisions, allowed uses and event/arrival clocks. Recheck the remote head and CI before editing.
 
 ## Known Notes
 
-The verification command used a workspace-only comparison script and captured GitHub metadata. The linked record provides the reproducible inputs and comparison procedure. PR #221 and this review branch have no Windows package from their own HEAD. M7.2 is recorded at bd9068adf2e2 and M3.3 owner option 2 at f33547428ff0. Security passed at both checkpoints. All milestones remain subject to independent review. No account access, broker calls, funding, live orders or release authorized. No change to acceptance counts or progress estimates.
+The wheel was built and installed in the same-source Windows CI test, not shipped in the ZIP. No wheel hash is claimed. The private data check is scoped to file names and report markers. It cannot certify binary contents. No Windows executable was run here. Native acceptance remains open. The original [M1.4 record](docs/release_stack_0_340_545.md), M7.2 at bd9068adf2e2 and M3.3 owner option 2 at f33547428ff0 remain in history. All milestones remain subject to independent review. No account access, broker calls, funding, live orders or release authorized. No change to acceptance counts or progress estimates.

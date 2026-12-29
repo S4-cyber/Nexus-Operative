@@ -89,6 +89,7 @@ Priority: P0; external dependency: Windows/owner.
 - [ ] M1.4 Reconcile stacked review releases (OFFLINE_CANDIDATE; 1–2 engineering days). Acceptance evidence: Verify PR ancestry, CI outcomes and correct package/evidence source identities.
   - Offline checkpoint `0a5adfd516b5b91d839bd34d7b5cebe91fd0ba69` records the 0.340.545 Windows build at merge 0603ce07795d and its distinct review descendants in [the release record](docs/release_stack_0_340_545.md). Independent review remains open.
 - [ ] M1.5 Audit versioned distributable (OFFLINE_CANDIDATE; 2–3 engineering days). Acceptance evidence: Check EXE/installer/wheel/version, artifact hash, private data exclusion and reproducible manifest.
+  - Offline checkpoint `8e2d1557c3ba550bba7dfd6a2c7c8dead2cad781` verifies the 0.340.545 archive, 12 allowed files, installer and EXE hashes and both manifests. [Windows shard 7](https://github.com/S4-cyber/Nexus-Operative/actions/runs/50733779126/job/156553422375) ran the separate wheel installation test. Independent review remains open.
 
 ### M2 — Market data and provenance
 

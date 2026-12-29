@@ -511,6 +511,9 @@ def markdown_lines():
             if task["id"] == "M3.2":
                 lines.append("  - Offline checkpoint `a0ee1c6dd05dd763b0fda7e7661a36b06a0ee9e2` records 1 of 8 admitted requests completed in a local 30-request burst, 7 expired and 22 overflowed. One duration of 460.531 ms cannot establish tail latency. "
                              "Independent review remains open.")
+            if task["id"] == "M3.3":
+                lines.append("  - Offline checkpoint `41f763d05dad2ab1512ba0ea9d629ce591f73bd8` covers two-quote recovery after gaps over 90 seconds, including interruption, restart, clock, halt and trial replay checks. See M3.2 for overload evidence. "
+                             "Independent review remains open.")
             if task["id"] == "M8.2":
                 lines.append("  - Offline replay checkpoint `77faeb26d87a868f63538cf962100bf7f2d93684` rejects "
                              "non-built-in string keys in all seven component reports. Independent review remains open.")

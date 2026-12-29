@@ -323,7 +323,7 @@ def test_deep_process_control_group_preserves_original_without_recursion(
     assert classified is True
     monkeypatch.setattr(PaperProviderPostBudget,'recover_resolved_unknown',
         lambda *_args,**_kwargs: (_ for _ in ()).throw(group))
-    with pytest.raises(BaseExceptionGroup) as caught:
+    with pytest.raises(builtins.BaseExceptionGroup) as caught:
         recover(journal,budget,request_head)
     assert caught.value is group
     assert budget.path.read_bytes()==before
@@ -338,7 +338,7 @@ def test_nested_process_control_group_before_recovery_commit_remains_observable(
     before=budget.path.read_bytes();group=_nested_process_control_group(signal_type)
     monkeypatch.setattr(PaperProviderPostBudget,'recover_resolved_unknown',
         lambda *_args,**_kwargs: (_ for _ in ()).throw(group))
-    with pytest.raises(BaseExceptionGroup) as caught:
+    with pytest.raises(builtins.BaseExceptionGroup) as caught:
         recover(journal,budget,request_head)
     assert caught.value is group
     assert budget.path.read_bytes()==before
@@ -357,7 +357,7 @@ def test_nested_process_control_group_after_recovery_commit_remains_observable(
         raise group
     monkeypatch.setattr(PaperProviderPostBudget,'recover_resolved_unknown',
                         commit_then_group)
-    with pytest.raises(BaseExceptionGroup) as caught:
+    with pytest.raises(builtins.BaseExceptionGroup) as caught:
         recover(journal,budget,request_head)
     assert caught.value is group
     state=budget.inspect()
@@ -381,7 +381,7 @@ def test_nested_process_control_group_from_recovery_receipt_remains_observable(
         return original(self)
     monkeypatch.setattr(PaperProviderPostBudget,'recovery_receipt',
                         group_after_commit)
-    with pytest.raises(BaseExceptionGroup) as caught:
+    with pytest.raises(builtins.BaseExceptionGroup) as caught:
         recover(journal,budget,request_head)
     assert caught.value is group
     state=budget.inspect()
@@ -465,7 +465,7 @@ def test_ordinary_exception_group_after_commit_still_cold_replays_acknowledgemen
     original=PaperProviderPostBudget.recover_resolved_unknown
     def commit_then_group(self,*args,**kwargs):
         original(self,*args,**kwargs)
-        raise ExceptionGroup('private ordinary group',[
+        raise builtins.ExceptionGroup('private ordinary group',[
             RuntimeError('private first detail'),
             ValueError('private second detail')])
     monkeypatch.setattr(PaperProviderPostBudget,'recover_resolved_unknown',

@@ -82,6 +82,96 @@ def normalize(product,q,now):
             "exchange_at":stamp,"captured_at":now,**values,
             "read_only":True,"trade_approval":False}
 
+def _checksum(fields):
+    raw = json.dumps(fields, separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+
+def _save_head(db, product, identifier, stamp, receipt, expired):
+    fields = (product, identifier, stamp, receipt, expired)
+    db.execute("INSERT OR REPLACE INTO tick_heads VALUES(?,?,?,?,?,?)",
+               (*fields, _checksum(fields)))
+
+
+def _latest(db, product):
+    row = db.execute("""SELECT id, exchange_at, captured_at, payload, digest
+        FROM ticks WHERE product=? ORDER BY id DESC LIMIT 1""", (product,)).fetchone()
+    if not row:
+        return (0, None, None)
+    identifier, stamp, captured, payload, receipt = row
+    if not _verified(payload, receipt, product, stamp, captured):
+        raise ValueError("TICK_INTEGRITY_ERROR")
+    return identifier, stamp, receipt
+
+
+def _verified(payload, receipt, product, stamp, captured):
+    try:
+        data = json.loads(payload)
+        if (type(payload) is str and hashlib.sha256(payload.encode()).hexdigest() == receipt
+                and isinstance(data, dict) and data.get("product") == product
+                and data.get("exchange_at") == stamp and data.get("captured_at") == captured
+                and math.isfinite(stamp) and math.isfinite(captured)):
+            return data
+    except (ValueError, TypeError, RecursionError, OverflowError):
+        pass
+    return None
+
+
+def _heads(db, *, migrate=False):
+    # Read-only legacy access remains possible. Seed every product under the
+    # writer lock before a different product can evict its last receipt.
+    version = db.execute("PRAGMA user_version").fetchone()[0]
+    present = db.execute("SELECT 1 FROM sqlite_master WHERE name='tick_heads'").fetchone()
+    if version == 0 and not present:
+        if not migrate:
+            return {}
+        db.execute("""CREATE TABLE tick_heads(
+            product TEXT PRIMARY KEY, tick_id INTEGER NOT NULL, exchange_at REAL,
+            receipt TEXT, expired INTEGER NOT NULL, digest TEXT NOT NULL)""")
+        for product in PRODUCTS:
+            identifier, stamp, receipt = _latest(db, product)
+            _save_head(db, product, identifier, stamp, receipt, 0)
+        db.execute("PRAGMA user_version=1")
+    elif version != 1 or not present:
+        raise ValueError("TICK_INTEGRITY_ERROR")
+    rows = db.execute("SELECT * FROM tick_heads LIMIT ?", (len(PRODUCTS) + 1,)).fetchall()
+    if len(rows) != len(PRODUCTS) or {r[0] for r in rows} != PRODUCTS:
+        raise ValueError("TICK_INTEGRITY_ERROR")
+    first = db.execute("SELECT min(id) FROM ticks").fetchone()[0]
+    heads = {}
+    for product, identifier, stamp, receipt, expired, digest in rows:
+        if (type(identifier) is not int or identifier < 0
+                or (identifier and (type(stamp) is not float or not math.isfinite(stamp)
+                                    or type(receipt) is not str or len(receipt) != 64))
+                or (not identifier and (stamp is not None or receipt is not None or expired))
+                or type(expired) is not int or expired not in (0, 1)):
+            raise ValueError("TICK_INTEGRITY_ERROR")
+        latest = _latest(db, product)
+        expected = (identifier, stamp, receipt)
+        if identifier and first is not None and identifier < first and expired:
+            expected = (0, None, None)
+        if (latest != expected
+                or _checksum((product, identifier, stamp, receipt, expired)) != digest):
+            raise ValueError("TICK_INTEGRITY_ERROR")
+        heads[product] = (identifier, stamp, receipt, expired)
+    return heads
+
+
+def _trim(db, heads):
+    # AUTOINCREMENT can have holes. Count first, then seek only the overflow
+    # instead of materializing the entire retained window on every capture.
+    excess = db.execute("SELECT count(*) FROM ticks").fetchone()[0] - MAX_TICKS
+    if excess <= 0:
+        return
+    cutoff = db.execute("SELECT id FROM ticks ORDER BY id LIMIT 1 OFFSET ?",
+                        (excess - 1,)).fetchone()[0]
+    for (product,) in db.execute("SELECT DISTINCT product FROM ticks WHERE id<=?", (cutoff,)):
+        identifier, stamp, receipt, expired = heads[product]
+        if not expired:
+            _save_head(db, product, identifier, stamp, receipt, 1)
+    db.execute("DELETE FROM ticks WHERE id<=?", (cutoff,))
+
+
 def capture_tick(product,reader=None,clock=None):
     if product not in PRODUCTS:raise ValueError("Unsupported product")
     reader=reader or read_ticker
@@ -93,13 +183,16 @@ def capture_tick(product,reader=None,clock=None):
         with _transaction(db):
             # Serialize the latest-timestamp decision across local processes.
             db.execute('BEGIN IMMEDIATE')
-            latest=db.execute("SELECT exchange_at FROM ticks WHERE product=? ORDER BY id DESC LIMIT 1",(product,)).fetchone()
-            if latest and normalized["exchange_at"]<=latest[0]:
+            heads = _heads(db, migrate=True)
+            _, latest, _, expired = heads[product]
+            if latest is not None and normalized["exchange_at"] <= latest:
                 return {"decision":"DUPLICATE_OR_OUT_OF_ORDER","stored":False,
                         "product":product,"live_orders_enabled":False}
-            db.execute("INSERT INTO ticks(product,exchange_at,captured_at,payload,digest) VALUES(?,?,?,?,?)",
+            cursor = db.execute("INSERT INTO ticks(product,exchange_at,captured_at,payload,digest) VALUES(?,?,?,?,?)",
                        (product,normalized["exchange_at"],now,payload,digest))
-            db.execute("DELETE FROM ticks WHERE id NOT IN (SELECT id FROM ticks ORDER BY id DESC LIMIT ?)",(MAX_TICKS,))
+            heads[product] = (cursor.lastrowid, normalized["exchange_at"], digest, expired)
+            _save_head(db, product, *heads[product])
+            _trim(db, heads)
     return {"decision":"STORED_RESEARCH_TICK","stored":True,"product":product,
             "sha256":digest,"exchange_at":normalized["exchange_at"],
             "live_orders_enabled":False,"simulation_only":True}
@@ -112,18 +205,19 @@ def dataset(product,limit=250,gap_seconds=60):
     with _lock,closing(_db()) as db:
         with _transaction(db):
             db.execute('BEGIN')
+            issues = []
+            try:
+                head = _heads(db).get(product)
+                if head and head[-1]:
+                    issues.append("HISTORY_EXPIRED")
+            except ValueError:
+                issues.append("TICK_INTEGRITY_ERROR")
             records=db.execute("SELECT id,product,exchange_at,captured_at,payload,digest FROM ticks WHERE product=? ORDER BY id DESC LIMIT ?",(product,limit)).fetchall()
     ticks=[]
-    issues=[]
     previous=None
     for identifier,p,exchange_at,captured_at,payload,digest in reversed(records):
-        valid=hashlib.sha256(payload.encode()).hexdigest()==digest
-        try:
-            data=json.loads(payload)
-            valid=valid and isinstance(data,dict) and data.get("product")==p and data.get("exchange_at")==exchange_at and data.get("captured_at")==captured_at
-        except (ValueError,TypeError):
-            data=None;valid=False
-        if not valid:
+        data = _verified(payload, digest, p, exchange_at, captured_at)
+        if data is None:
             issues.append("TICK_INTEGRITY_ERROR")
             ticks.append({"id":identifier,"valid":False})
             continue

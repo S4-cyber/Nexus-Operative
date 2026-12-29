@@ -2,22 +2,22 @@
 
 ## Last Passed Task
 
-M4.2 partial-fill conservation. The synthetic two-sided execution fixture retains 954.945 USD and 0.499 BTC after a 0.001 BTC buy fee and a 0.055 USD sell fee. Open and pending-cancel orders still require review. Terminal states grant no spending or routing authority.
+M4.5 terminal disagreement. Contradictory cancellation and expiry observations fail in both directions. Cold recovery preserves the exact journal state, excludes a retry or new lookup and grants no trade or money authority.
 
 ## Commit SHA
 
-`7eab10a126a873cd35444d57f2b30ef82b2dd590` on `review/m4-2-fee-conservation`, based on [`cb00aca9d161`](https://github.com/S4-cyber/Nexus-Operative/commit/cb00aca9d1611e2a4e83389eb1a6e99bed11c51c).
+`59d92d803427b51dde21eb42d59bba61a47f26af` on `review/m4-5-terminal-disagreement`, based on [`1a30508a317d`](https://github.com/S4-cyber/Nexus-Operative/commit/1a30508a317d33d499487bf4e6fde2fa3c5a6cd0).
 
 ## Verification
 
-`python -m pytest -q tests/test_broker_cash_path.py -k "not fixture_cli and not fixture_api"`
+`python -m pytest -q tests/test_broker_request_journal.py -k "terminal_disagreement or conflicting_transition or lost_commit_ack"`
 
-27 passed, 2 API/CLI tests deselected on Python 3.12.16. One existing Starlette TestClient deprecation warning.
+6 passed, 35 deselected on Python 3.12.16. One existing Starlette TestClient deprecation warning.
 
 ## Next Task
 
-M4.5 is the next offline candidate. Exercise disagreement and safe recovery with no implicit retry, fund movement or trading authority. Recheck the remote head and CI before editing.
+M3.1 is the next offline candidate. Map admission authorities and verify OFF defaults, tier and account requirements, no implicit resumption and no learned-policy promotion. Recheck the remote head and CI before editing.
 
 ## Known Notes
 
-M4.3 and M4.4 require authorized private broker evidence. M8.1 and M8.3–M8.5 remain external gates. All milestones remain subject to independent review. No account access, broker calls, funding, live orders or release authorized. No change to acceptance counts or progress estimates.
+M4.3 and M4.4 require actual paper evidence. M4.5 still needs independent review. M8.1 and M8.3–M8.5 are external gates. All milestones remain subject to independent review. No account access, broker calls, funding, live orders or release authorized. No change to acceptance counts or progress estimates.

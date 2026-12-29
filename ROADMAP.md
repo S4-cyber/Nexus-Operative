@@ -120,6 +120,7 @@ Priority: P0; external dependency: Broker-paper/independent.
 - [ ] M4.3 Capture authorized paper snapshots (EXTERNAL_OR_NATIVE_GATE; 3–7 engineering days; authorized broker required). Acceptance evidence: Privately preserve provider identity, source, account and bounded execution/fee receipts.
 - [ ] M4.4 Match broker activity with internal accounting (EXTERNAL_OR_NATIVE_GATE; 4–8 engineering days; broker evidence required). Acceptance evidence: Independently reconcile orders, timestamps, fees, holds, open terms and positions.
 - [ ] M4.5 Exercise disagreement and safe recovery (OFFLINE_CANDIDATE; 3–5 engineering days; independent review). Acceptance evidence: Fail closed without implicit retry, fund movement or trading authority.
+  - Offline checkpoint `59d92d803427b51dde21eb42d59bba61a47f26af` covers disputed terminal observations after reopening. Independent review remains open.
 
 ### M5 — Durable latency and capacity
 

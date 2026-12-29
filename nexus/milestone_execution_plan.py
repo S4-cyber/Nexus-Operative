@@ -502,6 +502,9 @@ def markdown_lines():
             if task["id"] == "M4.2":
                 lines.append("  - Offline checkpoint `7eab10a126a873cd35444d57f2b30ef82b2dd590` checks BTC and USD fees and partial fills in four order states. "
                              "Independent review remains open.")
+            if task["id"] == "M4.5":
+                lines.append("  - Offline checkpoint `59d92d803427b51dde21eb42d59bba61a47f26af` covers disputed terminal observations after reopening. "
+                             "Independent review remains open.")
             if task["id"] == "M8.2":
                 lines.append("  - Offline replay checkpoint `77faeb26d87a868f63538cf962100bf7f2d93684` rejects "
                              "non-built-in string keys in all seven component reports. Independent review remains open.")

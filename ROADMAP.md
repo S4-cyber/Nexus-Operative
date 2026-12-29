@@ -106,6 +106,7 @@ Priority: P0; external dependency: Offline/Windows.
 - [ ] M3.1 Map all admission authorities (OFFLINE_CANDIDATE; 2–3 engineering days). Acceptance evidence: Prove OFF defaults, tier/account gates, no implicit resumption or learned-policy promotion.
   - Offline checkpoint `8176deda32fffd12e607a0aeffabcc633fd65609` covers duplicate route rejection and admission gates. Independent review remains open.
 - [ ] M3.2 Stress queue, expiration and emergency reserve (OFFLINE_CANDIDATE; 3–5 engineering days). Acceptance evidence: Measure durable p50/p95/p99, overflow and command/ID bounds under bursts.
+  - Offline checkpoint `a0ee1c6dd05dd763b0fda7e7661a36b06a0ee9e2` records 1 of 8 admitted requests completed in a local 30-request burst, 7 expired and 22 overflowed. One duration of 460.531 ms cannot establish tail latency. Independent review remains open.
 - [ ] M3.3 Inject bad clocks, quotes and source loss (OFFLINE_CANDIDATE; 2–4 engineering days). Acceptance evidence: Prove stale, discontinuous, overloaded and missing feeds fail closed.
 - [ ] M3.4 Prove independent emergency stop under contention (EXTERNAL_OR_NATIVE_GATE; 3–6 engineering days; native Windows required). Acceptance evidence: Run separate-process stop against hung workers and locked journals, including native Windows.
 - [ ] M3.5 Review worst-case exposure after exits (EXTERNAL_OR_NATIVE_GATE; 2–4 engineering days; independent review). Acceptance evidence: Independent audit of risk limits, partial fills and unresolved exposure.

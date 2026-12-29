@@ -2,22 +2,22 @@
 
 ## Last Passed Task
 
-M4.1 offline journal recovery. A lost commit acknowledgement after partial fill, cancellation or expiry retains the fill on reopen. Duplicate attempts and observations leave the journal unchanged. Expiry does not confirm cancellation.
+M4.2 partial-fill conservation. The synthetic two-sided execution fixture retains 954.945 USD and 0.499 BTC after a 0.001 BTC buy fee and a 0.055 USD sell fee. Open and pending-cancel orders still require review. Terminal states grant no spending or routing authority.
 
 ## Commit SHA
 
-`fc2b47f4e7f47f059044a9ffdbb6291c2004cc42` on `review/m4-1-terminal-replay`, based on M8.2 checkpoint [`b0faafbb20f4`](https://github.com/S4-cyber/Nexus-Operative/commit/b0faafbb20f43941b0759faf876a6330198902be).
+`7eab10a126a873cd35444d57f2b30ef82b2dd590` on `review/m4-2-fee-conservation`, based on [`cb00aca9d161`](https://github.com/S4-cyber/Nexus-Operative/commit/cb00aca9d1611e2a4e83389eb1a6e99bed11c51c).
 
 ## Verification
 
-`python -m pytest -q tests/test_broker_request_journal.py -k "process_death or lost_commit_ack or uncertain_request or partial_pending_cancel or concurrent_repeated_attempt or exact_observation_receipt"`
+`python -m pytest -q tests/test_broker_cash_path.py -k "not fixture_cli and not fixture_api"`
 
-9 passed, 30 deselected on Python 3.12.16. One existing Starlette TestClient deprecation warning.
+27 passed, 2 API/CLI tests deselected on Python 3.12.16. One existing Starlette TestClient deprecation warning.
 
 ## Next Task
 
-M4.2 is the next offline candidate. Review fee, hold and balance conservation with fixture-backed partial fills, reservations, fees, cash and positions. Recheck the remote head and CI before editing.
+M4.5 is the next offline candidate. Exercise disagreement and safe recovery with no implicit retry, fund movement or trading authority. Recheck the remote head and CI before editing.
 
 ## Known Notes
 
-M4.1 and M8.2 remain REVIEW_REQUIRED. M8.1 and M8.3–M8.5 require external account evidence or independent review. This checkpoint authorizes no account access, broker calls, funding, live orders or release. No change to acceptance counts or progress estimates.
+M4.3 and M4.4 require authorized private broker evidence. M8.1 and M8.3–M8.5 remain external gates. All milestones remain subject to independent review. No account access, broker calls, funding, live orders or release authorized. No change to acceptance counts or progress estimates.

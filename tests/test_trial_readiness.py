@@ -489,6 +489,36 @@ def test_api_fixed_path_errors_no_start_and_missing_history_no_creation(tmp_path
     assert snapshot(root)==before
 
 
+@pytest.mark.parametrize("admissions", [False, True])
+def test_portal_explains_retained_trial_blockers(tmp_path, monkeypatch, admissions):
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node required for actual controller")
+    path = database(tmp_path, monkeypatch, [
+        ([(0, True), (5, True), (10, True)], trial.PUBLIC, 'STOPPED')
+    ], admissions=admissions)
+    if admissions:
+        rewrite_first_outcome_decision(path, 'BUY')
+    from nexus.forward_ownership import ForwardOwnership
+    owner = ForwardOwnership(tmp_path)
+    owner.acquire()
+    owner.release()
+    before = snapshot(tmp_path)
+    report = ready.build(path, hours=72, now=START + 3600)
+    reason = ('MODELED_EXECUTION_LOCAL_BUNDLE_NOT_BOUND' if admissions
+              else 'LEGACY_EXCHANGE_ADMISSIONS_UNBOUND')
+    assert reason in report['review']['review_reasons']
+    script = Path(__file__).resolve().parents[1] / 'tools' / 'trial_readiness_smoke.cjs'
+    result = subprocess.run([node, str(script), '--retained'], input=json.dumps(report),
+                            capture_output=True, text=True, timeout=15)
+    assert result.returncode == 0, result.stderr
+    expected = ('lack a matching reconciliation bundle' if admissions
+                else 'lack durable exchange admission records')
+    assert expected in result.stdout
+    assert 'local coverage target is not met' in result.stdout
+    assert snapshot(tmp_path) == before
+
+
 def test_actual_trial_controller():
     node=shutil.which('node')
     if not node:pytest.skip('Node required for actual controller')

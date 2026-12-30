@@ -78,3 +78,17 @@ PORTAL and the local readiness API now report the conservative span and
 which resources bind first. See [the trial calculation](FORWARD_RUNBOOK.md#how-much-of-another-trial-fits).
 Do not repeat the retention decision or count a forecast as a trial.
 Long-run storage, independently witnessed feed and 72-hour evidence remain open.
+
+## M5.1 and M7.3 retained trial review
+
+PORTAL now distinguishes missing admission outcomes, legacy quotes without
+admission records and unbound simulated executions. The latter two cases have
+SQLite-to-controller regressions in `tests/test_trial_readiness.py`. Selecting
+another window clears the forecast. The controller checks the UTC span,
+retained review policy, incident flags and limiting resources before rendering.
+Keep the 20,000-tick rolling policy and durable per-product replay protection.
+No sustained trial, storage extension or release gate was accepted.
+
+Consumer mutation tests now use the real in-memory pacing report once per
+pytest process and deep-copy it per test. Retain the separate producer and
+release runs. No timing or shard configuration changed.

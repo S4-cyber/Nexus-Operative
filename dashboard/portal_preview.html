@@ -17,6 +17,16 @@ button.portal{font-size:17px;letter-spacing:.15em;padding:15px 35px;box-shadow:0
 input,select,textarea{background:#02170a;color:#d2ffe6;border:1px solid #277d4d;padding:9px;border-radius:7px;max-width:100%}
 label{display:inline-flex;gap:7px;align-items:center;flex-wrap:wrap;font-size:12px;margin:5px}input[type=number]{width:115px}.actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .metric{font-size:34px;font-weight:700;color:#94ffb9;margin:6px 0}.tiny{font:12px/1.5 Consolas,monospace;color:#92eeb4}.status{color:#6fff9f}
+#trial-result{margin-top:14px;line-height:1.5;overflow-wrap:anywhere}
+#trial-result p{margin:6px 0}
+#trial-verdict{color:var(--green);font-size:18px}
+#trial-verdict.hold{color:#ffbf94}
+.trial-metrics,.trial-detail{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:10px;margin:12px 0}
+.trial-metrics>div{border:1px solid var(--edge);border-radius:9px;padding:12px;background:#021109;font-variant-numeric:tabular-nums}
+.trial-metrics strong{display:block;margin-top:4px;font-size:16px}
+.trial-detail{font-size:13px;color:#b1d5bd}
+.trial-detail>div{padding-top:9px;border-top:1px solid var(--edge)}
+.trial-detail strong{color:#e1ffed}
 #matrix-hangar{max-height:0;opacity:0;overflow:hidden;transition:max-height .55s ease,opacity .3s ease;border:1px solid transparent;border-radius:13px}
 #matrix-hangar[hidden]{display:none}
 #matrix-hangar.open{max-height:none;opacity:1;border-color:#24884b;margin-bottom:15px}
@@ -186,7 +196,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <button id="readinesscheck" data-help="Show which local research capabilities are available and which need setup or evidence. A readiness check does not activate trading.">Check What Works Now</button>
 <p class="sub" id="readinessresult" role="status" aria-live="polite">Offline research is available without setup. Run the check for detailed capabilities.</p>
 </section>
-<section class="card" aria-label="Paper Trial Readiness"><div class="label">Launch evidence // explicit read-only review</div><h2>Paper Trial Readiness</h2><p>Review retained observations before calling a paper trial successful. The minimum coverage window is 72 hours, with at least 95% qualifying declared-public coverage and no qualifying gap bridged beyond 10 seconds. Coverage is operational evidence; it cannot prove genuine market data, profitability, account reconciliation or release acceptance.</p><label>Recent window <select id="trial-hours" data-help="Choose how far back to review existing paper observations: one hour, one day, three days or seven days, ending at the server’s current UTC time. The minimum sustained coverage target is 72 hours. Selecting a window does not start collecting data or run the review."><option value="1">1 hour — diagnostic</option><option value="24">24 hours — diagnostic</option><option value="72" selected>72 hours — minimum trial window</option><option value="168">7 days</option></select></label><button id="trial-review" data-help="Read retained paper history and estimate remaining quote-storage room for another window at the policy cadence. No prices, account changes, repair or trading requests are made. Stop the session before final evidence review. Even a met coverage target is not launch or strategy approval.">Review Paper Trial</button><p id="trial-result" role="status" aria-live="polite">No trial reviewed. This review does not start Portal or Engage.</p></section>
+<section class="card" aria-label="Paper Trial Readiness"><div class="label">Launch evidence // explicit read-only review</div><h2>Paper Trial Readiness</h2><p>Review retained observations before calling a paper trial successful. The minimum coverage window is 72 hours, with at least 95% qualifying declared-public coverage and no qualifying gap bridged beyond 10 seconds. Coverage is operational evidence; it cannot prove genuine market data, profitability, account reconciliation or release acceptance.</p><label>Recent window <select id="trial-hours" data-help="Choose how far back to review existing paper observations: one hour, one day, three days or seven days, ending at the server’s current UTC time. The minimum sustained coverage target is 72 hours. Selecting a window does not start collecting data or run the review."><option value="1">1 hour — diagnostic</option><option value="24">24 hours — diagnostic</option><option value="72" selected>72 hours — minimum trial window</option><option value="168">7 days</option></select></label><button id="trial-review" data-help="Check retained paper history, emergency holds and storage limits for another window at the policy cadence. No prices, account changes, repair or trading requests are made. Stop the session before final evidence review. Even a met coverage target is not launch or strategy approval.">Review Paper Trial</button><div id="trial-result" role="status" aria-live="polite" aria-atomic="true">No trial reviewed. This review does not start Portal or Engage.</div></section>
 <section class="card" aria-label="Read-only release roadmap"><div class="label">Project continuity // read-only</div><h2>Roadmap to 1.0</h2><p class="sub">Review milestones, remaining acceptance work and the next development steps. This reference is bundled with Nexus and cannot be edited from PORTAL.</p><button id="release-roadmap-load" aria-controls="release-roadmap-content" data-help="Read milestone estimates, remaining acceptance checks and prerequisite stages. The checklist is a read-only work plan. Percentages and unchecked steps cannot approve release or authorize trading. Viewing changes no settings.">View Release Roadmap</button><p id="release-progress-summary" class="sub" role="status" aria-live="polite">Load the roadmap for rough implementation estimates and separate acceptance status.</p><div id="release-roadmap-content" class="monitor tiny" role="status" aria-live="polite">Select View Release Roadmap to load the bundled project reference.</div></section>
 </div>
 <div id="panel-help" class="tab-panel" role="tabpanel" aria-labelledby="tab-help" hidden><h2 class="workspace-title">Help</h2><p class="sub">Find beginner instructions and understand what each part of Nexus does.</p>
@@ -364,7 +374,7 @@ async function update(){
  }catch(e){show('status',e.message==='PAPER_SETTINGS_REVIEW_REQUIRED'?'Paper settings need review in Risk. Research controls remain available; new paper entries are blocked.':'Local engine unavailable: '+e.message)}
 }
 // BEGIN TRIAL READINESS
-function trialCapacityText(data,nextIntentReserveClear){
+function trialCapacityMetrics(data,nextIntentReserveClear){
  const {order_capacity:o,capacity_horizon:h,quote_capacity:q,event_capacity:e}=data;
  const count=q.estimated_additional_observations,interval=q.policy_interval_seconds;
  const first=o.retained_position?4:12;
@@ -397,13 +407,81 @@ function trialCapacityText(data,nextIntentReserveClear){
  const labels={ordinary_commands:'ordinary commands',order_ids:'order IDs',order_intake:'order intake',
   control_reserve:'control reserve',emergency_cut:'emergency cut',quotes:'quote storage',
   events:'event storage',exchange_admissions:'exchange admissions',sessions:'session storage'};
- return ' Conservative capacity — '+cycles+(cycles===1?' cycle':' cycles')+' spanning '+Math.floor(seconds/60)+' min '+seconds%60+' s. '+
-  (factors.length===1?'First limit':'First limits')+' — '+factors.map(key=>labels[key]).join(', ')+'. '+
-  (h.requested_window_fits?'The requested window fits this estimate.':'The requested window exceeds this estimate.')+
-  ' Estimated shortfall — '+h.command_shortfall+' ordinary commands and '+h.intent_shortfall+' order IDs. Actual usage varies.';
+ return [
+  ['Conservative capacity',cycles+(cycles===1?' cycle':' cycles')+' spanning '+Math.floor(seconds/60)+' min '+seconds%60+' s'],
+  [factors.length===1?'First limit':'First limits',factors.map(key=>labels[key]).join(', ')],
+  ['Estimated shortfall',h.command_shortfall+' ordinary commands and '+h.intent_shortfall+' order IDs']
+ ];
 }
-const trialReasons={SOURCE_LABELS_AND_HASHES_UNATTESTED:'Public-source labels and local hashes still need independent verification.',ORDER_ACCOUNT_AND_STRATEGY_ACCEPTANCE_NOT_REVIEWED:'Order accounting and strategy quality need separate acceptance.',EXECUTION_OWNERSHIP_NOT_CHECKED:'This review does not check another running execution owner.',REQUESTED_WINDOW_SHORTER_THAN_72_HOURS:'Select at least 72 hours for the sustained coverage target.',DECLARED_PUBLIC_COVERAGE_BELOW_95_PERCENT:'Less than 95% of the selected window has qualifying declared-public coverage.',COVERAGE_GAP_EXCEEDS_MAXIMUM:'At least one uncovered feed gap exceeds the 10-second continuity limit and requires incident review.',INJECTED_OBSERVATIONS_IN_WINDOW:'The window includes fixture/injected observations, not an accepted market run.',UNKNOWN_SOURCE_LABELS_IN_WINDOW:'Some observation source labels are unknown.',NONSTOPPED_OR_CLEANUP_REVIEW_SESSIONS:'A session is still active, interrupted or flagged for cleanup review.',RECORDED_ELIGIBILITY_FAILS_RETAINED_QUOTE_RECHECK:'Some previously eligible quotes fail the retained-data recheck.',REJECTED_OBSERVATIONS_RETAINED_IN_WINDOW:'Retained rejected observations require incident review even if overall coverage is high.',QUOTE_ERRORS_RETAINED_IN_WINDOW:'Retained quote errors require incident review even if overall coverage is high.',SESSION_TERMINATION_REQUIRES_REVIEW:'A stopped session did not end through the ordinary manual-stop path.',NO_OBSERVATIONS_IN_WINDOW:'There are no observations in the selected window.',DURABLE_EVENT_TRACE_INCOMPLETE:'At least one retained quote lacks an exact durable outcome/lifecycle trace.',EVENT_INCIDENTS_RETAINED_IN_WINDOW:'The durable event trace contains a veto, pause or scheduler incident.'};
+
+function checkedTrialTime(value){
+ if(typeof value!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(value))throw Error('REVIEW');
+ const stamp=Date.parse(value);
+ if(!Number.isFinite(stamp)||new Date(stamp).toISOString()!==value.slice(0,-1)+'.000Z')throw Error('REVIEW');
+ return stamp;
+}
+
+function trialNode(tag,text,className){
+ const node=document.createElement(tag);
+ if(className)node.className=className;
+ if(text)node.textContent=text;
+ return node;
+}
+
+function renderTrial(data,history,metrics){
+ const {order_capacity:o,quote_capacity:q,exchange_admission_capacity:a,event_capacity:e,
+  session_capacity:s,independent_emergency_cut:cut,capacity_horizon:h,hours}=data;
+ const verdict=cut.requested?'Emergency cut requested or changed — trial blocked':
+  !h.cycles?'No room for the next cycle':
+  hours+'-hour estimate '+(h.requested_window_fits?'fits local capacity':'exceeds local capacity');
+ const heading=trialNode('h3',verdict,h.requested_window_fits?'':'hold');
+ heading.id='trial-verdict';
+ const grid=trialNode('div','','trial-metrics');
+ for(const [label,value] of metrics){
+  const cell=trialNode('div');
+  cell.append(trialNode('span',label+' — ','label'),trialNode('strong',value));
+  grid.append(cell);
+ }
+ const detail=trialNode('div','','trial-detail');
+ function section(label,...lines){
+  const block=trialNode('div');
+  block.append(trialNode('strong',label));
+  for(const line of lines)block.append(trialNode('p',line));
+  detail.append(block);
+ }
+ section('Safety checks',
+  'Independent emergency cut: '+(cut.requested?'REQUESTED OR CHANGED — trial room is blocked.':'clear in both bounded samples.'),
+  o.control_commands_reserved+' of '+o.required_control_command_reserve+' slots reserved for halt, cancel and expiry. '+
+  (o.emergency_control_reserve_clear?'The emergency/control reserve is intact.':'The emergency/control reserve is not intact.'),
+  'Local execution was quiescent during review. Cross-host and administrator ownership were not checked.');
+ section('Execution journal',
+  o.ordinary_commands_remaining+' ordinary commands and '+o.intents_remaining+' order IDs remain.',
+  'The immediate cycle requires '+o.next_cycle_commands_required+' commands and '+o.next_cycle_intents_required+' new IDs. The next-cycle reserve is '+(o.next_cycle_reserve_clear?'locally clear.':'not clear.'),
+  'Allow up to '+o.commands_per_cycle_upper_bound+' commands and '+o.intents_per_cycle_upper_bound+' IDs per later cycle. The full '+hours+'-hour bound of '+o.estimated_upper_bound_commands+' commands and '+o.estimated_upper_bound_intents+' IDs '+
+  (o.room_for_conservative_requested_window?'fits the execution journal.':'exceeds the available execution capacity. Review long-run storage and recovery.'));
+ function room(kind,store,required){
+  return store.remaining+' '+kind+' remain. '+required+' estimated.'+
+   (store.room_for_additional_requested_window?'':' Insufficient room for this window.');
+ }
+ section('Record storage',
+  room('quote slots',q,q.estimated_additional_observations),
+  room('durable exchange-admission markers',a,a.estimated_additional_admissions),
+  room('event slots',e,e.estimated_additional_events),
+  s.remaining+' session slots remain. One is required.');
+ const review=trialNode('div');
+ for(const line of history)review.append(trialNode('p',line));
+ byId('trial-result').replaceChildren(heading,grid,review,detail,
+  trialNode('p','Reviewed '+data.after+' to '+data.until+' (UTC). Keep all retained history. Actual usage varies. These estimates reserve no future work, cannot guarantee an exit and grant no start, account or trading permission.','sub'));
+}
+const trialReasons={
+ MODELED_EXECUTION_LOCAL_BUNDLE_NOT_BOUND:'Simulated trades lack a matching reconciliation bundle. Review the saved orders and fills.',
+ LEGACY_EXCHANGE_ADMISSIONS_UNBOUND:'Older quotes lack durable exchange admission records. Preserve the original history.',
+ EXCHANGE_ADMISSION_OUTCOME_MISSING:'Some exchange admission records have no matching outcome. Review interrupted cycles before resuming.',
+ SOURCE_LABELS_AND_HASHES_UNATTESTED:'Public-source labels and local hashes still need independent verification.',ORDER_ACCOUNT_AND_STRATEGY_ACCEPTANCE_NOT_REVIEWED:'Order accounting and strategy quality need separate acceptance.',EXECUTION_OWNERSHIP_NOT_CHECKED:'This review does not check another running execution owner.',REQUESTED_WINDOW_SHORTER_THAN_72_HOURS:'Select at least 72 hours for the sustained coverage target.',DECLARED_PUBLIC_COVERAGE_BELOW_95_PERCENT:'Less than 95% of the selected window has qualifying declared-public coverage.',COVERAGE_GAP_EXCEEDS_MAXIMUM:'At least one uncovered feed gap exceeds the 10-second continuity limit and requires incident review.',INJECTED_OBSERVATIONS_IN_WINDOW:'The window includes fixture/injected observations, not an accepted market run.',UNKNOWN_SOURCE_LABELS_IN_WINDOW:'Some observation source labels are unknown.',NONSTOPPED_OR_CLEANUP_REVIEW_SESSIONS:'A session is still active, interrupted or flagged for cleanup review.',RECORDED_ELIGIBILITY_FAILS_RETAINED_QUOTE_RECHECK:'Some previously eligible quotes fail the retained-data recheck.',REJECTED_OBSERVATIONS_RETAINED_IN_WINDOW:'Retained rejected observations require incident review even if overall coverage is high.',QUOTE_ERRORS_RETAINED_IN_WINDOW:'Retained quote errors require incident review even if overall coverage is high.',SESSION_TERMINATION_REQUIRES_REVIEW:'A stopped session did not end through the ordinary manual-stop path.',NO_OBSERVATIONS_IN_WINDOW:'There are no observations in the selected window.',DURABLE_EVENT_TRACE_INCOMPLETE:'At least one retained quote lacks an exact durable outcome/lifecycle trace.',EVENT_INCIDENTS_RETAINED_IN_WINDOW:'The durable event trace contains a veto, pause or scheduler incident.'};
 let trialBusy=false;
+byId('trial-hours').onchange=()=>{
+ show('trial-result','Review the selected window to see a new estimate.');
+};
 byId('trial-review').onclick=async()=>{
  if(trialBusy)return;trialBusy=true;byId('trial-review').disabled=true;byId('trial-hours').disabled=true;
  show('trial-result','Reviewing retained local evidence… No market requests or account changes are made.');
@@ -411,6 +489,8 @@ byId('trial-review').onclick=async()=>{
   const hours=Number(byId('trial-hours').value),data=await api('/api/paper/forward/trial-readiness?hours='+hours);
   const flags=['source_attested','market_realism_authenticated','account_reconciled','broker_paper_accepted','strategy_validated','sustained_forward_accepted','release_approved','live_orders_enabled','money_movement_enabled','automatic_start','external_owner_checked'];
   if(!data||data.mode!=='READ_ONLY_PAPER_TRIAL_READINESS'||data.read_only!==true||data.hours!==hours||!flags.every(k=>data[k]===false))throw Error('REVIEW');
+  if(![1,24,72,168].includes(hours)||Number(byId('trial-hours').value)!==hours||
+     checkedTrialTime(data.until)-checkedTrialTime(data.after)!==hours*3600000)throw Error('REVIEW');
   const cap=data.quote_capacity;
   if(!cap||![cap.retained,cap.limit,cap.remaining,cap.estimated_additional_observations].every(n=>Number.isSafeInteger(n)&&n>=0)||cap.retained>cap.limit||cap.remaining!==cap.limit-cap.retained||cap.room_for_additional_requested_window!==(cap.remaining>=cap.estimated_additional_observations))throw Error('REVIEW');
   const events=data.event_capacity;
@@ -426,16 +506,45 @@ byId('trial-review').onclick=async()=>{
   if(!orders||typeof orders.journal_present!=='boolean'||typeof orders.retained_position!=='boolean'||typeof orders.lifecycle_intake_allowed!=='boolean'||!intentPartitionValid||![orders.ordinary_commands_remaining,orders.intents_remaining,orders.total_commands_remaining,orders.control_commands_reserved,orders.required_control_command_reserve,orders.commands_per_cycle_upper_bound,orders.intents_per_cycle_upper_bound,orders.next_cycle_commands_required,orders.next_cycle_intents_required,orders.estimated_cycle_observations,orders.estimated_upper_bound_commands,orders.estimated_upper_bound_intents].every(n=>Number.isSafeInteger(n)&&n>=0)||orders.control_commands_reserved>orders.total_commands_remaining||orders.required_control_command_reserve<1||orders.estimated_cycle_observations<1||typeof orders.emergency_control_reserve_clear!=='boolean'||orders.emergency_control_reserve_clear!==(orders.control_commands_reserved===orders.required_control_command_reserve)||orders.estimated_cycle_observations!==cap.estimated_additional_observations||orders.estimated_upper_bound_commands!==orders.next_cycle_commands_required+(orders.estimated_cycle_observations-1)*orders.commands_per_cycle_upper_bound||orders.estimated_upper_bound_intents!==orders.next_cycle_intents_required+(orders.estimated_cycle_observations-1)*orders.intents_per_cycle_upper_bound||typeof orders.next_cycle_reserve_clear!=='boolean'||orders.next_cycle_reserve_clear!==(orders.ordinary_commands_remaining>=orders.next_cycle_commands_required&&nextIntentReserveClear&&orders.emergency_control_reserve_clear&&orders.lifecycle_intake_allowed&&!cut.requested)||orders.room_for_conservative_requested_window!==(orders.ordinary_commands_remaining>=orders.estimated_upper_bound_commands&&orders.intents_remaining>=orders.estimated_upper_bound_intents&&orders.next_cycle_reserve_clear))throw Error('REVIEW');
   const owner=data.local_owner_quiescence;
   if(!owner||owner.checked!==true||!['LOCAL_OWNER_LEASE_HELD_DURING_REVIEW','OWNER_PATH_ABSENCE_BOUND'].includes(owner.state)||owner.retained_history_requires_owner_lock!==true||owner.active_owner_detected!==false||owner.cross_host_or_distributed_owner_checked!==false||owner.owner_file_created!==false)throw Error('REVIEW');
-  let text;
-  if(data.status==='NO_RETAINED_HISTORY'&&data.history_present===false&&data.review===null)text='No retained observations exist. Start Portal and separately Engage Paper only when you intend to run the experiment; this review starts neither.';
-  else{
+  let history;
+  if(data.status==='NO_RETAINED_HISTORY'&&data.history_present===false&&data.review===null){
+   history=['No retained observations exist. This review starts neither Portal nor Engage Paper.'];
+  }else{
    const r=data.review;
-   const incidentCounts=['clean_manual_stop_sessions','other_stopped_sessions','paused_sessions','running_sessions','sessions_with_quote_errors','quote_error_observations','rejected_observations_in_window','over_limit_coverage_gaps','retained_event_records','events_in_window','legacy_unbound_observations_in_window','quote_outcome_disagreements_in_window','event_incident_records_in_window'];
-   if(data.status!=='REVIEW_REQUIRED'||data.history_present!==true||!r||r.mode!=='RETAINED_FORWARD_OPERATIONAL_COVERAGE_REVIEW'||!flags.every(k=>r[k]===false)||typeof r.declared_coverage_target_met!=='boolean'||typeof r.event_trace_complete!=='boolean'||typeof r.incident_free_coverage_target_met!=='boolean'||typeof r.operational_incidents_present!=='boolean'||r.incident_free_coverage_target_met!==(r.declared_coverage_target_met&&!r.operational_incidents_present)||!incidentCounts.every(k=>Number.isSafeInteger(r[k])&&r[k]>=0)||typeof r.over_limit_coverage_gap_seconds!=='string'||!/^0$|^[1-9][0-9]*(?:\.[0-9]+)?$/.test(r.over_limit_coverage_gap_seconds)||typeof r.coverage_fraction!=='string'||!/^0(?:\.[0-9]{1,6})?$|^1(?:\.0{1,6})?$/.test(r.coverage_fraction)||!Array.isArray(r.review_reasons)||r.review_reasons.length>16||!r.review_reasons.every(k=>Object.prototype.hasOwnProperty.call(trialReasons,k)))throw Error('REVIEW');
-   const target=r.incident_free_coverage_target_met?'The local coverage target is met with no retained incident flags; independent acceptance is still required.':r.declared_coverage_target_met?'The local coverage target is met, but retained incident flags require review; independent acceptance is still required.':'The local coverage target is not met.';
-   text='Retained review: '+(Number(r.coverage_fraction)*100).toFixed(2)+'% declared-public coverage. '+target+' Durable event trace: '+(r.event_trace_complete?'complete':'incomplete')+'; '+r.events_in_window+' events, '+r.legacy_unbound_observations_in_window+' legacy-unbound quotes, '+r.quote_outcome_disagreements_in_window+' outcome disagreements and '+r.event_incident_records_in_window+' event incidents. Retained rejected observations: '+r.rejected_observations_in_window+'. Over-limit feed gaps: '+r.over_limit_coverage_gaps+' covering '+r.over_limit_coverage_gap_seconds+' seconds. Quote errors: '+r.quote_error_observations+' across '+r.sessions_with_quote_errors+' sessions; non-manual stopped sessions: '+r.other_stopped_sessions+'. Reasons: '+(r.review_reasons.length?r.review_reasons.map(k=>trialReasons[k]).join(' '):'none from this local check')+'. Stop for stable final evidence; hashes and source labels do not attest market truth.';
+   if(data.status!=='REVIEW_REQUIRED'||data.history_present!==true||!r||
+      r.mode!=='RETAINED_FORWARD_OPERATIONAL_COVERAGE_REVIEW'||r.status!=='REVIEW_REQUIRED'||
+      r.read_only!==true||!flags.every(k=>r[k]===false)||r.after!==data.after||r.until!==data.until||
+      r.window_seconds!==String(hours*3600)||r.minimum_trial_seconds!==72*3600||
+      r.maximum_covered_gap_seconds!==10||r.required_coverage_fraction!=='0.95')throw Error('REVIEW');
+   const incidents=['other_stopped_sessions','paused_sessions','running_sessions','sessions_with_quote_errors',
+    'quote_error_observations','rejected_observations_in_window','over_limit_coverage_gaps',
+    'legacy_unbound_observations_in_window','quote_outcome_disagreements_in_window','event_incident_records_in_window',
+    'unreconciled_modeled_execution_events_in_window','exchange_admission_incidents_in_window'];
+   const counts=[...incidents,'clean_manual_stop_sessions','retained_event_records','events_in_window'];
+   const reasons=r.review_reasons;
+   if(!counts.every(k=>Number.isSafeInteger(r[k])&&r[k]>=0)||
+      typeof r.declared_coverage_target_met!=='boolean'||typeof r.event_trace_complete!=='boolean'||
+      typeof r.operational_incidents_present!=='boolean'||
+      r.incident_free_coverage_target_met!==(r.declared_coverage_target_met&&!r.operational_incidents_present)||
+      (!r.operational_incidents_present&&(!r.event_trace_complete||incidents.some(k=>r[k]>0)))||
+      typeof r.over_limit_coverage_gap_seconds!=='string'||!/^(0|[1-9][0-9]*(?:\.[0-9]+)?)$/.test(r.over_limit_coverage_gap_seconds)||
+      typeof r.coverage_fraction!=='string'||!/^0(?:\.[0-9]{1,6})?$|^1(?:\.0{1,6})?$/.test(r.coverage_fraction)||
+      (r.declared_coverage_target_met&&(hours<72||Number(r.coverage_fraction)<0.95||r.exchange_admission_incidents_in_window>0))||
+      !Array.isArray(reasons)||reasons.length>Object.keys(trialReasons).length||new Set(reasons).size!==reasons.length||
+      !reasons.every(k=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(trialReasons,k))||
+      reasons.includes('MODELED_EXECUTION_LOCAL_BUNDLE_NOT_BOUND')!==(r.unreconciled_modeled_execution_events_in_window>0)||
+      (reasons.includes('LEGACY_EXCHANGE_ADMISSIONS_UNBOUND')||reasons.includes('EXCHANGE_ADMISSION_OUTCOME_MISSING'))!==(r.exchange_admission_incidents_in_window>0))throw Error('REVIEW');
+   const target=r.incident_free_coverage_target_met?'The local coverage target is met with no retained incident flags. Independent review is required.':
+    r.declared_coverage_target_met?'The local coverage target is met, but retained incident flags require review and independent acceptance is still required.':'The local coverage target is not met.';
+   history=[
+    (Number(r.coverage_fraction)*100).toFixed(2)+'% declared-public coverage. '+target,
+    'Durable event trace: '+(r.event_trace_complete?'complete':'incomplete')+'. '+r.events_in_window+' events, '+r.legacy_unbound_observations_in_window+' legacy-unbound quotes, '+r.quote_outcome_disagreements_in_window+' outcome disagreements and '+r.event_incident_records_in_window+' event incidents.',
+    'Retained rejected observations: '+r.rejected_observations_in_window+'. Over-limit feed gaps: '+r.over_limit_coverage_gaps+' covering '+r.over_limit_coverage_gap_seconds+' seconds. Quote errors: '+r.quote_error_observations+' across '+r.sessions_with_quote_errors+' sessions. Non-manual stopped sessions: '+r.other_stopped_sessions+'.',
+    ...reasons.map(k=>trialReasons[k]),
+    'Stop the session before final review. Hashes and source labels cannot verify market data.'
+   ];
   }
-  show('trial-result',text+trialCapacityText(data,nextIntentReserveClear)+' Local execution ownership was quiescent for this review; cross-host or administrator-level ownership was not checked. Independent emergency cut: '+(cut.requested?'REQUESTED OR CHANGED — trial room is blocked.':'clear in both bounded samples.')+' Quote storage: '+cap.remaining+' records remain; about '+cap.estimated_additional_observations+' additional records for another '+hours+' hours at policy cadence. '+(cap.room_for_additional_requested_window?'Quote-record room appears sufficient.':'Insufficient quote-record room for that additional window; review storage without deleting history.')+' Durable exchange-admission storage: '+admissions.remaining+' durable exchange-admission markers remain; the same window estimate is '+admissions.estimated_additional_admissions+'. '+(admissions.room_for_additional_requested_window?'Exchange-admission room appears sufficient.':'Insufficient exchange-admission room for that additional window; review retained history without deleting evidence.')+' Durable event storage: '+events.remaining+' records remain; the conservative window estimate is '+events.estimated_additional_events+'. '+(events.room_for_additional_requested_window?'Event-record room appears sufficient.':'Insufficient event-record room for that additional window; review storage without deleting history.')+' Session storage: '+sessions.remaining+' records remain. Durable execution: '+orders.ordinary_commands_remaining+' ordinary commands and '+orders.intents_remaining+' IDs remain. '+orders.control_commands_reserved+' of '+orders.required_control_command_reserve+' fixed control-command slots are reserved for halt, cancel and expiry paths; '+(orders.emergency_control_reserve_clear?'the emergency/control reserve is intact.':'the emergency/control reserve is not intact.')+' The immediate cycle requires '+orders.next_cycle_commands_required+' commands and '+orders.next_cycle_intents_required+' new IDs; '+(orders.next_cycle_reserve_clear?'that next-cycle reserve is locally clear.':'that next-cycle reserve is not clear.')+' Later cycles use the conservative '+orders.commands_per_cycle_upper_bound+'-command/'+orders.intents_per_cycle_upper_bound+'-ID bound. The '+orders.estimated_upper_bound_commands+'-command full-window figure is a conservative upper bound, not an expected trade count; '+(orders.room_for_conservative_requested_window?'that bound fits current local capacity.':'that bound exceeds current local capacity, so sustained operation still needs reviewed long-run storage/offload evidence.')+' These estimates reserve no future work, cannot guarantee an exit and do not grant start, account or trading permission. UTC window: '+data.after+' to '+data.until+'.');
+  renderTrial(data,history,trialCapacityMetrics(data,nextIntentReserveClear));
  }catch(_){show('trial-result','Trial evidence could not be verified. History may be busy, oversized or need review. Retry after stopping the session; no files were repaired or previous results retained as current.');}
  finally{trialBusy=false;byId('trial-review').disabled=false;byId('trial-hours').disabled=false;}
 };

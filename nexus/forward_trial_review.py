@@ -131,7 +131,7 @@ def _text(value):return format(value.normalize(),'f') if value else '0'
 
 
 def _merge(intervals):
-    merged=[]
+    merged: list[list[Decimal]] = []
     for start,end in sorted(intervals):
         if merged and start<=merged[-1][1]:merged[-1][1]=max(end,merged[-1][1])
         else:merged.append([start,end])
@@ -301,7 +301,7 @@ def _review_bound(path, *, after, until, start, end, stable_source,
         gap_pairs={}
         events_in_window=legacy_unbound=outcome_disagreements=event_incidents=0
         modeled_execution_events=0;modeled_in_window_by_session={}
-        events_by_quote_point={}
+        events_by_quote_point: dict[tuple[str, int], list[dict]] = {}
         reconciliation_sessions={}
         admissions_in_window=admission_incidents=0;cross_session_admissions=[]
         legacy_admission_incidents=unmatched_admission_incidents=0
@@ -365,7 +365,7 @@ def _review_bound(path, *, after, until, start, end, stable_source,
                     first_event=event_points[0]['record'];last_event=event_points[-1]['record']
                     if first_event['decision']!='START' or first_event['cycle']!=0 or last_event!=last:
                         session_event_complete=False
-                    event_counts={}
+                    event_counts: dict[str, int] = {}
                     previous_event_at=None;previous_event_cycle=-1
                     for event in event_points:
                         record=event['record'];event_at=_number(record['at'])
@@ -394,7 +394,7 @@ def _review_bound(path, *, after, until, start, end, stable_source,
                 elif lifecycle_in_window:session_event_complete=False
                 quote_digests=dict(db.execute('SELECT cycle,digest FROM forward_quotes WHERE session=?',(sid,)))
                 quote_times={point['cycle']:point['evaluated_at'] for point in points}
-                outcomes={}
+                outcomes: dict[int, list[dict]] = {}
                 for event in event_points:
                     if event['kind']=='OUTCOME':outcomes.setdefault(event['cycle'],[]).append(event['record'])
                 for cycle,quote_digest in quote_digests.items():
@@ -498,7 +498,8 @@ def _review_bound(path, *, after, until, start, end, stable_source,
         # Session-local coverage remains unchanged, but retained public quotes
         # also need one chronological cross-session consistency pass. Otherwise
         # rapidly rotating sessions can reset the jump heuristic indefinitely.
-        cross_rejected=set();equal_time={}
+        cross_rejected: set[tuple[str, int]] = set()
+        equal_time: dict[tuple[Decimal, str], list[tuple[str, int, tuple[Decimal, ...]]]] = {}
         session_started={sid:_number(started) for sid,started,*_ in rows}
         ordered=sorted(cross_session_points,
             key=lambda item:(item[0],session_started[item[1]],item[1],item[2]))
@@ -518,7 +519,8 @@ def _review_bound(path, *, after, until, start, end, stable_source,
                 # No supplied observation is authoritative enough to win an
                 # equal-time cross-session price conflict by lexical order.
                 cross_rejected.update((sid,cycle) for sid,cycle,_ in entries)
-        previous_global={};highest_exchange_seen={}
+        previous_global: dict[str, tuple[Decimal, str, tuple[Decimal, ...]]] = {}
+        highest_exchange_seen: dict[str, Decimal] = {}
         # The durable marker timeline is authoritative for new-format sessions.
         # A crash tail contributes no coverage, but it still consumes its
         # exchange timestamp before any later session can claim it.

@@ -194,4 +194,16 @@ long-run storage and recovery evidence before relying on a sustained run.
 
 Both installed and CLI reviewers now preflight rollback-journal/WAL/shared-memory sidecars, regular single-link files, DELETE-mode headers and a1GiB per-file diagnostic budget. Reject without opening SQLite or repairing evidence; sampling does not provide descriptor-bound protection against path races. Existing payload/metadata/session limits and20-second SQLite-progress deadline remain. A stopped session is needed for stable final review; the report is operational content consistency, not source attestation, account reconciliation, strategy profitability, broker acceptance or a passed sustained trial. Minimum72-hour/95% declared coverage is one diagnostic target only.
 
-The UI coalesces clicks, freezes the window during review, rejects promoted authority flags/malformed capacity/private unknown reasons, uses plain-language allowlisted reasons and clears failed results. Every new control has the standard black/purple help. Browser fixtures exercise no-history/capacity text without backend IO. The mandatory real-loopback profile proves passive missing-history diagnostics create no files or authority. Run trial readiness/controller, retained reviewer and help tests, all regression and16 offline profiles before publishing.
+Changing the selected window clears the old estimate. Run **Review Paper
+Trial** again. Check the emergency cut and first limits before reading the
+coverage percentage. Stop a running session before the final review.
+
+| PORTAL finding | What to check |
+| --- | --- |
+| Missing admission outcome | Inspect the interrupted cycle and preserve its admission marker. A marker alone earns no coverage. |
+| Older quotes without admission records | Preserve the original journal. Review a new fully recorded window separately. |
+| Simulated trades without a matching reconciliation bundle | Compare saved orders and fills with the matching local evidence. An unmatched trade remains an incident. |
+| Unverified review | Check the chosen window and the stored evidence. A malformed reply, unknown reason or authority claim clears the display. |
+
+Run the readiness and retained review tests, controller and browser checks,
+full regression suite and all 16 offline profiles before publication.

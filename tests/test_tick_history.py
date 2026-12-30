@@ -204,6 +204,11 @@ def test_failed_upgrade_rolls_back_before_retry(tmp_path, monkeypatch):
     result = dataset("BTC-USD")
     assert result["sample_count"] == 2 and result["issues"] == []
     assert "received_at" not in result["ticks"][0]
+    monkeypatch.setattr(tick_history, "_review_time", lambda: 1033)
+    window = tick_history.review_dataset("BTC-USD")["window"]
+    assert window["valid_count"] == 2 and window["latest_received_at"] == 1003
+    assert window["latest_exchange_at"] == 1002 and window["age_seconds"] == 31
+    assert window["recency"] == "STALE"
 
 
 def test_portal_review_age_gaps_and_integrity(tmp_path, monkeypatch):

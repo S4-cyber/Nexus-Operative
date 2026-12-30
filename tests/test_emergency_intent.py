@@ -122,6 +122,20 @@ def test_windows_directory_lease_closes_both_handles_after_child_open_failure(
     assert closed==[47]
 
 
+def test_windows_lease_preserves_first_close_failure_and_closes_both(monkeypatch):
+    closed=[]
+    def close(handle):
+        closed.append(handle)
+        return False
+    monkeypatch.setattr(ctypes,'get_last_error',lambda:closed[-1],raising=False)
+    monkeypatch.setattr(ctypes,'WinError',lambda code:OSError(code,'close'),raising=False)
+    lease=intent._WindowsDirectoryLease(13,close,5)
+    with pytest.raises(OSError) as error:lease.close()
+    assert error.value.errno==5
+    lease.close()
+    assert closed==[5,13]
+
+
 def test_windows_directory_lease_uses_path_operations_and_closes(
         tmp_path,monkeypatch):
     order=tmp_path/'orders.sqlite3';closed=[];handles=iter((41,42))
@@ -642,6 +656,56 @@ def test_review_rechecks_generation_after_snapshot_close_publishes_it(
     assert review==dict(status='PRESENT_UNVERIFIED',requested=True,
         canonical=False,record_sha256=None)
     assert identity is None and marker.read_bytes()==intent.RECORD
+
+
+def test_requested_rechecks_cut_published_during_last_generation_probe(
+        tmp_path,monkeypatch):
+    order=tmp_path/'orders.sqlite3'
+    target=intent.path(order)
+    original=intent._fixed_generation_present
+
+    def publish_before_return(candidate):
+        result=original(candidate)
+        assert result is False
+        target.write_bytes(intent.RECORD)
+        return result
+
+    monkeypatch.setattr(intent,'_fixed_generation_present',publish_before_return)
+    assert intent.requested(order) is True
+    assert target.read_bytes()==intent.RECORD
+
+
+def test_fixed_probe_checks_every_slot_without_following_or_caching(tmp_path,monkeypatch):
+    target=intent.path(tmp_path/'orders.sqlite3')
+    slots=[tmp_path/f'{intent.GENERATION_PREFIX}{i:04x}' for i in range(1024)]
+    seen=[]
+    original=os.lstat
+
+    def probe(name,*args,**kwargs):
+        seen.append(Path(name))
+        return original(name,*args,**kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os,'lstat',probe)
+        assert not intent._fixed_generation_present(target)
+    assert seen==slots
+    slots[-1].mkdir()
+    assert intent._fixed_generation_present(target)
+
+
+def test_fixed_probe_does_not_treat_unreadable_slot_as_absent(tmp_path,monkeypatch):
+    target=intent.path(tmp_path/'orders.sqlite3')
+    denied=tmp_path/(intent.GENERATION_PREFIX+'03ff')
+    original=os.lstat
+
+    def probe(name,*args,**kwargs):
+        if Path(name)==denied:raise PermissionError('denied')
+        return original(name,*args,**kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os,'lstat',probe)
+        with pytest.raises(PermissionError,match='denied'):
+            intent._fixed_generation_present(target)
 
 
 def test_generation_review_rejects_oversized_sibling_directory_with_bounded_scan(

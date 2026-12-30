@@ -169,7 +169,28 @@ Regression fixtures now supply complete synthetic quote fields; the old provider
 
 The full agreed1.0 remains experimental local-paper preproduction: broker-paper execution and real-account reconciliation, sustained real-feed/incident trials, independent strategy/source/security review, provider-held funding, governed live workflows, secure cloud continuity and owner approval remain open. Do not turn version numbers or regression counts into a percent-complete or a launch date. A paper preview is a narrower scope than the agreed full1.0; no scope reduction or live activation is implied.
 
-To Do now exposes Paper Trial Readiness through an explicit GET of the configured forward-history path, with recent1-hour/24-hour/72-hour/7-day windows ending at server UTC time. Missing history is a successful no-history diagnostic and creates no directory/database. Existing history uses the established one-transaction retained-field/chain coverage reviewer. It estimates additional quote records at the fixed policy cadence;72 hours needs51,841 additional records, seven days exceeds the empty100,000-record cap at that cadence. This is only quote capacity, never an order/ID/session/disk reservation or a guarantee that exits remain available. No automatic start, data fetching, repair, deletion, account/credential access or window extension occurs.
+### How much of another trial fits
+
+In **To Do → Paper Trial Readiness**, choose 1, 24, 72 or 168 hours. The
+read-only GET `/api/paper/forward/trial-readiness?hours=72` reviews the
+selected window ending at server UTC. Missing history creates no files.
+
+`capacity_horizon` reports the maximum observation count under the current
+conservative model, the elapsed seconds between first and last observation,
+all tied limits, and any command and ID shortfalls for the chosen window.
+The calculation includes setup once, any existing reducing mandate on the
+first cycle only, and 12 ordinary commands and two IDs per later cycle. It
+also checks quotes, exchange admissions, events (two per cycle plus three
+fixed rows) and a spare session. A cut, halted intake or impaired control
+reserve brings the estimate to zero. Check the stop state first. A zero
+numeric shortfall alone cannot establish room for a trial.
+
+A fresh journal fits 500 worst-case observations spanning 2,495 seconds.
+The 72-hour estimate requires 51,841 observations, 622,094 commands and
+103,682 IDs. The 1,001 control slots stay protected. Actual order activity
+may be lower. The calculation does not reserve capacity, predict uptime,
+start a session or verify disk space. Preserve history and require reviewed
+long-run storage and recovery evidence before relying on a sustained run.
 
 Both installed and CLI reviewers now preflight rollback-journal/WAL/shared-memory sidecars, regular single-link files, DELETE-mode headers and a1GiB per-file diagnostic budget. Reject without opening SQLite or repairing evidence; sampling does not provide descriptor-bound protection against path races. Existing payload/metadata/session limits and20-second SQLite-progress deadline remain. A stopped session is needed for stable final review; the report is operational content consistency, not source attestation, account reconciliation, strategy profitability, broker acceptance or a passed sustained trial. Minimum72-hour/95% declared coverage is one diagnostic target only.
 

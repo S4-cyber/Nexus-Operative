@@ -200,8 +200,12 @@ def _readiness_scope(root,paths,*,owner_index=None,history_index=0,
     history_present=binding.present[history_index]
     if owner_index is not None and history_present and not owner_present:
         binding.require_current();_ReadinessFiles._fail('OWNER_REVIEW_REQUIRED')
-    owner=ForwardOwnership(root) if owner_present else None
-    lease=owner.existing_lease() if owner_present else nullcontext()
+    if owner_present:
+        owner=ForwardOwnership(root)
+        lease=owner.existing_lease()
+    else:
+        owner=None
+        lease=nullcontext()
     state=('LOCAL_OWNER_LEASE_HELD_DURING_REVIEW' if owner_present else
         'OWNER_PATH_ABSENCE_BOUND') if owner_index is not None else 'CUSTOM_GATEWAY_NOT_CHECKED'
     try:
@@ -219,6 +223,15 @@ def _readiness_scope(root,paths,*,owner_index=None,history_index=0,
         if str(error).startswith('PAPER_FORWARD_'):
             binding.require_current();_ReadinessFiles._fail('OWNER_REVIEW_REQUIRED')
         raise
+
+def _capacity_horizon(limits,needed,command_shortfall,intent_shortfall):
+    """Inclusive observation count and elapsed span under the reserve model."""
+    cycles=min(limits.values())
+    return dict(cycles=cycles,span_seconds=max(0,cycles-1)*POLICY['interval_seconds'],
+        limiting_factors=[key for key,value in limits.items() if value==cycles],
+        command_shortfall=max(0,command_shortfall),intent_shortfall=max(0,intent_shortfall),
+        requested_window_fits=cycles>=needed)
+
 
 def build(path,*,hours=72,now=None,order_gateway=None,
         reconciliation_bundle=None):
@@ -243,7 +256,7 @@ def build(path,*,hours=72,now=None,order_gateway=None,
         order_path=Path(gateway_path())
         if order_path.parent.resolve()!=canonical_root:
             raise ValueError(FILE_PREFIX+'STORAGE_ROOT_MISMATCH')
-        configured=(path,order_path,root/'paper_portfolio.sqlite3',
+        configured: tuple[Path,...]=(path,order_path,root/'paper_portfolio.sqlite3',
             root/'paper_forward.owner.lock')
         if bundle_path is not None:configured=(*configured,bundle_path)
         paths=tuple(check_path_set(configured,FILE_PREFIX))
@@ -291,7 +304,9 @@ def build(path,*,hours=72,now=None,order_gateway=None,
         sessions=review['retained_sessions'] if review else 0
         remaining=max(0,forward_evidence.LIMIT-retained)
         needed=math.ceil(seconds/POLICY['interval_seconds'])+1
-        needed_events=2*needed+3
+        events_per_cycle=2
+        fixed_events=3
+        needed_events=events_per_cycle*needed+fixed_events
         cut_before,cut_before_identity=_emergency_cut_sample(order_path)
         orders=gateway.recovery_report()
         try:
@@ -366,24 +381,44 @@ def build(path,*,hours=72,now=None,order_gateway=None,
         cut_after,cut_after_identity=_emergency_cut_sample(order_path)
         cut=_emergency_cut_review(order_path,cut_before,
             cut_before_identity,cut_after,cut_after_identity)
+        # Invert the very same first-cycle and subsequent-cycle reservation
+        # formula. No later cycle gets a second credit for an existing exit.
+        order_limits=dict(
+            ordinary_commands=(1+(ordinary_remaining-next_writes)//writes_per_cycle
+                if ordinary_remaining>=next_writes else 0),
+            order_ids=(1+(intents_remaining-next_intents)//intents_per_cycle
+                if next_intent_reserve_clear else 0))
+        if not lifecycle_allowed:order_limits['order_intake']=0
+        if not emergency_reserve_clear:order_limits['control_reserve']=0
+        if cut['requested']:order_limits['emergency_cut']=0
+        order_cycles=min(order_limits.values())
+        # One session covers the window. Each observation needs two event
+        # records in addition to the same three fixed rows used above.
+        event_room=max(0,forward_event_evidence.LIMIT-retained_events)
+        admission_room=max(0,forward_evidence.ADMISSION_LIMIT-retained_admissions)
+        limits=dict(**order_limits,quotes=remaining,
+            events=max(0,(event_room-fixed_events)//events_per_cycle),
+            exchange_admissions=admission_room)
+        if sessions>=SESSION_LIMIT:limits['sessions']=0
         return dict(mode='READ_ONLY_PAPER_TRIAL_READINESS',read_only=True,
         status='REVIEW_REQUIRED' if present else 'NO_RETAINED_HISTORY',hours=hours,after=after,until=until,
         minimum_trial_hours=72,history_present=present,review=review,
+        capacity_horizon=_capacity_horizon(limits,needed,
+            forecast_commands-ordinary_remaining,forecast_intents-intents_remaining),
         quote_capacity=dict(retained=retained,limit=forward_evidence.LIMIT,remaining=remaining,
             estimated_additional_observations=needed,policy_interval_seconds=POLICY['interval_seconds'],
             room_for_additional_requested_window=remaining>=needed,
             scope='Quote records only, estimated at policy cadence; no reservation, uptime, order/ID/session/disk capacity or exit guarantee. No pruning or automatic repair.'),
         event_capacity=dict(retained=retained_events,limit=forward_event_evidence.LIMIT,
-            remaining=max(0,forward_event_evidence.LIMIT-retained_events),
+            remaining=event_room,
             estimated_additional_events=needed_events,
-            room_for_additional_requested_window=forward_event_evidence.LIMIT-retained_events>=needed_events,
+            room_for_additional_requested_window=event_room>=needed_events,
             scope='Conservative START, outcome, scheduler-overrun and terminal event-row estimate only; no reservation, uptime, disk-space, incident-free-trial or execution guarantee. Durable event evidence is never pruned automatically.'),
         exchange_admission_capacity=dict(retained=retained_admissions,
             limit=forward_evidence.ADMISSION_LIMIT,
-            remaining=max(0,forward_evidence.ADMISSION_LIMIT-retained_admissions),
+            remaining=admission_room,
             estimated_additional_admissions=needed,
-            room_for_additional_requested_window=(
-                forward_evidence.ADMISSION_LIMIT-retained_admissions>=needed),
+            room_for_additional_requested_window=admission_room>=needed,
             scope='One durable exchange-admission marker per estimated policy-cadence observation; no reservation, source attestation, uptime, execution or automatic pruning.'),
         session_capacity=dict(retained=sessions,limit=SESSION_LIMIT,remaining=max(0,SESSION_LIMIT-sessions),
             additional_sessions_required=1,room_for_additional_session=sessions<SESSION_LIMIT,
@@ -403,13 +438,8 @@ def build(path,*,hours=72,now=None,order_gateway=None,
             next_cycle_intents_required=next_intents,
             estimated_cycle_observations=needed,estimated_upper_bound_commands=forecast_commands,
             estimated_upper_bound_intents=forecast_intents,
-            next_cycle_reserve_clear=(ordinary_remaining>=next_writes and
-                next_intent_reserve_clear and lifecycle_allowed and
-                emergency_reserve_clear and not cut['requested']),
-            room_for_conservative_requested_window=(ordinary_remaining>=forecast_commands and
-                intents_remaining>=forecast_intents and lifecycle_allowed and
-                next_intent_reserve_clear and emergency_reserve_clear and
-                not cut['requested']),
+            next_cycle_reserve_clear=order_cycles>=1,
+            room_for_conservative_requested_window=order_cycles>=needed,
             scope='Conservative local upper bound using the runner admission reserve on every policy-cadence cycle. A linked account protects one existing intent slot for an exact account-bound reducing exit without raising the total ID limit. The fixed control reserve is reported separately for halt, cancel and expiry paths; neither reserve guarantees that an operation will succeed. This is not an expected trade count, a storage reservation, strategy evidence or permission. Logical archival preserves retained commands and cannot create indefinite capacity.'),
         local_owner_quiescence=dict(checked=owner_index is not None,state=owner_state,
             retained_history_requires_owner_lock=True,active_owner_detected=False,

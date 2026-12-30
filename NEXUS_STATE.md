@@ -62,3 +62,19 @@ burst admitted eight, expired seven before execution, rejected 22 at capacity
 and completed one. The atomic fixture completed two. Accounting checks passed.
 These are disposable synthetic workloads. No sustained throughput or market
 latency target was validated. Keep the 250 ms queue expiry and emergency reserve.
+
+## M3.2, M5 and M7.3 local follow-up
+
+The emergency sweep now reuses the path prefix, checks all 1,024 fixed names
+on a clear scan with fresh no-follow lookups, then rechecks the canonical cut.
+A deterministic test reproduced the missed publication before this change.
+On this Linux host the 30-cycle linked checkpoint benchmark moved from
+19.983 to 38.332 commands/s and from 133.638 to 62.228 ms p95. Both updated
+burst treatments completed two of 30 offers, expired six and rejected 22
+at capacity. All accounting checks passed. This single comparison makes
+no sustained-rate claim. Keep the bounded queue and emergency reserve.
+
+PORTAL and the local readiness API now report the conservative span and
+which resources bind first. See [the trial calculation](FORWARD_RUNBOOK.md#how-much-of-another-trial-fits).
+Do not repeat the retention decision or count a forecast as a trial.
+Long-run storage, independently witnessed feed and 72-hour evidence remain open.

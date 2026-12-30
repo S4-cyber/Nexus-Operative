@@ -20,6 +20,16 @@ MAX_DIRECTORY_ENTRIES = 2048
 _GENERATION_NAME = re.compile(r'\.nexus-emergency-cut\.[0-9a-f]{4}\Z')
 
 
+def _windows_failure() -> OSError:
+    """Capture the first handle error before any further Win32 operation."""
+    import ctypes
+    last_error=getattr(ctypes,'get_last_error',None)
+    win_error=getattr(ctypes,'WinError',None)
+    if last_error is None or win_error is None:
+        return OSError('EMERGENCY_INTENT_WIN32_UNAVAILABLE')
+    return win_error(last_error())
+
+
 class _WindowsDirectoryLease:
     """Win32 directory and child handles opened without delete sharing."""
     __slots__=('handle','child_handle','_close')
@@ -28,15 +38,14 @@ class _WindowsDirectoryLease:
         self.handle=handle;self.child_handle=child_handle;self._close=close
 
     def close(self):
-        import ctypes
         handles=(self.child_handle,self.handle)
         self.child_handle=None;self.handle=None
         error=None
         for handle in handles:
             if handle is not None and not self._close(handle) and error is None:
-                error=ctypes.get_last_error()
+                error=_windows_failure()
         if error is not None:
-            raise ctypes.WinError(error)
+            raise error
 
 
 def path(order_path):
@@ -52,9 +61,11 @@ def _canonical_present(target):
 
 def _fixed_generation_present(target):
     """Probe the complete bounded generation namespace without following entries."""
+    # Reuse only the common path text. Even the last slot requires a fresh
+    # no-follow lookup on every scan, including after an earlier clear sample.
+    prefix=os.fspath(target.with_name(GENERATION_PREFIX))
     for slot in range(MAX_GENERATIONS):
-        marker=target.parent/f'{GENERATION_PREFIX}{slot:04x}'
-        try:marker.lstat()
+        try:os.lstat(prefix+f'{slot:04x}')
         except FileNotFoundError:continue
         return True
     return False
@@ -82,7 +93,10 @@ def requested(order_path):
     # Directory iterators may snapshot before a concurrent publisher. Recheck
     # only after the iterator context has closed, so canonical or fixed-slot
     # publication during close remains conservative exact-entry evidence.
-    return _canonical_present(target) or _fixed_generation_present(target)
+    if _canonical_present(target) or _fixed_generation_present(target):return True
+    # A cooperating publisher may also land the canonical latch while we
+    # sweep the slots. Sample it once more before reporting a clear result.
+    return _canonical_present(target)
 
 
 def _validated_identity(order_path):
@@ -220,6 +234,8 @@ def _windows_pin_directory(directory):
     """
     import ctypes
     from ctypes import wintypes
+    if not hasattr(ctypes,'WinDLL'):
+        raise OSError('EMERGENCY_INTENT_WIN32_UNAVAILABLE')
     kernel=ctypes.WinDLL('kernel32',use_last_error=True)
     create=kernel.CreateFileW;inspect=kernel.GetFileInformationByHandle
     close=kernel.CloseHandle
@@ -247,12 +263,11 @@ def _windows_pin_directory(directory):
     handle=create(str(directory.absolute()),0x00000080,0x00000003,
                   None,3,0x02000000|0x00200000,None)
     if handle in (None,ctypes.c_void_p(-1).value):
-        raise ctypes.WinError(ctypes.get_last_error())
+        raise _windows_failure()
     lease=_WindowsDirectoryLease(handle,close);information=FileInformation()
     try:
         if not inspect(handle,ctypes.byref(information)):
-            error=ctypes.get_last_error()
-            raise ctypes.WinError(error)
+            raise _windows_failure()
         # FILE_ATTRIBUTE_DIRECTORY and FILE_ATTRIBUTE_REPARSE_POINT.
         if (not information.dwFileAttributes&0x00000010 or
                 information.dwFileAttributes&0x00000400):
@@ -260,11 +275,10 @@ def _windows_pin_directory(directory):
         child=create(str((directory/WINDOWS_LEASE_NAME).absolute()),
                      0x00000080,0x00000003,None,4,0x00200000,None)
         if child in (None,ctypes.c_void_p(-1).value):
-            raise ctypes.WinError(ctypes.get_last_error())
+            raise _windows_failure()
         lease.child_handle=child;child_information=FileInformation()
         if not inspect(child,ctypes.byref(child_information)):
-            error=ctypes.get_last_error()
-            raise ctypes.WinError(error)
+            raise _windows_failure()
         if (child_information.dwFileAttributes&0x00000010 or
                 child_information.dwFileAttributes&0x00000400 or
                 child_information.nNumberOfLinks!=1):
@@ -311,12 +325,12 @@ def _generation_names(target,directory_fd,*,reserve_generation_slots=False):
     entry_fd=_directory_fd(directory_fd)
     selected=entry_fd if entry_fd is not None else target.parent
     try:
-        names=[]
+        names: list[str]=[]
         with os.scandir(selected) as entries:
-            for entry in entries:
+            for sibling in entries:
                 if len(names)>=MAX_DIRECTORY_ENTRIES:
                     raise OSError('EMERGENCY_INTENT_DIRECTORY_LIMIT')
-                names.append(entry.name)
+                names.append(sibling.name)
     except (FileNotFoundError,NotADirectoryError):return ()
     generations=[]
     for name in names:

@@ -77,6 +77,9 @@ def test_absent_history_forecasts_quote_room_without_creating_anything(tmp_path)
     assert orders['next_cycle_commands_required']==14
     assert orders['estimated_upper_bound_commands']==51841*12+2
     assert not orders['room_for_conservative_requested_window']
+    assert report['capacity_horizon']==dict(cycles=500,span_seconds=2495,
+        limiting_factors=['order_ids'],command_shortfall=613095,
+        intent_shortfall=102682,requested_window_fits=False)
     owner=report['local_owner_quiescence']
     assert owner['checked'] and owner['state']=='OWNER_PATH_ABSENCE_BOUND'
     assert owner['retained_history_requires_owner_lock'] and not owner['owner_file_created']
@@ -84,6 +87,41 @@ def test_absent_history_forecasts_quote_room_without_creating_anything(tmp_path)
     week=ready.build(path,hours=168,now=START+168*3600)
     assert not week['quote_capacity']['room_for_additional_requested_window']
     assert not week['event_capacity']['room_for_additional_requested_window']
+
+
+@pytest.mark.parametrize('commands,expected',[(8653,720),(8654,721)])
+def test_trial_horizon_counts_first_observation_and_setup_once(tmp_path,commands,expected):
+    class Gateway:
+        def recovery_report(self):
+            return recovery_snapshot(ordinary_commands_remaining=commands,
+                total_commands_remaining=commands+1001,intents_remaining=1442,
+                intent_count=0,intent_limit=1442,ordinary_intent_limit=1442,
+                ordinary_intents_remaining=1442)
+    report=ready.build(tmp_path/'unused'/'paper_forward.sqlite3',hours=1,
+        now=START+3600,order_gateway=Gateway())
+    horizon=report['capacity_horizon']
+    assert horizon['cycles']==expected
+    assert horizon['span_seconds']==(expected-1)*5
+    assert horizon['requested_window_fits']==(expected==721)
+    assert horizon['command_shortfall']==8654-commands
+    assert horizon['intent_shortfall']==0
+    assert horizon['limiting_factors']==(['ordinary_commands','order_ids']
+        if expected==721 else ['ordinary_commands'])
+    assert not (tmp_path/'unused').exists()
+
+
+def test_trial_horizon_event_overhead_and_session_exhaustion(tmp_path,monkeypatch):
+    path=tmp_path/'unused'/'paper_forward.sqlite3'
+    monkeypatch.setattr(ready.forward_event_evidence,'LIMIT',10)
+    monkeypatch.setattr(ready.forward_evidence,'LIMIT',3)
+    horizon=ready.build(path,now=START+72*3600)['capacity_horizon']
+    assert horizon['cycles']==3 and horizon['span_seconds']==10
+    assert horizon['limiting_factors']==['quotes','events']
+    monkeypatch.setattr(ready,'SESSION_LIMIT',0)
+    horizon=ready.build(path,now=START+72*3600)['capacity_horizon']
+    assert horizon['cycles']==horizon['span_seconds']==0
+    assert horizon['limiting_factors']==['sessions']
+    assert not path.parent.exists()
 
 
 def test_owner_absence_binding_survives_windows_style_path_normalization(tmp_path,monkeypatch):
@@ -136,6 +174,9 @@ def test_exchange_admission_capacity_tracks_retained_markers_and_blocks_false_ro
             'observation; no reservation, source attestation, uptime, execution or '
             'automatic pruning.'))
     assert report['quote_capacity']['room_for_additional_requested_window']
+    assert report['capacity_horizon']['cycles']==1
+    assert report['capacity_horizon']['span_seconds']==0
+    assert report['capacity_horizon']['limiting_factors']==['exchange_admissions']
     assert snapshot(tmp_path)==before
 
 
@@ -526,6 +567,8 @@ def test_existing_exit_mandate_cannot_zero_multi_cycle_intent_bound(tmp_path):
     assert capacity['estimated_cycle_observations'] > 1
     assert capacity['next_cycle_commands_required']==4
     assert capacity['next_cycle_intents_required']==0
+    assert report['capacity_horizon']['cycles']==1
+    assert report['capacity_horizon']['limiting_factors']==['order_ids']
     assert capacity['estimated_upper_bound_intents'] > 0
     assert capacity['estimated_upper_bound_commands']==(
         4+(capacity['estimated_cycle_observations']-1)*12)
@@ -553,6 +596,8 @@ def test_retained_position_requires_dedicated_exit_intent_capacity(tmp_path):
     assert capacity['next_cycle_commands_required']==4
     assert capacity['next_cycle_intents_required']==1
     assert not capacity['next_cycle_reserve_clear']
+    assert report['capacity_horizon']['cycles']==0
+    assert report['capacity_horizon']['limiting_factors']==['order_ids']
     assert not (tmp_path/'unused').exists()
 
 
@@ -607,6 +652,8 @@ def test_depleted_control_reserve_blocks_trial_capacity_without_io(tmp_path):
     capacity=report['order_capacity']
     assert capacity['required_control_command_reserve']==1001
     assert not capacity['emergency_control_reserve_clear']
+    assert report['capacity_horizon']['cycles']==0
+    assert 'control_reserve' in report['capacity_horizon']['limiting_factors']
     assert not capacity['next_cycle_reserve_clear']
     assert not capacity['room_for_conservative_requested_window']
     assert not (tmp_path/'unused').exists()
@@ -667,6 +714,8 @@ def test_real_halted_gateway_reports_no_trial_intake_room(tmp_path):
     capacity=report['order_capacity']
     assert capacity['emergency_control_reserve_clear'] is True
     assert capacity['next_cycle_reserve_clear'] is False
+    assert report['capacity_horizon']['cycles']==0
+    assert 'order_intake' in report['capacity_horizon']['limiting_factors']
     assert capacity['room_for_conservative_requested_window'] is False
     assert snapshot(tmp_path)==before
 
@@ -686,6 +735,8 @@ def test_independent_emergency_latch_blocks_trial_intake_room_read_only(
     assert cut['requested'] is True
     assert cut['status']=='CANONICAL_REQUESTED'
     assert cut['stable'] is True
+    assert report['capacity_horizon']['cycles']==0
+    assert report['capacity_horizon']['limiting_factors']==['emergency_cut']
     capacity=report['order_capacity']
     assert capacity['lifecycle_intake_allowed'] is True
     assert capacity['next_cycle_reserve_clear'] is False

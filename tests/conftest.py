@@ -21,3 +21,21 @@ def synthetic_forward_profile():
 
     path = Path(__file__).parent / "fixtures" / "forward_coverage.json"
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+@pytest.fixture(scope="session")
+def _pacing_source():
+    """One real, validated report per pytest process for consumer tests only."""
+    from nexus import release_trials
+
+    report = release_trials._execute("pacing")
+    release_trials._validate("pacing", report)
+    return report
+
+
+@pytest.fixture
+def pacing_sample(_pacing_source):
+    """Isolate nested mutations without sharing disk state or provider calls."""
+    import copy
+
+    return copy.deepcopy(_pacing_source)

@@ -23,10 +23,10 @@ def test_owner_acquisition_fixture_is_exact_and_non_authoritative():
     assert all(result[name] is False for name in FLAGS)
 
 
-def test_pacing_profile_requires_owner_acquisition_cleanup_fences():
+def test_pacing_profile_requires_owner_acquisition_cleanup_fences(pacing_sample):
     from nexus.owner_acquisition_evidence import CHECKS, FLAGS
 
-    result = trials._pacing_trial()
+    result = pacing_sample
     trials._validate('pacing', result)
     for field in CHECKS:
         changed = copy.deepcopy(result)
@@ -43,8 +43,8 @@ def test_pacing_profile_requires_owner_acquisition_cleanup_fences():
 
 
 @pytest.mark.parametrize('mutation', ('extra', 'missing', 'subclass'))
-def test_pacing_profile_requires_exact_owner_acquisition_schema(mutation):
-    result = trials._pacing_trial()
+def test_pacing_profile_requires_exact_owner_acquisition_schema(mutation, pacing_sample):
+    result = pacing_sample
     component = copy.deepcopy(result['owner_acquisition_cleanup'])
     if mutation == 'extra':
         component['private_extension'] = True
@@ -59,8 +59,8 @@ def test_pacing_profile_requires_exact_owner_acquisition_schema(mutation):
         trials._validate('pacing', result)
 
 
-def test_pacing_profile_binds_owner_acquisition_group_support():
-    result = trials._pacing_trial()
+def test_pacing_profile_binds_owner_acquisition_group_support(pacing_sample):
+    result = pacing_sample
     supported = hasattr(builtins, 'BaseExceptionGroup')
     assert result['owner_acquisition_cleanup'][
         'process_control_groups_supported'] is supported

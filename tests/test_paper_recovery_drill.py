@@ -52,9 +52,9 @@ def test_failed_cli_emits_fixed_code_without_exception_details(monkeypatch,capsy
     assert drill.main([])==2 and capsys.readouterr().out=='PAPER_RECOVERY_DRILL_FAILED\n'
 
 
-def test_release_profile_rejects_missing_crash_evidence_or_promoted_authority():
+def test_release_profile_rejects_missing_crash_evidence_or_promoted_authority(pacing_sample):
     import copy
-    result=release_trials._pacing_trial()
+    result=pacing_sample
     release_trials._validate('pacing',result)
     for change in ('missing-case','missing-check','wrong-gets','authority','rollback'):
         bad=copy.deepcopy(result);e=bad['bounded_recovery_crash_drill']

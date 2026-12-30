@@ -319,16 +319,16 @@ def test_aggregate_fixture_covers_every_reader_without_provider_or_vault():
     ('provider_results_review_checked',False,'TYPED_READ_OPERATIONS_PROVIDER_RESULTS_REVIEW_CHECKED'),
     ('operation_identity_attested',True,'TYPED_READ_AUTHORITY'),
     ('mixed_operation_acceptance_verified',True,'TYPED_READ_AUTHORITY')])
-def test_release_evidence_requires_typed_checks_without_authority(field,value,code):
+def test_release_evidence_requires_typed_checks_without_authority(field,value,code, pacing_sample):
     from nexus import release_trials
-    result=release_trials._execute('pacing');result['typed_operations'][field]=value
+    result=pacing_sample;result['typed_operations'][field]=value
     if value is False:result['typed_operations']['passed']=False
     with pytest.raises(ValueError,match='RELEASE_TRIAL_'+code):release_trials._validate('pacing',result)
 
 
-def test_release_evidence_validates_derived_typed_summary_after_individual_checks():
+def test_release_evidence_validates_derived_typed_summary_after_individual_checks(pacing_sample):
     from nexus import release_trials
-    result=release_trials._execute('pacing');result['typed_operations']['passed']=False
+    result=pacing_sample;result['typed_operations']['passed']=False
     with pytest.raises(ValueError,match='RELEASE_TRIAL_TYPED_READ_OPERATIONS_SUMMARY'):
         release_trials._validate('pacing',result)
 

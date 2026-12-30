@@ -772,16 +772,6 @@ def operations_sample(_operations_source):
     return copy.deepcopy(_operations_source)
 
 
-@pytest.fixture(scope="module")
-def _pacing_source():
-    return trials._pacing_trial()
-
-
-@pytest.fixture
-def pacing_sample(_pacing_source):
-    return copy.deepcopy(_pacing_source)
-
-
 def test_schema_samples_isolate_nested_mutations(
         _operations_source, operations_sample):
     operations_sample['local_advisory_acceptance'].clear()
@@ -791,6 +781,10 @@ def test_schema_samples_isolate_nested_mutations(
 def test_pacing_samples_isolate_nested_mutations(_pacing_source, pacing_sample):
     pacing_sample['owner_scope_durability'].clear()
     assert _pacing_source['owner_scope_durability']['platform_scope']
+    pacing_sample['typed_operations'].clear()
+    pacing_sample['owner_acquisition_cleanup'].clear()
+    pacing_sample['bounded_recovery_crash_drill']['cases'].clear()
+    trials._validate('pacing', _pacing_source)
 
 
 def test_operations_profile_requires_local_advisory_acceptance(operations_sample):

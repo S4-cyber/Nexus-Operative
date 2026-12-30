@@ -404,3 +404,14 @@ def test_active_reset_never_clears_newer_persisted_cut(lane,monkeypatch):
     assert clear_calls==[]
     assert api.emergency_intent.requested(g._path())
     assert api._halted and g.recovery_report()['halted'] and not r.status()['enabled']
+
+
+def test_pending_cut_without_worker_cannot_claim_completion(lane, monkeypatch):
+    client = lane[0]
+    monkeypatch.setattr(api, '_cut_pending', 1)
+    monkeypatch.setattr(api, '_cut_future', None)
+    response = client.post('/api/simulate/halt')
+    assert response.status_code == 503
+    assert response.json()['detail'] == 'HALTED_LOCALLY_CONTROL_WORKER_UNAVAILABLE'
+    assert api._halted and not api._cut_confirmed
+    assert api._cut_pending == 1

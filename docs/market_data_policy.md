@@ -46,3 +46,21 @@ A missing or inconsistent head blocks capture and reports TICK_INTEGRITY_ERROR
 on inspection. Preserve the file and restore a known-good backup for review.
 Local checksums detect damage, not deliberate rewriting. No archival guarantee,
 gap filling, paper execution evidence or external authority is implied.
+
+## Tick history in PORTAL
+
+Research → Tick History reviews the last 100 stored samples for the selected
+product without fetching another quote. The API response includes a `window`
+summary. The review compares the exchange time to the server clock after the
+read. RECENT includes ages through 30 seconds. STALE means older at review.
+CLOCK_CONFLICT means a clock is ahead of the reviewer or cannot be checked.
+EMPTY means no retained sample. REVIEW_REQUIRED withholds age and times on
+integrity or ordering errors. A recent sample says nothing about continuity.
+
+Capture time is sampled after retrieval. New payloads retain the adapter's
+receipt time when supplied, including a cached receipt. Legacy receipts stay
+unchanged. Only adjacent valid observations contribute to gap counts and the
+longest interval. The default gap threshold is 60 seconds. Older retained rows
+outside the query and expired history are separate conditions. No interval is
+estimated through damaged data. Neither review nor a local checksum establishes
+provider authenticity, independent witnessing or permission for orders.

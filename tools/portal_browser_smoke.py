@@ -32,6 +32,12 @@ def fixtures(path,pending=True,missing_history=False):
         return snapshot()
     if path=='/api/execution/alpaca-paper/fee-projection-fixture':return dict(input_consistency_ok=True,reasons=[],projected_balances=dict(USD='1009.78011',BTC='0'),fees_by_asset=dict(BTC='0.001',USD='0.10989'),cash_path=dict(declared_path_consistency_ok=True),activity_normalization=dict(status='REVIEW_REQUIRED',fee_coverage_complete=False,executions=[{},{}],fee_debits=[{},{}]))
     if path=='/api/execution/alpaca-paper/request-recovery-fixture':return dict(bounded_recovery_step=dict(source='TEMPORARY_BOUNDED_RECOVERY_STEP_FIXTURE',passed=True,first_request_selected=True,next_request_selected=True,cooldown_review_unchanged=True,stale_head_prevented_io=True,steps_performed=2,get_requests=4,**{k:False for k in ('automatic_continuation', 'automatic_retry', 'automatic_submission', 'ready_for_routing', 'broker_connected', 'broker_account_reconciled', 'spendable_funds_verified', 'ledger_applied', 'live_orders_enabled', 'money_movement_enabled', 'release_approved', 'actual_provider_access', 'actual_vault_access')}),activity_link_review=dict(source='TEMPORARY_REQUEST_ACTIVITY_LINK_FIXTURE',passed=True,original_request_linked=True,explicit_fills_checked=True,offsetting_bad_price_detected=True,journals_unchanged=True,**{k:False for k in ('source_attested', 'activity_coverage_verified', 'fee_coverage_complete', 'fee_execution_links_verified', 'holds_reconciled', 'broker_account_reconciled', 'spendable_funds_verified', 'ledger_applied', 'ready_for_routing', 'broker_connected', 'live_orders_enabled', 'money_movement_enabled', 'automatic_retry', 'release_approved')}),submission_review=dict(read_only=True,passive=True,clear_before_marker=True,recovery_required_after_marker=True,sendable=False,routing_authorized=False,capacity_reserved=False),passed=True,current_replay_duplicate=True,lookup_recovery=dict(attempts=2,rate_limit_wait_seconds=30,interruption_recorded=True,late_completion_rejected=True),recovered=dict(retained_events=6,requests=[dict(snapshot=dict(filled_quantity='1'))]))
+    if path=='/api/research-ticks/BTC-USD?limit=100':
+        return dict(product='BTC-USD',live_orders_enabled=False,suitable_for_backtesting=False,
+                    sample_count=3,issues=['MISSING_SAMPLE_INTERVAL'],
+                    window=dict(recency='STALE',age_seconds=124,latest_exchange_at=1200,
+                                valid_count=3,gap_count=1,gap_seconds=60,largest_interval_seconds=140,
+                                older_samples_available=True))
     if path=='/api/market-evidence/BTC-USD/quality':
         return dict(quality_pass=False, sample_count=3, distinct_time_count=2, recent_clean_samples=1,
                     duplicate_time_count=1, sampling_gap_count=0, clock_regression_count=0,
@@ -271,6 +277,10 @@ def run(output,channel=None,executable_path=None,source_commit=None):
                     expect(page.locator('#broker-fee-result')).to_contain_text('coverage NOT verified')
                     expect(page.locator('#broker-fee-fixture')).to_be_enabled()
                     page.locator('#tab-research').click()
+                    page.locator('#tickhistory').click()
+                    for phrase in ('BTC-USD / Stale quote', '124s old at review', '1970-01-01T00:20:00',
+                                   '3 valid of 3', 'Gaps over 60s — 1', 'No trading or backtest approval'):
+                        expect(page.locator('#publicresult')).to_contain_text(phrase)
                     page.locator('#evidencequality').click()
                     for phrase in ('BTC-USD / QUALITY REVIEW', 'distinct times 2', 'duplicates 1',
                                    'clean in a row 1', 'Check the clock', 'NOT VALIDATED BACKTEST DATA'):

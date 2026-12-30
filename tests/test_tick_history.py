@@ -161,3 +161,110 @@ assert result['decision'] == 'DUPLICATE_OR_OUT_OF_ORDER'
 assert dataset('BTC-USD')['sample_count'] == 0
 """], check=True, timeout=30)
     assert capture_tick("BTC-USD", lambda _: quote(2000), lambda: 2001)["stored"]
+
+
+def test_capture_samples_clock_after_transport_and_preserves_receipt(tmp_path, monkeypatch):
+    monkeypatch.setenv("NEXUS_PORTABLE_DATA", str(tmp_path))
+    clock = [1000]
+
+    def fetch(_):
+        clock[0] = 1006
+        return quote(1004)
+
+    capture_tick("BTC-USD", fetch, lambda: clock[0])
+    tick = dataset("BTC-USD")["ticks"][0]
+    assert (tick["received_at"], tick["captured_at"]) == (1005, 1006)
+    with pytest.raises(ValueError):
+        capture_tick("BTC-USD", lambda _: dict(quote(1006), received_at=1008), lambda: 1007)
+    assert dataset("BTC-USD")["sample_count"] == 1
+
+
+def test_failed_upgrade_rolls_back_before_retry(tmp_path, monkeypatch):
+    import hashlib
+    import json
+
+    monkeypatch.setenv("NEXUS_PORTABLE_DATA", str(tmp_path))
+    payload = tick_history.normalize("BTC-USD", quote(), 1001)
+    payload.pop("received_at", None)  # legacy receipt lacks a transport clock
+    raw = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+    with closing(tick_history._db()) as db, db:
+        db.execute("INSERT INTO ticks(product,exchange_at,captured_at,payload,digest) "
+                   "VALUES('BTC-USD',1000,1001,?,?)", (raw, hashlib.sha256(raw.encode()).hexdigest()))
+        db.execute("CREATE TRIGGER fail_insert BEFORE INSERT ON ticks "
+                   "BEGIN SELECT RAISE(ABORT,'interrupted'); END")
+    with pytest.raises(sqlite3.IntegrityError, match="interrupted"):
+        capture_tick("BTC-USD", lambda _: quote(1002), lambda: 1003)
+    with closing(tick_history._db()) as db, db:
+        assert db.execute("PRAGMA user_version").fetchone() == (0,)
+        assert not db.execute("SELECT name FROM sqlite_master WHERE name='tick_heads'").fetchall()
+        assert db.execute("SELECT payload FROM ticks").fetchall() == [(raw,)]
+        db.execute("DROP TRIGGER fail_insert")
+    assert capture_tick("BTC-USD", lambda _: quote(1002), lambda: 1003)["stored"]
+    assert not capture_tick("BTC-USD", lambda _: quote(1002), lambda: 1003)["stored"]
+    result = dataset("BTC-USD")
+    assert result["sample_count"] == 2 and result["issues"] == []
+    assert "received_at" not in result["ticks"][0]
+
+
+def test_portal_review_age_gaps_and_integrity(tmp_path, monkeypatch):
+    monkeypatch.setenv("NEXUS_PORTABLE_DATA", str(tmp_path))
+    monkeypatch.setattr(tick_history, "_review_time", lambda: 1250)
+    client = TestClient(app)
+    url = "/api/research-ticks/BTC-USD?limit=3&gap_seconds=60"
+    assert client.get(url).json()["window"]["recency"] == "EMPTY"
+    for stamp in (900, 1000, 1060, 1200):
+        capture_tick("BTC-USD", lambda _: quote(stamp), lambda: stamp + 1)
+    result = client.get(url).json()
+    assert result["window"] == dict(recency="STALE", age_seconds=50, latest_exchange_at=1200,
+                                    latest_capture_at=1201, latest_received_at=1201, valid_count=3,
+                                    gap_count=1, largest_interval_seconds=140, gap_seconds=60,
+                                    older_samples_available=True, freshness_limit_seconds=30)
+    assert result["issues"] == ["MISSING_SAMPLE_INTERVAL"]
+    assert not result["live_orders_enabled"] and not result["suitable_for_backtesting"]
+    monkeypatch.setattr(tick_history, "_review_time", lambda: 1230)
+    assert client.get(url).json()["window"]["recency"] == "RECENT"
+    monkeypatch.setattr(tick_history, "_review_time", lambda: 1199)
+    assert client.get(url).json()["window"]["recency"] == "CLOCK_CONFLICT"
+    with closing(tick_history._db()) as db, db:
+        db.execute("UPDATE ticks SET digest='corrupt' WHERE id=3")
+    held = client.get(url).json()["window"]
+    assert held["recency"] == "REVIEW_REQUIRED" and held["valid_count"] == 2
+    assert held["gap_count"] == 0 and held["largest_interval_seconds"] is None
+    assert held["age_seconds"] is None
+
+
+def test_rehashed_wrong_authority_cannot_become_valid_history(tmp_path, monkeypatch):
+    import hashlib
+    import json
+
+    monkeypatch.setenv("NEXUS_PORTABLE_DATA", str(tmp_path))
+    capture_tick("BTC-USD", lambda _: quote(), lambda: 1001)
+    capture_tick("BTC-USD", lambda _: quote(1004), lambda: 1005)
+    with closing(tick_history._db()) as db, db:
+        payload = json.loads(db.execute("SELECT payload FROM ticks WHERE id=1").fetchone()[0])
+        payload["trade_approval"] = True
+        body = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+        db.execute("UPDATE ticks SET payload=?,digest=? WHERE id=1",
+                   (body, hashlib.sha256(body.encode()).hexdigest()))
+    result = dataset("BTC-USD")
+    assert result["ticks"][0] == {"id": 1, "valid": False}
+    assert "TICK_INTEGRITY_ERROR" in result["issues"]
+    assert "INSUFFICIENT_DATA" in result["issues"]
+
+
+def test_api_exposes_no_storage_details_or_authority(tmp_path, monkeypatch):
+    monkeypatch.setenv("NEXUS_PORTABLE_DATA", str(tmp_path))
+    monkeypatch.setattr(tick_history, "read_ticker", lambda _: quote())
+    monkeypatch.setattr(tick_history, "time", type("Clock", (), {"time": lambda: 1002}))
+    client = TestClient(app)
+    url = "/api/research-ticks/BTC-USD"
+    assert client.post(url + "/capture").json()["stored"] is True
+    assert client.post(url + "/capture").json()["stored"] is False
+    assert client.get(url).json()["window"]["latest_received_at"] == 1001
+
+    def denied():
+        raise sqlite3.OperationalError("private storage detail")
+    monkeypatch.setattr(tick_history, "_db", denied)
+    for response in (client.get(url), client.post(url + "/capture")):
+        assert response.status_code == 503
+        assert "private" not in response.text

@@ -47,3 +47,18 @@ Regenerate only from a verified synthetic run when the contract changes.
 Composite test data cannot establish execution or release acceptance.
 The local HTTP and cut checks passed 95 tests. The evidence, roadmap
 and forward validation checks passed 60 tests.
+
+## Market receipt review and capacity check
+
+M2.3 follow-up covers interrupted migration with a clean retry, capture after
+transport, legacy clock handling and explicit freshness in PORTAL. See
+[review semantics](docs/market_data_policy.md). The emergency lane now keeps
+its pending fence and returns a fixed 503 when no completion worker is present.
+
+M3.2/M5.4 local diagnostic on Linux, Python 3.12.14, 30 cycles with the
+existing durable benchmark. Linked checkpoint treatment recorded 21.844
+commands/s and 105.457 ms p95 across 240 command samples. The 30-request
+burst admitted eight, expired seven before execution, rejected 22 at capacity
+and completed one. The atomic fixture completed two. Accounting checks passed.
+These are disposable synthetic workloads. No sustained throughput or market
+latency target was validated. Keep the 250 ms queue expiry and emergency reserve.

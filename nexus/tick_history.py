@@ -13,7 +13,7 @@ import time
 from contextlib import closing,contextmanager
 from datetime import datetime
 from pathlib import Path
-from nexus.public_data import PRODUCTS, read_ticker
+from nexus.public_data import MAX_AGE_SECONDS, PRODUCTS, read_ticker
 
 _lock=threading.RLock()
 MAX_TICKS=20000
@@ -61,6 +61,34 @@ def _db():
         if db is not None:db.close()
         raise
 
+def _finite(value):
+    try:
+        return type(value) in (int, float) and math.isfinite(value)
+    except OverflowError:
+        return False
+
+
+def _valid_observation(data):
+    """Apply the same read-only policy to new and retained observations."""
+    required = {"product", "provider", "exchange_at", "captured_at", "bid", "ask",
+                "last", "read_only", "trade_approval"}
+    if type(data) is not dict or set(data) - {"received_at"} != required:
+        return False
+    if (type(data["product"]) is not str or data["product"] not in PRODUCTS
+            or data["provider"] != "coinbase_exchange_public"
+            or data["read_only"] is not True or data["trade_approval"] is not False):
+        return False
+    event, capture = data["exchange_at"], data["captured_at"]
+    if not (_finite(event) and _finite(capture) and -2 <= capture - event <= MAX_AGE_SECONDS):
+        return False
+    if "received_at" in data:
+        receipt = data["received_at"]
+        if not (_finite(receipt) and receipt <= capture and -2 <= receipt - event <= MAX_AGE_SECONDS):
+            return False
+    return (all(_finite(data[k]) and data[k] > 0 for k in ("bid", "ask", "last"))
+            and data["bid"] <= data["ask"])
+
+
 def normalize(product,q,now):
     if product not in PRODUCTS or not isinstance(q,dict) or q.get("product")!=product:
         raise ValueError("Unsupported or inconsistent quote")
@@ -69,18 +97,18 @@ def normalize(product,q,now):
     dt=datetime.fromisoformat(str(q["exchange_time"]).replace("Z","+00:00"))
     if dt.tzinfo is None:raise ValueError("Exchange timestamp without timezone")
     stamp=dt.timestamp()
-    if not math.isfinite(now) or not -2<=now-stamp<=30:
-        raise ValueError("Stale or future quote")
-    values={}
-    for field in ("bid","ask","last"):
-        n=float(q[field])
-        if not math.isfinite(n) or n<=0:
-            raise ValueError("Nonfinite or negative price")
-        values[field]=n
-    if values["bid"]>values["ask"]:raise ValueError("Crossed public price")
-    return {"product":product,"provider":"coinbase_exchange_public",
-            "exchange_at":stamp,"captured_at":now,**values,
-            "read_only":True,"trade_approval":False}
+    data = dict(product=product, provider="coinbase_exchange_public",
+                exchange_at=stamp, captured_at=now, read_only=True, trade_approval=False)
+    if "received_at" in q:
+        data["received_at"] = q["received_at"]
+    for field in ("bid", "ask", "last"):
+        if isinstance(q[field], bool):
+            raise ValueError("Invalid price")
+        data[field] = float(q[field])
+    if not _valid_observation(data):
+        raise ValueError("Invalid public tick or clock")
+    return data
+
 
 def _checksum(fields):
     raw = json.dumps(fields, separators=(",", ":"), allow_nan=False)
@@ -106,11 +134,13 @@ def _latest(db, product):
 
 def _verified(payload, receipt, product, stamp, captured):
     try:
+        if (type(payload) is not str or len(payload) > 1024
+                or hashlib.sha256(payload.encode()).hexdigest() != receipt):
+            return None
         data = json.loads(payload)
-        if (type(payload) is str and hashlib.sha256(payload.encode()).hexdigest() == receipt
-                and isinstance(data, dict) and data.get("product") == product
-                and data.get("exchange_at") == stamp and data.get("captured_at") == captured
-                and math.isfinite(stamp) and math.isfinite(captured)):
+        if (_valid_observation(data) and data["product"] == product
+                and data["exchange_at"] == stamp and data["captured_at"] == captured
+                and json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False) == payload):
             return data
     except (ValueError, TypeError, RecursionError, OverflowError):
         pass
@@ -175,8 +205,9 @@ def _trim(db, heads):
 def capture_tick(product,reader=None,clock=None):
     if product not in PRODUCTS:raise ValueError("Unsupported product")
     reader=reader or read_ticker
-    now=time.time() if clock is None else float(clock())
-    normalized=normalize(product,reader(product),now)
+    quote = reader(product)
+    now = time.time() if clock is None else clock()
+    normalized = normalize(product, quote, now)
     payload=json.dumps(normalized,sort_keys=True,separators=(",",":"),allow_nan=False)
     digest=hashlib.sha256(payload.encode()).hexdigest()
     with _lock,closing(_db()) as db:
@@ -197,11 +228,15 @@ def capture_tick(product,reader=None,clock=None):
             "sha256":digest,"exchange_at":normalized["exchange_at"],
             "live_orders_enabled":False,"simulation_only":True}
 
+class TickQueryError(ValueError):
+    """Invalid public request parameters, safe to display to the caller."""
+
+
 def dataset(product,limit=250,gap_seconds=60):
-    if product not in PRODUCTS:raise ValueError("Unsupported product")
-    if type(limit) is not int or not 2<=limit<=1000:raise ValueError("Invalid limit")
+    if product not in PRODUCTS:raise TickQueryError("Unsupported product")
+    if type(limit) is not int or not 2<=limit<=1000:raise TickQueryError("Invalid limit")
     if type(gap_seconds) not in (int,float) or isinstance(gap_seconds,bool) or not math.isfinite(gap_seconds) or not 1<=gap_seconds<=3600:
-        raise ValueError("Invalid gap threshold")
+        raise TickQueryError("Invalid gap threshold")
     with _lock,closing(_db()) as db:
         with _transaction(db):
             db.execute('BEGIN')
@@ -212,25 +247,62 @@ def dataset(product,limit=250,gap_seconds=60):
                     issues.append("HISTORY_EXPIRED")
             except ValueError:
                 issues.append("TICK_INTEGRITY_ERROR")
-            records=db.execute("SELECT id,product,exchange_at,captured_at,payload,digest FROM ticks WHERE product=? ORDER BY id DESC LIMIT ?",(product,limit)).fetchall()
+            records=db.execute("SELECT id,product,exchange_at,captured_at,payload,digest FROM ticks WHERE product=? ORDER BY id DESC LIMIT ?",(product,limit+1)).fetchall()
     ticks=[]
-    previous=None
-    for identifier,p,exchange_at,captured_at,payload,digest in reversed(records):
+    previous = None
+    valid_count = gap_count = 0
+    largest_interval = None
+    for identifier,p,exchange_at,captured_at,payload,digest in reversed(records[:limit]):
         data = _verified(payload, digest, p, exchange_at, captured_at)
         if data is None:
             issues.append("TICK_INTEGRITY_ERROR")
             ticks.append({"id":identifier,"valid":False})
+            previous = None  # Do not infer an interval across damaged rows.
             continue
+        valid_count += 1
         if previous is not None:
-            delta=exchange_at-previous
-            if delta<=0:issues.append("OUT_OF_ORDER_EXCHANGE_TIME")
-            elif delta>gap_seconds:issues.append("MISSING_SAMPLE_INTERVAL")
+            delta = exchange_at - previous
+            if delta <= 0:
+                issues.append("OUT_OF_ORDER_EXCHANGE_TIME")
+            else:
+                largest_interval = max(largest_interval or 0, delta)
+                if delta > gap_seconds:
+                    gap_count += 1
+                    issues.append("MISSING_SAMPLE_INTERVAL")
         previous=exchange_at
         ticks.append({"id":identifier,**data,"valid":True})
-    if len(ticks)<2:issues.append("INSUFFICIENT_DATA")
+    if valid_count<2:issues.append("INSUFFICIENT_DATA")
     return {"mode":"SPARSE_PUBLIC_TICK_RESEARCH","product":product,
+            "window":dict(valid_count=valid_count, gap_count=gap_count, gap_seconds=gap_seconds,
+                          largest_interval_seconds=largest_interval, older_samples_available=len(records)>limit),
             "sample_count":len(ticks),"issues":sorted(set(issues)),
             "ticks":ticks,"suitable_for_backtesting":False,
             "source_timestamp_verification":"SINGLE_EXCHANGE_TIMESTAMP_SANITY_ONLY",
             "live_orders_enabled":False,
             "note":"Coinbase event timestamp and local receipt time, not externally attested. This sparse sampled series lacks complete order-book and fill history."}
+
+def _review_time():
+    return time.time()
+
+
+def review_dataset(product, limit=250, gap_seconds=60):
+    """Add time-sensitive diagnostics after taking the retained snapshot."""
+    result = dataset(product, limit, gap_seconds)
+    window = result["window"]
+    latest = result["ticks"][-1] if result["ticks"] else None
+    window.update(recency="EMPTY", age_seconds=None, latest_exchange_at=None,
+                  latest_capture_at=None, latest_received_at=None,
+                  freshness_limit_seconds=MAX_AGE_SECONDS)
+    if {"TICK_INTEGRITY_ERROR", "OUT_OF_ORDER_EXCHANGE_TIME"}.intersection(result["issues"]):
+        window["recency"] = "REVIEW_REQUIRED"
+    elif latest:
+        now = _review_time()
+        event = latest["exchange_at"]
+        window.update(latest_exchange_at=event, latest_capture_at=latest["captured_at"],
+                      latest_received_at=latest.get("received_at"))
+        if not _finite(now) or now < latest["captured_at"] or now < event:
+            window["recency"] = "CLOCK_CONFLICT"
+        else:
+            age = now - event
+            window.update(age_seconds=age, recency="STALE" if age > MAX_AGE_SECONDS else "RECENT")
+    return result

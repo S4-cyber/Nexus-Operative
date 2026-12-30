@@ -6,7 +6,8 @@ import re
 import threading
 import asyncio
 from contextlib import asynccontextmanager
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
+from typing import TypedDict
 import sqlite3
 import time
 from pathlib import Path
@@ -42,7 +43,7 @@ from nexus.feed_guard import feed_guard
 from nexus.cross_venue import crosscheck
 from nexus.market_evidence import capture as capture_market_evidence, recent as recent_market_evidence
 from nexus.data_quality import quality as market_data_quality
-from nexus.tick_history import capture_tick, dataset as chronological_tick_dataset
+from nexus.tick_history import TickQueryError, capture_tick, review_dataset as chronological_tick_dataset
 from nexus.historical_candles import collect as collect_history_candles, history as read_history_candles
 from nexus.candle_research import review as review_candle_research, evaluate as evaluate_candle_research
 from nexus.cost_sensitivity import sensitivity as evaluate_cost_sensitivity
@@ -117,7 +118,7 @@ _emergency_intent_lock = threading.Lock()
 _cut_epoch = 0
 _cut_pending = 0
 _cut_executor = None
-_cut_future = None
+_cut_future: Future[None] | None = None
 _cut_lane_closing = False
 _halted = True
 _cut_confirmed = False
@@ -166,7 +167,14 @@ def _execution_halted():
             _cut_confirmed=False  # This process did not witness durable cleanup.
     return external
 
-_tiers = {
+class _TierExample(TypedDict):
+    risk: str
+    max_weight: float
+    score: int
+    approach: str
+
+
+_tiers: dict[str, _TierExample] = {
     "terrestrial": {"risk":"low", "max_weight":0.01, "score":28, "approach":"Prioritize liquid assets, modest position exposure and defined exits."},
     "solar": {"risk":"moderate", "max_weight":0.03, "score":38, "approach":"Research trend signals, confirmation and volatility before considering entries."},
     "universal": {"risk":"high", "max_weight":0.05, "score":19, "approach":"Stress-test correlated drawdowns and tail exposure before risking capital."},
@@ -490,12 +498,17 @@ def historical_candles_history(product: str, granularity: int = 300, limit: int 
 def capture_research_tick(product: str):
     if product not in PRODUCTS:raise HTTPException(status_code=404,detail="Unsupported product")
     try:return capture_tick(product)
-    except (ValueError,TypeError):raise HTTPException(status_code=503,detail="Research quote unavailable or invalid")
+    except (ValueError, TypeError, KeyError, OverflowError, OSError, sqlite3.Error):
+        raise HTTPException(status_code=503, detail="Research quote unavailable or invalid") from None
 
 @app.get("/api/research-ticks/{product}")
 def get_research_ticks(product: str, limit: int = 250, gap_seconds: float = 60):
-    try:return chronological_tick_dataset(product,limit,gap_seconds)
-    except ValueError as exc:raise HTTPException(status_code=422,detail=str(exc))
+    try:
+        return chronological_tick_dataset(product,limit,gap_seconds)
+    except TickQueryError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    except (ValueError, OSError, sqlite3.Error):
+        raise HTTPException(status_code=503, detail="Tick history unavailable") from None
 
 @app.get("/api/market-evidence/{product}/quality")
 def market_evidence_quality(product: str, limit: int = 100, gap_seconds: float = 60):
@@ -1208,7 +1221,7 @@ def _complete_emergency_cut():
             detail="HALTED_LOCALLY_CUT_CLEANUP_UNCONFIRMED")
 
 
-def _emergency_cut_done(future):
+def _emergency_cut_done(future: Future[None]):
     global _cut_pending,_cut_confirmed
     # Completion, not an HTTP caller's lifetime, releases the pending reset fence.
     with _cut_lock:
@@ -1262,6 +1275,9 @@ async def halt():
             raise HTTPException(status_code=503,detail="HALTED_LOCALLY_APPLICATION_SHUTTING_DOWN")
         if _cut_pending:
             future=_cut_future  # Coalesce repeats; no unbounded executor queue.
+            if future is None:
+                # Keep the pending fence when no worker can attest durable cleanup.
+                raise HTTPException(status_code=503, detail="HALTED_LOCALLY_CONTROL_WORKER_UNAVAILABLE")
         else:
             _cut_pending=1
             try:

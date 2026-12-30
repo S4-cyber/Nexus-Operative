@@ -92,3 +92,11 @@ No sustained trial, storage extension or release gate was accepted.
 Consumer mutation tests now use the real in-memory pacing report once per
 pytest process and deep-copy it per test. Retain the separate producer and
 release runs. No timing or shard configuration changed.
+
+## Optional paper research checklist
+
+[Local review](docs/LOCAL_REVIEW.md) now projects a freshly computed Council
+and evidence audit into a printable checklist. It verifies a selected GGUF
+and CPU worker for one explicit second opinion. The default stays rules-only.
+Do not promote these synthetic trials into an M-stage acceptance or connect
+model output to paper or live orders. Native Windows review remains open.

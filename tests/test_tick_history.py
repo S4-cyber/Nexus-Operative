@@ -1,3 +1,4 @@
+import os
 import sqlite3
 from contextlib import closing
 from datetime import datetime, timezone
@@ -276,7 +277,9 @@ def test_api_exposes_no_storage_details_or_authority(tmp_path, monkeypatch):
 
 
 def test_history_get_never_creates_or_repairs_storage(tmp_path, monkeypatch):
-    root = tmp_path / "quotes ?#"
+    # Exercise URI escaping on both platforms. A literal '?' is not a valid
+    # Windows filename, but the text '%3F' must survive without being decoded.
+    root = tmp_path / ("quotes # %3F" if os.name == "nt" else "quotes ?# %3F")
     monkeypatch.setenv("NEXUS_PORTABLE_DATA", str(root))
     client = TestClient(app)
     url = "/api/research-ticks/BTC-USD"

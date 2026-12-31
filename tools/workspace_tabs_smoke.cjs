@@ -38,10 +38,11 @@ const flush=()=>new Promise(setImmediate);
  assert.match(byId('startup-summary').textContent,/could not be verified/);assert.doesNotMatch(byId('startup-summary').textContent,/PRIVATE/);
  assert.equal(byId('startup-refresh').disabled,false);assert.equal(byId('startup-tasks').children.length,0);
  const controller=html.split("// BEGIN COUNCIL DIAGNOSTIC")[1].split("// END COUNCIL DIAGNOSTIC")[0];
- Object.assign(context,{jsonHeaders:{},value:id=>byId(id).value});
+ Object.assign(context,{halted:false,jsonHeaders:{},value:id=>byId(id).value});
  vm.runInContext(controller,context);
  const run=byId('counciltest').onclick();
  assert.equal(calls.at(-1).path,'/api/paper/council');
+ assert.equal(JSON.parse(calls.at(-1).options.body).emergency_halt,false);
  assert.equal(byId('counciltest').disabled,true);
  resolveRequest({consensus:'REJECT',vetoes:['risk'],governor_decision:'NO_ORDER_AUTHORITY',
   limits:{cost_bps:'15',edge_floor_bps:'32.5',edge_margin_bps:'-32.5',exposure_cap:null},
@@ -54,7 +55,9 @@ const flush=()=>new Promise(setImmediate);
  assert.match(byId('councildetails').children[1].textContent,/VETO/);
  assert.match(byId('councildetails').children[1].textContent,/Edge must exceed 32.5 bps/);
  assert.match(byId('councildetails').children[2].textContent,/Limits unavailable/);
+ context.halted=true;
  const retry=byId('counciltest').onclick();
+ assert.equal(JSON.parse(calls.at(-1).options.body).emergency_halt,true);
  assert.equal(byId('councildetails').children.length,0);
  rejectRequest(Error('PRIVATE'));await retry;
  assert.doesNotMatch(byId('councilstatus').textContent,/PRIVATE/);

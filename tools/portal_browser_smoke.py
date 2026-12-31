@@ -35,6 +35,8 @@ def fixtures(path,pending=True,missing_history=False):
     if path=='/api/research-ticks/BTC-USD?limit=100':
         return dict(product='BTC-USD',live_orders_enabled=False,suitable_for_backtesting=False,
                     sample_count=3,issues=['MISSING_SAMPLE_INTERVAL'],
+                    provenance=dict(default_reader=0,supplied=2,unknown=1,missing_receipts=1,
+                                    max_receipt_to_capture_seconds=2,clock_reversals=0,independently_witnessed=False),
                     window=dict(recency='STALE',age_seconds=124,latest_exchange_at=1200,
                                 valid_count=3,gap_count=1,gap_seconds=60,largest_interval_seconds=140,
                                 older_samples_available=True))
@@ -280,7 +282,8 @@ def run(output,channel=None,executable_path=None,source_commit=None):
                     page.locator('#tab-research').click()
                     page.locator('#tickhistory').click()
                     for phrase in ('BTC-USD / Stale quote', '124s old at review', '1970-01-01T00:20:00',
-                                   '3 valid of 3', 'Gaps over 60s — 1', 'No trading or backtest approval'):
+                                   '3 valid of 3', 'Gaps over 60s — 1', '2 supplied, 1 unknown origin',
+                                   'No independent witness', 'No trading or backtest approval'):
                         expect(page.locator('#publicresult')).to_contain_text(phrase)
                     page.locator('#evidencequality').click()
                     for phrase in ('BTC-USD / QUALITY REVIEW', 'distinct times 2', 'duplicates 1',

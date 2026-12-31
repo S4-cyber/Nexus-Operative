@@ -64,3 +64,31 @@ longest interval. The default gap threshold is 60 seconds. Older retained rows
 outside the query and expired history are separate conditions. No interval is
 estimated through damaged data. Neither review nor a local checksum establishes
 provider authenticity, independent witnessing or permission for orders.
+
+### Checking a saved window before independent review
+
+Opening Tick History uses a read-only SQLite snapshot. If there is no
+database, the result is empty and no settings or quote directory is needed.
+An unreadable database needs investigation. Preserve it before recovery.
+
+The `provenance` section of the research ticks response counts valid rows
+in the displayed window. Each new receipt includes its capture source in
+the checksummed payload.
+
+| Label | Meaning |
+| --- | --- |
+| Default reader | The caller used the built-in reader and clock. A cached observation can still appear here. |
+| Supplied | The caller supplied a reader, a clock, or both. Keep these observations separate from genuine feed evidence. |
+| Unknown origin | A legacy receipt carries no capture label. Leave the origin unknown. |
+
+The longest receipt-to-capture interval includes local waiting and cache
+time. Missing receipt times are counted separately. If either local clock
+goes backwards between adjacent valid observations, PORTAL withholds the
+age and shows a clock conflict even if the exchange timestamps increase.
+A damaged row breaks the comparison. A later request or change of market
+discards a pending display result. It does not cancel an already requested capture.
+
+Back up the database before upgrading. Older clients that require the old
+payload schema will reject new receipts. Use one writer version and restore
+the pre-upgrade copy before rolling back. Keep all receipts and reports
+private. Independent witnessing and source rights still require separate review.

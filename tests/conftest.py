@@ -1,6 +1,19 @@
-"""Legitimate local HTTP defaults for in-process clients, never a runtime bypass."""
+"""Disposable application profiles and local HTTP defaults for regression tests."""
+from uuid import uuid4
+
 import pytest
 from starlette.testclient import TestClient
+
+
+@pytest.fixture(autouse=True)
+def disposable_profile(tmp_path_factory):
+    # A gateway path alone does not redirect tier settings. Give every case
+    # and its subprocesses a private default, even on a configured desktop.
+    # Leave it absent until first use so passive reads remain testable.
+    profile = tmp_path_factory.getbasetemp() / uuid4().hex
+    with pytest.MonkeyPatch.context() as env:
+        env.setenv("NEXUS_PORTABLE_DATA", str(profile))
+        yield
 
 
 @pytest.fixture(autouse=True)

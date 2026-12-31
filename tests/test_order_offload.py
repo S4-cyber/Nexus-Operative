@@ -623,8 +623,11 @@ def test_cli_failures_never_echo_private_arguments(arguments):
     assert 'PRIVATE_' not in result.stdout+result.stderr
 
 
-def test_fixture_is_bounded_and_grants_no_authority():
+def test_fixture_is_bounded_and_grants_no_authority(tmp_path, monkeypatch):
+    profile = tmp_path / "owner"
+    monkeypatch.setenv("NEXUS_PORTABLE_DATA", str(profile))
     report=order_offload.fixture_report()
+    assert not profile.exists(), "The diagnostic touched the owner's application profile"
     assert report['passed'] and all(report[key] for key in order_offload.CHECKS)
     assert report['multi_epoch_generations']==4 and report['multi_epoch_orders']==48
     assert report['multi_epoch_retired_id_fingerprint_count']==48

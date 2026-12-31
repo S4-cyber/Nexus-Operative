@@ -28,7 +28,8 @@ def test_explicit_headless_mode_never_opens_browser_or_native_window(tmp_path,mo
     from portable import desktop
     import types
     import uvicorn
-    calls=[];server=types.SimpleNamespace(should_exit=False,run=lambda:None)
+    calls: list[str | tuple[str, int | None]] = []
+    server=types.SimpleNamespace(should_exit=False,run=lambda:None)
     monkeypatch.setattr(desktop,'configure',lambda:(tmp_path,tmp_path))
     monkeypatch.setattr(desktop,'select_port',lambda _:18000)
     monkeypatch.setattr(desktop,'wait_for_ready',lambda _:True)
@@ -42,3 +43,13 @@ def test_explicit_headless_mode_never_opens_browser_or_native_window(tmp_path,mo
     monkeypatch.setenv('NEXUS_HEADLESS_MODE','1');monkeypatch.setenv('NEXUS_BROWSER_MODE','1')
     desktop.main([])
     assert server.should_exit and calls==['start',('join',None),('join',8)]
+
+
+def test_browser_mode_identifies_the_listening_port(monkeypatch, capsys):
+    from portable import desktop
+
+    opened: list[str] = []
+    monkeypatch.setattr(desktop.webbrowser, "open", opened.append)
+    desktop.open_portal("http://127.0.0.1:19316/portal")
+    assert opened == ["http://127.0.0.1:19316/portal"]
+    assert opened[0] in capsys.readouterr().out

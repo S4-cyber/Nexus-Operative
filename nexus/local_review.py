@@ -2,6 +2,8 @@
 import asyncio
 import hashlib
 import json
+import time
+from pathlib import Path
 from threading import Event
 
 from nexus import gguf_runtime as rt
@@ -53,7 +55,30 @@ def permitted(approved, halt_check):
         return False
 
 
-def review(data, *, model=None, store=None, approved=False, halt_check=None):
+def inspection_guard(store, immediate, full, *, clock=time.monotonic):
+    """Keep local cancellation per read and sample durable external intent every 100 ms.
+
+    Only used during the read-only weight digest. Authority boundaries and
+    every worker poll still perform the full external stop check.
+    """
+    root = Path(store)
+    next_scan = 0.0
+
+    def check():
+        nonlocal next_scan
+        if rt.stopped(root, immediate):
+            return True
+        now = clock()
+        if now >= next_scan:
+            if full() is not False:
+                return True
+            next_scan = now + 0.1
+        return False
+
+    return check
+
+
+def review(data, *, model=None, store=None, approved=False, halt_check=None, immediate_stop=None):
     """Never replace, filter or reorder a deterministic task."""
     tasks, eligible = plan(data)
     result = {
@@ -82,6 +107,14 @@ def review(data, *, model=None, store=None, approved=False, halt_check=None):
         + "\nHolds: "
         + ", ".join(sorted(reasons))
     )
+
+    def verify(directory, spec, halted):
+        check = (halted if immediate_stop is None else
+                 inspection_guard(store, immediate_stop, halted))
+        inspect_weights(directory, spec, check)
+        if immediate_stop is not None and halted() is not False:
+            raise PermissionError("Stopped during weight verification")
+
     try:
         guess = rt.classify(
             store,
@@ -90,7 +123,7 @@ def review(data, *, model=None, store=None, approved=False, halt_check=None):
             ["ABSTAIN", *labels],
             approved=approved,
             halt_check=halt_check,
-            inspect_weights=inspect_weights,
+            inspect_weights=verify,
         )
     except (BlockingIOError, FileExistsError):
         result["status"] = "busy"

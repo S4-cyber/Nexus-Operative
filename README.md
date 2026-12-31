@@ -1,5 +1,10 @@
 # Nexus Operative
 
+For the complete Windows x64 review archive, extract everything and open
+`Start Operative.cmd`. See [local AI and offline verification](docs/LOCAL_REVIEW.md).
+The Git checkout excludes model files and executable dependencies.
+
+
 Local market research and supervised paper simulations. See the
 [1.0 roadmap](ROADMAP.md) and [current checkpoint](NEXUS_STATE.md).
 

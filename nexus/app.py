@@ -371,11 +371,12 @@ async def council_request(request: Request, evidence: dict):
     with _cut_lock:
         epoch = _cut_epoch
 
-    def stopped():
-        if _execution_halted():
-            return True
+    def interrupted():
         with _cut_lock:
             return bool(_cut_pending or _cut_lane_closing or epoch != _cut_epoch or _halted)
+
+    def stopped():
+        return _execution_halted() or interrupted()
 
     # Never queue one owner's review behind another. Rules remain available while busy.
     result = paper_council(evidence)
@@ -391,6 +392,7 @@ async def council_request(request: Request, evidence: dict):
         return local_review.review(
             evidence, model=model, store=gguf_runtime.bundled_store(), approved=True,
             halt_check=lambda: disconnected() or stopped(),
+            immediate_stop=lambda: disconnected() or interrupted(),
         )
 
     try:

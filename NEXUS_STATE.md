@@ -1,5 +1,12 @@
 # Nexus Operative 1.0 checkpoint
 
+## Windows offline review
+
+[Portable x64 checks](docs/LOCAL_REVIEW.md) now cover private Python, static
+CPU workers, automatic AVX2 selection and two real model requests. Validate
+the exact candidate on Windows before marking native acceptance. Keep the
+model advisory and leave all release gates unchanged.
+
 ## Last Passed Task
 
 M2.3 offline implementation at `8b7c69047354beec7a90d9f9d9e6561c06f6c40e` on `codex/v1-release-sprint`

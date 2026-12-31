@@ -72,3 +72,31 @@ def test_disconnect_drains_worker_and_allows_next_review():
         return "private"
     assert asyncio.run(local_review.until_disconnect(Closed(), work)) is None
     assert done.is_set()
+
+
+def test_large_weight_read_checks_stop_without_sweeping_1024_paths_per_megabyte(tmp_path):
+    from unittest.mock import Mock
+
+    immediate = Mock(return_value=False)
+    full = Mock(return_value=False)
+    clock = Mock(return_value=0.0)
+    check = local_review.inspection_guard(tmp_path, immediate, full, clock=clock)
+    for _ in range(3000):
+        assert check() is False
+    assert full.call_count == 1 and immediate.call_count == 3000
+    clock.return_value = 0.11
+    full.return_value = True
+    assert check() is True
+    assert full.call_count == 2
+
+
+@pytest.mark.parametrize("reason", ["halt", "file", "unknown"])
+def test_inspection_guard_never_delays_local_cancellation(tmp_path, reason):
+    stopped: bool | None = False
+    check = local_review.inspection_guard(tmp_path, lambda: stopped, lambda: False, clock=lambda: 0)
+    assert check() is False
+    if reason == "file":
+        (tmp_path / "STOP").touch()
+    else:
+        stopped = True if reason == "halt" else None
+    assert check() is True

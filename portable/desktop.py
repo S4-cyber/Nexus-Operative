@@ -48,6 +48,12 @@ def select_port(preferred=8000):
             sock.bind(("127.0.0.1", 0))
             return sock.getsockname()[1]
 
+def open_portal(url):
+    """Give the user the selected loopback URL even without a default browser."""
+    print("Open Nexus Operative at", url, flush=True)
+    webbrowser.open(url)
+
+
 def wait_for_ready(port, timeout=25):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -166,7 +172,7 @@ def main(argv=None):
             return
         # CI and systems without WebView2 can explicitly use the standard browser.
         if os.environ.get("NEXUS_BROWSER_MODE") == "1":
-            webbrowser.open(url)
+            open_portal(url)
             worker.join()
             return
         try:
@@ -175,7 +181,7 @@ def main(argv=None):
             webview.start(gui="edgechromium" if os.name == "nt" else None)
         except Exception as exc:
             print("Native window unavailable; switching to browser:", exc)
-            webbrowser.open(url)
+            open_portal(url)
             worker.join()
     finally:
         server.should_exit = True

@@ -70,6 +70,19 @@ const list = byId('local-tasks'), status = byId('local-status');
     assert.equal(list.children.length,0);
     assert.match(status.textContent,/unavailable/);
   }
+  for(const model of ['gemma','deepseek']){
+    for(const fault of ['duplicate','blank','unexpected']){
+      const review=click(model);
+      const reply=result(model);
+      if(fault==='duplicate')reply.research_queue.push({...reply.research_queue[0]});
+      if(fault==='blank')reply.research_queue[0].instruction='  ';
+      if(fault==='unexpected')reply.local_review.extra='untrusted';
+      requests.at(-1).resolve(reply);
+      await review;
+      assert.equal(list.children.length,0);
+      assert.match(status.textContent,/unavailable/);
+    }
+  }
   for(const reason of ['stop','edit','status']){
     const pending=click('gemma');
     if(reason==='stop')click('stop');

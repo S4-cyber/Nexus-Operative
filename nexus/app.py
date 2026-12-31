@@ -365,6 +365,7 @@ async def council_request(request: Request, evidence: dict):
         return await asyncio.to_thread(paper_council, evidence)
     _require_local_portal(request)
     from nexus import gguf_runtime, local_review
+    from nexus.review_contract import InvalidReview, verified_review
     if len(selections) != 1 or selections[0] not in gguf_runtime.MODELS:
         raise HTTPException(422, "Select one supported local reviewer")
     model = selections[0]
@@ -397,9 +398,13 @@ async def council_request(request: Request, evidence: dict):
 
     try:
         card = await local_review.until_disconnect(request, run)
-        if (card is not None and card["tasks"] == result["research_queue"]
-                and card["execution_authorized"] is False and not stopped()):
-            advice.update(status=card["status"], highlight=card["highlight"])
+        if card is not None and not stopped():
+            try:
+                verified = verified_review(card, model=model, tasks=result["research_queue"])
+            except InvalidReview:
+                advice["status"] = "invalid_reply"
+            else:
+                advice.update(status=verified["status"], highlight=verified["highlight"])
     except (ValueError, TypeError, OverflowError):
         raise HTTPException(422, "Invalid local review input") from None
     finally:

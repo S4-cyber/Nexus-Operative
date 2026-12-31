@@ -147,3 +147,17 @@ before updating the pin. Keep `tools/install_review.py` in sync apart from
 package imports. App-specific inspection, policy and task projection live
 in `nexus/local_review.py`. Run both suites when changing the contract.
 Never add weights, downloaded engines or private checklists to Git.
+
+## Review reply validation
+
+Before the portal shows a model pick, the API matches the worker's selected
+model, status, highlight and exact ordered checklist to the request. An
+unrecognized field, reordered task, mismatched reason, altered instruction
+or claimed execution authority yields `invalid_reply` with no pick. The
+original Council result remains available. A stop or disconnect still takes
+precedence over delivery. Run `tests/test_integrated_review.py` and
+`node tools/local_review_smoke.cjs` for regression coverage.
+
+Keep `nexus/review_contract.py` byte-identical to the Exchange counterpart.
+The validation code is packaged in each application so neither application
+needs the other checkout or its private data.

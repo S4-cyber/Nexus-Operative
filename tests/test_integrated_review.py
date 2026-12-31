@@ -115,3 +115,46 @@ def test_portal_drops_outdated_model_responses():
     result = subprocess.run([node, str(script)], capture_output=True, text=True, timeout=20)
     assert result.returncode == 0, result.stderr
     assert "Local review freshness" in result.stdout
+
+
+@pytest.mark.parametrize("fault", [
+    "model", "status", "selection", "missing", "extra", "permission", "instruction", "reasons", "queue",
+])
+def test_unverified_advice_keeps_the_original_council_and_releases_slot(monkeypatch, fault):
+    import copy
+
+    monkeypatch.setattr(api, "_execution_halted", lambda: False)
+    payload = dict(baseline(), daily_loss=100)
+    client = TestClient(api.app)
+    original = client.post(URL, json=payload).json()
+    tasks = copy.deepcopy(original["research_queue"])
+    card = dict(tasks=tasks, model="gemma", execution_authorized=False,
+                highlight=tasks[0]["task"], status="agrees")
+    if fault == "model":
+        card["model"] = "deepseek"
+    elif fault == "status":
+        card["status"] = "disagrees"
+    elif fault == "selection":
+        card["highlight"] = "UNLISTED"
+    elif fault == "missing":
+        del card["highlight"]
+    elif fault == "extra":
+        card["prose"] = "ignored worker text"
+    elif fault == "permission":
+        card["execution_authorized"] = 0
+    elif fault == "instruction":
+        tasks[0]["instruction"] = "edited"
+    elif fault == "reasons":
+        tasks[0]["reasons"].clear()
+    else:
+        tasks.reverse()
+    with patch.object(local_review, "review", return_value=card):
+        response = client.post(URL, json=payload, headers=HEADERS)
+    assert response.status_code == 200
+    result = response.json()
+    assert result.pop("local_review") == {
+        "model": "gemma", "status": "invalid_reply", "highlight": None, "execution_authorized": False,
+    }
+    assert result == original
+    with patch.object(rt, "classify", return_value="ABSTAIN"):
+        assert client.post(URL, json=payload, headers=HEADERS).json()["local_review"]["status"] == "abstained"

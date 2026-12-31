@@ -1115,7 +1115,8 @@ byId('counciltest').onclick=async()=>{
    show('local-status','Council checklist · Rules only. No model loaded.');return
   }
   const review=d.local_review;
-  if(!review||review.execution_authorized!==false||review.model!==model)throw Error('invalid');
+  if(!review||Object.keys(review).length!==4||review.execution_authorized!==false||
+     review.model!==model||!Object.hasOwn(review,'highlight')||!Object.hasOwn(review,'status'))throw Error('invalid');
   const index=d.research_queue.findIndex(task=>task.task===review.highlight);
   const name=models[model];
   if(review.highlight!==null){

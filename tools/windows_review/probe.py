@@ -64,6 +64,15 @@ def main():
                         or original["automatic_paper_orders_enabled"] is not False
                         or not original["research_queue"] or "local_review" in original):
                     raise RuntimeError("Invalid original Council authority or queue")
+                with rt.exclusive(store):
+                    blocked = council("deepseek")
+                    expected_busy = {
+                        "model": "deepseek", "status": "busy",
+                        "execution_authorized": False, "highlight": None,
+                    }
+                    if blocked.pop("local_review") != expected_busy or blocked != original:
+                        raise RuntimeError("Contended review changed the queue or lost the busy result")
+                print("Windows store contention OK, original checklist preserved", flush=True)
                 for model in ("deepseek", "gemma"):
                     actual = council(model)
                     review = actual.pop("local_review")

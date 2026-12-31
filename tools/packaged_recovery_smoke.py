@@ -10,7 +10,7 @@ import tempfile
 
 # Running a file under tools/ must also work before editable installation.
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from nexus.recovery_bundle import backup,restore,verify
+from nexus.recovery_bundle import backup,restore,verify,verify_restored_state
 from nexus.recovery_drill import CHILD_TIMEOUT_SECONDS,_child
 
 
@@ -59,13 +59,15 @@ def run(exe,version,evidence,fixture_source=None,fixture_commit=None):
             raise ValueError('FIXTURE_VERSION_MUST_PRECEDE_TARGET')
         baseline=evidence/'recovery-baseline.json'
         baseline.write_text(json.dumps(expected,sort_keys=True,indent=2),encoding='utf-8')
-        backup(data,root/'backup',application_closed=True)
-        restore(root/'backup',root/'restored',application_closed=True)
+        receipt=backup(data,root/'backup',application_closed=True)
+        pin=receipt['manifest_sha256']
+        restore(root/'backup',root/'restored',application_closed=True,expected_manifest_sha256=pin)
+        verify_restored_state(root/'backup',root/'restored',application_closed=True,expected_manifest_sha256=pin)
         subprocess.run([sys.executable,str(Path(__file__).with_name('installed_smoke.py')),
                         '--exe',str(Path(exe).resolve()),'--data',str(root/'restored'),
                         '--version',version,'--expect-halted','--expected-recovery',str(baseline.resolve()),
                         '--output',str((evidence/'packaged-recovery.json').resolve())],check=True,timeout=100)
-        verify(root/'backup')
+        verify(root/'backup',expected_manifest_sha256=pin)
         return dict(passed=True,version=version,backup_unchanged=True,
                     fixture_version=expected.get('fixture_version',version),fixture_source_commit=fixture_commit,
                     prior_version_data_recovery=fixture_source is not None,

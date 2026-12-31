@@ -1,5 +1,14 @@
 # Windows distribution and acceptance evidence
 
+## Portable recovery before upgrades
+
+The [offline restore procedure](docs/OFFLINE_RESTORE.md) covers M1 and M4.
+The recovery drill and packaged upgrade smoke now retain a separate
+manifest SHA-256, require it during restore and recheck the unused copy
+before any process opens it. Keep the independent first-launch replay,
+ordinary-owner profile review, power loss and prior-installer acceptance
+requirements. The disposable check cannot grant release approval.
+
 ## Research regression gate before installer dispatch
 
 Exact-head research run `50128985918` passed browser/help, CI inventory, saved

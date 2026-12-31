@@ -4,6 +4,10 @@ For the complete Windows x64 review archive, extract everything and open
 `Start Operative.cmd`. See [local AI and offline verification](docs/LOCAL_REVIEW.md).
 The Git checkout excludes model files and executable dependencies.
 
+Before upgrading, halt and close the app. Open `Recovery Operative.cmd`
+in the portable folder to [back up your data and test a restore](docs/OFFLINE_RESTORE.md).
+Keep the original until you have checked the restored copy.
+
 
 Local market research and supervised paper simulations. See the
 [1.0 roadmap](ROADMAP.md) and [current checkpoint](NEXUS_STATE.md).

@@ -99,7 +99,7 @@ def _create():
     configure('terrestrial',True)
     root=Path(os.environ['NEXUS_PORTABLE_DATA'])
     gateway=DurableOrderGateway(root/'order_lifecycle.sqlite3')
-    clock={'now':1000,'price':100}
+    clock: dict[str, float]={'now':1000,'price':100}
     def quote(product):
         return dict(product=product,provider='coinbase_exchange_public',read_only=True,orders_allowed=False,
                     bid=clock['price'],ask=clock['price']+.01,last=clock['price'],received_at=clock['now'],
@@ -215,7 +215,7 @@ def _cold_observation_crossings(root):
     else:wal_rejected=False
 
     missing_artifacts_rejected=True
-    for label,suffix,error in (
+    for label,suffix,expected_error in (
             ('journal','-journal','ORDER_HISTORY_JOURNAL_MODE_UNSUPPORTED'),
             ('wal','-wal','ORDER_HISTORY_JOURNAL_MODE_UNSUPPORTED'),
             ('shm','-shm','ORDER_HISTORY_JOURNAL_MODE_UNSUPPORTED'),
@@ -228,7 +228,7 @@ def _cold_observation_crossings(root):
         before=retained.read_bytes()
         try:missing.startup_recovery_report(include_binding=True)
         except ValueError as observed:
-            rejected=str(observed)==error
+            rejected=str(observed)==expected_error
         else:rejected=False
         missing_artifacts_rejected=(missing_artifacts_rejected and rejected and
             not missing._path().exists() and retained.read_bytes()==before)
@@ -272,17 +272,19 @@ def _require_cold_halt_independence(report):
 
 
 def run():
-    from nexus.recovery_bundle import backup,restore,verify
+    from nexus.recovery_bundle import backup,restore,verify,verify_restored_state
     with tempfile.TemporaryDirectory(prefix='nexus-recovery-drill-') as temporary:
         root=Path(temporary);data=root/'source';data.mkdir()
         baseline=_child(data)
-        backup(data,root/'backup',application_closed=True)
-        verified=verify(root/'backup')
-        restore(root/'backup',root/'restored',application_closed=True)
+        receipt=backup(data,root/'backup',application_closed=True)
+        pin=receipt['manifest_sha256']
+        verified=verify(root/'backup',expected_manifest_sha256=pin)
+        restore(root/'backup',root/'restored',application_closed=True,expected_manifest_sha256=pin)
+        verify_restored_state(root/'backup',root/'restored',application_closed=True,expected_manifest_sha256=pin)
         recovered=_child(root/'restored',baseline['session'])
         if baseline!=recovered:raise ValueError('RECOVERY_DRILL_RESTORED_STATE_DISAGREEMENT')
         # Fresh-process validation must not change any retained backup file.
-        verify(root/'backup')
+        verify(root/'backup',expected_manifest_sha256=pin)
         cold_halt=_cold_halt_independence_trial(root)
         _require_cold_halt_independence(cold_halt)
         return dict(mode='DISPOSABLE_INJECTED_QUOTE_RECOVERY_DRILL',passed=True,

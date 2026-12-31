@@ -1,3 +1,4 @@
+import os
 import sqlite3
 from contextlib import closing
 from datetime import datetime, timezone
@@ -267,9 +268,89 @@ def test_api_exposes_no_storage_details_or_authority(tmp_path, monkeypatch):
     assert client.post(url + "/capture").json()["stored"] is False
     assert client.get(url).json()["window"]["latest_received_at"] == 1001
 
-    def denied():
+    def denied(*, read_only=False):
         raise sqlite3.OperationalError("private storage detail")
     monkeypatch.setattr(tick_history, "_db", denied)
     for response in (client.get(url), client.post(url + "/capture")):
         assert response.status_code == 503
         assert "private" not in response.text
+
+
+def test_history_get_never_creates_or_repairs_storage(tmp_path, monkeypatch):
+    # Exercise URI escaping on both platforms. A literal '?' is not a valid
+    # Windows filename, but the text '%3F' must survive without being decoded.
+    root = tmp_path / ("quotes # %3F" if os.name == "nt" else "quotes ?# %3F")
+    monkeypatch.setenv("NEXUS_PORTABLE_DATA", str(root))
+    client = TestClient(app)
+    url = "/api/research-ticks/BTC-USD"
+    assert client.get(url).json()["window"]["recency"] == "EMPTY"
+    assert not root.exists()
+
+    capture_tick("BTC-USD", lambda _: quote(), lambda: 1001)
+    path = root / "chronological_quotes.sqlite3"
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("DROP INDEX ticks_product_id")
+    before = path.read_bytes()
+    assert client.get(url).json()["sample_count"] == 1
+    assert path.read_bytes() == before
+
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("DROP TABLE ticks")
+    before = path.read_bytes()
+    response = client.get(url)
+    assert response.status_code == 503 and "quotes" not in response.text
+    assert path.read_bytes() == before
+
+
+def test_review_distinguishes_default_supplied_and_legacy_receipts(tmp_path, monkeypatch):
+    import hashlib
+    import json
+
+    monkeypatch.setenv("NEXUS_PORTABLE_DATA", str(tmp_path))
+    legacy = tick_history.normalize("BTC-USD", quote(), 1001)
+    legacy.pop("received_at")
+    raw = json.dumps(legacy, sort_keys=True, separators=(",", ":"))
+    with closing(tick_history._db()) as db, db:
+        db.execute("INSERT INTO ticks(product,exchange_at,captured_at,payload,digest) "
+                   "VALUES('BTC-USD',1000,1001,?,?)", (raw, hashlib.sha256(raw.encode()).hexdigest()))
+    monkeypatch.setattr(tick_history, "read_ticker", lambda _: quote(1004))
+    monkeypatch.setattr(tick_history, "time", type("Clock", (), {"time": lambda: 1007}))
+    capture_tick("BTC-USD")
+    monkeypatch.setattr(tick_history, "read_ticker", lambda _: quote(1006))
+    capture_tick("BTC-USD", clock=lambda: 1008)
+    capture_tick("BTC-USD", reader=lambda _: quote(1007), clock=lambda: 1010)
+    report = TestClient(app).get("/api/research-ticks/BTC-USD").json()
+    assert [t.get("capture_source") for t in report["ticks"]] == [
+        None, "DEFAULT_READER", "SUPPLIED_INPUT", "SUPPLIED_INPUT"]
+    assert report["provenance"] == dict(default_reader=1, supplied=2, unknown=1,
+        missing_receipts=1, max_receipt_to_capture_seconds=2, clock_reversals=0,
+        independently_witnessed=False)
+    assert report["window"]["recency"] == "CLOCK_CONFLICT"
+    assert dataset("BTC-USD", limit=2)["provenance"]["unknown"] == 0
+    assert report["live_orders_enabled"] is False
+
+
+@pytest.mark.parametrize("capture,receipt", [(1009, 1008), (1011, 1003)])
+def test_new_exchange_stamp_cannot_hide_regression_in_local_clocks(tmp_path, monkeypatch, capture, receipt):
+    monkeypatch.setenv("NEXUS_PORTABLE_DATA", str(tmp_path))
+    capture_tick("BTC-USD", lambda _: dict(quote(), received_at=1004), lambda: 1010)
+    capture_tick("BTC-USD", lambda _: dict(quote(1002), received_at=receipt), lambda: capture)
+    monkeypatch.setattr(tick_history, "_review_time", lambda: 1012)
+    report = tick_history.review_dataset("BTC-USD")
+    assert report["window"]["recency"] == "CLOCK_CONFLICT"
+    assert report["window"]["age_seconds"] is None
+    assert report["provenance"]["clock_reversals"] == 1
+    assert "LOCAL_CLOCK_REGRESSION" in report["issues"]
+
+
+def test_rejected_history_rows_break_clock_comparisons_and_do_not_count(tmp_path, monkeypatch):
+    monkeypatch.setenv("NEXUS_PORTABLE_DATA", str(tmp_path))
+    for stamp, capture in [(1000, 1010), (1001, 1020), (1002, 1004)]:
+        capture_tick("BTC-USD", lambda _: quote(stamp), lambda: capture)
+    with closing(tick_history._db()) as db, db:
+        db.execute("UPDATE ticks SET payload='{}' WHERE id=2")
+    report = tick_history.review_dataset("BTC-USD")
+    assert report["window"]["recency"] == "REVIEW_REQUIRED"
+    assert report["provenance"]["clock_reversals"] == 0
+    assert report["provenance"]["supplied"] == 2
+    assert report["provenance"]["max_receipt_to_capture_seconds"] == 9

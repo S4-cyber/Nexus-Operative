@@ -964,19 +964,83 @@ async function loadUniverse(){
 byId('universe-load').onclick=()=>{universeOffset=0;loadUniverse()};
 byId('universe-search').onclick=()=>{universeOffset=0;loadUniverse()};
 byId('universe-next').onclick=()=>{universeOffset+=100;loadUniverse()};
-byId('publicrefresh').onclick=async()=>{try{const sym=byId('publicpair').value;const q=await api('/api/public-quote/'+sym);show('publicresult',sym+' Bid '+q.bid+' / Ask '+q.ask+' / Last '+q.last+' / Spread '+q.spread_bps+' bps. Read-only snapshot.')}catch(e){show('publicresult','Quote unavailable: '+e.message)}};
-byId('saveevidence').onclick=async()=>{try{const p=byId('publicpair').value;const d=await api('/api/market-evidence/'+p+'/capture',{method:'POST'});show('publicresult','EVIDENCE '+d.decision+' / '+(d.issues||[]).join(', ')+' / stored '+d.record_sha256+' / NEVER TRADE APPROVAL')}catch(e){show('publicresult','Evidence capture unavailable: '+e.message)}};
-byId('capturetick').onclick=async()=>{try{const p=byId('publicpair').value;const d=await api('/api/research-ticks/'+p+'/capture',{method:'POST'});show('publicresult','RESEARCH TICK '+d.decision+' / '+(d.stored?'Saved':'Not saved')+' / NO ORDERS')}catch(e){show('publicresult','Tick capture unavailable: '+e.message)}};
-byId('collectcandles').onclick=async()=>{try{const p=byId('publicpair').value;const d=await api('/api/historical-candles/'+p+'/collect?granularity=300',{method:'POST'});show('publicresult','OHLCV RESEARCH / new '+d.inserted+' / revised '+d.revised+' / unchanged '+d.unchanged+' / NO TRADE APPROVAL')}catch(e){show('publicresult','Historical candle collection unavailable: '+e.message)}};
-byId('candleadmission').onclick=async()=>{try{const p=byId('publicpair').value;const d=await api('/api/candle-research/'+p+'/admission?granularity=3600');show('publicresult','DATASET '+(d.research_eligible?'RESEARCH ELIGIBLE':'REJECTED')+' / '+d.candles_examined+' bars / '+d.reasons.join(', ')+' / NOT VERIFIED FOR ORDERS')}catch(e){show('publicresult','Dataset review failed: '+e.message)}};
-byId('regimestress').onclick=async()=>{try{const p=byId('publicpair').value;const d=await api('/api/candle-research/'+p+'/regime-stress?granularity=3600',{method:'POST'});show('publicresult','REGIME STRESS '+d.decision+' / '+(d.warnings||d.reasons||[]).join(', ')+' / '+(d.holdout_regimes||[]).map(w=>w.window+':'+w.regimes.map(r=>r.regime+' '+r.trades+' trades').join(', ')).join(' | ')+' / NEVER TRADE APPROVAL')}catch(e){show('publicresult','Regime stress unavailable: '+e.message)}};
-byId('executionstress').onclick=async()=>{try{const p=byId('publicpair').value;const d=await api('/api/candle-research/'+p+'/execution-stress?granularity=3600',{method:'POST'});show('publicresult','EXECUTION RESEARCH '+d.decision+' / '+(d.warnings||d.reasons||[]).join(', ')+' / TRAINING-ONLY / TWO HOLDOUTS / VOLUME-CAPPED / NO TRADE AUTHORITY')}catch(e){show('publicresult','Execution stress unavailable: '+e.message)}};
-byId('costsensitivity').onclick=async()=>{try{const p=byId('publicpair').value;const d=await api('/api/candle-research/'+p+'/cost-sensitivity?granularity=3600',{method:'POST'});show('publicresult','COST STRESS '+d.decision+' / '+(d.warnings||d.reasons||[]).join(', ')+' / SCENARIOS '+(d.cost_scenarios||[]).map(x=>x.round_trip_fee_bps+'+'+x.slippage_each_side_bps+'bps:'+x.report.net_pnl).join(' | ')+' / NO LIVE ORDERS')}catch(e){show('publicresult','Cost stress analysis unavailable: '+e.message)}};
-byId('candletournament').onclick=async()=>{try{const p=byId('publicpair').value;const d=await api('/api/candle-research/'+p+'/evaluate?granularity=3600',{method:'POST'});show('publicresult','TOURNAMENT '+d.decision+' / '+(d.reasons||d.risk_warnings||[]).join(', ')+' / NO AUTOTRADING')}catch(e){show('publicresult','Research tournament failed: '+e.message)}};
-byId('candlehistory').onclick=async()=>{try{const p=byId('publicpair').value;const d=await api('/api/historical-candles/'+p+'?granularity=300');show('publicresult','HISTORICAL CANDLES '+d.sample_count+' / '+(d.issues.join(', ')||'No observed quality issues')+' / RESEARCH ONLY')}catch(e){show('publicresult','Historical candles unavailable: '+e.message)}};
-byId('tickhistory').onclick=async()=>{
- const product=byId('publicpair').value;
- try{
+// BEGIN MARKET RESEARCH CONTROLS
+// All manual quote tools share one readout. A late reply may not reclaim it.
+let marketRequest=0;
+byId('publicpair').addEventListener('change',()=>{
+ marketRequest++;
+ show('publicresult','Choose a check for the selected market.');
+});
+function marketAction(id,failure,read){
+ byId(id).onclick=async()=>{
+  const ticket=++marketRequest, product=byId('publicpair').value;
+  show('publicresult','Checking…');
+  let result;
+  try{result=await read(product)}catch{result=failure}
+  if(ticket===marketRequest&&product===byId('publicpair').value)show('publicresult',result);
+ };
+}
+marketAction('publicrefresh','Quote unavailable.',async sym=>{
+ const q=await api('/api/public-quote/'+sym);
+ return sym+' Bid '+q.bid+' / Ask '+q.ask+' / Last '+q.last+' / Spread '+q.spread_bps+' bps. Read-only snapshot.';
+});
+marketAction('saveevidence','Evidence capture unavailable.',async p=>{
+ const d=await api('/api/market-evidence/'+p+'/capture',{method:'POST'});
+ return 'EVIDENCE '+d.decision+' / '+(d.issues||[]).join(', ')+' / stored '+d.record_sha256+' / NEVER TRADE APPROVAL';
+});
+marketAction('capturetick','Tick capture unavailable.',async p=>{
+ const d=await api('/api/research-ticks/'+p+'/capture',{method:'POST'});
+ return 'RESEARCH TICK '+d.decision+' / '+(d.stored?'Saved':'Not saved')+' / NO ORDERS';
+});
+marketAction('collectcandles','Historical candle collection unavailable.',async p=>{
+ const d=await api('/api/historical-candles/'+p+'/collect?granularity=300',{method:'POST'});
+ return 'OHLCV RESEARCH / new '+d.inserted+' / revised '+d.revised+' / unchanged '+d.unchanged+' / NO TRADE APPROVAL';
+});
+marketAction('candleadmission','Dataset review failed.',async p=>{
+ const d=await api('/api/candle-research/'+p+'/admission?granularity=3600');
+ return 'DATASET '+(d.research_eligible?'RESEARCH ELIGIBLE':'REJECTED')+' / '+d.candles_examined+' bars / '+d.reasons.join(', ')+' / NOT VERIFIED FOR ORDERS';
+});
+marketAction('regimestress','Regime stress unavailable.',async p=>{
+ const d=await api('/api/candle-research/'+p+'/regime-stress?granularity=3600',{method:'POST'});
+ return 'REGIME STRESS '+d.decision+' / '+(d.warnings||d.reasons||[]).join(', ')+' / '+(d.holdout_regimes||[]).map(w=>w.window+':'+w.regimes.map(r=>r.regime+' '+r.trades+' trades').join(', ')).join(' | ')+' / NEVER TRADE APPROVAL';
+});
+marketAction('executionstress','Execution stress unavailable.',async p=>{
+ const d=await api('/api/candle-research/'+p+'/execution-stress?granularity=3600',{method:'POST'});
+ return 'EXECUTION RESEARCH '+d.decision+' / '+(d.warnings||d.reasons||[]).join(', ')+' / TRAINING-ONLY / TWO HOLDOUTS / VOLUME-CAPPED / NO TRADE AUTHORITY';
+});
+marketAction('costsensitivity','Cost stress analysis unavailable.',async p=>{
+ const d=await api('/api/candle-research/'+p+'/cost-sensitivity?granularity=3600',{method:'POST'});
+ return 'COST STRESS '+d.decision+' / '+(d.warnings||d.reasons||[]).join(', ')+' / SCENARIOS '+(d.cost_scenarios||[]).map(x=>x.round_trip_fee_bps+'+'+x.slippage_each_side_bps+'bps:'+x.report.net_pnl).join(' | ')+' / NO LIVE ORDERS';
+});
+marketAction('candletournament','Research tournament failed.',async p=>{
+ const d=await api('/api/candle-research/'+p+'/evaluate?granularity=3600',{method:'POST'});
+ return 'TOURNAMENT '+d.decision+' / '+(d.reasons||d.risk_warnings||[]).join(', ')+' / NO AUTOTRADING';
+});
+marketAction('candlehistory','Historical candles unavailable.',async p=>{
+ const d=await api('/api/historical-candles/'+p+'?granularity=300');
+ return 'HISTORICAL CANDLES '+d.sample_count+' / '+(d.issues.join(', ')||'No observed quality issues')+' / RESEARCH ONLY';
+});
+marketAction('crossvenue','Cross-venue check failed.',async p=>{
+ const d=await api('/api/public-quote/'+p+'/cross-venue');
+ return 'CROSS-VENUE '+d.decision+' / '+(d.mid_divergence_bps===null?'N/A':d.mid_divergence_bps+' bps')+' / '+d.issues.join(', ')+' / NO LIVE ORDER AUTHORITY. Kraken tick timestamp unavailable.';
+});
+
+function tickProvenance(d){
+ const w=d.window, p=d.provenance;
+ const count=n=>Number.isSafeInteger(n)&&n>=0;
+ if(!p||p.independently_witnessed!==false||
+    ![d.sample_count,w.valid_count,p.default_reader,p.supplied,p.unknown,p.missing_receipts,p.clock_reversals].every(count)||
+    d.sample_count>100||w.valid_count>d.sample_count||p.default_reader+p.supplied+p.unknown!==w.valid_count||
+    p.missing_receipts>w.valid_count||p.clock_reversals>Math.max(0,w.valid_count-1)||
+    (p.clock_reversals&&!['CLOCK_CONFLICT','REVIEW_REQUIRED'].includes(w.recency)))throw Error('Invalid history');
+ const delay=p.max_receipt_to_capture_seconds;
+ if(p.missing_receipts===w.valid_count?delay!==null:!Number.isFinite(delay)||delay<0||delay>32)throw Error('Invalid receipt');
+ return ' / '+p.default_reader+' default reader, '+p.supplied+' supplied, '+p.unknown+' unknown origin'+
+   (p.missing_receipts?' / '+p.missing_receipts+' missing receipt times':'')+
+   (delay===null?'':' / Longest receipt to capture '+delay.toFixed(2)+'s')+
+   (p.clock_reversals?' / Local clock reversals '+p.clock_reversals:'')+' / No independent witness.';
+}
+marketAction('tickhistory','Tick history unavailable. Check local storage and try again.',async product=>{
   const d=await api('/api/research-ticks/'+product+'?limit=100'),w=d.window;
   if(d.product!==product||d.live_orders_enabled!==false||d.suitable_for_backtesting!==false||!w)throw Error('Unexpected tick report');
   const age=w.age_seconds===null?'':(' / '+Math.ceil(w.age_seconds)+'s old at review');
@@ -986,26 +1050,24 @@ byId('tickhistory').onclick=async()=>{
   const state={EMPTY:'No retained ticks',REVIEW_REQUIRED:'Integrity review required',CLOCK_CONFLICT:'Check clock order',
      STALE:'Stale quote',RECENT:'Recent quote'}[w.recency];
   if(!state)throw Error('Unknown tick status');
-  show('publicresult',product+' / '+state+age+stamp+' / '+w.valid_count+' valid of '+d.sample_count+' shown'+
+  return product+' / '+state+age+stamp+' / '+w.valid_count+' valid of '+d.sample_count+' shown'+
     (w.older_samples_available?' (older samples retained)':'')+' / '+gaps+interval+
-    (d.issues.length?' / '+d.issues.join(', '):'')+' / Sparse research only. No trading or backtest approval.');
- }catch(e){show('publicresult','Tick history unavailable: '+e.message)}
-};
-byId('evidencequality').onclick=async()=>{
-  const p=byId('publicpair').value;
-  try{
+    (d.issues.length?' / '+d.issues.join(', '):'')+tickProvenance(d)+' Sparse research only. No trading or backtest approval.';
+});
+marketAction('evidencequality','Data quality unavailable.',async p=>{
     const d=await api('/api/market-evidence/'+p+'/quality');
-    if(byId('publicpair').value!==p)return;
-    show('publicresult',p+' / QUALITY '+(d.quality_pass===true?'LOCAL PASS':'REVIEW')+
+    return p+' / QUALITY '+(d.quality_pass===true?'LOCAL PASS':'REVIEW')+
       ' / samples '+d.sample_count+' / distinct times '+d.distinct_time_count+
       ' / clean in a row '+d.recent_clean_samples+' / duplicates '+d.duplicate_time_count+
       ' / gaps '+d.sampling_gap_count+' / clock reversals '+d.clock_regression_count+
       ' / vetoes '+d.veto_observations+' / invalid '+d.invalid_record_count+
-      ' / '+d.next_check+(d.issues.length?' / '+d.issues.join(', '):'')+' / NOT VALIDATED BACKTEST DATA');
-  }catch(e){if(byId('publicpair').value===p)show('publicresult','Data quality unavailable: '+e.message)}
-};
-byId('evidencehistory').onclick=async()=>{try{const d=await api('/api/market-evidence?limit=10');show('publicresult',d.observations.length+' local records / '+d.observations.map(x=>x.product+':'+x.decision+(x.local_record_integrity?'':' CORRUPTED')).join(' | ')+' / NOT MARKET AUTHENTICATION')}catch(e){show('publicresult','Evidence history unavailable: '+e.message)}};
-byId('crossvenue').onclick=async()=>{try{const p=byId('publicpair').value;const d=await api('/api/public-quote/'+p+'/cross-venue');show('publicresult','CROSS-VENUE '+d.decision+' / '+(d.mid_divergence_bps===null?'N/A':d.mid_divergence_bps+' bps')+' / '+d.issues.join(', ')+' / NO LIVE ORDER AUTHORITY. Kraken tick timestamp unavailable.')}catch(e){show('publicresult','Cross-venue check failed: '+e.message)}};
+      ' / '+d.next_check+(d.issues.length?' / '+d.issues.join(', '):'')+' / NOT VALIDATED BACKTEST DATA';
+});
+marketAction('evidencehistory','Evidence history unavailable.',async ()=>{
+ const d=await api('/api/market-evidence?limit=10');
+ return d.observations.length+' local records / '+d.observations.map(x=>x.product+':'+x.decision+(x.local_record_integrity?'':' CORRUPTED')).join(' | ')+' / NOT MARKET AUTHENTICATION';
+});
+// END MARKET RESEARCH CONTROLS
 async function loadMarkets(){try{const d=await api('/api/markets');const root=byId('market-grid');root.replaceChildren();for(const p of d.providers){const c=document.createElement('div');c.className='market';c.textContent=p.name+' / '+p.connectivity+' / NO ORDERS';root.append(c)}}catch(e){show('market-grid',e.message)}}
 async function loadBranches(){try{const d=await api('/api/strategy-branches');const root=byId('researchbranches');root.className='grid';root.replaceChildren();for(const b of d.branches){const c=document.createElement('div');c.className='market';const title=document.createElement('strong');title.textContent=b.label;const p=document.createElement('p');p.className='sub';p.textContent=b.status+' / '+b.limitations;c.append(title,p);root.append(c)}}catch(e){show('researchbranches',e.message)}}
 // BEGIN PAPER SETTINGS

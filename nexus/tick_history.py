@@ -38,14 +38,24 @@ def _transaction(db):
         if _database_busy(error):_busy()
         raise
 
-def _db():
+def _db(*, read_only=False):
     folder=Path(os.environ.get("NEXUS_PORTABLE_DATA",str(Path.home()/".nexus-operative")))
-    folder.mkdir(parents=True,exist_ok=True)
+    path = folder / "chronological_quotes.sqlite3"
+    if read_only:
+        try:
+            path.lstat()
+        except FileNotFoundError:
+            return None
+    else:
+        folder.mkdir(parents=True,exist_ok=True)
     db=None
     try:
-        db=sqlite3.connect(folder/"chronological_quotes.sqlite3",
-            timeout=DB_BUSY_TIMEOUT_MS/1000)
+        target = path.absolute().as_uri() + "?mode=ro" if read_only else path
+        db=sqlite3.connect(target, uri=read_only, timeout=DB_BUSY_TIMEOUT_MS/1000)
         db.execute(f'PRAGMA busy_timeout={DB_BUSY_TIMEOUT_MS}')
+        if read_only:
+            db.execute("PRAGMA query_only=ON")
+            return db
         db.execute('PRAGMA synchronous=FULL')
         db.execute("""CREATE TABLE IF NOT EXISTS ticks(
           id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -72,7 +82,9 @@ def _valid_observation(data):
     """Apply the same read-only policy to new and retained observations."""
     required = {"product", "provider", "exchange_at", "captured_at", "bid", "ask",
                 "last", "read_only", "trade_approval"}
-    if type(data) is not dict or set(data) - {"received_at"} != required:
+    if type(data) is not dict or set(data) - {"received_at", "capture_source"} != required:
+        return False
+    if "capture_source" in data and data["capture_source"] not in ("DEFAULT_READER", "SUPPLIED_INPUT"):
         return False
     if (type(data["product"]) is not str or data["product"] not in PRODUCTS
             or data["provider"] != "coinbase_exchange_public"
@@ -204,10 +216,13 @@ def _trim(db, heads):
 
 def capture_tick(product,reader=None,clock=None):
     if product not in PRODUCTS:raise ValueError("Unsupported product")
-    reader=reader or read_ticker
+    supplied = reader is not None or clock is not None
+    if reader is None:
+        reader = read_ticker
     quote = reader(product)
     now = time.time() if clock is None else clock()
     normalized = normalize(product, quote, now)
+    normalized["capture_source"] = "SUPPLIED_INPUT" if supplied else "DEFAULT_READER"
     payload=json.dumps(normalized,sort_keys=True,separators=(",",":"),allow_nan=False)
     digest=hashlib.sha256(payload.encode()).hexdigest()
     with _lock,closing(_db()) as db:
@@ -232,22 +247,53 @@ class TickQueryError(ValueError):
     """Invalid public request parameters, safe to display to the caller."""
 
 
-def dataset(product,limit=250,gap_seconds=60):
-    if product not in PRODUCTS:raise TickQueryError("Unsupported product")
-    if type(limit) is not int or not 2<=limit<=1000:raise TickQueryError("Invalid limit")
-    if type(gap_seconds) not in (int,float) or isinstance(gap_seconds,bool) or not math.isfinite(gap_seconds) or not 1<=gap_seconds<=3600:
-        raise TickQueryError("Invalid gap threshold")
-    with _lock,closing(_db()) as db:
-        with _transaction(db):
+def _snapshot(product, limit, issues):
+    with _lock:
+        db = _db(read_only=True)
+        if db is None:
+            return []
+        with closing(db), _transaction(db):
             db.execute('BEGIN')
-            issues = []
             try:
                 head = _heads(db).get(product)
                 if head and head[-1]:
                     issues.append("HISTORY_EXPIRED")
             except ValueError:
                 issues.append("TICK_INTEGRITY_ERROR")
-            records=db.execute("SELECT id,product,exchange_at,captured_at,payload,digest FROM ticks WHERE product=? ORDER BY id DESC LIMIT ?",(product,limit+1)).fetchall()
+            return db.execute("SELECT id,product,exchange_at,captured_at,payload,digest FROM ticks WHERE product=? ORDER BY id DESC LIMIT ?",(product,limit+1)).fetchall()
+
+
+def _provenance(ticks):
+    """Describe local observations without inferring wire timing or witness status."""
+    counts = {"DEFAULT_READER": 0, "SUPPLIED_INPUT": 0, None: 0}
+    previous = longest = None
+    missing = reversals = 0
+    for tick in ticks:
+        if not tick["valid"]:
+            previous = None
+            continue
+        counts[tick.get("capture_source")] += 1
+        receipt = tick.get("received_at")
+        if receipt is None:
+            missing += 1
+        else:
+            longest = max(longest or 0, tick["captured_at"] - receipt)
+        if previous and any(tick[k] < previous[k] for k in ("received_at", "captured_at")
+                            if k in previous and k in tick):
+            reversals += 1
+        previous = tick
+    return dict(default_reader=counts["DEFAULT_READER"], supplied=counts["SUPPLIED_INPUT"],
+                unknown=counts[None], missing_receipts=missing, max_receipt_to_capture_seconds=longest,
+                clock_reversals=reversals, independently_witnessed=False)
+
+
+def dataset(product,limit=250,gap_seconds=60):
+    if product not in PRODUCTS:raise TickQueryError("Unsupported product")
+    if type(limit) is not int or not 2<=limit<=1000:raise TickQueryError("Invalid limit")
+    if not _finite(gap_seconds) or not 1<=gap_seconds<=3600:
+        raise TickQueryError("Invalid gap threshold")
+    issues = []
+    records = _snapshot(product, limit, issues)
     ticks=[]
     previous = None
     valid_count = gap_count = 0
@@ -272,7 +318,11 @@ def dataset(product,limit=250,gap_seconds=60):
         previous=exchange_at
         ticks.append({"id":identifier,**data,"valid":True})
     if valid_count<2:issues.append("INSUFFICIENT_DATA")
+    provenance = _provenance(ticks)
+    if provenance["clock_reversals"]:
+        issues.append("LOCAL_CLOCK_REGRESSION")
     return {"mode":"SPARSE_PUBLIC_TICK_RESEARCH","product":product,
+            "provenance":provenance,
             "window":dict(valid_count=valid_count, gap_count=gap_count, gap_seconds=gap_seconds,
                           largest_interval_seconds=largest_interval, older_samples_available=len(records)>limit),
             "sample_count":len(ticks),"issues":sorted(set(issues)),
@@ -300,7 +350,8 @@ def review_dataset(product, limit=250, gap_seconds=60):
         event = latest["exchange_at"]
         window.update(latest_exchange_at=event, latest_capture_at=latest["captured_at"],
                       latest_received_at=latest.get("received_at"))
-        if not _finite(now) or now < latest["captured_at"] or now < event:
+        if ("LOCAL_CLOCK_REGRESSION" in result["issues"] or not _finite(now)
+                or now < latest["captured_at"] or now < event):
             window["recency"] = "CLOCK_CONFLICT"
         else:
             age = now - event

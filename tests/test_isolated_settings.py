@@ -28,3 +28,18 @@ def test_scopes_are_thread_local_and_reset_on_error(tmp_path,monkeypatch):
                 assert pool.submit(lambda:db_path().parent).result()==real
             raise RuntimeError('test')
     assert db_path().parent==real
+
+
+def test_default_regression_profile_stays_inside_pytest_storage(tmp_path_factory):
+    """A test without a hand-picked profile must never open the operator's database."""
+    from pathlib import Path
+    from subprocess import check_output
+    import sys
+
+    path = db_path()
+    assert path.is_relative_to(tmp_path_factory.getbasetemp())
+    assert not path.exists()
+    configure("solar", True)
+    child = check_output([sys.executable, "-c", "from nexus.state import db_path; print(db_path())"],
+                         text=True, timeout=15)
+    assert Path(child.strip()) == path

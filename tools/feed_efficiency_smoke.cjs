@@ -24,3 +24,44 @@ vm.createContext(context);vm.runInContext(source+roadmapSource,context);
  assert.match(byId('release-roadmap-content').textContent,/D5 \/ Secure deposits \/ NOT_IMPLEMENTED/);assert.match(byId('release-roadmap-content').textContent,/D9 \/ 1.0 production release \/ BLOCKED/);
  console.log('Feed efficiency controls: read-only GET, no auto-fetch, duplicate guard, aggregate timing scope and failed-read privacy passed.');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+// The Research buttons share one output. An older async reply must never replace a newer selection.
+async function checkMarketSelection(){
+ const start=html.indexOf("byId('universe-next').onclick");
+ const end=html.indexOf("async function loadMarkets()",start);
+ const requests=[],events={},nodes={};
+ const byId=id=>nodes[id]??={addEventListener:(type,handler)=>events[type]=handler};
+ const result=()=>byId('publicresult').textContent;
+ const api=path=>new Promise((resolve,reject)=>requests.push({path,resolve,reject}));
+ vm.runInNewContext(html.slice(start,end),{api,byId,show:(id,value)=>byId(id).textContent=value});
+ const pair=byId('publicpair');
+ pair.value='BTC-USD';
+ const tick=()=>byId('tickhistory').onclick();
+ const report={product:'BTC-USD',live_orders_enabled:false,suitable_for_backtesting:false,
+   window:{recency:'RECENT',age_seconds:1,latest_exchange_at:1000,valid_count:3,
+     gap_count:0,gap_seconds:60,largest_interval_seconds:5},sample_count:3,issues:[],
+   provenance:{default_reader:1,supplied:2,unknown:0,missing_receipts:0,
+     max_receipt_to_capture_seconds:2,clock_reversals:0,independently_witnessed:false}};
+ const first=tick(),second=tick();
+ requests[1].resolve(report);await second;
+ assert.match(result(),/2 supplied/);
+ assert.match(result(),/No independent witness/);
+ const saved=result();
+ requests[0].reject(Error('private'));await first;
+ assert.equal(result(),saved);
+ const late=tick();
+ pair.value='ETH-USD';events.change();pair.value='BTC-USD';events.change();
+ requests[2].resolve(report);await late;
+ assert.doesNotMatch(result(),/Recent quote/);
+ const stale=tick(),other=byId('publicrefresh').onclick();
+ requests[4].resolve({bid:2,ask:3,last:2,spread_bps:1});await other;
+ requests[3].resolve(report);await stale;
+ assert.match(result(),/Bid 2/);
+ for(const edit of [{supplied:3},{unknown:-1},{independently_witnessed:true},{clock_reversals:1}]){
+   const pending=tick();
+   requests.at(-1).resolve({...report,provenance:{...report.provenance,...edit}});await pending;
+   assert.match(result(),/Tick history unavailable/);
+ }
+ console.log('Research history provenance and selection checks passed.');
+}
+checkMarketSelection().catch(error=>{console.error(error);process.exitCode=1});

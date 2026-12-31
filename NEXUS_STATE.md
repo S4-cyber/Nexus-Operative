@@ -1,5 +1,27 @@
 # Nexus Operative 1.0 checkpoint
 
+## M2.3–M2.4 and M3.1 review candidate
+
+Base [a1c2a80e](https://github.com/S4-cyber/Nexus-Operative/commit/a1c2a80ef42e1ab525f197318b599a37f3712aef).
+The [Tick History review](docs/market_data_policy.md#checking-a-saved-window-before-independent-review)
+distinguishes supplied inputs, the default reader and older receipts,
+and detects local clock reversals. No genuine feed collection or source
+attestation occurred. Keep M2.4 open.
+
+The order-offload diagnostic and the parent process in the packaged tool
+smoke now scope their tier switch to disposable settings. Each pytest case
+also gets its own default profile. Supplying a separate order database alone
+does not redirect the tier settings. The regression covers child processes.
+
+Run the following checks from a development environment with Node and the
+project dependencies. Use the Windows jobs and owner review for native evidence.
+
+```sh
+python -m pytest -q tests/test_tick_history.py tests/test_quote_intake.py tests/test_safety_benchmark.py
+python -m pytest -q tests/test_isolated_settings.py tests/test_exit_intent_reserve.py tests/test_order_offload.py tests/test_packaged_paper_tools.py
+node tools/feed_efficiency_smoke.cjs
+```
+
 ## Council review freshness
 
 The portal discards an answer when the budget reloads with a different

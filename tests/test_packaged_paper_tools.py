@@ -15,8 +15,11 @@ spec=importlib.util.spec_from_file_location('paper_tools_smoke',ROOT/'tools/pack
 smoke=importlib.util.module_from_spec(spec);spec.loader.exec_module(smoke)
 
 
-def test_actual_source_child_smoke_covers_all_tools_without_default_data():
+def test_actual_source_child_smoke_covers_all_tools_without_default_data(tmp_path, monkeypatch):
+    profile = tmp_path / "owner"
+    monkeypatch.setenv("NEXUS_PORTABLE_DATA", str(profile))
     r=smoke.run([sys.executable,str(ROOT/'portable/desktop.py')])
+    assert not profile.exists(), "The diagnostic touched the owner's application profile"
     assert r['passed'] and r['tool_invocations']==36+int(os.name=='nt') and all(r[k] is True for k in smoke.CHECKS)
     assert r['host_os'] == ('WINDOWS_NT' if os.name=='nt' else 'NON_WINDOWS')
     assert r['native_windows_storage_fault_checked'] is (os.name=='nt')

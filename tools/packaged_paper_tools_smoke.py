@@ -201,12 +201,16 @@ def _windows_read_only_emergency_stop(command,env,root):
 
 
 def run(command):
+    from nexus.state import isolated_settings
     from nexus.paper_account_evidence_review import _fixture,FLAGS
     from nexus.paper_acceptance_probe import FLAGS as PROBE_FLAGS
     from nexus.release_roadmap import REVISION
     from nexus.alpaca_paper_contract import canonical
     _require(type(command) is list and 1<=len(command)<=2 and all(type(p) is str for p in command),'COMMAND')
-    with tempfile.TemporaryDirectory(prefix='nexus-packaged-paper-tools-') as directory:
+    # Child processes already get a disposable data root. The parent also
+    # configures a paper tier when building the order-offload fixture.
+    with (tempfile.TemporaryDirectory(prefix='nexus-packaged-paper-tools-') as directory,
+          isolated_settings(Path(directory) / 'settings')):
         root=Path(directory);missing=root/'missing';default=root/'unexpected-default-data'
         env=dict(os.environ,NEXUS_PORTABLE_DATA=str(default),NEXUS_HEADLESS_MODE='1',NEXUS_BROWSER_MODE='1')
         catalog=_json_call(command,['--paper-tool','list'],env)

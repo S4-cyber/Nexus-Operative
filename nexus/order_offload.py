@@ -988,8 +988,10 @@ def _legacy_baseline_fixture(root):
 
 
 def fixture_report():
+    from nexus.state import isolated_settings
     from nexus.tier_permissions import configure
-    with tempfile.TemporaryDirectory(prefix='nexus-order-offload-fixture-') as temporary:
+    with (tempfile.TemporaryDirectory(prefix='nexus-order-offload-fixture-') as temporary,
+          isolated_settings(Path(temporary) / 'settings')):
         root=Path(temporary);live=root/'live';live.mkdir();output=root/'archive'/'epoch'
         replacement=root/'replacement'/'epoch';install_recovery=root/'install-recovery'/'epoch'
         configure('terrestrial',True)

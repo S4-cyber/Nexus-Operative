@@ -354,7 +354,57 @@ def evidence_audit(evidence:dict):
     except ValueError as exc:
         raise HTTPException(status_code=422,detail=str(exc))
 
+_local_review_slot = threading.Lock()
+
+
 @app.post("/api/paper/council")
+async def council_request(request: Request, evidence: dict):
+    # Existing callers get the original Council contract without touching the model store.
+    selections = request.headers.getlist("x-nexus-local-review")
+    if not selections:
+        return await asyncio.to_thread(paper_council, evidence)
+    _require_local_portal(request)
+    from nexus import gguf_runtime, local_review
+    if len(selections) != 1 or selections[0] not in gguf_runtime.MODELS:
+        raise HTTPException(422, "Select one supported local reviewer")
+    model = selections[0]
+    with _cut_lock:
+        epoch = _cut_epoch
+
+    def stopped():
+        if _execution_halted():
+            return True
+        with _cut_lock:
+            return bool(_cut_pending or _cut_lane_closing or epoch != _cut_epoch or _halted)
+
+    # Never queue one owner's review behind another. Rules remain available while busy.
+    result = paper_council(evidence)
+    advice = {"model": model, "status": "blocked", "highlight": None, "execution_authorized": False}
+    result["local_review"] = advice
+    if stopped():
+        return result
+    if not _local_review_slot.acquire(blocking=False):
+        advice["status"] = "busy"
+        return result
+
+    def run(disconnected):
+        return local_review.review(
+            evidence, model=model, store=gguf_runtime.bundled_store(), approved=True,
+            halt_check=lambda: disconnected() or stopped(),
+        )
+
+    try:
+        card = await local_review.until_disconnect(request, run)
+        if (card is not None and card["tasks"] == result["research_queue"]
+                and card["execution_authorized"] is False and not stopped()):
+            advice.update(status=card["status"], highlight=card["highlight"])
+    except (ValueError, TypeError, OverflowError):
+        raise HTTPException(422, "Invalid local review input") from None
+    finally:
+        _local_review_slot.release()
+    return result
+
+
 def paper_council(evidence: dict):
     from nexus.research_queue import research_queue
     try:

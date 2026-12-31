@@ -148,6 +148,26 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <div id="panel-ai" class="tab-panel" role="tabpanel" aria-labelledby="tab-ai" hidden><h2 class="workspace-title">AI</h2><p class="sub">Review the local council or configure optional external commentary.</p>
 <section class="card" id="builtin-ai" tabindex="-1"><div class="label">Included // no paid account needed</div><h2>Built-in Learning Council</h2><p>Three small numerical specialists study trend, market activity and combined features. Two rule reviewers check validation and missing evidence. They learn from saved public history when you explicitly prepare data; no GPT-class language model is installed.</p><p>Research shows their saved version, baseline comparisons and disagreements. New learning never grants trading permission. Connecting the external provider below is optional.</p><button data-open-tab="research" data-help="Open Research to collect public history or train and review the built-in council. Moving there does not start training or send a paid AI request.">Set Up Built-in Learning</button></section>
 <section class="card"><div class="label">NEXUS council // independent governor</div><h2>Five-Specialist Decision Council</h2><p class="sub">Five deterministic evaluators can veto. This is not yet a connected multi-LLM system.</p><button id="counciltest" data-help="Run a sample through the local research and risk council. Specialists can reject weak evidence; their commentary does not grant permission to trade.">Run Council Diagnostic</button><button id="modeldiagnostic" data-help="Inspect built-in example model roles and safe abstention behavior. This demonstration does not call an external AI provider.">Test Advisory Sandbox</button><button id="advisorybenchmark" data-help="Test local validation of AI-style advice, including disagreement and unsafe outputs. It does not send paid requests or evaluate an AI model’s investing skill.">Check AI Safety Rules (Offline)</button><p class="sub" id="councilstatus">Awaiting diagnostic.</p><p class="sub" id="modelreadout">No AI provider connected.</p><div id="councildetails" class="grid"></div></section>
+<section class="card" id="local-review" aria-labelledby="local-review-title">
+<div class="label">On this device // Experimental</div>
+<h2 id="local-review-title">Local second opinion</h2>
+<p class="sub">Review the paper Council sample using your virtual budget and scenario amount. The rules set the order. A model can highlight one existing check or abstain. It cannot approve a trade.</p>
+<details><summary>Adjust this paper example</summary>
+<p class="sub">Changes apply only to this checklist. No settings are saved.</p>
+<label>Daily paper loss <input id="review-loss" type="number" min="0" value="0" data-help="Try a simulated daily loss in the paper checklist. This does not change your account or its limits."></label>
+<label>Current exposure <input id="review-exposure" type="number" min="0" value="0" data-help="Test the effect of a virtual position on the exposure check. No position is created."></label>
+<label>Quote age (seconds) <input id="review-age" type="number" min="0" value="1" data-help="Change the age of the sample quote to see which checks need fresh evidence. This does not fetch a quote."></label>
+<label><input id="review-reconciled" type="checkbox" data-help="Treat the example account as reconciled for this review only. This never reconciles a real journal.">Example account reconciled</label>
+</details>
+<div class="actions">
+<button id="local-rules" data-help="Build an ordered checklist from the paper sample using only local Council rules. Neither AI model will load.">Show checklist</button>
+<button id="local-gemma" data-help="Run Gemma 4 E2B once on the computer's CPU. Only fixed reason codes reach the model. The rules decide the order.">Ask Gemma 4</button>
+<button id="local-deepseek" data-help="Run DeepSeek R1 1.5B once on the computer's CPU. It may abstain or highlight one existing check. No order is created.">Ask DeepSeek</button>
+<button id="local-stop" disabled data-help="Cancel this local review and discard the model answer. The separate emergency stop still controls the application.">Stop review</button>
+</div>
+<p class="sub" id="local-status" role="status">No model loaded. Each review runs offline and releases memory when finished.</p>
+<ol id="local-tasks"></ol>
+</section>
 <section class="card" aria-label="Optional AI research connector">
 <div class="label">One-time optional setup // safe defaults enabled</div>
 <h2>Connect AI Research (Optional)</h2>
@@ -1022,12 +1042,13 @@ byId('safetybenchmark').onclick=async()=>{try{const d=await api('/api/paper/safe
 byId('riskdemo').onclick=async()=>{try{const d=await api('/api/paper/risk-screen',{method:'POST',headers:jsonHeaders,body:JSON.stringify({})});show('riskresult',d.decision+' / '+d.reasons.join(', '))}catch(e){show('riskresult',e.message)}};
 byId('stressdemo').onclick=async()=>{try{const d=await api('/api/paper/stress',{method:'POST',headers:jsonHeaders,body:JSON.stringify({equity:value('paperbudget'),notional:value('labamount'),direction:byId('labdir').value,daily_loss:0})});show('stressresult',d.decision+' / Max modeled loss $'+d.max_modeled_loss+' / NOT A LOSS GUARANTEE')}catch(e){show('stressresult',e.message)}};
 // BEGIN COUNCIL DIAGNOSTIC
+function councilSample(){return {symbol:'BTC-USD',data_source:'coinbase_exchange_public',data_verified:false,quote_age_seconds:1,spread_bps:4,estimated_roundtrip_fees_bps:5,estimated_slippage_bps:6,conservative_edge_bps:0,history_observations:0,out_of_sample_trades:0,out_of_sample_net_pnl:0,equity:value('paperbudget'),proposed_notional:value('labamount'),current_exposure:0,daily_loss:0,stress_loss_estimate:0,emergency_halt:false,account_reconciled:false,market_eligible:false}}
 byId('counciltest').onclick=async()=>{
  const button=byId('counciltest'),root=byId('councildetails');
  if(button.disabled)return;
  button.disabled=true;root.replaceChildren();show('councilstatus','Checking the paper sample…');
  try{
-  const evidence={symbol:'BTC-USD',data_source:'coinbase_exchange_public',data_verified:false,quote_age_seconds:1,spread_bps:4,estimated_roundtrip_fees_bps:5,estimated_slippage_bps:6,conservative_edge_bps:0,history_observations:0,out_of_sample_trades:0,out_of_sample_net_pnl:0,equity:value('paperbudget'),proposed_notional:value('labamount'),current_exposure:0,daily_loss:0,stress_loss_estimate:0,emergency_halt:false,account_reconciled:false,market_eligible:false};const d=await api('/api/paper/council',{method:'POST',headers:jsonHeaders,body:JSON.stringify(evidence)});
+  const evidence=councilSample();const d=await api('/api/paper/council',{method:'POST',headers:jsonHeaders,body:JSON.stringify(evidence)});
   const rows=[];
   const next=document.createElement('div');
   next.className='market';next.textContent='Next check — '+d.research_queue[0].instruction;
@@ -1051,6 +1072,87 @@ byId('counciltest').onclick=async()=>{
  finally{button.disabled=false}
 };
 // END COUNCIL DIAGNOSTIC
+// BEGIN LOCAL SECOND OPINION
+{
+ const models={gemma:'Gemma 4',deepseek:'DeepSeek'};
+ const inputs=['review-loss','review-exposure','review-age','review-reconciled','paperbudget','labamount'];
+ const list=byId('local-tasks');
+ let active=null;
+ function busy(on){
+  for(const id of ['local-gemma','local-deepseek','local-rules'])byId(id).disabled=on;
+  byId('local-stop').disabled=!on;
+ }
+ function discard(message){
+  const task=active;
+  active=null;
+  if(task)task.abort();
+  busy(false);
+  list.replaceChildren();
+  show('local-status',message);
+ }
+ function sample(){
+  if(inputs.some(id=>byId(id).type==='number'&&
+   (!byId(id).value.trim()||!Number.isFinite(value(id))||value(id)<0)))throw Error('invalid');
+  return {...councilSample(),daily_loss:value('review-loss'),current_exposure:value('review-exposure'),
+   quote_age_seconds:value('review-age'),account_reconciled:byId('review-reconciled').checked};
+ }
+ function publish(d,model){
+  if(d.governor_decision!=='NO_ORDER_AUTHORITY'||d.live_orders_enabled!==false||
+     d.automatic_paper_orders_enabled!==false||!Array.isArray(d.research_queue)||!d.research_queue.length)throw Error('invalid');
+  const rows=d.research_queue.map(task=>{
+   const item=document.createElement('li');
+   item.className='market';item.textContent=task.instruction;return item;
+  });
+  list.replaceChildren(...rows);
+  if(!model){show('local-status','Council checklist · Rules only. No model loaded.');return}
+  const review=d.local_review;
+  if(!review||review.execution_authorized!==false||review.model!==model)throw Error('invalid');
+  const index=d.research_queue.findIndex(task=>task.task===review.highlight);
+  const name=models[model];
+  if(index>=0&&review.status===(index===0?'agrees':'disagrees')){
+   const tag=document.createElement('strong');
+   tag.textContent='  ·  '+name+' pick';rows[index].append(tag);
+   show('local-status',index===0?name+' agrees with the first check. All holds remain.':
+    name+' highlighted check '+(index+1)+'. Start with the first Council check.');
+   return;
+  }
+  const messages={
+   abstained:'No suggestion. Follow the Council checklist.',
+   blocked:'Review blocked. Check the emergency stop or local stop file.',
+   busy:'Another local review is running. The checklist is still available.',
+   low_memory:'Not enough free memory. Follow the Council checklist.',
+   unavailable:'Model unavailable. Keep the included Nexus-models folder beside the apps.',
+   timeout:'The local review timed out. Follow the Council checklist.'
+  };
+  show('local-status',name+' · '+(messages[review.status]||'Review failed verification. Follow the Council checklist.'));
+ }
+ async function run(model){
+  if(active)return;
+  const controller=new AbortController();
+  active=controller;busy(true);list.replaceChildren();
+  show('local-status',model?models[model]+' · Checking local files and reviewing the sample…':'Checking the paper sample…');
+  try{
+   const body=JSON.stringify(sample());
+   const headers=model?{...jsonHeaders,'X-Nexus-Local-Review':model}:jsonHeaders;
+   const d=await api('/api/paper/council',{method:'POST',headers,body,signal:controller.signal});
+   if(active!==controller)return;
+   if(body!==JSON.stringify(sample())){discard('Inputs changed. Run a fresh check.');return}
+   publish(d,model);
+  }catch{
+   if(active===controller)show('local-status','Review unavailable. Check the paper inputs and local connection.');
+  }finally{
+   if(active===controller){active=null;busy(false)}
+  }
+ }
+ byId('local-rules').onclick=()=>run(null);
+ for(const model of Object.keys(models))byId('local-'+model).onclick=()=>run(model);
+ byId('local-stop').onclick=()=>discard('Review stopped. No model answer retained.');
+ for(const id of inputs)byId(id).addEventListener('input',()=>discard('Inputs changed. Run a fresh check.'));
+ byId('halt').addEventListener('click',()=>discard('Emergency stop requested. Local review cleared.'));
+ window.addEventListener('pagehide',()=>discard('Local review cleared.'));
+}
+// END LOCAL SECOND OPINION
+
 byId('readinesscheck').onclick=async()=>{try{
  const d=await api('/api/onboarding/readiness');
  const storage=d.paper_storage.write_permission_indicated?'Storage path appears writable':'Storage path not confirmed writable';

@@ -10,8 +10,8 @@ Five independent areas will eventually be served by separately evaluated models:
 
 **Current state**: Five *deterministic* rule evaluators in `nexus/council.py`. No LLM model API, inference, training, paid model account, broker order routing, or auto-trading is connected.
 
-The [source-only reviewer](docs/LOCAL_REVIEW.md) consumes a finished
-checklist in a separate process. No model sits on the Council. It cannot
+The [local reviewer](docs/LOCAL_REVIEW.md) runs on request in the AI tab
+or from the CLI. A separate CPU process receives only fixed reason codes. No model sits on the Council. It cannot
 change any verdict, instruction, cap, hold or action.
 
 ## Secure next-stage adapter interface

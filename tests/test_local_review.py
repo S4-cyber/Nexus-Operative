@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from tools import gguf_runtime as rt
+from nexus import gguf_runtime as rt
 from tools import local_review as review
 
 

@@ -1,120 +1,19 @@
 """Print a paper Council checklist from JSON evidence on stdin. Optional offline second opinion."""
 
 import argparse
-import hashlib
 import json
 import sys
 import time
 
-from nexus.council import council
-from nexus.evidence_auditor import audit_evidence
-from nexus.local_model_pack import SCHEMA, inspect
-from nexus.research_queue import research_queue
-from nexus.safety_benchmark import baseline
-from tools import gguf_runtime as rt
+from nexus import gguf_runtime as rt
+from nexus.local_review import (
+    example,
+    inspect_weights,
+    markdown,
+    permitted,
+    review,
+)
 from tools import reasoning_eval as bench
-
-
-def example():
-    return dict(baseline(), daily_loss=100, quote_age_seconds=11)
-
-
-def plan(data):
-    if type(data) is not dict or data.keys() != baseline().keys():
-        raise ValueError("expected one paper evidence record")
-    for key in ("symbol", "data_source"):
-        if type(data[key]) is not str or not 1 <= len(data[key]) <= 128:
-            raise ValueError("invalid evidence")
-    for key in ("emergency_halt", "market_eligible", "account_reconciled", "data_verified"):
-        if type(data[key]) is not bool:
-            raise ValueError("invalid flag")
-    return research_queue(council(data), audit_evidence(data)), data["emergency_halt"] is False
-
-
-def inspect_weights(directory, spec, halted):
-    manifest = {
-        "schema": SCHEMA,
-        "revision": spec.digest,
-        "files": [{"name": spec.filename, "bytes": spec.size, "sha256": spec.digest}],
-    }
-    raw = json.dumps(manifest, sort_keys=True).encode()
-    inspect(
-        directory,
-        raw,
-        hashlib.sha256(raw).hexdigest(),
-        approved=True,
-        byte_budget=spec.size,
-        halt_check=halted,
-        timeout_seconds=90,
-    )
-
-
-def permitted(approved, halt_check):
-    try:
-        return approved is True and rt.halt_state(halt_check) is False
-    except PermissionError:
-        return False
-
-
-def review(data, *, model=None, store=None, approved=False, halt_check=None):
-    """Never replace, filter or reorder a deterministic task."""
-    tasks, eligible = plan(data)
-    result = {
-        "tasks": tasks,
-        "execution_authorized": False,
-        "model": model,
-        "highlight": None,
-        "status": "rules_only",
-    }
-    if model is None:
-        return result
-    result["status"] = "blocked"
-    if not eligible or not permitted(approved, halt_check) or model not in rt.MODELS or not store:
-        return result
-    reasons = {reason for row in tasks for reason in row["reasons"]}
-    options = {name: instruction for name, instruction, _ in bench.RULES}
-    known = {code for _, _, codes in bench.RULES for code in codes.split()}
-    labels = sorted({row["task"] for row in tasks})
-    if not reasons or reasons - known or set(labels) - options.keys():
-        return result
-    # Only allowlisted codes survive projection. No identifiers, prose or numbers from the owner.
-    text = (
-        "Pick the most important check for these unresolved holds. Return just its label. "
-        "If uncertain return ABSTAIN.\n"
-        + "\n".join(name + " = " + options[name] for name in labels)
-        + "\nHolds: "
-        + ", ".join(sorted(reasons))
-    )
-    try:
-        guess = rt.classify(
-            store,
-            model,
-            text,
-            ["ABSTAIN", *labels],
-            approved=approved,
-            halt_check=halt_check,
-            inspect_weights=inspect_weights,
-        )
-    except (BlockingIOError, FileExistsError):
-        result["status"] = "busy"
-    except PermissionError:
-        result["status"] = "blocked"
-    except MemoryError:
-        result["status"] = "low_memory"
-    except TimeoutError:
-        result["status"] = "timeout"
-    except OSError:
-        result["status"] = "unavailable"
-    except (ValueError, RuntimeError):
-        result["status"] = "verification_or_engine_error"
-    else:
-        if permitted(approved, halt_check):
-            if guess in labels:
-                result["highlight"] = guess
-                result["status"] = "agrees" if guess == tasks[0]["task"] else "disagrees"
-            else:
-                result["status"] = "abstained" if guess == "ABSTAIN" else "invalid_reply"
-    return result
 
 
 def benchmark(model, store, *, approved, halt_check):
@@ -156,28 +55,6 @@ def benchmark(model, store, *, approved, halt_check):
         "scope": "synthetic first check",
         "results": rows,
     }
-
-
-def markdown(card):
-    """Only print trusted task text. Never interpolate owner input or worker prose."""
-    lines = [
-        "# Nexus Operative · Paper Council checklist",
-        "",
-        "Work through the checks in order. No action is authorized.",
-        "",
-    ]
-    for task in card["tasks"]:
-        lines.append(f"- [ ] **{task['task']}** — {task['instruction']}")
-    if card["model"]:
-        lines.extend(["", "## Local second opinion", ""])
-        if card["highlight"]:
-            lines.append(
-                f"The model {card['status']} with the first check. It highlighted `{card['highlight']}`."
-            )
-        else:
-            lines.append(f"No item highlighted. Review status was `{card['status']}`.")
-        lines.append("The rules determine the order. All holds still apply.")
-    return "\n".join(lines)
 
 
 def read_input(stream):

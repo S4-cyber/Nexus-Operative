@@ -95,8 +95,8 @@ release runs. No timing or shard configuration changed.
 
 ## Optional paper research checklist
 
-[Local review](docs/LOCAL_REVIEW.md) now projects a freshly computed Council
-and evidence audit into a printable checklist. It verifies a selected GGUF
-and CPU worker for one explicit second opinion. The default stays rules-only.
+[Local review](docs/LOCAL_REVIEW.md) is wired into the AI tab and printable
+CLI. The paper Council accepts a one-shot request for Gemma 4 or DeepSeek.
+It verifies the shared GGUF and CPU worker and discards stale responses. The default stays rules-only.
 Do not promote these synthetic trials into an M-stage acceptance or connect
 model output to paper or live orders. Native Windows review remains open.

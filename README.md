@@ -5,5 +5,6 @@ Local market research and supervised paper simulations. See the
 
 For a printable paper Council checklist, run
 `python -m tools.local_review --example --markdown` from source.
-[Optional offline second opinion](docs/LOCAL_REVIEW.md) covers the
-separate CPU experiment. The trading Governor retains all authority.
+In the offline review edition, open **AI → Local second opinion** for a
+[paper checklist with optional Gemma 4 or DeepSeek](docs/LOCAL_REVIEW.md).
+The trading Governor retains all authority.

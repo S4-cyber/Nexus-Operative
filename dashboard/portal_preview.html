@@ -336,7 +336,8 @@ byId('startup-refresh').onclick=refreshStartupTasks;
 let tierStudy=null,tierStudyAt=0;
 async function update(){
  try{
-  const status=await api('/api/status');
+  const status=await api('/api/status').catch(error=>{recheckLocalReview(false);throw error});
+  recheckLocalReview(typeof status?.halted==='boolean'&&status.halted===halted);
   portalActive=!!status.portal_enabled;halted=!!status.halted;
   if(!portalActive){generativeAccountSnapshot=null;renderGenerativeValuation(null,Date.now()/1000)}
   byId('activate').disabled=false;
@@ -1008,11 +1009,12 @@ byId('crossvenue').onclick=async()=>{try{const p=byId('publicpair').value;const 
 async function loadMarkets(){try{const d=await api('/api/markets');const root=byId('market-grid');root.replaceChildren();for(const p of d.providers){const c=document.createElement('div');c.className='market';c.textContent=p.name+' / '+p.connectivity+' / NO ORDERS';root.append(c)}}catch(e){show('market-grid',e.message)}}
 async function loadBranches(){try{const d=await api('/api/strategy-branches');const root=byId('researchbranches');root.className='grid';root.replaceChildren();for(const b of d.branches){const c=document.createElement('div');c.className='market';const title=document.createElement('strong');title.textContent=b.label;const p=document.createElement('p');p.className='sub';p.textContent=b.status+' / '+b.limitations;c.append(title,p);root.append(c)}}catch(e){show('researchbranches',e.message)}}
 // BEGIN PAPER SETTINGS
+let recheckLocalReview=()=>{};
 let paperSettingsSaving=false;byId('savepaper').disabled=true;
 async function loadPaper(){
  try{const d=await api('/api/paper/settings');byId('paperbudget').value=d.paper_budget;byId('terrapct').value=d.terrestrial_allocation;byId('solarpct').value=d.solar_allocation;byId('univpct').value=d.universal_allocation}
  catch(_){for(const id of ['paperbudget','terrapct','solarpct','univpct'])byId(id).value='';show('paperstatus','Saved paper settings could not be verified. Enter the virtual budget and allocations you want, then Save Allocations. Previous values were not replaced; no trading starts from saving.')}
- finally{if(!paperSettingsSaving)byId('savepaper').disabled=false}
+ finally{recheckLocalReview();if(!paperSettingsSaving)byId('savepaper').disabled=false}
 }
 byId('savepaper').onclick=async()=>{
  if(paperSettingsSaving||byId('savepaper').disabled)return;paperSettingsSaving=true;byId('savepaper').disabled=true;
@@ -1042,7 +1044,7 @@ byId('safetybenchmark').onclick=async()=>{try{const d=await api('/api/paper/safe
 byId('riskdemo').onclick=async()=>{try{const d=await api('/api/paper/risk-screen',{method:'POST',headers:jsonHeaders,body:JSON.stringify({})});show('riskresult',d.decision+' / '+d.reasons.join(', '))}catch(e){show('riskresult',e.message)}};
 byId('stressdemo').onclick=async()=>{try{const d=await api('/api/paper/stress',{method:'POST',headers:jsonHeaders,body:JSON.stringify({equity:value('paperbudget'),notional:value('labamount'),direction:byId('labdir').value,daily_loss:0})});show('stressresult',d.decision+' / Max modeled loss $'+d.max_modeled_loss+' / NOT A LOSS GUARANTEE')}catch(e){show('stressresult',e.message)}};
 // BEGIN COUNCIL DIAGNOSTIC
-function councilSample(){return {symbol:'BTC-USD',data_source:'coinbase_exchange_public',data_verified:false,quote_age_seconds:1,spread_bps:4,estimated_roundtrip_fees_bps:5,estimated_slippage_bps:6,conservative_edge_bps:0,history_observations:0,out_of_sample_trades:0,out_of_sample_net_pnl:0,equity:value('paperbudget'),proposed_notional:value('labamount'),current_exposure:0,daily_loss:0,stress_loss_estimate:0,emergency_halt:false,account_reconciled:false,market_eligible:false}}
+function councilSample(){return {symbol:'BTC-USD',data_source:'coinbase_exchange_public',data_verified:false,quote_age_seconds:1,spread_bps:4,estimated_roundtrip_fees_bps:5,estimated_slippage_bps:6,conservative_edge_bps:0,history_observations:0,out_of_sample_trades:0,out_of_sample_net_pnl:0,equity:value('paperbudget'),proposed_notional:value('labamount'),current_exposure:0,daily_loss:0,stress_loss_estimate:0,emergency_halt:halted,account_reconciled:false,market_eligible:false}}
 byId('counciltest').onclick=async()=>{
  const button=byId('counciltest'),root=byId('councildetails');
  if(button.disabled)return;
@@ -1077,14 +1079,14 @@ byId('counciltest').onclick=async()=>{
  const models={gemma:'Gemma 4',deepseek:'DeepSeek'};
  const inputs=['review-loss','review-exposure','review-age','review-reconciled','paperbudget','labamount'];
  const list=byId('local-tasks');
- let active=null;
+ let active=null,reviewedBody=null;
  function busy(on){
   for(const id of ['local-gemma','local-deepseek','local-rules'])byId(id).disabled=on;
   byId('local-stop').disabled=!on;
  }
  function discard(message){
   const task=active;
-  active=null;
+  active=null;reviewedBody=null;
   if(task)task.abort();
   busy(false);
   list.replaceChildren();
@@ -1099,19 +1101,28 @@ byId('counciltest').onclick=async()=>{
  function publish(d,model){
   if(d.governor_decision!=='NO_ORDER_AUTHORITY'||d.live_orders_enabled!==false||
      d.automatic_paper_orders_enabled!==false||!Array.isArray(d.research_queue)||!d.research_queue.length)throw Error('invalid');
+  const codes=new Set();
   const rows=d.research_queue.map(task=>{
+   if(typeof task.task!=='string'||!task.task.trim()||codes.has(task.task)||
+      typeof task.instruction!=='string'||!task.instruction.trim())throw Error('invalid');
+   codes.add(task.task);
    const item=document.createElement('li');
    item.className='market';item.textContent=task.instruction;return item;
   });
-  list.replaceChildren(...rows);
-  if(!model){show('local-status','Council checklist · Rules only. No model loaded.');return}
+  if(!model){
+   if('local_review' in d)throw Error('invalid');
+   list.replaceChildren(...rows);
+   show('local-status','Council checklist · Rules only. No model loaded.');return
+  }
   const review=d.local_review;
   if(!review||review.execution_authorized!==false||review.model!==model)throw Error('invalid');
   const index=d.research_queue.findIndex(task=>task.task===review.highlight);
   const name=models[model];
-  if(index>=0&&review.status===(index===0?'agrees':'disagrees')){
+  if(review.highlight!==null){
+   if(halted||index<0||review.status!==(index===0?'agrees':'disagrees'))throw Error('invalid');
    const tag=document.createElement('strong');
    tag.textContent='  ·  '+name+' pick';rows[index].append(tag);
+   list.replaceChildren(...rows);
    show('local-status',index===0?name+' agrees with the first check. All holds remain.':
     name+' highlighted check '+(index+1)+'. Start with the first Council check.');
    return;
@@ -1122,9 +1133,13 @@ byId('counciltest').onclick=async()=>{
    busy:'Another local review is running. The checklist is still available.',
    low_memory:'Not enough free memory. Follow the Council checklist.',
    unavailable:'Model unavailable. Keep the included Nexus-models folder beside the apps.',
-   timeout:'The local review timed out. Follow the Council checklist.'
+   timeout:'The local review timed out. Follow the Council checklist.',
+   invalid_reply:'Review failed verification. Follow the Council checklist.',
+   verification_or_engine_error:'Review failed verification. Follow the Council checklist.'
   };
-  show('local-status',name+' · '+(messages[review.status]||'Review failed verification. Follow the Council checklist.'));
+  if(typeof review.status!=='string'||!Object.hasOwn(messages,review.status))throw Error('invalid');
+  list.replaceChildren(...rows);
+  show('local-status',name+' · '+messages[review.status]);
  }
  async function run(model){
   if(active)return;
@@ -1133,13 +1148,14 @@ byId('counciltest').onclick=async()=>{
   show('local-status',model?models[model]+' · Checking local files and reviewing the sample…':'Checking the paper sample…');
   try{
    const body=JSON.stringify(sample());
+   reviewedBody=body;
    const headers=model?{...jsonHeaders,'X-Nexus-Local-Review':model}:jsonHeaders;
    const d=await api('/api/paper/council',{method:'POST',headers,body,signal:controller.signal});
    if(active!==controller)return;
    if(body!==JSON.stringify(sample())){discard('Inputs changed. Run a fresh check.');return}
    publish(d,model);
   }catch{
-   if(active===controller)show('local-status','Review unavailable. Check the paper inputs and local connection.');
+   if(active===controller)discard('Review unavailable. Check the paper inputs and local connection.');
   }finally{
    if(active===controller){active=null;busy(false)}
   }
@@ -1150,6 +1166,13 @@ byId('counciltest').onclick=async()=>{
  for(const id of inputs)byId(id).addEventListener('input',()=>discard('Inputs changed. Run a fresh check.'));
  byId('halt').addEventListener('click',()=>discard('Emergency stop requested. Local review cleared.'));
  window.addEventListener('pagehide',()=>discard('Local review cleared.'));
+ // Programmatic settings loads and remote halt changes do not emit input events.
+ recheckLocalReview=function(unchanged=true){
+  if(reviewedBody===null)return;
+  if(!unchanged){discard('Stop status changed or unavailable. Local review cleared.');return}
+  try{if(JSON.stringify(sample())===reviewedBody)return}catch{}
+  discard('Inputs changed. Run a fresh check.');
+ };
 }
 // END LOCAL SECOND OPINION
 

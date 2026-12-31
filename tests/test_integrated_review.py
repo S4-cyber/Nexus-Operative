@@ -100,3 +100,17 @@ def test_inspection_guard_never_delays_local_cancellation(tmp_path, reason):
     else:
         stopped = True if reason == "halt" else None
     assert check() is True
+
+
+def test_portal_drops_outdated_model_responses():
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node needed for the portal controller test")
+    script = Path(__file__).resolve().parents[1] / "tools/local_review_smoke.cjs"
+    result = subprocess.run([node, str(script)], capture_output=True, text=True, timeout=20)
+    assert result.returncode == 0, result.stderr
+    assert "Local review freshness" in result.stdout

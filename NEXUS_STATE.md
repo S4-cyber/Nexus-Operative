@@ -1,5 +1,14 @@
 # Nexus Operative 1.0 checkpoint
 
+## Council review freshness
+
+The portal discards an answer when the budget reloads with a different
+value, stop status changes or becomes unavailable, or the owner changes
+inputs. It validates the entire response before displaying any task.
+Run `node tools/local_review_smoke.cjs` to replay stale responses and
+invalid highlights. Both apps test Windows lock cleanup after an unlock
+error. These checks add no trading authority.
+
 ## Windows offline review
 
 [Portable x64 checks](docs/LOCAL_REVIEW.md) now cover private Python, static

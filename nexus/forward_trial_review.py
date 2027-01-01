@@ -4,7 +4,7 @@ Declared source labels and local hashes are not market/source attestation. This
 checks operational evidence only, not returns, balances or broker acceptance.
 """
 import argparse
-from contextlib import closing,contextmanager
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from decimal import Decimal, localcontext
 import hashlib
@@ -183,11 +183,17 @@ def _quote_recheck(point, policy, guard, previous_exchange):
         return False,previous_exchange,exchange_at
 
 
-def review(path, *, after, until, reconciliation_bundle=None):
+def review(path, *, after, until, reconciliation_bundle=None,
+           expected_reconciliation_sha256=None):
+    if expected_reconciliation_sha256 is not None and (
+            reconciliation_bundle is None or type(expected_reconciliation_sha256) is not str
+            or not re.fullmatch('[0-9a-f]{64}',expected_reconciliation_sha256)):
+        _fail()
     with localcontext() as context:
         context.prec=50
         return _review(path,after=after,until=until,
-            reconciliation_bundle=reconciliation_bundle)
+            reconciliation_bundle=reconciliation_bundle,
+            expected_reconciliation_sha256=expected_reconciliation_sha256)
 
 
 def _bundle_bytes(path):
@@ -201,7 +207,7 @@ def _bundle_bytes(path):
     except (OSError,TypeError,ValueError):_fail()
 
 
-def _review(path, *, after, until, reconciliation_bundle):
+def _review(path, *, after, until, reconciliation_bundle, expected_reconciliation_sha256):
     """Bind a result to one exact retained file through finalization."""
     start,end=_window(after),_window(until)
     if not 0<end-start<=MAX_WINDOW_SECONDS:_fail()
@@ -233,6 +239,9 @@ def _review(path, *, after, until, reconciliation_bundle):
                 raw=_bundle_bytes(paths[1]);stable_source()
                 digest=hashlib.sha256(raw).hexdigest()
                 if len(raw)!=fingerprints[1][3] or digest!=fingerprints[1][7]:
+                    _fail()
+                # Check the exact guarded bytes before parsing any detached claims.
+                if expected_reconciliation_sha256 is not None and digest!=expected_reconciliation_sha256:
                     _fail()
                 bundle=forward_trial_reconciliation.loads(raw)
                 bundle_sha256=digest

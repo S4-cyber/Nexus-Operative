@@ -1,7 +1,7 @@
 name: Windows portable model review
 on:
   push:
-    branches: [codex/windows-portable-20261231, codex/v1-offline-readiness, codex/v1-review-limits-20261231, codex/v1-offline-restore-20261231, codex/v1-worker-lifetime-20270101]
+    branches: [codex/windows-portable-20261231, codex/v1-offline-readiness, codex/v1-review-limits-20261231, codex/v1-offline-restore-20261231, codex/v1-worker-lifetime-20270101, codex/v1-review-preflight-20270101]
 permissions:
   contents: read
 jobs:
@@ -23,6 +23,7 @@ jobs:
           git archive HEAD | tar -x -C "$folder/Nexus-Operative"
           cp 'tools/windows_review/Start Operative.cmd' "$folder/"
           cp 'tools/windows_review/Recovery Operative.cmd' "$folder/"
+          cp 'tools/windows_review/Review Paper Trial.cmd' "$folder/"
           printf 'Nexus-Operative   %s\n' "$GITHUB_SHA" > "$folder/REVISIONS.txt"
           cd "$folder"
           zip -qr "$RUNNER_TEMP/portable.zip" .
@@ -49,6 +50,8 @@ jobs:
           Set-Location "$folder\Nexus-Operative"
           & "$folder\runtime-win\python.exe" -E -s -B -X utf8 -m unittest discover -s tests -p test_portable_maintenance.py -v
           if ($LASTEXITCODE -ne 0) { throw 'Portable recovery prompts failed' }
+          & "$folder\runtime-win\python.exe" -E -s -B -X utf8 -m unittest discover -s tests -p test_portable_trial.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Paper trial evidence checks failed' }
           python -B -m unittest discover -s tests -p test_gguf_runtime.py -v
           if ($LASTEXITCODE -ne 0) { throw 'Worker resource checks failed' }
           & "$folder\runtime-win\python.exe" -E -s -B -X utf8 -m tools.install_review --model both --store "$folder\Nexus-models" --download
@@ -63,6 +66,8 @@ jobs:
           set "HTTPS_PROXY=http://127.0.0.1:9"
           set "NO_PROXY=127.0.0.1,localhost"
           call "Recovery Operative.cmd" --check
+          if errorlevel 1 exit /b 1
+          call "Review Paper Trial.cmd" --check
           if errorlevel 1 exit /b 1
           call "Start Operative.cmd" --check
           exit /b %errorlevel%

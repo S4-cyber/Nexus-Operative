@@ -234,7 +234,9 @@ def _capacity_horizon(limits,needed,command_shortfall,intent_shortfall):
 
 
 def build(path,*,hours=72,now=None,order_gateway=None,
-        reconciliation_bundle=None):
+        reconciliation_bundle=None,expected_reconciliation_sha256=None):
+    if expected_reconciliation_sha256 is not None and reconciliation_bundle is None:
+        raise ValueError(FILE_PREFIX+'BUNDLE_REQUIRED_FOR_PIN')
     if type(hours) is not int or hours not in HOURS:raise ValueError('INVALID_TRIAL_WINDOW')
     now=time.time() if now is None else now
     if type(now) not in (int,float) or not math.isfinite(now) or not 7*86400<now<253402300799:
@@ -296,7 +298,8 @@ def build(path,*,hours=72,now=None,order_gateway=None,
         if bundle_path is not None and not present:
             raise ValueError(FILE_PREFIX+'BUNDLE_WITHOUT_HISTORY')
         review=(trial.review(path,after=after,until=until,
-            reconciliation_bundle=bundle_path) if present else None)
+            reconciliation_bundle=bundle_path,
+            expected_reconciliation_sha256=expected_reconciliation_sha256) if present else None)
         retained=review['retained_observations'] if review else 0
         retained_events=review['retained_event_records'] if review else 0
         retained_admissions=(review['retained_exchange_admissions']

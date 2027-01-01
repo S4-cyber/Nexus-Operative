@@ -1,5 +1,16 @@
 # Windows distribution and acceptance evidence
 
+## Local paper Council worker lifetime
+
+M1, M3 and M7 have an [offline worker test](docs/LOCAL_REVIEW.md#what-happens-when-a-windows-review-stops).
+The portable Windows workflow exercises a suspended stop, a descendant
+creation attempt, abrupt parent loss with a retained process handle
+and reuse of the store. Require all three native tests without skips.
+The paper route must preserve its original queue and Governor decision
+on worker admission failure. This check covers local advisory processing.
+Independent emergency-cut trials, installer acceptance and broker-paper
+review remain open.
+
 ## Portable recovery before upgrades
 
 The [offline restore procedure](docs/OFFLINE_RESTORE.md) covers M1 and M4.

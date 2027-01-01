@@ -158,3 +158,28 @@ def test_unverified_advice_keeps_the_original_council_and_releases_slot(monkeypa
     assert result == original
     with patch.object(rt, "classify", return_value="ABSTAIN"):
         assert client.post(URL, json=payload, headers=HEADERS).json()["local_review"]["status"] == "abstained"
+
+
+def test_worker_admission_failure_keeps_governor_and_permits_fresh_review(monkeypatch, tmp_path):
+    monkeypatch.setattr(api, "_execution_halted", lambda: False)
+    payload = dict(baseline(), daily_loss=100)
+    client = TestClient(api.app)
+    original = client.post(URL, json=payload).json()
+    weights = tmp_path / "weights"
+    weights.mkdir()
+    (weights / rt.MODELS["gemma"].filename).touch()
+    with (patch.object(rt, "bundled_store", return_value=tmp_path),
+          patch.object(rt, "available_memory", return_value=10**10),
+          patch.object(rt, "engine_verified", return_value=True),
+          patch.object(local_review, "inspect_weights"),
+          patch.object(rt, "_launch", side_effect=OSError("private job diagnostic")) as launch):
+        result = client.post(URL, json=payload, headers=HEADERS).json()
+    launch.assert_called_once()
+    assert result.pop("local_review") == {
+        "model": "gemma", "status": "unavailable", "highlight": None, "execution_authorized": False,
+    }
+    assert result == original and result["governor_decision"] == "NO_ORDER_AUTHORITY"
+    with rt.exclusive(tmp_path), patch.object(rt, "classify", return_value="ABSTAIN"):
+        fresh = client.post(URL, json=payload, headers=HEADERS).json()
+    assert fresh.pop("local_review")["status"] == "abstained"
+    assert fresh == original

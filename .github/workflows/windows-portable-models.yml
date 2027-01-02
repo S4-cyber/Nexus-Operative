@@ -1,7 +1,7 @@
 name: Windows portable model review
 on:
   push:
-    branches: [codex/windows-portable-20261231, codex/v1-offline-readiness, codex/v1-review-limits-20261231, codex/v1-offline-restore-20261231, codex/v1-worker-lifetime-20270101, codex/v1-review-preflight-20270101]
+    branches: [codex/windows-portable-20261231, codex/v1-offline-readiness, codex/v1-review-limits-20261231, codex/v1-offline-restore-20261231, codex/v1-worker-lifetime-20270101, codex/v1-review-preflight-20270101, codex/v1-evidence-20270102]
 permissions:
   contents: read
 jobs:
@@ -52,6 +52,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Portable recovery prompts failed' }
           & "$folder\runtime-win\python.exe" -E -s -B -X utf8 -m unittest discover -s tests -p test_portable_trial.py -v
           if ($LASTEXITCODE -ne 0) { throw 'Paper trial evidence checks failed' }
+          & "$folder\runtime-win\python.exe" -E -s -B -X utf8 -m unittest discover -s tests -p test_trial_journal.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Stopped paper order replay failed' }
           python -B -m unittest discover -s tests -p test_gguf_runtime.py -v
           if ($LASTEXITCODE -ne 0) { throw 'Worker resource checks failed' }
           & "$folder\runtime-win\python.exe" -E -s -B -X utf8 -m tools.install_review --model both --store "$folder\Nexus-models" --download

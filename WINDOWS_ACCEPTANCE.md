@@ -1,5 +1,14 @@
 # Windows distribution and acceptance evidence
 
+## Stopped paper orders
+
+M4 and M7 include an [offline journal comparison](docs/PAPER_TRIAL_REVIEW.md).
+Run `tests/test_trial_journal.py` with the portable Windows runtime. It
+uses a stopped synthetic BUY and SELL, including a second history with
+the same prices and a different session. Require exact matches, no
+mutation, and rejection of owner contention, file changes and cut changes.
+Independent evidence of sustained operation and broker acceptance remains open.
+
 ## Local paper Council worker lifetime
 
 M1, M3 and M7 have an [offline worker test](docs/LOCAL_REVIEW.md#what-happens-when-a-windows-review-stops).

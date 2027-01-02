@@ -25,7 +25,7 @@ def _reject_redirect(path):
         raise ValueError("Redirected evidence")
 
 
-def inspect_trial(package, hours, *, pin=None, now=None):
+def inspect_trial(package, hours, *, pin=None, now=None, compare_local_orders=False):
     data = package / "Review data" / "Operative"
     history = data / "paper_forward.sqlite3"
     bundle = None if pin is None else data / BUNDLE
@@ -36,19 +36,21 @@ def inspect_trial(package, hours, *, pin=None, now=None):
     if bundle is not None:
         _reject_redirect(bundle)
     report = trial_readiness.build(history, hours=hours, now=now,
+                                   compare_local_orders=compare_local_orders,
                                    reconciliation_bundle=bundle, expected_reconciliation_sha256=pin)
     review = report["review"]
     if any(item["read_only"] is not True or any(item[k] is not False for k in forward_trial_review.FLAGS)
            for item in (report, review) if item is not None):
         raise ValueError("Unexpected authority")
     if review is None:
-        if pin is not None or report["status"] != "NO_RETAINED_HISTORY":
+        if pin is not None or compare_local_orders or report["status"] != "NO_RETAINED_HISTORY":
             raise ValueError("Missing evidence")
         return "No retained paper history. No session started."
     modeled, bound, unmatched = (review[key] for key in (
         "modeled_execution_events_in_window", "bundle_bound_modeled_execution_events_in_window",
         "unreconciled_modeled_execution_events_in_window"))
-    if (review["reconciliation_bundle_sha256"] != pin or (pin is None and bound != 0)
+    if (review["reconciliation_bundle_sha256"] != pin or (pin is None and not compare_local_orders and bound != 0)
+            or (compare_local_orders and (unmatched != 0 or not report["order_capacity"]["journal_present"]))
             or any(type(n) is not int or n < 0 for n in (modeled, bound, unmatched))
             or bound + unmatched != modeled):
         raise ValueError("Inconsistent evidence")
@@ -56,7 +58,8 @@ def inspect_trial(package, hours, *, pin=None, now=None):
         f'UTC window  {review["after"]} to {review["until"]}',
         f'Observations  {review["observations_in_window"]} in window',
         f'Paper executions  {modeled} modeled, {bound} matched, {unmatched} unmatched',
-        "Local bundle SHA-256 matched." if pin else "No reconciliation file selected.",
+        ("Compared with current local paper orders. No detached file checked." if compare_local_orders else
+         "Local bundle SHA-256 matched." if pin else "No reconciliation file selected."),
         "Coverage target met  " + ("yes" if review["declared_coverage_target_met"] else "no"),
         "Incident-free target met  " + ("yes" if review["incident_free_coverage_target_met"] else "no"),
         "Emergency cut  " + report["independent_emergency_cut"]["status"],
@@ -78,15 +81,16 @@ def interactive(package, *, now=None):
             raise ValueError("Invalid window")
         print("1  Review history without reconciliation")
         print("2  Check Review data/Operative/" + BUNDLE + " with a separately recorded SHA-256")
-        choice = input("Choose 1 or 2 > ").strip()
+        print(f"3  Compare current local paper orders (up to {forward_trial_review.MAX_JOURNAL_SESSIONS} sessions with executions)")
+        choice = input("Choose 1, 2 or 3 > ").strip()
         pin = None
         if choice == "2":
             pin = input("Recorded SHA-256 > ").strip().lower()
             if not re.fullmatch("[a-f0-9]{64}", pin):
                 raise ValueError("Invalid digest")
-        elif choice != "1":
+        elif choice not in ("1", "3"):
             raise ValueError("Cancelled")
-        summary = inspect_trial(package, int(window), pin=pin, now=now)
+        summary = inspect_trial(package, int(window), pin=pin, now=now, compare_local_orders=choice == "3")
     except (EOFError, KeyboardInterrupt, OSError, ValueError, RuntimeError, sqlite3.Error,
             KeyError, TypeError, ArithmeticError, MemoryError):
         print("Review stopped. Check the selection, closed state, original files and recorded SHA-256.")

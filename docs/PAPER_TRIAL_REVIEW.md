@@ -20,9 +20,21 @@ paper sessions, orders, decisions, account state and release gates unchanged.
    Keep the file private, preserve its exact bytes and never replace
    another file. Enter the recorded 64 hexadecimal characters when asked.
 
-The portable command does not produce its own evidence. If you have no
-bundle or independent record of its digest, use option 1. The browser
-continues to review history alone and accepts no local evidence paths.
+5. Choose **3** to compare with the current local paper orders. You need
+   the original closed data folder, including `order_lifecycle.sqlite3`,
+   the session history, owner marker and any linked portfolio. You do
+   not need to export a file or supply a digest.
+
+Option 3 builds temporary receipts in memory for every session with a
+modeled execution in the window. It checks the complete stopped session,
+including events outside the window, and counts only in-window matches.
+Both journal snapshots must agree. The reviewer shares the same read
+transaction as the history scan and checks for changes to the files and
+emergency cut before returning. It never saves receipts, uses a detached
+file, or grants partial credit if a session fails. To bound replay work,
+the limit is eight such sessions. For more sessions, inspect a shorter
+window or use a separately pinned bundle. Short windows cannot be combined
+into sustained acceptance. The browser continues to review history alone.
 
 ## Read the result
 
@@ -48,4 +60,6 @@ temporary folder. `tests/test_portable_trial.py` uses a synthetic SQLite
 history with a modeled BUY, an explicit detached match, rejection before
 JSON parsing with a wrong digest, and a competing owner. These checks run
 with the private Python runtime in Windows CI. The same fixtures support
-the retained-history and readiness tests.
+the retained-history and readiness tests. `tests/test_trial_journal.py`
+exercises a complete synthetic buy and sell against archived paper orders,
+changed and missing data, a competing owner and emergency cut changes.

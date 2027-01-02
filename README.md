@@ -12,8 +12,8 @@ Keep the original until you have checked the restored copy.
 
 After stopping a paper session and closing the app, use
 [Review Paper Trial.cmd](docs/PAPER_TRIAL_REVIEW.md) to inspect coverage
-and optionally check modeled executions against a separately recorded
-reconciliation file. This review cannot start a session.
+and compare modeled executions with the current local paper order journal
+or a separately pinned reconciliation file. This review cannot start a session.
 
 Local market research and supervised paper simulations. See the
 [1.0 roadmap](ROADMAP.md) and [current checkpoint](NEXUS_STATE.md).

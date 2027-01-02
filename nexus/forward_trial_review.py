@@ -4,7 +4,7 @@ Declared source labels and local hashes are not market/source attestation. This
 checks operational evidence only, not returns, balances or broker acceptance.
 """
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
 from decimal import Decimal, localcontext
 import hashlib
@@ -20,7 +20,7 @@ from nexus import (forward_evidence, forward_event_evidence, forward_sessions,
     forward_trial_reconciliation)
 from nexus.forward_reconciliation_review import (is_modeled_outcome,
     modeled_execution_set_sha256)
-from nexus.paper_forward import SESSION_LIMIT
+from nexus.paper_forward import PaperForwardRunner, SESSION_LIMIT
 from nexus import feed_guard as feed_policy
 from nexus.feed_guard import FeedGuard
 from nexus.paper_policy import admit
@@ -30,6 +30,8 @@ from nexus.sqlite_journal_guard import (capture_file_fingerprints,
 
 MINIMUM_SECONDS=72*3600
 MAX_WINDOW_SECONDS=7*86400
+# Each session needs two full journal and linked-ledger replays. Never sample.
+MAX_JOURNAL_SESSIONS=8
 MAX_GAP_SECONDS=10
 MAX_PAYLOAD_BYTES=64*1024*1024
 MAX_DATABASE_BYTES=1024*1024*1024
@@ -207,7 +209,31 @@ def _bundle_bytes(path):
     except (OSError,TypeError,ValueError):_fail()
 
 
-def _review(path, *, after, until, reconciliation_bundle, expected_reconciliation_sha256):
+def _review_with_journal(path, *, after, until, orders):
+    """Only for trial_readiness while the closed owner lease and file guards are held."""
+    with localcontext() as context:
+        context.prec=50
+        return _review(path,after=after,until=until,reconciliation_bundle=None,
+            expected_reconciliation_sha256=None,local_orders=orders)
+
+
+def _journal_bundle(db, orders, sessions):
+    """Reuse the original session verifier, bound to the trial's SQLite transaction."""
+    if not 1<=len(sessions)<=MAX_JOURNAL_SESSIONS or not db.in_transaction:
+        _fail()
+
+    class StoppedSessionReader(PaperForwardRunner):
+        def _read_db(self):
+            # Never consult NEXUS_PORTABLE_DATA or open a different copy of the history.
+            return nullcontext(db)
+
+    reader=StoppedSessionReader(orders)
+    return forward_trial_reconciliation.build(
+        [reader.evidence_report(sid) for sid in sorted(sessions)])
+
+
+def _review(path, *, after, until, reconciliation_bundle, expected_reconciliation_sha256,
+            local_orders=None):
     """Bind a result to one exact retained file through finalization."""
     start,end=_window(after),_window(until)
     if not 0<end-start<=MAX_WINDOW_SECONDS:_fail()
@@ -247,6 +273,7 @@ def _review(path, *, after, until, reconciliation_bundle, expected_reconciliatio
                 bundle_sha256=digest
             result=_review_bound(pinned,after=after,until=until,start=start,end=end,
                 stable_source=stable_source,reconciliation_bundle=bundle,
+                local_orders=local_orders,
                 reconciliation_bundle_sha256=bundle_sha256,
                 forward_database_sha256=fingerprints[0][7])
         return result
@@ -255,7 +282,7 @@ def _review(path, *, after, until, reconciliation_bundle, expected_reconciliatio
 
 def _review_bound(path, *, after, until, start, end, stable_source,
                   reconciliation_bundle,reconciliation_bundle_sha256,
-                  forward_database_sha256):
+                  forward_database_sha256,local_orders=None):
     """Bounded one-transaction local review; no app environment or default path."""
     deadline=time.monotonic()+20
     with _snapshot(path,stable_source) as db:
@@ -426,7 +453,7 @@ def _review_bound(path, *, after, until, start, end, stable_source,
                     for point in event_points)
                 if session_modeled_in_window:
                     modeled_in_window_by_session[sid]=session_modeled_in_window
-                if session_modeled and reconciliation_bundle is not None:
+                if session_modeled and (reconciliation_bundle is not None or local_orders is not None):
                     reconciliation_sessions[sid]=dict(session_summary=dict(
                             session=sid,started_at=started,updated_at=updated,state=state,
                             policy=policy,counts=counts,last=last),
@@ -605,6 +632,13 @@ def _review_bound(path, *, after, until, start, end, stable_source,
         reconciliation_sessions={sid:reconciliation_sessions[sid]
             for sid in modeled_in_window_by_session
             if sid in reconciliation_sessions}
+        if local_orders is not None:
+            if (reconciliation_bundle is not None or
+                    set(reconciliation_sessions)!=set(modeled_in_window_by_session) or
+                    sum(modeled_in_window_by_session.values())!=modeled_execution_events):
+                _fail()
+            if reconciliation_sessions:
+                reconciliation_bundle=_journal_bundle(db,local_orders,reconciliation_sessions)
         reconciled_sessions=({} if reconciliation_bundle is None else
             forward_trial_reconciliation.validate(reconciliation_bundle,
                 reconciliation_sessions))
@@ -687,7 +721,9 @@ def _review_bound(path, *, after, until, start, end, stable_source,
             incident_free_coverage_target_met=incident_free_target,
             evidence_snapshot_sha256=binding,
             **{flag:False for flag in FLAGS},review_reasons=sorted(reasons),
-            limitations=LIMITATIONS)
+            limitations=(LIMITATIONS if local_orders is None else
+                'Reconciliation uses current local journal receipts assembled in memory. '
+                'No detached file or independent pin was checked. '+LIMITATIONS))
 
 
 class _Parser(argparse.ArgumentParser):

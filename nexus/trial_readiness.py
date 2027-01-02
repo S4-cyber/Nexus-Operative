@@ -234,7 +234,11 @@ def _capacity_horizon(limits,needed,command_shortfall,intent_shortfall):
 
 
 def build(path,*,hours=72,now=None,order_gateway=None,
-        reconciliation_bundle=None,expected_reconciliation_sha256=None):
+        reconciliation_bundle=None,expected_reconciliation_sha256=None,compare_local_orders=False):
+    if type(compare_local_orders) is not bool or (compare_local_orders and
+            (order_gateway is not None or reconciliation_bundle is not None or
+             expected_reconciliation_sha256 is not None)):
+        raise ValueError(FILE_PREFIX+'INVALID_JOURNAL_COMPARISON')
     if expected_reconciliation_sha256 is not None and reconciliation_bundle is None:
         raise ValueError(FILE_PREFIX+'BUNDLE_REQUIRED_FOR_PIN')
     if type(hours) is not int or hours not in HOURS:raise ValueError('INVALID_TRIAL_WINDOW')
@@ -297,9 +301,15 @@ def build(path,*,hours=72,now=None,order_gateway=None,
         present=trial.existing_history(path)
         if bundle_path is not None and not present:
             raise ValueError(FILE_PREFIX+'BUNDLE_WITHOUT_HISTORY')
-        review=(trial.review(path,after=after,until=until,
-            reconciliation_bundle=bundle_path,
-            expected_reconciliation_sha256=expected_reconciliation_sha256) if present else None)
+        cut_before,cut_before_identity=_emergency_cut_sample(order_path)
+        if compare_local_orders:
+            if not present or owner_index is None or not order_path.is_file():
+                raise ValueError(FILE_PREFIX+'JOURNAL_AND_HISTORY_REQUIRED')
+            review=trial._review_with_journal(path,after=after,until=until,orders=gateway)
+        else:
+            review=(trial.review(path,after=after,until=until,
+                reconciliation_bundle=bundle_path,
+                expected_reconciliation_sha256=expected_reconciliation_sha256) if present else None)
         retained=review['retained_observations'] if review else 0
         retained_events=review['retained_event_records'] if review else 0
         retained_admissions=(review['retained_exchange_admissions']
@@ -310,8 +320,9 @@ def build(path,*,hours=72,now=None,order_gateway=None,
         events_per_cycle=2
         fixed_events=3
         needed_events=events_per_cycle*needed+fixed_events
-        cut_before,cut_before_identity=_emergency_cut_sample(order_path)
         orders=gateway.recovery_report()
+        if compare_local_orders and orders.get('journal_present') is not True:
+            raise ValueError(FILE_PREFIX+'JOURNAL_AND_HISTORY_REQUIRED')
         try:
             halted=orders['halted']
             capacity=orders['capacity']
@@ -384,6 +395,8 @@ def build(path,*,hours=72,now=None,order_gateway=None,
         cut_after,cut_after_identity=_emergency_cut_sample(order_path)
         cut=_emergency_cut_review(order_path,cut_before,
             cut_before_identity,cut_after,cut_after_identity)
+        if compare_local_orders and not cut['stable']:
+            raise ValueError(FILE_PREFIX+'EMERGENCY_CUT_UNSTABLE')
         # Invert the very same first-cycle and subsequent-cycle reservation
         # formula. No later cycle gets a second credit for an existing exit.
         order_limits=dict(

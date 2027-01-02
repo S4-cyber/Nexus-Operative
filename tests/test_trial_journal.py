@@ -168,3 +168,14 @@ class TrialJournalTests(unittest.TestCase):
         result = trial_readiness.build(self.history, hours=1, now=self.now+4000, compare_local_orders=True)
         self.assertEqual(result["review"]["bundle_bound_modeled_execution_events_in_window"], 0)
         self.assertIn("NO_OBSERVATIONS_IN_WINDOW", result["review"]["review_reasons"])
+
+    def test_only_sell_exactly_on_window_boundary_gets_credit(self):
+        before = self.files()
+        detail = trial_readiness.build(self.history, hours=1, now=self.now+3545,
+                                       compare_local_orders=True)["review"]
+        self.assertEqual(detail["modeled_execution_events_in_window"], 1)
+        self.assertEqual(detail["bundle_bound_modeled_execution_events_in_window"], 1)
+        self.assertEqual(detail["unreconciled_modeled_execution_events_in_window"], 0)
+        self.assertIn("INJECTED_OBSERVATIONS_IN_WINDOW", detail["review_reasons"])
+        self.assertFalse(detail["incident_free_coverage_target_met"])
+        self.assertEqual(before, self.files())

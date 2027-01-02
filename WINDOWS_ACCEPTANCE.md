@@ -1,5 +1,13 @@
 # Windows distribution and acceptance evidence
 
+## Compare two paper exports
+
+M8 offline review now includes [two Accounts exports](docs/PAPER_OBSERVATIONS.md).
+On Windows run `Compare Paper Observations.cmd --check` in the extracted
+folder and run `tests/test_portable_observations.py` from the source folder.
+The check uses synthetic samples and renders the result window. A supervised
+paper run, independent statement and review of the operator flow remain open.
+
 ## Stopped paper orders
 
 M4 and M7 include an [offline journal comparison](docs/PAPER_TRIAL_REVIEW.md).

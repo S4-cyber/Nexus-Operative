@@ -15,6 +15,10 @@ After stopping a paper session and closing the app, use
 and compare modeled executions with the current local paper order journal
 or a separately pinned reconciliation file. This review cannot start a session.
 
+To inspect changes between two saved Accounts exports offline, open
+[Compare Paper Observations.cmd](docs/PAPER_OBSERVATIONS.md). It needs only
+the expected paper account UUID and the two private JSON files.
+
 Local market research and supervised paper simulations. See the
 [1.0 roadmap](ROADMAP.md) and [current checkpoint](NEXUS_STATE.md).
 
